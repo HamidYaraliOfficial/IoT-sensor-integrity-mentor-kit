@@ -119,12 +119,18 @@ jobs:
           assert sbom.get("bomFormat") == "CycloneDX"
           assert sbom.get("specVersion") == "1.6"
           assert sbom.get("components"), "SBOM contains no dependency components"
-          assert isinstance(audit, list), "pip-audit JSON output is not a list"
+          dependencies = audit.get("dependencies") if isinstance(audit, dict) else None
+          assert isinstance(dependencies, list), "pip-audit JSON must contain a dependencies array"
           assert requirements, "No third-party dependency pins were audited"
           assert all("==" in line for line in requirements), "Audit requirements must be exact pins"
+          vulnerability_count = sum(len(item.get("vulns", [])) for item in dependencies)
+          assert vulnerability_count == 0, f"Found {vulnerability_count} known dependency vulnerabilities"
+          assert len(dependencies) == len(requirements), (
+              "The number of audited distributions does not match the pinned dependency set"
+          )
           print(f"SBOM components: {len(sbom['components'])}")
-          print(f"Third-party packages audited: {len(requirements)}")
-          print(f"Known vulnerability records: {len(audit)}")
+          print(f"Third-party packages audited: {len(dependencies)}")
+          print(f"Known vulnerability records: {vulnerability_count}")
           PY
 
       - name: Upload SBOM and vulnerability report
