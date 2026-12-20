@@ -77,8 +77,16 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 |---|---|
 | 200 | توکن معتبر و Role مجاز |
 | 401 | نبود Bearer Token، امضای نامعتبر، issuer/audience نادرست یا توکن منقضی |
-| 403 | کاربر معتبر است اما Role لازم ندارد |
+| 403 | کاربر معتبر است اما Role یا Scope لازم (`models:read`) را ندارد |
 | 503 | OIDC یا رجیستری در Startup/Runtime پیکربندی نشده است |
+
+## ۶. مجوز Scope و ثبت رخدادهای دسترسی
+
+برای خواندن رجیستری، داشتن Role مجاز به‌تنهایی کافی نیست. Access Token باید Scope دقیق `models:read` را نیز داشته باشد. نقش و Scope دو کنترل مستقل‌اند؛ شکست هرکدام پاسخ `403` تولید می‌کند.
+
+تمام تصمیم‌های Endpoint رجیستری، شامل نبود Bearer Token، تنظیم‌نبودن OIDC/رجیستری، Token نامعتبر، رد Role، رد Scope، موفقیت خواندن و خطای رجیستری، با یک `request_id` مستقل ثبت می‌شوند. رخدادها در جدول موجود `system_logs` با `event_type=security.authorization` ذخیره می‌شوند؛ در SQLite زمان ISO-8601 UTC و در PostgreSQL مقدار `TIMESTAMPTZ` است.
+
+ساختار پیام Audit شامل outcome، reason، شناسه کاربر و issuer تأییدشده، Roleها، Scopeها و تعداد مدل‌های بازگردانده‌شده است. **Access Token، Refresh Token، Authorization Header، Secret دستگاه و متن خام خطا در رخداد ذخیره نمی‌شوند.** اگر Audit Store در دسترس نباشد، Endpoint با `503` متوقف می‌شود و دسترسی بدون ثبت رخداد موفق اعلام نمی‌شود.
 
 ## ۶. اجرای سرور
 
@@ -94,7 +102,7 @@ API در صورت تنظیم OIDC، verifier را از Environment می‌ساز
 - رمز عبور کاربر، session، refresh token و password reset نگهداری یا مدیریت نمی‌شود.
 - JWT باید Access Token صادرشده برای Audience همین API باشد؛ ID Token را به‌جای Access Token نفرستید.
 - MFA، چرخه عمر حساب، فهرست کاربران، سیاست دعوت و حذف کاربر بر عهده Identity Provider است.
-- TLS termination، rate limiting، audit مرکزی و secret rotation در Reverse Proxy/Deployment باید تنظیم شوند.
+- TLS termination، rate limiting، انتقال متمرکز رخدادها به SIEM، و secret rotation در Reverse Proxy/Deployment هنوز نیازمند پیکربندی عملیاتی‌اند. ثبت محلی تصمیم‌های دسترسی رجیستری در `system_logs` پیاده‌سازی شده است.
 - Role mapping باید از سمت IdP با least privilege پیکربندی شود؛ صرف قرار دادن نام Role در توکن، سیاست دسترسی را ایمن نمی‌کند.
 - برای استقرار Production، JWKS URL باید HTTPS معتبر باشد و دسترسی شبکه به آن کنترل شود.
 
@@ -109,4 +117,4 @@ HMAC دستگاه Bearer Token نیست. JWT انسانی نیز جایگزین 
 
 ## ۹. آزمون
 
-`tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` پاسخ‌های 200/401/403/503 و دسترسی بر اساس Role را می‌آزماید. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
+`tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` پاسخ‌های 200/401/403/503، Role، Scope، ثبت رخداد و Fail-Closed هنگام خرابی Audit Store را می‌آزماید. آزمون SQLite و PostgreSQL نیز ذخیره رخداد را بررسی می‌کنند. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
