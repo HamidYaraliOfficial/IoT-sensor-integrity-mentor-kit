@@ -40,6 +40,24 @@ class SQLiteStore:
             row = connection.execute("SELECT sqlite_version() AS version").fetchone()
         return {"status": "ok", "sqlite_version": str(row["version"])}
 
+    def record_security_event(self, event: Any) -> int:
+        """Persist a structured authorization decision without storing credentials."""
+        message = event.to_message()
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """INSERT INTO system_logs
+                (occurred_at, level, event_type, device_id, request_id, message)
+                VALUES (?, ?, ?, NULL, ?, ?)""",
+                (
+                    event.occurred_at_utc().isoformat(),
+                    event.level,
+                    "security.authorization",
+                    event.request_id,
+                    message,
+                ),
+            )
+            return int(cursor.lastrowid)
+
     def store_dataframe(
         self,
         data: pd.DataFrame,
