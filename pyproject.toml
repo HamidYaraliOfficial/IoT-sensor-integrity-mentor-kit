@@ -28,6 +28,9 @@ database = [
   "SQLAlchemy>=2.0,<3",
   "psycopg[binary]>=3.1,<4",
 ]
+auth-distributed = [
+  "redis>=5,<7",
+]
 dashboard = [
   "streamlit>=1.32,<2",
 ]

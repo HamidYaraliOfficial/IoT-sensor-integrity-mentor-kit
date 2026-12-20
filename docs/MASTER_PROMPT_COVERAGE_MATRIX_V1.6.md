@@ -1,0 +1,251 @@
+<div dir="rtl" align="right">
+
+# ماتریس پوشش کامل پرامپت مادر — نسخه ممیزی ۱٫۶ | ۱۷۱ الزام، ۴۳ فصل
+
+**مرجع:** فایل «MASTER PROMPT – نسخه نهایی جامع و توسعه‌یافته» بازیابی‌شده از متن اولیه گفتگو (۴۲۶۲ خط).  
+**مخزن:** `HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit`  
+**تاریخ ممیزی:** ۲۰ دسامبر ۲۰۲۶  
+**نسخه ممیزی:** ۱٫۶ (بر اساس شاخه `feat/auth-hardening-docs-v1.6`)
+
+> این ماتریس دقیقاً شماره‌گذاری الزامات ۱ تا ۱۷۱ پرامپت مادر را حفظ می‌کند. «سند تولید شده» به معنای «قابلیت اجرایی کامل» نیست. وضعیت فقط وقتی Done است که شاهد مشخص و آزمون پذیرش وجود داشته باشد.
+
+## ۱. معیار وضعیت
+
+- **Done:** خروجی مشخص تولید شده و کنترل پذیرش مناسب آن موفق است.
+- **Partial:** بخشی از خروجی یا سند وجود دارد، اما محتوا/آزمون/یکپارچه‌سازی کامل نیست.
+- **Pending:** هنوز خروجی اجرایی یا آزمون کافی وجود ندارد.
+- **Blocked:** وابسته به دسترسی، مجوز داده، سرویس بیرونی یا تصمیم مالک مخزن است.
+
+## ۲. ماتریس ۱۷۱ الزام
+
+| ID | الزام پرامپت مادر | وضعیت فعلی | شاهد/مسیر | اقدام لازم |
+|---:|---|---|---|---|
+| ۱ | نقش و مسئولیت‌های تخصصی (امنیت، IoT، AI، پژوهش، آموزش، QA و GitHub) | Partial | README و نقشه پروژه | نگاشت مسئولیت به تحویل‌دادنی و تست هر فاز |
+| ۲ | تعریف دقیق خروجی نهایی در آموزش، مستندات قابل ویرایش، نرم‌افزار، داده و ابزار منتور | Partial | ساختار `docs/` و `docs/releases/` | بستن کامل خروجی‌های نرم‌افزار/آزمایش و پذیرش کاربر |
+| ۳ | مطالعه منبع رسمی پروپوزال | Partial | `docs/competition_requirements_analysis.md` | تطبیق صفحه/بند دقیق Word و ثبت trace هر معیار |
+| ۴ | حفظ ماهیت اصلی مسابقه و مرز آن با IDS عمومی | Done | README، کتابچه و ارائه v1.4 | حفظ این مرز در تمام گزارش‌ها و داده‌ها |
+| ۵ | تعریف شش خانواده دستکاری | Partial | `attack_guides/`، simulator، six-attack chart | پوشش کد/تست/پارامتر و evidence مستقل هر حمله |
+| ۶ | بارم‌بندی رسمی ۱۰۰ پایه + ۴۰ تشویقی | Done | کتابچه، داوری، CSV امتیازدهی | هیچ تغییری بدون سند رسمی منبع اعمال نشود |
+| ۷ | طراحی نقشه جامع آموزشی | Partial | `docs/curriculum_fa.md` و ۱۹ جزوه | نگاشت تمام زیرموضوع‌ها به درس، آزمایش، کد و آزمون |
+| ۸ | استاندارد ساختار محتوای هر جلسه | Partial | ۱۹ جزوه و ۱۹ deck شش‌اسلایدی | افزودن منابع دقیق، کد قابل اجرا، داده و rubric عددی |
+| ۹ | ماژول صفر: معرفی مسابقه و مسیر پروژه | Partial | Module_00 | افزودن سخنرانی کامل، تمرین، داده و پاسخ‌نامه جامع |
+| ۱۰ | ماژول یک: مبانی IoT | Partial | Module_01 | تکمیل پروتکل‌ها، sensor data contract و کارگاه عملی |
+| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، `auth.py`، `RedisReplayGuard`، راهنمای کدبه‌کد و CI | تست Redis 7 واقعی با دو Client مستقل در CI موفق است؛ KMS/Vault، چرخش/ابطال کلید و ورود انسانی مستقل هنوز لازم‌اند |
+| ۱۲ | ماژول سه: مدل تهدید و طبقه‌بندی حملات | Partial | Module_03، attack matrix | توسعه threat scenario و ارزیابی پوشش تهدید |
+| ۱۳ | ماژول چهار: Time-Series Analysis | Partial | Module_04، نمودارها | آزمایش seasonality، lag، missingness و drift طبیعی |
+| ۱۴ | ماژول پنج: پردازش و آماده‌سازی داده | Partial | Module_05، data dictionary | Pipeline اجرایی با testهای schema/units/time |
+| ۱۵ | ماژول شش: روش‌های آماری | Partial | `detection/statistical.py` | پیاده‌سازی EWMA/CUSUM/IQR/SPC و benchmark |
+| ۱۶ | ماژول هفت: مبانی AI/ML | Partial | Module_07 | تمرین supervised/unsupervised و انتخاب مدل با شواهد |
+| ۱۷ | ماژول هشت: الگوریتم‌های ML | Partial | `detection/classical_ml.py` | تکمیل SVM/LOF/Boosting و train/validation/test pipeline |
+| ۱۸ | ماژول نه: Deep Learning | Pending | مبانی مفهومی در Module_09 | پیاده‌سازی MLP/CNN/LSTM/GRU/Autoencoder و آزمون |
+| ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
+| ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
+| ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
+| ۲۲ | ماژول سیزده: Database Engineering | Partial | Database Administration Guide | PostgreSQL integration/migration و benchmark |
+| ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
+| ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
+| ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Partial | Module_16 و CLI reference | acceptance test یکپارچه از generator تا DB/report |
+| ۲۶ | ماژول هفده: گزارش و ارائه | Partial | Speaker Script و Competition Deck | توسعه نمونه گزارش نهایی مستند به نتایج واقعی |
+| ۲۷ | ماژول هجده: نوآوری و روش‌های پیشرفته | Partial | Module_18 | پیاده‌سازی پژوهشی و ablation برای یک نوآوری مشخص |
+| ۲۸ | آموزش عمیق، نه جزوه خلاصه | Partial | Complete Course Book v1.4 | گسترش فصل‌ها به درس عمیق، منابع و مثال‌های محاسباتی |
+| ۲۹ | متن تدریس واقعی منتور | Partial | `instructor_notes/` | متن گفتاری کامل، پاسخ‌های داور و رفع اشکال هر جلسه |
+| ۳۰ | آموزش تصویری | Partial | جلد و پنج نمودار مرجع، ۶ حمله | تصویر/نمودار اختصاصی برای همه ۱۹ ماژول و الگوریتم‌ها |
+| ۳۱ | معماری نرم‌افزار | Partial | `src/iot_sensor_integrity/` | تکمیل dependency boundaries و component contracts |
+| ۳۲ | ساختار کدنویسی | Partial | `src/`, `tests/`, `pyproject.toml` | پوشش معماری، config، logging و error model |
+| ۳۳ | کدهای الزامی تولید/حمله/پردازش/تشخیص/ارزیابی/DB | Partial | ماژول‌های موجود | تکمیل روش‌های مفقود و acceptance tests سرتاسری |
+| ۳۴ | استاندارد کدها | Partial | Ruff و CI | افزودن type checking، security lint و coverage gate |
+| ۳۵ | مدل رفتاری پنج حسگر | Partial | `sensor_simulator.py` | کالیبراسیون/مدل فیزیکی و operating modes واقع‌گرایانه‌تر |
+| ۳۶ | سناریوهای محیطی | Pending | سطح دشواری generator | دما/رطوبت/بار/تغییر رژیم/خرابی حسگر و نویز قابل تنظیم |
+| ۳۷ | قابلیت تنظیم simulator | Partial | seed/level و پارامترهای حمله | پیکربندی یکپارچه، validation و tests برای مرزهای پارامتر |
+| ۳۸ | اصول Attack Simulation و حفظ baseline | Partial | attacks + dataset builder | آزمون مرزی/ترکیبی و audit تغییرات برای همه سناریوها |
+| ۳۹ | FDI | Partial | Attack_01 و simulator | سناریوهای ثابت/مقیاس‌دار/وابسته به فرایند و تست |
+| ۴۰ | Replay | Partial / بهبود‌یافته در v1.6 | `MemoryReplayGuard` محدود، `RedisReplayGuard` با `SET NX EX`، تست Fake Redis و TTL policy | تست Integration با Redis 7 واقعی و ۱۶ تلاش هم‌زمان از دو Client مستقل در CI موفق است؛ Failover، ACL/TLS، persistence و retry/idempotency عملیاتی باقی‌اند |
+| ۴۱ | Sensor Freezing | Partial | Attack_03 | تشخیص زمینه‌مند و آزمون حالت پایدار واقعی |
+| ۴۲ | Gradual Drift | Partial | Attack_04 | Drift طبیعی در برابر حمله و CUSUM/EWMA |
+| ۴۳ | Spike | Partial | Attack_05 | single/multi-point burst و ارزیابی تأخیر |
+| ۴۴ | Cross-Sensor Inconsistency | Partial | Attack_06 | قیود فیزیکی معتبر و graph relationships |
+| ۴۵ | فرمت استاندارد داده | Partial | Data Dictionary | JSON Schema/Parquet contracts و validator مستقل |
+| ۴۶ | بررسی دیتاست‌های عمومی | Partial | Research and Dataset Guide | بازبینی مجوز، نسخه، labels و دسترسی هنگام دانلود |
+| ۴۷ | Dataset Profile | Partial | dataset profiles و Dataset Card template | تکمیل metadata برای هر نسخه/منبع واقعی |
+| ۴۸ | تولید دیتاست مصنوعی | Partial | `dataset_builder.py` | آزمون کیفیت، coverage و benchmark سه سطح |
+| ۴۹ | مدیریت نسخه دیتاست | Partial | seed/version/hash templates | registry و manifest ماشین‌خوان و immutable |
+| ۵۰ | هدف آموزش پایگاه داده | Partial | Database Guide | آموزش transaction، index، isolation و backup عملی |
+| ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
+| ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
+| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial | `schema.sql` و `database_schema_fa.md` | بررسی migration، constraints و event multi-sensor |
+| ۵۴ | اتصال Python به DB | Partial | `SQLiteStore` | PostgreSQL repository و integration tests |
+| ۵۵ | فایل‌های موردنیاز Database | Partial | schema, store, backup docs | تکمیل migration، seed data و admin scripts |
+| ۵۶ | امنیت Database | Partial | راهنما و query پارامتری | roles, least privilege, secret rotation, audit |
+| ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
+| ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
+| ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
+| ۶۰ | معماری نرم‌افزار تفصیلی | Partial | package structure | component API و end-to-end contracts |
+| ۶۱ | داشبورد اختیاری | Pending | هنوز پیاده‌سازی نشده | Streamlit/Web dashboard در صورت حفظ دامنه |
+| ۶۲ | طراحی آزمایش | Partial | Evaluation Protocol | ثبت preregistered hypotheses و execution artifacts |
+| ۶۳ | جلوگیری از Leakage | Partial | feature validation و guides | group split و tests برای overlap/ground truth |
+| ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
+| ۶۵ | Point/Event evaluation | Partial | event metrics و handbook | آزمون تطبیق رخداد، tolerance و matching rule |
+| ۶۶ | مقایسه روش‌ها | Pending | محتوای آموزشی | benchmark چندمدلی با split و feature یکسان |
+| ۶۷ | گزارش نهایی آزمایش | Partial | Experiment Template | تولید خودکار report از خروجی اجرا |
+| ۶۸ | جست‌وجوی منابع معتبر | Partial | منابع و Research Guide | مرور نظام‌مند با تاریخ/DOI/کیفیت منبع |
+| ۶۹ | اطلاعات کامل هر مقاله | Partial | Bib و references | DOI، venue، سال، dataset و limitation برای هر مقاله |
+| ۷۰ | مدیریت منابع | Partial | bib files | تکمیل citation keys و cross-reference با متن |
+| ۷۱ | تمرین Beginner/Intermediate/Advanced | Partial | `exercises/` | داده ورودی و پاسخ مرجع برای هر تمرین |
+| ۷۲ | ده پروژه کوچک عملی | Partial | `templates/10_small_projects_catalog_FA_v1.4.md` | هر پروژه پوشه مستقل، کد، داده، تست و rubric داشته باشد |
+| ۷۳ | آزمون‌ها | Partial | quiz sections و practice | بانک پرسش/پاسخ تشریحی و پوشش سرفصل‌ها |
+| ۷۴ | Mentor Handbook | Partial | کتابچه ۱٫۴ | توسعه نسخه نهایی همراه تمام پیوست‌ها و troubleshooting |
+| ۷۵ | محتوای الزامی Mentor Handbook | Partial | Handbook + rubric + lab | کنترل trace تمام الزامات در هر فصل |
+| ۷۶ | Troubleshooting | Partial | Troubleshooting Handbook | گسترش بر اساس خطاهای واقعی و پاسخ‌های آزموده‌شده |
+| ۷۷ | Evaluation Framework | Partial | Judging Handbook | rubric رسمی قابل‌پرکردن و شواهد هر معیار |
+| ۷۸ | بررسی راهکار پیشنهادی | Partial | scoring/checklists | نمونه‌های داوری و معیار کیفیت فنی |
+| ۷۹ | تشخیص ادعاهای غیرمعتبر | Partial | research/QA guides | review workflow و claim-evidence matrix |
+| ۸۰ | قالب‌های ارزیابی | Partial | score sheet CSV و coverage CSV | فرم قابل‌پرکردن و گزارش خودکار امتیاز |
+| ۸۱ | ده سند کامل آموزشی و فنی | Partial | Handbook/Coursebook/Lab/Code/Data/DB/... | Competition Final Report/Presentation Guide تکمیل شود |
+| ۸۲ | طراحی بصری PDF | Partial | cover, charts, new deck | بازبینی بصری تمام صفحات در ۱۰۰٪ و print-size |
+| ۸۳ | زبان و نگارش | Partial | متن فارسی و واژه‌نامه اولیه | ویرایش علمی/نگارشی تخصصی تمام فایل‌ها |
+| ۸۴ | DOCX قابل ویرایش | Partial | ۳۵ Word v1.4 | کنترل RTL، فهرست، تصاویر و سازگاری Word ویندوز |
+| ۸۵ | کنترل کیفیت PDF | Partial | QA_REPORT v1.4 | rendering regression، فونت، فهرست و لینک‌ها |
+| ۸۶ | اسلایدهای آموزش | Partial | ۱۹ deck مستقل و deck اصلی | تعمیق به تعداد اسلاید لازم برای هر فصل |
+| ۸۷ | ساختار اسلایدها | Partial | ۶ اسلاید ماژولی | speaker notes و نمودار تخصصی هر جلسه |
+| ۸۸ | ارائه مسابقه | Partial | ۱۸-slide competition deck | حذف کامل branding آموزشی و بازبینی روایت دفاع |
+| ۸۹ | اطلاعات مخزن GitHub | Done | repo metadata و README | نگهداری اطلاعات و maintainers |
+| ۹۰ | ساختار نهایی مخزن | Partial | docs/src/tests/releases | بازبینی نهایی root و artifact tree |
+| ۹۱ | README اصلی | Partial | README.md | لینک نسخه ۱٫۴ و Quick Start کامل |
+| ۹۲ | مدیریت License | Blocked | نیاز به انتخاب مالک | تعیین License کد، مستندات، داده و تصاویر |
+| ۹۳ | مدیریت نسخه | Partial | release folders و commits | semantic versioning، tags و changelog |
+| ۹۴ | بررسی اتصال GitHub | Done | GitHub connected app and Actions | حفظ دسترسی محدود و بررسی permission |
+| ۹۵ | ایجاد/مدیریت مخزن | Done | مخزن موجود | branch policy و ownership |
+| ۹۶ | انتشار فایل‌ها | Partial | v1.3 binaries committed؛ v1.4 workflow | بررسی commit نهایی و شمار فایل‌های v1.4 |
+| ۹۷ | تست کد | Partial | pytest/ruff CI | پوشش کامل و branch coverage |
+| ۹۸ | تست یکپارچه | Pending | workflow CI اولیه | end-to-end generator→detect→eval→DB |
+| ۹۹ | تست عملکرد | Pending | هنوز benchmark جامع نیست | latency, throughput, memory, scale tests |
+| ۱۰۰ | تست مستندات | Partial | PDF QA scripts | text, links, fonts, RTL, visual regression |
+| ۱۰۱ | گزارش QA | Partial | QA_REPORT v1.4 | تجمیع Software/Educational/Research/DB/Repo QA |
+| ۱۰۲ | اجرای مرحله‌ای پروژه | Partial | phases in PROGRESS.md | هر مرحله با deliverable و acceptance test بسته شود |
+| ۱۰۳ | ادامه تا اجرای عملی، نه فقط برنامه‌ریزی | Partial | release build workflow و CI | بستن همه pending software/research items |
+| ۱۰۴ | گزارش تحویل فازها | Partial | PROGRESS.md و release notes | ثبت گزارش هر فاز با commit and evidence |
+| ۱۰۵ | مستندات آموزشی | Partial | ۱۹ جزوه و Coursebook | تکمیل عمق تدریس و منابع |
+| ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
+| ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
+| ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
+| ۱۰۹ | پایگاه داده | Partial | SQLite | PostgreSQL/Timescale integration |
+| ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
+| ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
+| ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
+| ۱۱۳ | Explainable AI | Pending | مفهوم در نقشه پژوهش | SHAP/feature attribution evaluation |
+| ۱۱۴ | Concept Drift/Model Drift | Partial | موضوع در module_18 و EWMA example | detector، monitor و tests |
+| ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
+| ۱۱۶ | Uncertainty Estimation | Pending | در محتوای advanced | calibration، abstention و tests |
+| ۱۱۷ | Online Detection و Edge AI | Pending | محتوای مفهومی | streaming detector و latency/memory benchmark |
+| ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
+| ۱۱۹ | Sensor Trust Scoring | Pending | ماتریس نیازمندی | تعریف score، calibration و case studies |
+| ۱۲۰ | Graph-Based Sensor Relationships | Partial | cross-sensor chart/concept | graph construction و graph model tests |
+| ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
+| ۱۲۲ | تحلیل آماری نتایج | Partial | metric guides | CI، effect size و repeated-seed analysis |
+| ۱۲۳ | Robustness Testing | Pending | نیاز در coverage matrix | نویز، missingness، drift، adversarial variants |
+| ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
+| ۱۲۵ | Benchmarking | Pending | template موجود | benchmarkهای واقعی، reproducible configs |
+| ۱۲۶ | Model Registry | Pending | model card template | registry implementation and tests |
+| ۱۲۷ | Model Versioning | Partial | model card/experiment docs | versioned artifact store and migration |
+| ۱۲۸ | Model Monitoring | Pending | design only | performance/drift monitor and alerts |
+| ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
+| ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
+| ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
+| ۱۳۲ | Secure Software Development | Partial / بهبود‌یافته در v1.6 | HMAC، validation، Redis replay adapter، پارامتری‌بودن DB و CI در Python 3.11/3.12 | SAST، secret scanning در history، dependency review و KMS lifecycle هنوز لازم است |
+| ۱۳۳ | Software Supply Chain | Pending | requirements pins | SBOM, dependency review, provenance/attestation |
+| ۱۳۴ | Access Control | Pending | docs only | user roles and API auth if API enters scope |
+| ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
+| ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
+| ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
+| ۱۳۸ | Image Standard | Partial | generated cover/charts | per-module assets, attribution and 300-dpi print check |
+| ۱۳۹ | Table of Contents Standard | Partial | section headings | dynamic TOC fields and page numbering in Word/PDF |
+| ۱۴۰ | Project Management Files | Partial | progress and coverage docs | Gantt/MPP or project plan file, dependencies and milestones |
+| ۱۴۱ | Task Management | Partial | coverage and progress matrix | owner, due date, acceptance and links per task |
+| ۱۴۲ | Status Definition | Done | Done/Partial/Pending/Blocked documented | apply consistently to all artifacts |
+| ۱۴۳ | Dependencies | Partial | requirements and workflow | dependency graph and critical path |
+| ۱۴۴ | Automated Quality Control | Partial | GitHub Actions for code/docs | all artifact and security quality gates |
+| ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
+| ۱۴۶ | Issue Templates | Pending | not verified | bug, dataset, experiment, docs templates |
+| ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
+| ۱۴۸ | GitHub Security | Partial | secret policies documented | secret scanning, Dependabot, dependency review, permissions |
+| ۱۴۹ | No fabricated results | Done | clear synthetic/actual separation in docs | enforce for every new chart/result |
+| ۱۵۰ | CPU/GPU variants | Pending | not fully documented | CPU path and optional GPU path with tests |
+| ۱۵۱ | Staged code execution | Partial | Quickstart/CLI and workflows | new-user execution log with every step |
+| ۱۵۲ | Real error handling | Partial | Troubleshooting Handbook | implement/test every failure path |
+| ۱۵۳ | Execution sequence | Partial | Quickstart and lab manual | full mission run with logs and artifacts |
+| ۱۵۴ | Do not stop at planning | Partial | v1.4 local build and GitHub workflow | finish pending implementation/research work and release |
+| ۱۵۵ | Final project report | Pending | template exists | compile actual metrics/code/data/DB and remaining gaps |
+| ۱۵۶ | Final quality standard | Partial | acceptance standard in coverage docs | close all critical failures and release audit |
+| ۱۵۷ | Educational Quality Review | Partial | audit doc | final review after complete module set |
+| ۱۵۸ | Educational Coverage Matrix | Partial | this 171-ID matrix | close all items or declare blocked with owner/evidence |
+| ۱۵۹ | Software Quality Audit | Partial | audit document | test full code coverage and acceptance suite |
+| ۱۶۰ | AI/Dataset Quality Audit | Partial | research and dataset audit | run measured benchmarks and verify every dataset license |
+| ۱۶۱ | Database Quality Audit | Partial | database audit | PostgreSQL integration and load/restore tests |
+| ۱۶۲ | Repository Quality Audit | Partial | GitHub audit | security scan and v1.4 tree verification |
+| ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
+| ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
+| ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
+| ۱۶۶ | Full laboratory execution guide | Partial | Practical Lab Manual | commands, sample data, expected outputs and screenshots per lab |
+| ۱۶۷ | Complete demonstration project | Partial | simulator/CLI and template | one end-to-end submission-ready project with real run evidence |
+| ۱۶۸ | Mentor question bank | Partial | exercises and speaker Q&A | structured bank by module/difficulty with full answers |
+| ۱۶۹ | Bilingual technical glossary | Pending | terminology across docs | full Persian/English glossary with consistent definitions |
+| ۱۷۰ | Concept relationship map | Partial | pipeline, dependency graph concept | complete curriculum prerequisite graph/visual map |
+| ۱۷۱ | Final Acceptance Criteria | Partial | project acceptance section and QA docs | execute criteria and attach signed test evidence |
+
+## ۳. جمع‌بندی نسخه ۱٫۴
+
+**در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
+
+**باقی‌مانده‌های اصلی:** پیاده‌سازی و benchmark کامل Deep Learning، توسعه چند الگوریتم پیشرفته، PostgreSQL/Timescale integration، API/داشبورد در صورت حفظ دامنه، اجرای end-to-end با نتایج واقعی، ۱۰ پروژه مستقل با کد و داده، glossary کامل، TOC و بازبینی دیداری تک‌تک صفحات/اسلایدها و آزمون پذیرش مستقل.
+
+## ۴. سیاست اعلام نسخه نهایی
+
+تا زمانی که همه ۱۷۱ الزام یا تکمیل نشده‌اند یا با دلیل، شاهد و مالک به‌صورت Blocked/Out-of-Scope ثبت نشده‌اند، نسخه نهایی کامل اعلام نمی‌شود. هیچ Accuracy، F1، throughput یا نتیجه آزمایشی بدون artifact قابل‌بازتولید و پروتکل ثبت‌شده گزارش نخواهد شد.
+
+## به‌روزرسانی وضعیت کد — ۲۰ دسامبر ۲۰۲۶
+
+| شناسه پرامپت | موضوع | وضعیت تازه | شاهد |
+|---|---|---|---|
+| ۱۵–۱۶ | تشخیص آماری و مدل‌های ML | Partial | advanced_detectors.py و تست‌های EWMA/CUSUM/IQR/Stuck-at؛ اتصال کامل و benchmark باز است |
+| ۱۸–۱۹ | یادگیری عمیق | Partial | deep_learning.py شامل MLP/CNN1D/LSTM/GRU/Autoencoder؛ آزمون CPU ۲۴ تست در کل افزوده‌ها، benchmark باز |
+| ۱۱۹ | Sensor Trust Scoring | Partial | trust_score.py با hard veto احراز اصالت؛ شاخص heuristic و calibration باز |
+| ۱۲۶–۱۳۰ | Model Lifecycle / Model Card | Partial | قالب Model Card در بسته هست؛ registry و monitoring عملیاتی باز |
+| ۱۲۱–۱۲۵ | Benchmark / Ablation / Robustness | Pending | آزمون واحد به معنی benchmark پژوهشی نیست |
+
+
+## تکمیل مسیر چندکلاسه حمله و جلوگیری از نشت سناریو
+
+| شناسه الزام | شرح | وضعیت | شاهد | محدودیت |
+|---|---|---|---|---|
+| ۱۲ | استخراج ویژگی سری زمانی | Partial/بهبود‌یافته | features/temporal.py | rolling state اکنون به scenario_id محدود است؛ ویژگی‌های دامنه‌ای هنوز نیاز به توسعه دارند |
+| ۱۷ | تشخیص نوع حمله | Partial/پیاده‌سازی پایه | detection/classical_ml.py، experiments/scripts/run_synthetic_attack_classification.py | فقط baseline مصنوعی؛ نه benchmark میدانی |
+| ۶۳ | جلوگیری از Data Leakage | Partial/تقویت‌شده | evaluation/splitting.py | گروه‌بندی سناریویی فعال؛ ارزیابی بین‌دستگاهی/بین‌دامنه‌ای هنوز باز است |
+| ۶۴–۶۵ | ارزیابی Point/Event | Partial | evaluation/metrics.py و event_metrics.py | نوع حمله به‌صورت multiclass؛ Attribution حسگر از stream؛ زمان رخداد از Episode matching |
+
+
+---
+
+## ممیزی افزوده نسخه ۱٫۶ — امنیت درخواست، Nonce و Credential
+
+این به‌روزرسانی، وضعیت واقعی شاخه توسعه را ثبت می‌کند و هیچ قابلیت طراحی‌شده‌ای را به‌عنوان سرویس عملیاتی معرفی نمی‌کند.
+
+| موضوع | وضعیت v1.6 | شاهد | محدودیت/اقدام باز |
+|---|---|---|---|
+| امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` | HTTP endpoint و API Gateway در مخزن موجود نیست |
+| اعتبارنامه دستگاه | Implemented | `DeviceKeyStore` و `IOT_DEVICE_KEYS_JSON` | Secret Manager/KMS/Vault و Rotation/Revocation عملیاتی نیست |
+| HMAC-SHA256 | Implemented | امضای وابسته به method/path/device/key/timestamp/nonce/body digest | HMAC درستی فیزیکی داده را اثبات نمی‌کند |
+| بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
+| Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
+| Replay در یک پردازه | Implemented | `MemoryReplayGuard` با ظرفیت محدود | با restart پاک می‌شود و بین Workerها مشترک نیست |
+| Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
+| ورود کاربر انسانی | Pending | فقط مرز معماری OIDC/OAuth در مستندات تشریح شده | Identity Provider، Session، RBAC و Password Lifecycle وجود ندارد |
+| JWT/Access/Refresh Token | Not Implemented | مستندات صریحاً عدم صدور را ثبت می‌کنند | نباید HMAC signature به‌عنوان Bearer/JWT Token معرفی شود |
+| کنترل دسترسی API | Pending | نقشه نقش‌های پیشنهادی در Master Prompt | API و RBAC اجرایی وجود ندارد |
+| TLS | Deployment Requirement | Production checklist | TLS server/config در این کتابخانه پیاده‌سازی نشده است |
+
+### تست‌های امنیتی v1.6
+
+CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` موفق شد؛ پس از افزودن Race Test باید اجرای بعدی همین شاخه نیز سبز بماند. تست‌ها شامل پذیرش درخواست معتبر، رد Nonce تکراری، رد بدنه دستکاری‌شده، رد Timestamp خارج از پنجره، اعمال TTL، کنترل حداقل TTL، محدودیت ظرفیت حافظه، Claim اتمیک Redis با Fake Redis و Fail-Closed در خطای Store هستند.
+
+**قید علمی:** Fake Redis قرارداد خطا و عدم افشای Nonce را کنترل می‌کند؛ یک Integration Test واقعی با Redis 7 در GitHub Actions نیز دو Client مستقل را برای Claim یک Nonce مشترک آزمود و موفق شد. Failover، persistence، ACL/TLS، latency و آزمون بار چندپردازه‌ای در مقیاس Production همچنان باز هستند.
+

@@ -32,7 +32,45 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+      - name: Compile v1.6 document build sources
+        run: |
+          python -m py_compile docs/releases/v1.6/source/build_release.py
+          python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Run unit tests
         run: pytest -q
+      - name: Lint
+        run: ruff check src tests
+
+  redis-integration:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      IOT_REDIS_URL: redis://localhost:6379/15
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and Redis integration dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,auth-distributed]"
+      - name: Run real Redis replay integration test
+        run: pytest -q tests/integration/test_redis_replay_guard.py
       - name: Lint
         run: ruff check src tests

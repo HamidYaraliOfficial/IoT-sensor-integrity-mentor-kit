@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** نسخه آغازین مهندسی. وضعیت هر قابلیت در [PROGRESS.md](PROGRESS.md) ثبت می‌شود. هیچ قابلیت یا نتیجه‌ای پیش از آزمون موفق، «تکمیل‌شده و آزموده‌شده» معرفی نمی‌شود.
+> **وضعیت توسعه:** شاخه سخت‌سازی امنیت و انتشار فارسی v1.6 در PR شماره ۱ قرار دارد. Python CI و اعتبارسنجی کامل بسته v1.6 موفق شده‌اند؛ وضعیت باینری‌های منتشرشده در `main` پس از Merge و اجرای Workflow انتشار به‌روزرسانی می‌شود. جزئیات و اقلام باز در [PROGRESS.md](PROGRESS.md) ثبت می‌شوند.
 
 ## شروع سریع
 
@@ -78,6 +78,7 @@ flowchart RL
 - [برنامه آموزشی ۱۹ ماژولی](docs/curriculum_fa.md)
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
 - [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
+- [راهنمای کدبه‌کد احراز هویت و گردش درخواست](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
@@ -90,9 +91,9 @@ flowchart RL
 
 ## احراز هویت و مدیریت کلید
 
-در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. کلیدها از متغیر محیطی بارگذاری می‌شوند؛ هیچ Secret واقعی نباید در Git ثبت شود.
+در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. برای چند Worker، آداپتور اختیاری Redis مبتنی بر SET NX EX نیز در ماژول امنیت افزوده شده است. کلیدها از متغیر محیطی بارگذاری می‌شوند؛ هیچ Secret واقعی نباید در Git ثبت شود.
 
-این امضا یک **Bearer Token** یا JWT نیست. در نسخه فعلی، صدور/تمدید JWT و ورود کاربران انسانی پیاده‌سازی نشده است. Replay Guard فعلی درون‌حافظه‌ای و تک‌پردازه‌ای است؛ استقرار چند Worker به Replay Store اتمیک مشترک نیاز دارد. همچنین امضای معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. جزئیات در [سند امنیت](docs/SECURITY_AUTHENTICATION_FA.md) آمده است.
+این امضا یک **Bearer Token** یا JWT نیست. در نسخه فعلی، صدور/تمدید JWT و ورود کاربران انسانی پیاده‌سازی نشده است. MemoryReplayGuard برای تست و یک پردازه است؛ RedisReplayGuard برای Claim اتمیک مشترک ارائه شده و به وابستگی اختیاری redis نیاز دارد. همچنین امضای معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. جزئیات در [سند امنیت](docs/SECURITY_AUTHENTICATION_FA.md) آمده است.
 
 ## اصول داده و ارزیابی
 
@@ -147,7 +148,8 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 **محتوای باینری نسخهٔ ۱٫۴ پس از اجرای موفق Workflow در مسیر docs/releases/v1.4/files/ قرار می‌گیرد:** ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX؛ شامل کتابچه، کتاب جامع ۱۹ فصل، راهنمای آزمایشگاه، کدنویسی، دیتاست، پایگاه داده، ارزیابی، گزارش و ارائهٔ مسابقه، ۱۹ جزوه و ۱۹ ارائهٔ مستقل ماژول، و شش راهنمای حمله.
 
 ### مستندات مهندسی و کنترل پوشش
-- ماتریس پوشش ۱۷۱ الزام: docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.4.md
+- ماتریس پوشش ۱۷۱ الزام (نسخه ممیزی ۱٫۶): [docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- ممیزی اختصاصی احراز هویت و اعتبارنامه‌ها: [docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
 - بازبینی کیفیت آموزشی: docs/FINAL_EDUCATIONAL_QUALITY_REVIEW_V1.4.md
 - ممیزی مهندسی نرم‌افزار: docs/FINAL_SOFTWARE_ENGINEERING_AUDIT_V1.4.md
 - ممیزی AI و دیتاست: docs/FINAL_AI_DATASET_RESEARCH_AUDIT_V1.4.md
@@ -270,3 +272,38 @@ streamlit run dashboard/app.py
 - [گزارش QA](docs/releases/v1.5/files/QA_REPORT_FA_v1.5.json) و [خلاصه نهایی QA](docs/releases/v1.5/FINAL_QA_SUMMARY_FA.md)
 
 **نتیجه QA:** ۵۹ PDF با ۷۴۱ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ ارائه ماژولی، ۱۰۰٪ RTL در Word و PowerPoint، صفر عکس شخصی، ۴۶ پیش‌نمایش QA و CRC معتبر ZIP. جزئیات و محدودیت‌های فنی در فهرست تحویل ثبت شده‌اند.
+
+
+---
+
+## توسعه نسخه ۱٫۶ — سخت‌سازی احراز هویت و کنترل کیفیت اسناد
+
+- [راهنمای کدبه‌کد احراز هویت](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [سند امنیت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
+- [شاخه توسعه نسخه ۱٫۶](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/tree/feat/auth-hardening-docs-v1.6)
+- [منبع سازنده اسناد نسخه ۱٫۶](docs/releases/v1.6/source/build_release.py)
+
+نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. ورود کاربران انسانی، JWT/OIDC، API عملیاتی و Redis integration test با سرویس واقعی هنوز قابلیت‌های جداگانه و تکمیل‌نشده‌اند.
+
+
+### مستندات امنیتی و ماتریس v1.6
+- [ماتریس به‌روزشده ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- [ممیزی احراز هویت و Credential](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- [Workflow ساخت و انتشار فایل‌های v1.6](.github/workflows/build-release-v1-6.yml)
+- [Workflow اعتبارسنجی فایل‌های v1.6](.github/workflows/validate-release-v1-6.yml)
+
+
+---
+
+## اعتبارسنجی و انتشار نسخه ۱٫۶
+
+- [Pull Request شاخه v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/1)
+- [Python CI — Python 3.11/3.12 و Redis Integration](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50660058256)
+- [اعتبارسنجی بسته فارسی v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50660058255)
+- ماتریس ۱۷۱ الزام/۴۳ فصل: [MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- ممیزی امنیت و احراز هویت: [FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- راهنمای کدبه‌کد احراز هویت: [AUTHENTICATION_CODE_WALKTHROUGH_FA.md](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+
+**خروجی کنترل‌شده CI:** ۵۹ PDF (۴۲۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Naskh Arabic؛ تصویر شخصی صفر. Workflow انتشار، پس از ادغام PR به `main`، باینری‌ها و Manifest/Checksum را در `docs/releases/v1.6/files/` commit می‌کند.
+
+**مرز فنی:** HMAC-SHA256 و کنترل Replay دستگاه پیاده‌سازی شده‌اند؛ JWT/OIDC انسانی، API عملیاتی، TLS termination و اتصال Production به KMS/Vault/HSM در این مرحله ادعا نمی‌شوند.

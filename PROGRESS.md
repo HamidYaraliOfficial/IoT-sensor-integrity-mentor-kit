@@ -295,3 +295,54 @@ SHA-256 آرشیو:
 - متن کتابچه، ارائه، سخنرانی و راهنمای کد با قابلیت‌های واقعی کد همسان شده است. داشبورد Streamlit آفلاین و ماژول‌های optional ML/DL موجودند؛ API/MQTT زنده و PostgreSQL عملیاتی هنوز تکمیل نشده‌اند.
 - نتیجه آزمایش مصنوعی v0.4 همچنان baseline ضعیف است؛ Macro-F1 خام حدود ۰٫۵۱۸ و Event-F1 خام حدود ۰٫۵۶۰. در مستندات ادعای عملکرد صنعتی یا benchmark جامع مطرح نشده است.
 - فهرست فارسی و لینک مستقیم همه خروجی‌ها: `docs/releases/v1.5/INDEX_FA.md`.
+
+
+## برنامه نسخه ۱٫۶ — امنیت درخواست و بازبینی انتشار
+
+**شاخه توسعه:** `feat/auth-hardening-docs-v1.6`
+
+| مورد | وضعیت در شاخه | شواهد / محدودیت |
+|---|---|---|
+| سخت‌سازی سیاست Timestamp/Nonce | Implemented | TTL باید کل پنجره ±Clock Skew را پوشش دهد |
+| محدودسازی Replay Guard حافظه‌ای | Implemented | ظرفیت محدود؛ برای تک‌پردازه و آموزش |
+| Redis Replay Guard | Implemented | آداپتور SET NX EX؛ Fake Redis tests و Integration Test با Redis 7، دو Client مستقل — CI موفق |
+| مستند کدبه‌کد احراز هویت | Implemented | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` |
+| جداسازی Device Auth از User Auth | Documented | JWT/OIDC و ورود کاربر هنوز پیاده‌سازی نشده‌اند |
+| مسیر تولید نسخه ۱٫۶ | Draft | `docs/releases/v1.6/source/` و Workflow؛ انتشار فایل‌های باینری پس از اجرای CI/Workflow |
+| اصلاح خروجی بصری | Draft | فونت Noto Naskh Arabic، حذف page break اجباری، کنترل صفحه خالی در بدنه |
+| حذف تصویر شخصی | Verified for v1.5 package | گزارش QA نسخه ۱٫۵ مقدار `personal_photo_files=[]` دارد؛ هیچ پرتره‌ای در پیش‌نمایش‌های بازبینی‌شده مشاهده نشد |
+
+در اجرای GitHub Actions شماره `50660058256`، Jobهای Python 3.11، Python 3.12 و Redis Integration همگی موفق شدند. Workflow اعتبارسنجی انتشار نسخه ۱٫۶ شماره `50660058255` نیز با موفقیت کامل شد؛ ۴۲۹ صفحه PDF رندر و بدون Issue ثبت‌شده گزارش شدند. تست Redis اکنون علاوه بر دو درخواست ترتیبی، ۱۶ تلاش هم‌زمان از دو Client مستقل را برای یک Nonce می‌آزماید. Failover/ACL/TLS/persistence و آزمون بار Production، ورود انسانی OIDC، API عملیاتی، PostgreSQL عملیاتی و بازبینی چشمی تک‌تک صفحات در اندازه چاپ همچنان باز هستند.
+
+
+---
+
+## نتیجه اعتبارسنجی v1.6 — ۲۰ دسامبر ۲۰۲۶
+
+**شاخه:** `feat/auth-hardening-docs-v1.6`  
+**Pull Request:** [#1 — harden device authentication and prepare Persian release v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/1)
+
+### نتایج آزمون و ساخت
+- Python CI شماره `50660058256`: هر سه Job (Python 3.11، Python 3.12 و Redis Integration) موفق.
+- تست Redis 7: دو Client مستقل؛ یک Nonce مشترک؛ ۱۶ Claim هم‌زمان؛ انتظار دقیقاً یک Claim موفق.
+- Workflow اعتبارسنجی اسناد شماره `50660058255`: موفق.
+- خروجی ساخت: ۵۹ PDF، ۴۲۹ صفحه رندرشده، ۳۸ DOCX و ۲۱ PPTX.
+- راست‌چین بودن پاراگراف‌های DOCX: ۳۶۳۸/۳۶۳۸ (۱۰۰٪).
+- راست‌چین بودن Runهای فارسی DOCX: ۳۷۸۵/۳۷۸۵ (۱۰۰٪).
+- راست‌چین بودن جدول‌های DOCX: ۳۹۷/۳۹۷ (۱۰۰٪).
+- راست‌چین بودن پاراگراف‌های فارسی PPTX: ۱۰۰٪؛ تخلف فونت و Branding: صفر.
+- فایل/اسلاید دارای عکس شخصی: صفر؛ ۲۶ دارایی تصویری فنی/نموداری؛ ۳۵ Contact Sheet کنترل QA.
+- کتابچه منتور و متن سخنرانی به‌ترتیب ۲۷ و ۱۱ صفحه‌اند؛ صفحه خالی انتهایی متن سخنرانی رفع شده است.
+- نام فونت فارسی خروجی: `Noto Naskh Arabic`.
+
+### وضعیت انتشار باینری
+بسته کامل در اجرای اعتبارسنجی ساخته و QA شده و Artifact پیش‌نمایش/گزارش در GitHub Actions موجود است. Workflow انتشار نهایی، پس از ادغام PR به `main` و اجرای موفق، فایل‌های باینری را در `docs/releases/v1.6/files/` commit و push می‌کند. تا پیش از آن، باینری‌های v1.6 را نباید در `main` منتشرشده تلقی کرد.
+
+### موارد باز فنی
+- API ingestion عملیاتی و TLS termination.
+- اتصال Production به KMS/Vault/HSM و Runbook چرخش/ابطال کلید.
+- User Authentication مبتنی بر OIDC/JWT و RBAC انسانی.
+- PostgreSQL/TimescaleDB، Migration و تست‌های integration/load.
+- Failover، ACL/TLS، persistence و observability برای Redis.
+- Benchmark چنددیتاستی و ablation معتبر برای مقایسه ML/DL.
+- بازبینی نهایی متن علمی و رندر Word/PowerPoint روی Microsoft Office ویندوز.
