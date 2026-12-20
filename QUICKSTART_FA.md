@@ -7,7 +7,6 @@
 - Python 3.11 یا جدیدتر
 - Git
 - حداقل ۲ گیگابایت فضای آزاد برای اجرای نمونه‌ها
-- دسترسی مدیریتی برای نصب بسته‌ها فقط در صورت نیاز سیستم
 
 ## ۲. دریافت مخزن
 
@@ -16,7 +15,7 @@ git clone https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit
 cd IoT-sensor-integrity-mentor-kit
 ```
 
-## ۳. ساخت محیط مجازی
+## ۳. محیط مجازی و نصب
 
 Windows PowerShell:
 
@@ -24,6 +23,7 @@ Windows PowerShell:
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
+pip install -e ".[dev]"
 ```
 
 Linux / macOS:
@@ -32,27 +32,81 @@ Linux / macOS:
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-```
-
-## ۴. نصب وابستگی‌ها
-
-```bash
 pip install -e ".[dev]"
 ```
 
-اگر بسته نصب نشد، نسخه Python و خروجی کامل خطا را ثبت کنید. از نصب تصادفی نسخه‌های ناسازگار خودداری کنید.
+برای مدل‌های یادگیری ماشین کلاسیک:
 
-## ۵. اجرای آزمون‌ها
+```bash
+pip install -e ".[dev,ml]"
+```
+
+## ۴. اجرای آزمون‌ها
 
 ```bash
 pytest -q
+ruff check src tests
 ```
 
-## ۶. اجرای اولین آزمایش
+## ۵. ساخت دیتاست مصنوعی کامل
 
-فرمان‌های CLI پس از تکمیل پیاده‌سازی در این سند به‌روز می‌شوند. در وضعیت فعلی، از تست‌های کوچک کد برای اطمینان از نصب استفاده کنید و تا پیش از ثبت موفقیت آزمون CLI، اجرای یک فرمان تولید دیتاست را تضمین‌شده فرض نکنید.
+```bash
+iot-integrity dataset --samples-per-sensor 1000 --seed 42 --level 1
+```
 
-## ۷. اصول ایمنی و صحت آزمایش
+خروجی شامل CSV پنج نوع حسگر و JSON Metadata است که شش خانواده حمله را پوشش می‌دهد.
+
+سطوح:
+- Level 1: حملات آشکار برای آموزش پایه
+- Level 2: شدت کمتر همراه نویز
+- Level 3: تغییرات ظریف‌تر و دامنه دشوارتر
+
+توجه: این داده‌ها مصنوعی آموزشی‌اند و اندازه‌گیری واقعی فرایند صنعتی نیستند.
+
+## ۶. تولید داده سالم یا یک حمله
+
+```bash
+iot-integrity generate --samples 1000 --seed 42 --attack none
+```
+
+```bash
+iot-integrity generate --samples 1000 --seed 42 \
+  --attack false_data_injection \
+  --sensor-id temperature-01 \
+  --start 300 --duration 60 --intensity 5
+```
+
+برای Replay، زمان شروع باید از طول پنجره Replay بزرگ‌تر باشد تا بلوک مرجع قدیمی وجود داشته باشد.
+
+## ۷. ارزیابی Baseline
+
+```bash
+iot-integrity evaluate data/generated/sensor_data.csv \
+  --sensor-id temperature-01 --threshold 3.5
+```
+
+این Baseline از Robust Z-score استفاده می‌کند و یک Detector عمومی/قطعی برای همه حملات نیست. نتیجه باید همراه با محدودیت، نرخ هشدار کاذب و معیار Event-Level تفسیر شود.
+
+## ۸. راه‌اندازی SQLite
+
+```bash
+python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(); s.initialize(); print(s.health_check())"
+```
+
+ثبت دیتاست با Python:
+
+```python
+from iot_sensor_integrity.database import SQLiteStore
+from iot_sensor_integrity.simulation import build_synthetic_dataset
+
+data, metadata = build_synthetic_dataset(seed=42, level=1)
+store = SQLiteStore("data/iot_integrity.sqlite3")
+store.initialize()
+print(store.store_dataframe(data, random_seed=metadata["seed"]))
+print(store.measurement_count())
+```
+
+## ۹. اصول ایمنی و صحت آزمایش
 
 - فقط از داده مصنوعی یا مجموعه‌داده‌ای استفاده کنید که مجوز استفاده از آن را بررسی کرده‌اید.
 - هیچ پیام یا تغییری به حسگر یا سامانه عملیاتی ارسال نکنید.
@@ -61,10 +115,12 @@ pytest -q
 - از ورود `original_value`، `attack_type` یا سایر برچسب‌های حقیقت مبنا به ویژگی‌های مدل جلوگیری کنید.
 - برای ارزیابی، داده‌های یک رخداد یا پنجره‌های هم‌پوشان را میان آموزش و آزمون تقسیم نکنید.
 
-## ۸. راهنماهای بعدی
+## ۱۰. راهنماهای بعدی
 
 - [راهنمای معماری](docs/architecture_fa.md)
 - [امنیت و احراز هویت](docs/SECURITY_AUTHENTICATION_FA.md)
+- [شش جزوه حمله](docs/attacks/)
+- [راهنمای دیتاست‌ها](docs/datasets/dataset_profiles_fa.md)
 - [فرهنگ داده](docs/data_dictionary_fa.md)
 - [پروتکل ارزیابی](docs/evaluation_protocol_fa.md)
 - [وضعیت پروژه](PROGRESS.md)
