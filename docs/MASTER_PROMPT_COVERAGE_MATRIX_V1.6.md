@@ -133,7 +133,7 @@
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
 | ۱۱۳ | Explainable AI | Pending | مفهوم در نقشه پژوهش | SHAP/feature attribution evaluation |
-| ۱۱۴ | Concept Drift/Model Drift | Partial | موضوع در module_18 و EWMA example | detector، monitor و tests |
+| ۱۱۴ | Concept Drift/Model Drift | Partial / بهبود‌یافته در فاز جریانی | detection/drift.py، PageHinkleyDriftDetector و MultiSensorDriftMonitor؛ آزمون تغییر مثبت/منفی، Stream پایدار، داده مفقود، baseline ثابت و جداسازی حسگر | پایش Level/Mean Shift عملیاتی با baseline سالم ثابت؛ تغییر واریانس/هم‌بستگی و Concept Drift شرطی، کالیبراسیون Validation و Benchmark میدانی باز است |
 | ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
 | ۱۱۶ | Uncertainty Estimation | Pending | در محتوای advanced | calibration، abstention و tests |
 | ۱۱۷ | Online Detection و Edge AI | Pending | محتوای مفهومی | streaming detector و latency/memory benchmark |
@@ -249,3 +249,12 @@ CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` م�
 
 **قید علمی:** Fake Redis قرارداد خطا و عدم افشای Nonce را کنترل می‌کند؛ یک Integration Test واقعی با Redis 7 در GitHub Actions نیز دو Client مستقل را برای Claim یک Nonce مشترک آزمود و موفق شد. Failover، persistence، ACL/TLS، latency و آزمون بار چندپردازه‌ای در مقیاس Production همچنان باز هستند.
 
+
+
+## فاز اجرایی پایش جریانی Drift — ۲۰ دسامبر ۲۰۲۶
+
+- کد: src/iot_sensor_integrity/detection/drift.py.
+- API: PageHinkleyDriftDetector برای یک سری و MultiSensorDriftMonitor برای baseline مستقل هر حسگر.
+- مبنا: Median/MAD مقاوم، آماره تجمعی دوطرفه، baseline ثابت، مدیریت None/NaN.
+- تست‌ها: تغییر مثبت/منفی، نبود هشدار در Stream پایدار، Missing، reset، baseline immutable، جداسازی حسگر و ورودی نامعتبر.
+- محدودیت: این خروجی فقط Level/Mean Shift است؛ به‌تنهایی تشخیص حمله یا پوشش کامل Concept Drift محسوب نمی‌شود. آزمون میدانی، threshold calibration و تغییر واریانس/رابطه حسگرها باز است.
