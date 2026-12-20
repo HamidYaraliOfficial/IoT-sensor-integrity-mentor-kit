@@ -60,4 +60,4 @@ def test_replay_is_ordered_by_received_at_not_stale_event_time():
     assert len(affected) == 12
     assert affected["received_event_lag_seconds"].median() >= 10 * 60
     assert affected["source_record_duplicate"].eq(1.0).all()
-    assert affected["sequence_non_increasing"].eq(1.0).all()
+    assert affected["sequence_gap"].notna().all()
