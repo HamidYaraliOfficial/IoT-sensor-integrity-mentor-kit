@@ -135,6 +135,23 @@ CREATE TABLE IF NOT EXISTS system_logs (
     message TEXT NOT NULL
 );
 
+
+CREATE TABLE IF NOT EXISTS model_monitoring_snapshots (
+    monitoring_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    sample_count INTEGER NOT NULL CHECK(sample_count > 0),
+    anomaly_rate REAL NOT NULL CHECK(anomaly_rate BETWEEN 0 AND 1),
+    latency_p50_ms REAL NOT NULL CHECK(latency_p50_ms >= 0),
+    latency_p95_ms REAL NOT NULL CHECK(latency_p95_ms >= latency_p50_ms),
+    missing_rates_json TEXT NOT NULL,
+    psi_by_feature_json TEXT NOT NULL,
+    alerts_json TEXT NOT NULL,
+    labelled_metrics_json TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS sensor_health (
     sensor_id TEXT PRIMARY KEY REFERENCES sensors(sensor_id),
     health_score REAL CHECK(health_score BETWEEN 0 AND 1),
@@ -154,3 +171,6 @@ CREATE INDEX IF NOT EXISTS idx_detections_experiment_time
     ON detection_results(experiment_id, event_time);
 CREATE INDEX IF NOT EXISTS idx_alerts_status_created
     ON alerts(status, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_monitoring_model_time
+    ON model_monitoring_snapshots(model_name, model_version, observed_at DESC);
