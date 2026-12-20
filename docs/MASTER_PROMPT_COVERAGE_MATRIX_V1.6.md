@@ -145,7 +145,7 @@
 | ۱۲۳ | Robustness Testing | Pending | نیاز در coverage matrix | نویز، missingness، drift، adversarial variants |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
 | ۱۲۵ | Benchmarking | Pending | template موجود | benchmarkهای واقعی، reproducible configs |
-| ۱۲۶ | Model Registry | Pending | model card template | registry implementation and tests |
+| ۱۲۶ | Model Registry | Partial / local immutable registry | registry/model_registry.py؛ metadata، نسخه immutable، SHA-256، tamper verification و atomic JSON index؛ tests/test_model_registry.py | concurrent multi-writer locking، artifact signing، SBOM/provenance، promotion/rollback و deployment integration باز هستند |
 | ۱۲۷ | Model Versioning | Partial | model card/experiment docs | versioned artifact store and migration |
 | ۱۲۸ | Model Monitoring | Pending | design only | performance/drift monitor and alerts |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
@@ -306,3 +306,13 @@
 - پشتیبانی از جابه‌جایی سراسری و جابه‌جایی محدود به گروه/حسگر برای جلوگیری از مخلوط‌شدن توزیع پایه حسگرها.
 - آزمون رتبه‌بندی ویژگی informative نسبت به noise، reproducibility، عدم mutation ورودی و اعتبارسنجی آرگومان‌ها.
 - مرز علمی: این روش وابستگی مدل به ویژگی را اندازه می‌گیرد؛ SHAP، اثر علّی یا local explanation نیست.
+
+
+## فاز نخست Model Registry — ۲۰ دسامبر ۲۰۲۶
+
+- ثبت Metadata مدل، framework، algorithm، metrics، parameters، dataset fingerprint و tags.
+- کپی Artifact به مسیر نام‌گذاری‌شده با SHA-256 و جلوگیری از جایگزینی نسخه ثبت‌شده با bytes متفاوت.
+- بررسی مجدد checksum و اندازه فایل برای تشخیص دستکاری.
+- ذخیره index با atomic replace و اعتبارسنجی شناسه/مسیر برای جلوگیری از path traversal.
+- هیچ Artifact به‌صورت pickle/joblib/Torch deserialization یا اجرا نمی‌شود.
+- محدودیت: رجیستری local و single-writer است؛ signing، SBOM، multi-writer transaction، promotion/rollback و deployment orchestration باز هستند.
