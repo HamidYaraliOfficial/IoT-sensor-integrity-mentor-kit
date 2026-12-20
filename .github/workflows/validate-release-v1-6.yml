@@ -109,6 +109,8 @@ jobs:
             docs/releases/v1.6/files/*contact*.png
             docs/releases/v1.6/files/*Mentor_Handbook*.pdf
             docs/releases/v1.6/files/*Mentor_Handbook*.docx
+            docs/releases/v1.6/files/*Mentor_Speaker_Script*.pdf
+            docs/releases/v1.6/files/*Mentor_Speaker_Script*.docx
             docs/releases/v1.6/files/QA_REPORT_FA_v1.6.json
             docs/releases/v1.6/files/FINAL_QA_SUMMARY_FA.md
           if-no-files-found: warn
