@@ -127,7 +127,7 @@ jobs:
           print(f"Verified package data in {wheel.name}: {sorted(expected)}")
           PY
       - name: Run PostgreSQL schema and ingestion integration tests
-        run: pytest -q tests/integration/test_postgres_store.py
+        run: pytest -q tests/integration/test_postgres_store.py tests/integration/test_postgres_migrations.py tests/test_database_migrations.py
       - name: Lint
         run: ruff check src tests
 
