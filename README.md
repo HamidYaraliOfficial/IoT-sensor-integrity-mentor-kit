@@ -320,6 +320,8 @@ streamlit run dashboard/app.py
 ## تکمیل مسیر مشارکت و دریافت داده
 
 - [راهنمای API دریافت داده دستگاه با HMAC](docs/AUTHENTICATED_INGESTION_API_FA.md)
+- [رجیستری نسخه و یکپارچگی Artifact مدل](docs/MODEL_REGISTRY_FA.md)
+- [سناریوهای محیطی و خرابی حسگر](docs/ENVIRONMENTAL_SCENARIOS_FA.md)
 - [پیاده‌سازی API](src/iot_sensor_integrity/api/app.py)
 - [تست‌های API و Redis/PostgreSQL واقعی](tests/integration/test_ingestion_api.py)
 - قالب‌های مشارکت: [Bug](.github/ISSUE_TEMPLATE/bug_report.yml)، [Dataset](.github/ISSUE_TEMPLATE/dataset_request.yml)، [Experiment](.github/ISSUE_TEMPLATE/experiment_proposal.yml)، [Documentation](.github/ISSUE_TEMPLATE/documentation.yml).
