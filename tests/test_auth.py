@@ -148,3 +148,47 @@ def test_redis_replay_guard_fails_closed_when_store_is_unavailable() -> None:
     guard = RedisReplayGuard(BrokenRedis(), ttl_seconds=600)
     with pytest.raises(AuthenticationError, match="unavailable"):
         guard.claim("sensor-01", "nonce")
+
+
+
+def test_verify_request_accepts_redis_replay_guard_and_rejects_reuse() -> None:
+    from iot_sensor_integrity.security.auth import RedisReplayGuard
+
+    now = 1_700_000_000
+    body = b'{"sensor_id":"sensor-01","value":22.4}'
+    headers = sign_request(
+        SECRET,
+        "POST",
+        "/api/v1/measurements",
+        "sensor-01",
+        "key-v1",
+        body,
+        timestamp=now,
+        nonce="redis-verify-once",
+    )
+    guard = RedisReplayGuard(_FakeRedis(), ttl_seconds=600)
+    policy = AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600)
+
+    device_id = verify_request(
+        headers,
+        "POST",
+        "/api/v1/measurements",
+        body,
+        _key_lookup,
+        guard,
+        settings=policy,
+        now=now,
+    )
+    assert device_id == "sensor-01"
+
+    with pytest.raises(AuthenticationError, match="Replay"):
+        verify_request(
+            headers,
+            "POST",
+            "/api/v1/measurements",
+            body,
+            _key_lookup,
+            guard,
+            settings=policy,
+            now=now + 1,
+        )

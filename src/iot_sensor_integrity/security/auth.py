@@ -90,6 +90,22 @@ class DeviceKeyStore:
         return encoded
 
 
+class ReplayGuard(Protocol):
+    """Common contract for single-process and distributed nonce stores."""
+
+    ttl_seconds: int
+
+    def claim(
+        self,
+        device_id: str,
+        nonce: str,
+        now: float | None = None,
+        *,
+        ttl_seconds: int | None = None,
+    ) -> bool:
+        """Atomically claim a nonce and reject duplicates."""
+
+
 class MemoryReplayGuard:
     """Bounded, single-process nonce cache for demos and tests.
 
@@ -271,7 +287,7 @@ def verify_request(
     path: str,
     body: bytes,
     key_lookup: Callable[[str, str], bytes],
-    replay_guard: MemoryReplayGuard,
+    replay_guard: ReplayGuard,
     *,
     settings: AuthSettings | None = None,
     now: float | None = None,
