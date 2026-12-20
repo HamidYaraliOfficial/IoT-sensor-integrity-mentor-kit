@@ -86,6 +86,7 @@ flowchart RL
 - [تصمیم مجوز](LICENSE_DECISION.md)
 - [کاتالوگ ۱۰ پروژه کوچک](docs/releases/v1.6/files/templates/10_small_projects_catalog_FA_v1.6.md)
 - [اطلاعات استناد نرم‌افزار](CITATION.cff)
+- [بسته ده پروژه کوچک اجرایی و آزمون‌ها](examples/small_projects/README_FA.md)
 
 - [ماتریس رسمی الزامات استخراج‌شده از پروپوزال](docs/competition_requirements_analysis.md)
 - [برنامه آموزشی ۱۹ ماژولی](docs/curriculum_fa.md)
