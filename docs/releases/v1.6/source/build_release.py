@@ -1535,8 +1535,8 @@ def qa_and_manifest(out, preview_report=None):
         for issue in item['issues']
     ]
     if failures:
-        detail="\\n".join(failures[:120])
-        raise RuntimeError("PDF QA checks failed; first issues:\\n"+detail)
+        detail="\n".join(failures[:120])
+        raise RuntimeError("PDF QA checks failed; first issues:\n"+detail)
     if report["pdf_count"] != 59: raise RuntimeError(f"Expected 59 PDF files, found {report['pdf_count']}")
     if report["docx_count"] != 38: raise RuntimeError(f"Expected 38 DOCX files, found {report['docx_count']}")
     if report["pptx_count"] != 21: raise RuntimeError(f"Expected 21 PPTX files, found {report['pptx_count']}")
