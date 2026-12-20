@@ -137,6 +137,9 @@ class PostgresStore:
             {"device_id": str(device_id), "device_name": str(device_id), "created_at": now}
             for device_id in frame["device_id"].drop_duplicates().tolist()
         ]
+        sensor_owners = frame[["sensor_id", "device_id"]].drop_duplicates()
+        if sensor_owners.groupby("sensor_id")["device_id"].nunique().gt(1).any():
+            raise ValueError("A sensor_id cannot be assigned to multiple devices in one batch")
         sensor_frame = frame[
             ["sensor_id", "device_id", "sensor_type", "unit"]
         ].drop_duplicates()
@@ -277,6 +280,22 @@ class PostgresStore:
         # One transaction ensures a failed event or measurement insert does not
         # leave partial device/sensor/scenario metadata behind.
         with self._engine.begin() as connection:
+            # Sensor IDs are device-owned identities. Do not let an authenticated
+            # device attach new measurements to a sensor already owned by another.
+            for sensor_row in sensor_rows:
+                existing_device = connection.execute(
+                    self._text(
+                        "SELECT device_id FROM sensors WHERE sensor_id = :sensor_id"
+                    ),
+                    {"sensor_id": sensor_row["sensor_id"]},
+                ).scalar_one_or_none()
+                if (
+                    existing_device is not None
+                    and str(existing_device) != sensor_row["device_id"]
+                ):
+                    raise ValueError(
+                        f"Sensor {sensor_row['sensor_id']!r} belongs to another device"
+                    )
             if device_rows:
                 connection.execute(statements["devices"], device_rows)
             if sensor_rows:
