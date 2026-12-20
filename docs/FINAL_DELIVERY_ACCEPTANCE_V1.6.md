@@ -15,7 +15,7 @@
 | EDU-03 | متن تدریس منتور | Partial | Notes و Speaker Script موجود؛ متن گفتاری هر زیربخش کامل تأیید نشده |
 | EDU-04 | تمرین و پاسخ‌نامه | Partial | نمونه‌ها موجود؛ پوشش تمام جلسات باید ردیابی شود |
 | EDU-05 | منابع معتبر | Partial | فایل Bib و راهنما موجود؛ تطبیق DOI/مجوز/نسخه تمام منابع لازم است |
-| EDU-06 | کیفیت PDF و راست‌چین | Partial / در بازتولید | QA نسخه قبلی RTL را کامل گزارش کرده؛ نسخه جدید فونت باید بازتولید و بررسی بصری شود |
+| EDU-06 | کیفیت PDF و راست‌چین | PASS در QA خودکار نسخه ۱٫۶ | ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX؛ Noto Sans Arabic؛ RTL پاراگراف/Run/جدول Word و PPTX برابر ۱۰۰٪؛ صفر صفحه خالی؛ ۳۷ Preview Sheet |
 | EDU-07 | نام تهیه‌کننده | Partial | در اسناد اصلی درج شده؛ تمام فایل‌های جداگانه باید کنترل شوند |
 
 ## ۲. معیار نرم‌افزاری
@@ -46,7 +46,7 @@
 | DB-01 | SQLite | Implemented baseline | Store، Schema و تست ذخیره‌سازی |
 | DB-02 | PostgreSQL | Implemented baseline | PostgresStore و Integration در CI با PostgreSQL 16 |
 | DB-03 | Schema و Referential Integrity | Partial | Schema موجود؛ Migration/CRUD/Benchmark کامل‌تر نیاز است |
-| DB-04 | Backup/Restore | Partial | Backup محلی SQLite؛ Disaster Recovery عملیاتی باید جدا اعتبارسنجی شود |
+| DB-04 | Backup/Restore | Partial / آزمون محلی CI | پروژه کوچک ۱۰ بقای Measurement، Prediction و Experiment را در Backup/Restore SQLite بررسی می‌کند؛ Disaster Recovery عملیاتی همچنان باز است |
 | DB-05 | امنیت دیتابیس | Partial | Query پارامتری و Audit محلی؛ Role عملیاتی، encryption و SIEM باز است |
 
 ## ۵. معیار پژوهشی و ارزیابی
@@ -67,7 +67,7 @@
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
 | GH-02 | محرمانگی | Partial | env.example و کنترل دستی؛ Secret Scan خودکار باید تثبیت شود |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | GitHub Actions | Implemented baseline | Python CI و Workflowهای Release/Validation |
+| GH-04 | GitHub Actions | PASS برای Python CI و Release v1.6 | Python CI #50681472165 پنج Job موفق؛ Build #50681240101 و Validate #50681240145 موفق |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
 | GH-06 | پذیرش روی Windows و Ubuntu تمیز | Pending | سناریو تعریف شده؛ Log مستقل هنوز ثبت نشده |
 

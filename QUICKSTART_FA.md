@@ -123,6 +123,20 @@ iot-integrity reference-project --samples-per-sensor 1000 --calibration-samples 
 
 این فرمان داده مصنوعی چندحسگری می‌سازد، Calibration را از Evaluation جدا می‌کند، تشخیص Robust Z-score را اجرا می‌کند، معیارهای Point/Event را محاسبه و تمام داده را در SQLite ذخیره می‌کند. محدودیت‌های تک‌متغیره بودن Detector و مصنوعی بودن داده را در گزارش لحاظ کنید.
 
+## اجرای ده پروژه کوچک آموزشی
+
+~~~bash
+python -m examples.small_projects.run_all --seed 42 --output-dir artifacts/small_projects
+~~~
+
+اجرای یک پروژه به‌صورت جداگانه:
+
+~~~bash
+python -m examples.small_projects.run_all --project 04 --seed 42
+~~~
+
+خروجی هر پروژه در پوشه مستقل ذخیره می‌شود. راهنمای هر ده نمونه و محدودیت‌های آن‌ها در [examples/small_projects/README_FA.md](examples/small_projects/README_FA.md) قرار دارد.
+
 ## ۱۱. راهنماهای بعدی
 
 - [راهنمای معماری](docs/architecture_fa.md)

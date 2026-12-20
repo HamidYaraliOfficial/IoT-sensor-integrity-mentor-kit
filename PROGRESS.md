@@ -642,7 +642,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **مرز فعلی:** Audit محلی و پایدار برای Endpoint خواندن Model Registry پیاده‌سازی شده است؛ این مورد را نباید به‌عنوان SIEM مرکزی، Audit سراسری همه Endpointها، WORM/tamper-evident storage یا alert routing معرفی کرد. TLS termination، rate limiting، KMS/Vault/HSM، چرخش/ابطال کلید دستگاه، مدیریت چرخه عمر حساب/توکن توسط IdP، MQTT/mTLS و آزمون Gateway واقعی هنوز بسته نشده‌اند.
 
-**کامیت‌های این فاز:** سه بخش کد/Backend، API و تست‌ها به‌صورت Commitهای جداگانه مستقیماً روی `main` ثبت شده‌اند؛ آزمون‌های GitHub Actions پس از آخرین Commit باید سبز شوند تا این فاز تأیید نهایی شود.
+**شاهد نهایی این فاز:** Python CI #50678044226 پنج از پنج Job را با موفقیت اجرا کرد؛ نسخه جاری نیز در Python CI #50681472165 شامل Python 3.11، Python 3.12، API، Redis و PostgreSQL سبز است.
 
 
 ---
@@ -659,9 +659,36 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] افزودن معیار پذیرش نهایی و نگاشت مفاهیم نسخه ۱٫۶.
 - [x] افزودن گزارش QA، تصمیم مجوز و فایل Citation CFF.
 - [x] به‌روزرسانی README و Quickstart برای پیوند به خروجی‌های تازه.
-- [ ] تکمیل Workflow بازتولید PDF/DOCX/PPTX با Noto Sans Arabic و عبور QA تمام صفحات؛ Workflowهای Commit 0f3e6e7 در زمان این ثبت در حال اجرا هستند.
-- [ ] بررسی بصری Preview Sheetهای جدید و ثبت Manifest/SHA-256 انتشار پس از موفقیت Workflow.
+- [x] تکمیل Workflow بازتولید PDF/DOCX/PPTX با Noto Sans Arabic؛ Build #50681240101 و Validate #50681240145 موفق شدند.
+- [x] بررسی Preview Sheetها و ثبت Manifest/SHA-256؛ QA شامل ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۳۷ Preview Sheet، RTL برابر ۱۰۰٪ و صفر صفحه خالی است.
+- [x] افزودن ده پروژه کوچک اجرایی در `examples/small_projects/` و آزمون یکپارچه همه آن‌ها؛ Python CI #50681472165 پنج از پنج Job را سبز کرد.
 - [ ] پذیرش مستقل Windows و Ubuntu، آزمون HIL/Gateway واقعی و Benchmark میدانی همچنان باز است.
 
 **مرز فنی پروژه مرجع:** این مسیر یک Baseline آماری تک‌متغیره روی داده مصنوعی است؛ Classifier نوع حمله، تشخیص قطعی حسگر/زمان متأثر یا اثبات عملکرد Plant واقعی نیست.  
 **شاهد CI امنیت/هویت:** Python CI #50678044226 پنج Job Python 3.11، Python 3.12، API، Redis و PostgreSQL را با موفقیت اجرا کرده است.
+
+
+---
+
+## تکمیل بسته ده پروژه کوچک و تأیید نهایی انتشار — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن ده پروژه کوچک قابل اجرا در `examples/small_projects/` با Runner مشترک.
+- [x] پروژه ۰۱: اعتبارسنجی Schema و آزمون منفی واقعی برای فیلد اجباری.
+- [x] پروژه ۰۲: نمایش آموزشی HMAC-SHA256، دستکاری بدنه و Nonce تکراری؛ کلید و Nonce Store نمونه صریحاً غیرProduction هستند.
+- [x] پروژه ۰۳: Robust Z-score با پنجره Calibration مستقل.
+- [x] پروژه ۰۴: تحلیل Replay با Source Record ID و تفکیک Event/Received Time.
+- [x] پروژه ۰۵: تشخیص Freeze با ویژگی پنجره‌ای و هم‌ترازی پیش‌بینی به ترتیب دریافت.
+- [x] پروژه ۰۶: CUSUM یک‌طرفه آموزشی برای Drift مثبت.
+- [x] پروژه ۰۷: Peer Residual؛ Ground Truth فقط پس از Feature Extraction برای گزارش به خروجی متصل می‌شود.
+- [x] پروژه ۰۸: Dataset Card، Seed و SHA-256.
+- [x] پروژه ۰۹: ارزیابی Point/Event با پیش‌بینی مستقل.
+- [x] پروژه ۱۰: ذخیره Measurement/Prediction در SQLite، ثبت Experiment معتبر و آزمون Backup/Restore شامل Experiment.
+- [x] افزودن آزمون یکپارچه `tests/test_small_projects.py` برای اجرای هر ده پروژه و کنترل artifactها.
+- [x] افزودن مستندات اجرای بسته و پیوند آن در README و کاتالوگ تولیدشده نسخه ۱٫۶.
+- [x] عبور همه پنج Job Python CI روی Commit `0d77f438e140`: Python 3.11، Python 3.12، API، Redis و PostgreSQL.
+- [x] انتشار دوباره خروجی‌های نسخه ۱٫۶ و ثبت Manifest/SHA-256 در Commit `83baab257a13`.
+- [x] عبور QA نهایی انتشار: ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX؛ RTL تمام شاخص‌ها ۱۰۰٪، فونت Noto Sans Arabic، صفر صفحه خالی، صفر پرتره و ۳۷ Preview Sheet.
+
+**شاهدهای قطعی:** [Python CI #50681472165](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681472165)، [Build #50681240101](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240101)، [Validate #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145).
+
+**مرز فنی:** نمونه‌ها و Detector مرجع بر داده مصنوعی و Baselineهای آموزشی متکی‌اند. این موفقیت‌ها به معنای پذیرش مستقل سیستم‌عامل تمیز، عملکرد میدانی، HIL یا Production readiness نیستند.

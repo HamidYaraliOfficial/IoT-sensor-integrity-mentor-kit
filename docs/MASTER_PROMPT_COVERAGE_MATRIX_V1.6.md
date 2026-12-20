@@ -186,7 +186,7 @@
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
 | ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
 | ۱۶۶ | Full laboratory execution guide | Implemented baseline | FULL_LAB_WORKBOOK_FA.md شامل ۱۴ آزمایش، فرمان، کنترل، شواهد و محدودیت‌ها | اجرای مستقل همه آزمایش‌ها و ثبت artifactهای هر اجرا |
-| ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md | Baseline تک‌متغیره و داده مصنوعی؛ classifier عملیاتی و اعتبارسنجی میدانی باز است |
+| ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md؛ ده پروژه کوچک اجرایی در examples/small_projects/ و tests/test_small_projects.py | Baselineها تک‌متغیره/آموزشی و داده مصنوعی‌اند؛ classifier عملیاتی و پذیرش میدانی باز است |
 | ۱۶۸ | Mentor question bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ مقدماتی، متوسط و پیشرفته | توسعه پاسخ‌های اختصاصی برای تمام زیربخش‌های ۱۹ ماژول |
 | ۱۶۹ | Bilingual technical glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات با بازبینی منتور و کنترل یکسانی واژگان |
 | ۱۷۰ | Concept relationship map | Implemented baseline / جزئی | docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md و Mermaid prerequisite map | افزودن نگاشت تصویری کامل‌تر و کنترل پیش‌نیاز همه زیربخش‌ها |
@@ -393,4 +393,17 @@
 | Technical Glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات تخصصی براساس بازبینی منتور |
 | Final Acceptance / QA | Partial / evidence-driven | docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md و QUALITY_ASSURANCE_REPORT.md | تکمیل QA انتشار جاری و تست‌های OS/HIL |
 | License / Citation | Documented | LICENSE_DECISION.md و CITATION.cff | تصمیم مالک درباره مجوز اسناد/دارایی‌های ثالث |
-| Visual release v1.6 | Pending CI | Build/Validate Workflow برای Commit 0f3e6e7 | QA تمام PDFها، RTL، فونت و Manifest نهایی |
+| Visual release v1.6 | PASS / Build + Validate | Build #50681240101 و Validate #50681240145؛ Commit انتشار 83baab257a13 | QA خودکار کامل شد؛ پذیرش OS/HIL/Production از این کنترل جداست |
+
+
+## تکمیل بسته ده پروژه کوچک و انتشار نهایی — ۲۰ دسامبر ۲۰۲۶
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Ten runnable mini-projects | Implemented / CI pass | examples/small_projects/ و tests/test_small_projects.py؛ Python CI #50681472165 | همه نمونه‌ها آموزشی‌اند؛ پذیرش مستقل OS/HIL و اعتبارسنجی میدانی جداست |
+| Mini-project 01 schema contract | Implemented / CI | آزمون Schema معتبر/نامعتبر و حفظ ورودی | محدوده‌های مهندسی نیازمند Datasheet واقعی |
+| Mini-project 02 HMAC/Nonce | Implemented demo | HMAC-SHA256 و رد بدنه/Nonce تکراری | کلید و Nonce Store نمونه برای Production نیست |
+| Mini-project 03–09 detection/evaluation | Implemented baseline | Calibration جدا، Replay، Freeze، CUSUM، peer context، Dataset Card و Point/Event report | Classifier/مدل فیزیکی و benchmark میدانی کامل نیست |
+| Mini-project 10 SQLite evidence | Implemented / CI | Experiment FK، Prediction rows، Backup/Restore و آزمون بقای شمارش‌ها | encryption، off-host backup، retention و DR عملیاتی باز است |
+| Persian release rebuild | PASS | ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX | پذیرش مستقل سیستم‌عامل/HIL خارج از این Workflow است |
+| Persian release QA | PASS | Noto Sans Arabic، RTL Word/PPTX=100%، صفر صفحه خالی، صفر تصویر شخصی، ۳۷ Preview Sheet | بازبینی محتوایی عمیق همه فصل‌ها و پذیرش کاربر همچنان لازم است |
