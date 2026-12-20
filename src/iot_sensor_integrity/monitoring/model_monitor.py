@@ -223,7 +223,7 @@ class ModelMonitor:
 
         latency = np.asarray(inference_latency_ms, dtype=float)
         if latency.ndim != 1 or latency.shape[0] != len(ordered):
-            raise ValueError("inference_latency_ms must align with features")
+            raise ValueError("inference_latency_ms must be aligned with features")
         if not np.isfinite(latency).all() or (latency < 0).any():
             raise ValueError("inference latencies must be finite and non-negative")
 
