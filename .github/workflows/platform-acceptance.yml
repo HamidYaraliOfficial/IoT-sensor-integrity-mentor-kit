@@ -58,7 +58,8 @@ jobs:
 
       - name: Verify command-line entry point
         shell: bash
-        run: "$VENV_CLI" --help
+        run: |
+          "$VENV_CLI" --help
 
       - name: Run cross-platform core and API acceptance tests
         shell: bash
@@ -75,4 +76,5 @@ jobs:
 
       - name: Lint
         shell: bash
-        run: "$VENV_PYTHON" -m ruff check src tests
+        run: |
+          "$VENV_PYTHON" -m ruff check src tests
