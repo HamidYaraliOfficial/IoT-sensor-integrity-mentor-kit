@@ -32,12 +32,31 @@ SECRET = b"test-device-secret-at-least-32-bytes-long"
 class FakeMeasurementStore:
     """Collect writes while preserving the DataFrame contract."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, fail_audit: bool = False) -> None:
         self.batches: list[Any] = []
+        self.audit_events: list[Any] = []
+        self.fail_audit = fail_audit
 
-    def store_dataframe(self, data, *, generator_version="0.1.0", random_seed=42):
+    def store_dataframe(
+        self,
+        data,
+        *,
+        generator_version="0.1.0",
+        random_seed=42,
+        security_event=None,
+    ):
+        if security_event is not None:
+            if self.fail_audit:
+                raise RuntimeError("private audit persistence failure")
+            self.audit_events.append(security_event)
         self.batches.append(data.copy(deep=True))
         return len(data)
+
+    def record_security_event(self, event):
+        if self.fail_audit:
+            raise RuntimeError("private audit persistence failure")
+        self.audit_events.append(event)
+        return len(self.audit_events)
 
     def health_check(self):
         return {"status": "ok"}
@@ -116,6 +135,14 @@ def test_signed_measurement_is_persisted_with_server_owned_identity_and_ingress_
     assert persisted["scenario_id"] == "device-api-v1"
     assert "label" not in store.batches[0].columns
     assert "attack_type" not in store.batches[0].columns
+    assert len(store.audit_events) == 1
+    audit = store.audit_events[0]
+    assert audit.event_type == "security.ingestion"
+    assert audit.actor_device_id == DEVICE_ID
+    assert audit.records_received == 1
+    assert audit.records_accepted == 1
+    assert audit.request_id == response.headers["x-request-id"]
+    assert audit.request_id == response.json()["request_id"]
 
 
 def test_replay_of_the_same_signed_request_is_rejected(api_client) -> None:
@@ -361,3 +388,87 @@ def test_healthz_fails_when_replay_protection_is_unhealthy() -> None:
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Replay protection unavailable"
+
+
+
+def test_rejected_device_request_is_audited_without_trusting_unverified_device_id(
+    api_client,
+) -> None:
+    client, store = api_client
+
+    response = client.post(
+        "/api/v1/measurements",
+        content=b"[]",
+        headers={
+            "Content-Type": "application/json",
+            "X-Device-ID": "forged-device",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.headers["x-request-id"]
+    event = store.audit_events[-1]
+    assert event.outcome == "denied"
+    assert event.reason == "measurement_request_rejected"
+    assert event.actor_device_id is None
+    assert event.request_id == response.headers["x-request-id"]
+    assert "forged-device" not in event.to_message()
+
+
+def test_authenticated_but_invalid_payload_audit_uses_verified_device_identity(
+    api_client,
+) -> None:
+    client, store = api_client
+
+    response = make_request(client, valid_payload(label=1), nonce="audit-ground-truth")
+
+    assert response.status_code == 422
+    event = store.audit_events[-1]
+    assert event.actor_device_id == DEVICE_ID
+    assert event.reason == "measurement_request_rejected"
+    assert event.http_status == 422
+    assert event.records_received == 1
+    assert event.records_accepted is None
+
+
+def test_success_is_not_acknowledged_when_atomic_audit_write_fails() -> None:
+    store = FakeMeasurementStore(fail_audit=True)
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="audit-store-down")
+
+    assert response.status_code == 503
+    assert store.batches == []
+
+
+def test_sqlite_measurement_and_audit_insert_share_one_transaction(tmp_path) -> None:
+    from iot_sensor_integrity.database import SQLiteStore
+
+    store = SQLiteStore(tmp_path / "api-audit-atomic.sqlite3")
+    store.initialize()
+    with store.connect() as connection:
+        connection.executescript(
+            """
+            CREATE TRIGGER reject_security_audit
+            BEFORE INSERT ON system_logs
+            BEGIN
+                SELECT RAISE(ABORT, 'audit insert rejected');
+            END;
+            """
+        )
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="atomic-audit-trigger")
+
+    assert response.status_code == 503
+    assert store.measurement_count() == 0

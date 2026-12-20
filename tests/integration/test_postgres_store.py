@@ -485,3 +485,56 @@ def test_postgres_store_persists_security_authorization_audit(
     assert payload["outcome"] == "allowed"
     assert payload["models_returned"] == 2
     assert "Bearer " not in row["message"]
+
+
+
+def test_postgres_measurement_batch_and_device_audit_commit_atomically(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-audit-sensor-{suffix}"
+    device_id = f"pg-audit-device-{suffix}"
+    request_id = f"pg-audit-{suffix}"
+    frame = pd.DataFrame(
+        [{
+            "timestamp": now,
+            "received_at": now,
+            "event_time": now,
+            "sensor_id": sensor_id,
+            "device_id": device_id,
+            "sensor_type": "temperature",
+            "value": 20.5,
+            "unit": "degC",
+            "sequence_number": 1,
+            "source_record_id": f"{sensor_id}:1",
+            "scenario_id": f"pg-audit-scenario-{suffix}",
+        }]
+    )
+    event = SecurityAuditEvent(
+        request_id=request_id,
+        occurred_at=now,
+        outcome="allowed",
+        reason="measurement_batch_accepted",
+        action="ingest",
+        resource="measurements",
+        actor_device_id=device_id,
+        http_status=201,
+        records_received=1,
+        records_accepted=1,
+    )
+
+    assert postgres_store.store_dataframe(frame, security_event=event) == 1
+    assert postgres_store.measurement_count(sensor_id) == 1
+    with postgres_store._engine.connect() as connection:
+        row = connection.execute(
+            postgres_store._text(
+                "SELECT event_type, device_id, request_id, message "
+                "FROM system_logs WHERE request_id = :request_id"
+            ),
+            {"request_id": request_id},
+        ).mappings().one()
+    payload = json.loads(row["message"])
+    assert row["event_type"] == "security.ingestion"
+    assert row["device_id"] == device_id
+    assert payload["records_accepted"] == 1

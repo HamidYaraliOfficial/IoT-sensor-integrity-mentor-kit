@@ -72,10 +72,72 @@ def test_audit_event_rejects_naive_timestamps_and_invalid_identifiers() -> None:
 
 
 def test_audit_event_rejects_inconsistent_outcome_reason() -> None:
-    with pytest.raises(ValueError, match="access_granted"):
+    with pytest.raises(ValueError, match="inconsistent"):
         SecurityAuditEvent(
             request_id="request-0123456789",
             occurred_at=datetime.now(timezone.utc),
             outcome="allowed",
             reason="scope_denied",
+        )
+
+
+
+def make_ingestion_event(
+    *,
+    outcome: str = "allowed",
+    reason: str = "measurement_batch_accepted",
+    actor_device_id: str | None = "device-01",
+    http_status: int = 201,
+    records_received: int | None = 2,
+    records_accepted: int | None = 2,
+) -> SecurityAuditEvent:
+    return SecurityAuditEvent(
+        request_id="ingest-0123456789",
+        occurred_at=datetime(2026, 12, 20, tzinfo=timezone.utc),
+        outcome=outcome,
+        reason=reason,
+        action="ingest",
+        resource="measurements",
+        actor_device_id=actor_device_id,
+        http_status=http_status,
+        records_received=records_received,
+        records_accepted=records_accepted,
+    )
+
+
+def test_sqlite_persists_device_ingestion_audit_with_authenticated_identity(tmp_path) -> None:
+    store = SQLiteStore(tmp_path / "ingestion-audit.sqlite3")
+    store.initialize()
+    event = make_ingestion_event()
+
+    row_id = store.record_security_event(event)
+
+    with store.connect() as connection:
+        row = connection.execute(
+            "SELECT event_type, device_id, request_id, level, message "
+            "FROM system_logs WHERE log_id = ?",
+            (row_id,),
+        ).fetchone()
+
+    payload = json.loads(row["message"])
+    assert row["event_type"] == "security.ingestion"
+    assert row["device_id"] == "device-01"
+    assert row["request_id"] == event.request_id
+    assert row["level"] == "INFO"
+    assert payload["action"] == "ingest"
+    assert payload["records_received"] == 2
+    assert payload["records_accepted"] == 2
+    assert "secret" not in row["message"].lower()
+    assert "nonce" not in row["message"].lower()
+
+
+def test_audit_event_rejects_ingestion_identity_without_authenticated_success() -> None:
+    with pytest.raises(ValueError, match="accepted ingestion audit"):
+        make_ingestion_event(actor_device_id=None)
+    with pytest.raises(ValueError, match="4xx status"):
+        make_ingestion_event(
+            outcome="denied",
+            reason="measurement_request_rejected",
+            http_status=201,
+            records_accepted=None,
         )
