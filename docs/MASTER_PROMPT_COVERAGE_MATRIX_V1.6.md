@@ -41,7 +41,7 @@
 | ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
 | ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
 | ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
-| ۲۲ | ماژول سیزده: Database Engineering | Partial | Database Administration Guide | PostgreSQL integration/migration و benchmark |
+| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16 CI | Alembic migration، role security، backup/restore و benchmark |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
 | ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Partial | Module_16 و CLI reference | acceptance test یکپارچه از generator تا DB/report |
@@ -72,9 +72,9 @@
 | ۵۰ | هدف آموزش پایگاه داده | Partial | Database Guide | آموزش transaction، index، isolation و backup عملی |
 | ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
 | ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
-| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial | `schema.sql` و `database_schema_fa.md` | بررسی migration، constraints و event multi-sensor |
-| ۵۴ | اتصال Python به DB | Partial | `SQLiteStore` | PostgreSQL repository و integration tests |
-| ۵۵ | فایل‌های موردنیاز Database | Partial | schema, store, backup docs | تکمیل migration، seed data و admin scripts |
+| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic migration و آزمون همه ارتباطات/جداول |
+| ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ تست واقعی PostgreSQL 16 در CI | پوشش CRUD کامل، Migration و تست‌های backup/restore/load |
+| ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Alembic، seed data نسخه‌بندی‌شده و admin/backup scripts |
 | ۵۶ | امنیت Database | Partial | راهنما و query پارامتری | roles, least privilege, secret rotation, audit |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
@@ -128,7 +128,7 @@
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
 | ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
-| ۱۰۹ | پایگاه داده | Partial | SQLite | PostgreSQL/Timescale integration |
+| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته در v1.6 | SQLite و PostgreSQL adapter با تست CI | TimescaleDB، Migration، backup/restore و performance |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
@@ -180,7 +180,7 @@
 | ۱۵۸ | Educational Coverage Matrix | Partial | this 171-ID matrix | close all items or declare blocked with owner/evidence |
 | ۱۵۹ | Software Quality Audit | Partial | audit document | test full code coverage and acceptance suite |
 | ۱۶۰ | AI/Dataset Quality Audit | Partial | research and dataset audit | run measured benchmarks and verify every dataset license |
-| ۱۶۱ | Database Quality Audit | Partial | database audit | PostgreSQL integration and load/restore tests |
+| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته در v1.6 | ممیزی DB و Integration Test PostgreSQL 16 | load/restore، migration، least privilege و Timescale benchmarks |
 | ۱۶۲ | Repository Quality Audit | Partial | GitHub audit | security scan and v1.4 tree verification |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
