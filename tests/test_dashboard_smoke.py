@@ -9,7 +9,8 @@ import pytest
 
 pytest.importorskip("streamlit", reason="Streamlit is an optional dashboard dependency")
 
-from dashboard.app import _detector_output, _read_uploaded
+from dashboard.app import _read_uploaded
+from dashboard.detectors import METHODS, run_detector
 
 
 @pytest.fixture()
@@ -21,18 +22,15 @@ def sensor_values() -> pd.Series:
 
 @pytest.mark.parametrize(
     "method",
-    ["Robust Z-score", "EWMA", "CUSUM", "IQR", "Stuck-at"],
+    METHODS,
 )
 def test_dashboard_detector_methods_return_aligned_alarm_and_score(method, sensor_values):
-    alarms, scores = _detector_output(
-        method, sensor_values, threshold=3.5, window=12
-    )
-    assert alarms.index.equals(sensor_values.index)
-    assert scores.index.equals(sensor_values.index)
-    assert len(alarms) == len(sensor_values)
-    assert len(scores) == len(sensor_values)
-    assert alarms.dtype == bool
-    assert np.isfinite(scores.to_numpy(dtype=float)).all()
+    result = run_detector(method, sensor_values, threshold=3.5, window=12)
+    assert list(result.columns) == ["anomaly_score", "predicted_alarm"]
+    assert result.index.equals(sensor_values.index)
+    assert len(result) == len(sensor_values)
+    assert result["predicted_alarm"].dtype == bool
+    assert np.isfinite(result["anomaly_score"].to_numpy(dtype=float)).all()
 
 
 def test_dashboard_csv_loader_uses_receive_order_when_available():
