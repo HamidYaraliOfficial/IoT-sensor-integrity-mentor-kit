@@ -75,7 +75,7 @@
 | ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
 | ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ تست واقعی PostgreSQL 16 در CI | پوشش CRUD کامل، Migration و تست‌های backup/restore/load |
 | ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Revisionهای incremental، seed نسخه‌بندی‌شده و admin/backup scripts |
-| ۵۶ | امنیت Database | Partial | راهنما و query پارامتری | roles, least privilege, secret rotation, audit |
+| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، محافظت از Secret و ثبت رخداد Authorization در `system_logs` برای دسترسی رجیستری | least privilege عملیاتی، rotation، backup encryption و Audit مرکزی/SIEM |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
 | ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / بهبود‌یافته در v1.6 | HMAC، validation، Redis replay adapter، پارامتری‌بودن DB و CI در Python 3.11/3.12 | SAST، secret scanning در history، dependency review و KMS lifecycle هنوز لازم است |
 | ۱۳۳ | Software Supply Chain | Pending | requirements pins | SBOM, dependency review, provenance/attestation |
-| ۱۳۴ | Access Control | Partial / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion و OIDC JWT/JWKS برای `GET /api/v1/admin/models` با Role allowlist | IdP/Login/MFA، Token issuance/refresh، Audit مرکزی و TLS/Rate Limit عملیاتی باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion و OIDC JWT/JWKS برای `GET /api/v1/admin/models`؛ Role allowlist به‌علاوه `models:read` و ثبت پایدار تصمیم‌ها در `system_logs` | IdP/Login/MFA، Token issuance/refresh در IdP، ارسال SIEM، TLS/Rate Limit و سیاست‌های granular باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -377,6 +377,6 @@
 | Issuer/Audience/Time | Implemented | `iss`, `aud`, `exp`, `iat`, optional `nbf`, leeway | هم‌ترازی clock و policy با IdP |
 | Algorithm allowlist | Implemented | فقط الگوریتم‌های امضای نامتقارن تأییدشده | انتخاب Key Type/Algorithm در IdP |
 | Role extraction | Implemented | Claim مستقیم، groups و Keycloak realm/client roles | Provisioning/role assignment در IdP |
-| Model registry access | Implemented | `GET /api/v1/admin/models` و Role allowlist | Audit/authorization per-model و scopes دقیق‌تر باقی است |
+| Model registry access | Implemented | `GET /api/v1/admin/models`، Role allowlist، Scope `models:read` و ثبت مجاز/رد/خطا در `system_logs` | Authorization per-model، SIEM مرکزی و retention عملیاتی باقی است |
 | Login/Password/MFA | External | به IdP واگذار شده | در مخزن پیاده‌سازی نمی‌شود |
 | Token issuance/refresh/revocation | External | IdP مسئول صدور و چرخه عمر توکن است | API مدیریتی/Revocation introspection در مخزن نیست |
