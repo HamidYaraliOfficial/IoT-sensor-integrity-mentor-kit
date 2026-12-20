@@ -584,7 +584,7 @@ def make_main_deck(out):
     nodes=[(10.3,2.0,CYAN),(11.55,2.75,BLUE),(10.2,4.1,AMBER),(11.9,4.65,GREEN)]
     for (x,y,c) in nodes: add_rect(s,x,y,0.45,0.45,c,c,True,0)
     for i in range(len(nodes)-1): add_line(s,nodes[i][0]+.22,nodes[i][1]+.22,nodes[i+1][0]+.22,nodes[i+1][1]+.22,"5E7892",1.8)
-    add_text(s,"حمید یارعلی  |  نسخه ۱٫۴",1.1,6.25,8.2,0.35,11,"C7D6E5",False); footer(s,1,True)
+    add_text(s,"حمید یارعلی  |  نسخه ۱٫۵",1.1,6.25,8.2,0.35,11,"C7D6E5",False); footer(s,1,True)
     # 2 challenge
     s=setup_slide(p); slide_title(s,"مسئله اصلی، فقط قطع ارتباط نیست؛ ممکن است خود داده دروغ بگوید","هدف: سنجش اعتمادپذیری اندازه‌گیری، نه صرفاً زنده‌بودن اتصال")
     add_card(s,7.25,1.95,5.2,1.25,"۱ | داده جعلی","مقدار تغییر کرده، اما ظاهر پیام می‌تواند معتبر باشد.",BLUE)
@@ -756,7 +756,7 @@ def make_main_deck(out):
     add_card(s,4.9,2.05,3.55,1.55,"۲ | شواهد","داده، مدل و آزمایش",BLUE,NAVY2,16,13)
     add_card(s,8.9,2.05,3.55,1.55,"۳ | دفاع","نتیجه و محدودیت",AMBER,NAVY2,16,13)
     add_text(s,"سپاس از توجه شما",1.1,4.65,11,.65,25,WHITE,True,PP_ALIGN.CENTER)
-    add_text(s,"حمید یارعلی  •  پروژه مرجع یکپارچگی داده حسگر  •  نسخه ۱٫۴",1.1,5.55,11,.35,12,"C7D6E5",False,PP_ALIGN.CENTER)
+    add_text(s,"حمید یارعلی  •  پروژه مرجع یکپارچگی داده حسگر  •  نسخه ۱٫۵",1.1,5.55,11,.35,12,"C7D6E5",False,PP_ALIGN.CENTER)
     footer(s,18,True)
     path=out/"IoT_Sensor_Integrity_Mentor_Deck_FA_v1.5.pptx"; p.save(path); return path
 
@@ -805,7 +805,7 @@ def build_individual_module_decks(out):
         add_text(s,title,.9,1.65,7.0,1.25,28,WHITE,True)
         add_text(s,obj,.95,3.2,6.6,1.1,15,"D4E1EC",False)
         add_text(s,f"خروجی جلسه: {deliverable}",.95,5.55,6.8,.7,12,"A8E8E1",True)
-        add_text(s,"حمید یارعلی  |  نسخه ۱٫۴",.95,6.55,5,.25,9,"C7D6E5",False); footer(s,1,True)
+        add_text(s,"حمید یارعلی  |  نسخه ۱٫۵",.95,6.55,5,.25,9,"C7D6E5",False); footer(s,1,True)
         set_slide_notes(s,f"آغاز جلسه: مسئله را با این پرسش مطرح کنید: {obj}\nدر پایان این ماژول، خروجی زیر باید تحویل شود: {deliverable}")
 
         # Slide 2 — learning outcomes and vocabulary
@@ -909,7 +909,7 @@ SPEAKER = [
 
 def build_speaker(out):
     d=init_doc("متن سخنرانی منتور")
-    cover(d,"متن کامل سخنرانی منتور","هماهنگ با ارائه ۱۸ اسلایدی نسخه ۱٫۴","راهنمای ارائه، زمان‌بندی و پرسش تعاملی")
+    cover(d,"متن کامل سخنرانی منتور","هماهنگ با ارائه ۱۸ اسلایدی نسخه ۱٫۵","راهنمای ارائه، زمان‌بندی و پرسش تعاملی")
     add_heading(d,"راهنمای اجرا",1)
     add_bullets(d,["زمان پیشنهادی کل: حدود ۱۸ تا ۲۰ دقیقه؛ با پرسش و گفت‌وگو قابل افزایش است.","متن هر اسلاید را با بیان طبیعی ارائه کنید؛ لازم نیست عیناً خوانده شود.","نمودارهای مفهومی را به‌عنوان مثال آموزشی معرفی کنید، نه نتیجه تجربی.","در بیان وضعیت فنی، قابلیت پیاده‌سازی‌شده را از مسیر توسعه جدا کنید."])
     add_table(d,["اسلاید","موضوع","زمان پیشنهادی"],[(str(i+1),x[0],x[1]) for i,x in enumerate(SPEAKER)],[2.2,10.5,3.3],9.5)
@@ -1091,7 +1091,7 @@ def build_delivery_templates(out):
       (9,"ارزیابی رخداد","تطبیق alarm interval و attack event","Event Recall، Detection Delay و false alarms/time"),
       (10,"مخزن شواهد SQLite","ذخیره measurement، event، prediction و experiment","Backup/Restore و traceability موفق"),
     ]
-    lines=["# ده پروژه کوچک عملی — نسخه ۱٫۴","","هر پروژه باید با داده مجاز/مصنوعی اجرا شود و خروجی قابل بازبینی داشته باشد."]
+    lines=["# ده پروژه کوچک عملی — نسخه ۱٫۵","","هر پروژه باید با داده مجاز/مصنوعی اجرا شود و خروجی قابل بازبینی داشته باشد."]
     for no,name,description,acceptance in projects:
         lines += [f"## پروژه {no:02d}: {name}",f"**هدف:** {description}",f"**معیار پذیرش:** {acceptance}","**تحویل:** کد/پیکربندی، داده و metadata، تست، گزارش خطا و محدودیت.",""]
     (template_dir/"10_small_projects_catalog_FA_v1.5.md").write_text("\n".join(lines),encoding="utf-8")
@@ -1446,6 +1446,7 @@ def qa_and_manifest(out, preview_report=None):
     report["overview_deck_slides"]=next((x["slides"] for x in deck_checks if x["file"].endswith("IoT_Sensor_Integrity_19_Module_Training_Deck_FA_v1.5.pptx")),0)
     report["module_deck_slides"]=sorted([x["slides"] for x in deck_checks if x["file"].startswith("module_decks/")])
     report["presentation_branding_violations"]=branded
+    persian_re=re.compile(r"[\u0600-\u06FF]")
     pptx_persian_paragraphs=0; pptx_rtl_paragraphs=0; pptx_font_violations=[]
     for f in pptx_files:
         prs=_Presentation(str(f))
@@ -1471,9 +1472,8 @@ def qa_and_manifest(out, preview_report=None):
     # Verify that Persian paragraphs in the editable DOCX set are marked RTL.
     rtl_total=0; persian_paragraphs=0; persian_runs=0; rtl_runs=0
     table_count=0; rtl_table_count=0
-    persian_re=re.compile(r"[\u0600-\u06FF]")
     def inspect_paragraph(paragraph):
-        nonlocal rtl_total,persian_paragraphs
+        nonlocal rtl_total,persian_paragraphs,persian_runs,rtl_runs
         if persian_re.search(paragraph.text or ""):
             persian_paragraphs += 1
             ppr=paragraph._p.pPr
@@ -1528,7 +1528,7 @@ def qa_and_manifest(out, preview_report=None):
     if report.get("preview_sheet_count",0) < 20: raise RuntimeError(f"Expected at least 20 QA preview sheets, found {report.get('preview_sheet_count',0)}")
 
     # README with complete contents and measured artifact counts.
-    lines=["# بسته تحویل نسخه ۱٫۴ – کشف هوشمند دستکاری و جعل داده حسگرهای IoT","","نسخه فارسی و قابل ویرایش؛ تهیه‌کننده و مدرس اصلی: حمید یارعلی.","","## فایل‌های اصلی","",
+    lines=["# بسته تحویل نسخه ۱٫۵ – کشف هوشمند دستکاری و جعل داده حسگرهای IoT","","نسخه فارسی و قابل ویرایش؛ تهیه‌کننده و مدرس اصلی: حمید یارعلی.","","## فایل‌های اصلی","",
       "- `IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.5.docx/.pdf` — کتابچه جامع منتور با بارم‌بندی جزئی و نمودارهای تخصصی.",
       "- `IoT_Sensor_Integrity_Mentor_Deck_FA_v1.5.pptx/.pdf` — ارائه مسئله و راهکار، ۱۸ اسلاید؛ بدون عنوان «راهنمای منتور».",
       "- `IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.docx/.pdf` — متن سخنرانی هماهنگ با اسلایدهای اصلی.",
