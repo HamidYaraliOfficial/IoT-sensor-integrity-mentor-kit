@@ -1431,19 +1431,24 @@ def qa_and_manifest(out, preview_report=None):
                 if not bbox:
                     continue
                 x0b,y0b,x1b,y1b=bbox
-                if y0b < 34 or y1b > rect.height-34:
-                    continue
-                if body_block.get("type") == 0:
-                    # PyMuPDF "dict" text blocks store content in
-                    # lines -> spans -> text, not block["text"].
+                block_type = body_block.get("type")
+                if block_type == 0:
+                    # Text blocks can cross the header/footer boundary; count
+                    # them whenever they intersect the printable body region.
+                    if y1b <= 34 or y0b >= rect.height - 34:
+                        continue
+                    # PyMuPDF "dict" stores text in lines -> spans -> text.
                     span_text = " ".join(
                         span.get("text", "")
                         for line in body_block.get("lines", [])
                         for span in line.get("spans", [])
                     )
                     body_text.append(span_text)
-                elif body_block.get("type") == 1:
-                    body_images += 1
+                elif block_type == 1:
+                    # Full-page rasterized pages extend into the margins. They
+                    # still count as content when overlapping the body region.
+                    if y1b >= 34 and y0b <= rect.height - 34:
+                        body_images += 1
             # Also retain vector-only illustrations and slide artwork.
             body_drawings = 0
             for drawing in page.get_drawings():
