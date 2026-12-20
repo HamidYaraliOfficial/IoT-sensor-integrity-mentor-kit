@@ -938,6 +938,17 @@ def build_speaker(out):
       ("آیا PostgreSQL یا Deep Learning اکنون اجرا می‌شود؟","SQLite مسیر اجرایی ذخیره‌سازی است و PostgreSQL در حد Schema اولیه قرار دارد. ماژول‌های اختیاری PyTorch شامل MLP، CNN1D، LSTM، GRU و Autoencoder هستند و CPU validation دارند؛ اما Benchmark جامع چنددیتاستی هنوز انجام نشده است."),
     ]
     add_table(d,["پرسش","پاسخ دقیق"],qa,[5.0,11.0],9.8)
+    # Word requires a final paragraph after the last table. Keep this spacer
+    # minimal so it cannot spill onto an otherwise empty PDF page.
+    tail = d.paragraphs[-1]
+    tail.paragraph_format.space_before = Pt(0)
+    tail.paragraph_format.space_after = Pt(0)
+    tail.paragraph_format.line_spacing = Pt(1)
+    tail.paragraph_format.keep_with_next = False
+    tail.paragraph_format.keep_together = False
+    if not tail.runs:
+        spacer = tail.add_run("\u200b")
+        set_run_font(spacer, 1, False, WHITE)
     path=out/"IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.6.docx"; d.save(path); return path
 
 # ---------------- Handouts ----------------
