@@ -94,3 +94,57 @@ def test_timestamp_outside_window_is_rejected() -> None:
             headers, "POST", "/", body,
             _key_lookup, MemoryReplayGuard(), now=1_700_001_000,
         )
+
+
+
+class _FakeRedis:
+    """Small deterministic Redis SET NX EX test double."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+        self.expiries: dict[str, int] = {}
+
+    def set(self, name: str, value: str, *, nx: bool = False, ex: int | None = None):
+        if nx and name in self.values:
+            return None
+        self.values[name] = value
+        self.expiries[name] = int(ex or 0)
+        return True
+
+
+def test_auth_settings_require_nonce_ttl_to_cover_timestamp_window() -> None:
+    with pytest.raises(ValueError, match="twice"):
+        AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=599)
+
+
+def test_memory_replay_guard_is_bounded_and_fails_closed_at_capacity() -> None:
+    guard = MemoryReplayGuard(ttl_seconds=10, max_entries=1)
+    assert guard.claim("device-01", "first", now=100)
+    with pytest.raises(AuthenticationError, match="capacity"):
+        guard.claim("device-01", "second", now=100)
+    assert guard.claim("device-01", "second", now=111)
+
+
+def test_redis_replay_guard_claim_is_atomic_and_does_not_expose_raw_nonce() -> None:
+    from iot_sensor_integrity.security.auth import RedisReplayGuard
+
+    client = _FakeRedis()
+    guard = RedisReplayGuard(client, ttl_seconds=600)
+    assert guard.claim("sensor-01", "sensitive-nonce")
+    assert not guard.claim("sensor-01", "sensitive-nonce")
+    redis_key = next(iter(client.values))
+    assert "sensor-01" not in redis_key
+    assert "sensitive-nonce" not in redis_key
+    assert client.expiries[redis_key] == 600
+
+
+def test_redis_replay_guard_fails_closed_when_store_is_unavailable() -> None:
+    from iot_sensor_integrity.security.auth import RedisReplayGuard
+
+    class BrokenRedis:
+        def set(self, name: str, value: str, *, nx: bool = False, ex: int | None = None):
+            raise ConnectionError("internal connection details")
+
+    guard = RedisReplayGuard(BrokenRedis(), ttl_seconds=600)
+    with pytest.raises(AuthenticationError, match="unavailable"):
+        guard.claim("sensor-01", "nonce")

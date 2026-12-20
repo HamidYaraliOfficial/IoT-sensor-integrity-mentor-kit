@@ -106,6 +106,19 @@ IOT_AUTH_MAX_CLOCK_SKEW_SECONDS=300
 IOT_AUTH_NONCE_TTL_SECONDS=600
 ```
 
+
+## ۷-۱. آداپتور توزیع‌شده Redis
+
+نسخه توسعه‌یافته یک کلاس اختیاری `RedisReplayGuard` ارائه می‌کند. این کلاس از عملیات اتمیک `SET key value NX EX ttl` استفاده می‌کند تا چند Worker نتوانند یک Nonce یکسان را هم‌زمان قبول کنند. کلید ذخیره‌سازی، Hash ترکیب Device ID و Nonce است؛ بنابراین مقدار خام Nonce در نام کلید Redis قرار نمی‌گیرد.
+
+نصب وابستگی اختیاری: `pip install -e ".[auth-distributed]"`. در صورت قطع Redis، درخواست رد می‌شود (Fail-Closed) و نباید به حافظه محلی fallback ناامن انجام شود. تست واحد از Fake Redis استفاده می‌کند؛ آزمون Integration با Redis واقعی همچنان باید در محیط استقرار اجرا شود.
+
+`MemoryReplayGuard` برای نمونه تک‌پردازه باقی مانده، اما ظرفیت محدود دارد و هنگام پرشدن، درخواست را رد می‌کند؛ Nonce معتبر را برای آزادسازی ظرفیت حذف نمی‌کند.
+
+## ۷-۲. حداقل مدت نگهداری Nonce
+
+Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتیجه بازه کامل پذیرش می‌تواند تا دو برابر Clock Skew باشد. TTL نگهداری Nonce باید حداقل همین مدت باشد تا هیچ درخواست Timestamp-معتبر پس از حذف Nonce دوباره پذیرفته نشود. `AuthSettings` این شرط را بررسی می‌کند.
+
 ## ۷. کنترل بازپخش (Replay Protection)
 
 امضای درخواست به تنهایی از بازپخش جلوگیری نمی‌کند؛ مهاجم ممکن است همان درخواست معتبر را دوباره ارسال کند. کنترل پیشنهادی:
@@ -160,3 +173,18 @@ Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، ن
 - نبودن متغیر محیطی یا JSON خراب باید خطای قابل فهم و Fail-Closed ایجاد کند.
 
 </div>
+
+
+## ۱۲. مرز پیاده‌سازی و مسیر کد
+
+این مخزن در وضعیت فعلی یک ماژول احراز هویت درخواست دستگاه فراهم می‌کند، نه یک REST API یا API Gateway عملیاتی. اجزای قابل مشاهده در کد:
+
+- `DeviceKeyStore`: دریافت کلید دستگاه از Environment.
+- `canonical_request`: ساخت ورودی بایت‌محور HMAC.
+- `sign_request`: ساخت Headerهای امضاشده در سمت Sensor/Gateway.
+- `verify_request`: کنترل Header، Timestamp، امضا و Nonce در سمت دریافت.
+- `MemoryReplayGuard`: کنترل Replay تک‌پردازه‌ای و محدود.
+- `RedisReplayGuard`: آداپتور اختیاری برای کنترل اتمیک مشترک.
+- `AuthSettings`: کنترل Clock Skew و حداقل TTL امن.
+
+برای توضیح خط‌به‌خط و مثال‌های کدنویسی به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` مراجعه کنید. ورود کاربران انسانی، Password Login، RBAC عملیاتی و صدور/تمدید JWT/OIDC Token در نسخه فعلی پیاده‌سازی نشده‌اند.

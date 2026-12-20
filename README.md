@@ -77,7 +77,7 @@ flowchart RL
 - [ماتریس رسمی الزامات استخراج‌شده از پروپوزال](docs/competition_requirements_analysis.md)
 - [برنامه آموزشی ۱۹ ماژولی](docs/curriculum_fa.md)
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
-- [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
+- [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)\n- [راهنمای کدبه‌کد احراز هویت و گردش درخواست](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
@@ -90,9 +90,9 @@ flowchart RL
 
 ## احراز هویت و مدیریت کلید
 
-در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. کلیدها از متغیر محیطی بارگذاری می‌شوند؛ هیچ Secret واقعی نباید در Git ثبت شود.
+در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. برای چند Worker، آداپتور اختیاری Redis مبتنی بر SET NX EX نیز در ماژول امنیت افزوده شده است. کلیدها از متغیر محیطی بارگذاری می‌شوند؛ هیچ Secret واقعی نباید در Git ثبت شود.
 
-این امضا یک **Bearer Token** یا JWT نیست. در نسخه فعلی، صدور/تمدید JWT و ورود کاربران انسانی پیاده‌سازی نشده است. Replay Guard فعلی درون‌حافظه‌ای و تک‌پردازه‌ای است؛ استقرار چند Worker به Replay Store اتمیک مشترک نیاز دارد. همچنین امضای معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. جزئیات در [سند امنیت](docs/SECURITY_AUTHENTICATION_FA.md) آمده است.
+این امضا یک **Bearer Token** یا JWT نیست. در نسخه فعلی، صدور/تمدید JWT و ورود کاربران انسانی پیاده‌سازی نشده است. MemoryReplayGuard برای تست و یک پردازه است؛ RedisReplayGuard برای Claim اتمیک مشترک ارائه شده و به وابستگی اختیاری redis نیاز دارد. همچنین امضای معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. جزئیات در [سند امنیت](docs/SECURITY_AUTHENTICATION_FA.md) آمده است.
 
 ## اصول داده و ارزیابی
 
