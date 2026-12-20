@@ -491,10 +491,11 @@ def build_handbook(out):
 # ---------------- PPTX helpers ----------------
 def rgb(hexstr): return PRGB.from_string(hexstr)
 
-def rtl_ppt(p, align=PP_ALIGN.RIGHT):
+def rtl_ppt(p, align=PP_ALIGN.RIGHT, contains_persian=True):
+    """Keep writing direction separate from visual alignment."""
     p.alignment = align
     pPr = p._p.get_or_add_pPr()
-    pPr.set("rtl", "0" if align == PP_ALIGN.LEFT else "1")
+    pPr.set("rtl", "1" if contains_persian else "0")
 
 
 def _set_pptx_run_font(run, font):
@@ -515,7 +516,7 @@ def _set_pptx_run_font(run, font):
 def add_text(slide,text,x,y,w,h,size=18,color=INK,bold=False,align=PP_ALIGN.RIGHT,font=FONT,margin=0.07):
     sh=slide.shapes.add_textbox(PInches(x),PInches(y),PInches(w),PInches(h)); tf=sh.text_frame; tf.clear(); tf.word_wrap=True
     tf.margin_left=PInches(margin); tf.margin_right=PInches(margin); tf.margin_top=PInches(margin); tf.margin_bottom=PInches(margin); tf.vertical_anchor=MSO_ANCHOR.MIDDLE
-    p=tf.paragraphs[0]; rtl_ppt(p,align); p.space_after=PPt(2)
+    p=tf.paragraphs[0]; rtl_ppt(p,align,bool(re.search(r"[\u0600-\u06FF]",str(text)))); p.space_after=PPt(2)
     r=p.add_run(); r.text=text; _set_pptx_run_font(r,font); r.font.size=PPt(size); r.font.bold=bold; r.font.color.rgb=rgb(color)
     return sh
 
