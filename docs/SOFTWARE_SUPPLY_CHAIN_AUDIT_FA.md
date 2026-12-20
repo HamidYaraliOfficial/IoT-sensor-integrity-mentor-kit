@@ -4,13 +4,14 @@
 
 ## دامنه
 
-این Workflow در Push، Pull Request، اجرای دستی و برنامه هفتگی اجرا می‌شود. در یک محیط مجازی جداگانه، بسته اصلی و Extraهای API، PostgreSQL، OIDC، Redis، ML کلاسیک و Dashboard نصب می‌شوند. Extra بسیار سنگین Deep Learning عمداً در این ممیزی runtime گنجانده نشده است؛ آن مؤلفه Workflow اعتبارسنجی CPU مستقل خود را دارد.
+این Workflow در Push، Pull Request، اجرای دستی و برنامه هفتگی اجرا می‌شود. در یک محیط مجازی جداگانه، بسته اصلی به‌صورت Wheel غیرEditable و Extraهای API، PostgreSQL، OIDC، Redis، ML کلاسیک و Dashboard نصب می‌شوند. Extra بسیار سنگین Deep Learning عمداً در این ممیزی runtime گنجانده نشده است؛ آن مؤلفه Workflow اعتبارسنجی CPU مستقل خود را دارد.
 
 ## خروجی‌ها
 
-1. **CycloneDX 1.6 JSON SBOM:** از محیط نصب‌شده تولید می‌شود و نسخه، PURL، مجوز اعلام‌شده و ارتباط وابستگی‌ها را تا حد اطلاعات موجود در Metadata بسته‌ها ثبت می‌کند.
-2. **pip-audit JSON:** محیط runtime نصب‌شده را در برابر Python Packaging Advisory Database بررسی می‌کند. وجود آسیب‌پذیری شناخته‌شده باعث شکست Job می‌شود؛ گزارش حتی در صورت شکست نیز برای بررسی قابل بارگیری می‌ماند.
-3. **pip check:** سازگاری نیازمندی‌های نصب‌شده را قبل از تولید گزارش کنترل می‌کند.
+1. **CycloneDX 1.6 JSON SBOM:** از محیط نصب‌شده تولید می‌شود و Componentها، PURL، مجوز اعلام‌شده و ارتباط وابستگی‌ها را تا حد اطلاعات موجود در Metadata بسته‌ها ثبت می‌کند. بسته خود پروژه در SBOM حضور دارد.
+2. **فهرست نسخه‌های دقیق وابستگی‌های ثالث:** از `pip freeze` همان محیط Runtime استخراج می‌شود. فقط توزیع محلی `iot-sensor-integrity` از فهرست ممیزی PyPI کنار گذاشته می‌شود، زیرا این پروژه در PyPI به‌عنوان توزیع عمومی منتشر نشده است؛ هیچ وابستگی ثالثی از فهرست حذف نمی‌شود.
+3. **pip-audit JSON:** تمام نسخه‌های دقیق وابستگی‌های ثالث را با `--no-deps` در برابر Python Packaging Advisory Database بررسی می‌کند. چون تمام نسخه‌ها Pin شده‌اند، Resolve مجدد لازم نیست. وجود آسیب‌پذیری شناخته‌شده یا وابستگی نامعتبر باعث شکست Job می‌شود.
+4. **pip check:** سازگاری نیازمندی‌های نصب‌شده را پیش از ممیزی کنترل می‌کند.
 
 ## بازتولید محلی
 
@@ -20,16 +21,22 @@ Linux/macOS:
 python3.12 -m venv .venv-audit
 source .venv-audit/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e ".[api,database,auth-user,auth-distributed,ml,dashboard]"
+python -m pip install ".[api,database,auth-user,auth-distributed,ml,dashboard]"
 python -m pip check
 python -m pip install cyclonedx-bom==9.0.2 pip-audit==2.10.1
 mkdir -p artifacts/supply-chain
-cyclonedx-py environment . --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible
-pip-audit --strict --format json --output artifacts/supply-chain/pip-audit.json
+python -m pip freeze --local > artifacts/supply-chain/runtime-requirements.all.txt
+```
+
+سپس از خروجی Freeze فقط خط مربوط به `iot-sensor-integrity==0.1.0` را حذف کنید و مطمئن شوید بقیه خطوط همگی دقیقاً به شکل `name==version` هستند:
+
+```bash
+cyclonedx-py environment .venv-audit --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible
+pip-audit --no-deps --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
 ```
 
 ## محدودیت
 
-این SBOM مربوط به مجموعه Extraهای نصب‌شده در Workflow است؛ فهرست کامل اجزای اختیاری/سیستم‌عامل، Container base image، ابزارهای مستقل و زنجیره ساخت Release را ادعا نمی‌کند. SBOM به‌تنهایی اثبات امنیت، عدم وجود آسیب‌پذیری روز صفر، provenance کامل یا امضای Artifact نیست. نتایج pip-audit نیز فقط آسیب‌پذیری‌های شناخته‌شده و قابل تطبیق با پایگاه داده در زمان اجرا را پوشش می‌دهند.
+این SBOM مربوط به مجموعه Extraهای نصب‌شده در Workflow است؛ فهرست کامل اجزای اختیاری/سیستم‌عامل، Container base image، ابزارهای مستقل و زنجیره ساخت Release را ادعا نمی‌کند. توزیع محلی پروژه در SBOM موجود است، اما چون در PyPI منتشر نشده، ممیزی CVE مبتنی بر PyPI برای خود آن قابل انجام نیست؛ ممیزی، تمام وابستگی‌های ثالث دقیقاً Pin‌شده را در بر می‌گیرد. SBOM به‌تنهایی اثبات امنیت، عدم وجود آسیب‌پذیری روز صفر، provenance کامل یا امضای Artifact نیست.
 
 نسخه ابزارها در Workflow صریح و ثابت شده‌اند تا تغییر ناخواسته در ابزار تولید SBOM یا ممیزی وارد Pipeline نشود.

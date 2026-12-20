@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   sbom-and-audit:
-    name: Generate CycloneDX SBOM and audit runtime dependencies
+    name: Generate CycloneDX SBOM and audit third-party runtime dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -38,21 +38,61 @@ jobs:
         run: |
           python -m venv .venv-audit
           .venv-audit/bin/python -m pip install --upgrade pip
-          .venv-audit/bin/python -m pip install -e ".[api,database,auth-user,auth-distributed,ml,dashboard]"
+          .venv-audit/bin/python -m pip install ".[api,database,auth-user,auth-distributed,ml,dashboard]"
           .venv-audit/bin/python -m pip check
 
       - name: Install pinned SBOM and vulnerability audit tools
         run: |
           python -m pip install cyclonedx-bom==9.0.2 pip-audit==2.10.1
 
-      - name: Generate CycloneDX 1.6 SBOM from the installed runtime environment
+      - name: Export a fully pinned third-party runtime requirements set
         run: |
           mkdir -p artifacts/supply-chain
+          .venv-audit/bin/python -m pip freeze --local > artifacts/supply-chain/runtime-requirements.all.txt
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          source = Path("artifacts/supply-chain/runtime-requirements.all.txt")
+          target = Path("artifacts/supply-chain/runtime-requirements.txt")
+          lines = []
+          skipped_local_project = 0
+
+          for raw_line in source.read_text(encoding="utf-8").splitlines():
+              line = raw_line.strip()
+              if not line or line.startswith("#"):
+                  continue
+              if line.startswith(("-e ", "--editable ")):
+                  raise SystemExit(f"Unexpected editable package in audit environment: {line}")
+              name, separator, version = line.partition("==")
+              if not separator or not version:
+                  raise SystemExit(f"Audit requirement is not pinned exactly: {line}")
+              normalized_name = re.sub(r"[-_.]+", "-", name).lower()
+              if normalized_name == "iot-sensor-integrity":
+                  skipped_local_project += 1
+                  continue
+              lines.append(line)
+
+          if skipped_local_project != 1:
+              raise SystemExit(
+                  "Expected exactly one installed local iot-sensor-integrity distribution; "
+                  f"found {skipped_local_project}"
+              )
+          if not lines:
+              raise SystemExit("No third-party runtime dependencies were exported")
+
+          target.write_text("\n".join(sorted(set(lines))) + "\n", encoding="utf-8")
+          print(f"Exported {len(lines)} exact third-party package pins")
+          print("Excluded only the repository's own unpublished distribution: iot-sensor-integrity")
+          PY
+
+      - name: Generate CycloneDX 1.6 SBOM from the installed runtime environment
+        run: |
           cyclonedx-py environment .venv-audit --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible
 
-      - name: Audit installed runtime dependencies against the Python Advisory Database
+      - name: Audit every pinned third-party runtime dependency
         run: |
-          pip-audit --path .venv-audit/lib/python3.12/site-packages --strict --skip-editable --format json --output artifacts/supply-chain/pip-audit.json
+          pip-audit --no-deps --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
 
       - name: Validate generated SBOM and audit report
         run: |
@@ -62,14 +102,19 @@ jobs:
 
           sbom_path = Path("artifacts/supply-chain/iot-sensor-integrity.cdx.json")
           audit_path = Path("artifacts/supply-chain/pip-audit.json")
+          requirement_path = Path("artifacts/supply-chain/runtime-requirements.txt")
           sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
           audit = json.loads(audit_path.read_text(encoding="utf-8"))
+          requirements = requirement_path.read_text(encoding="utf-8").splitlines()
           assert sbom.get("bomFormat") == "CycloneDX"
           assert sbom.get("specVersion") == "1.6"
           assert sbom.get("components"), "SBOM contains no dependency components"
           assert isinstance(audit, list), "pip-audit JSON output is not a list"
+          assert requirements, "No third-party dependency pins were audited"
+          assert all("==" in line for line in requirements), "Audit requirements must be exact pins"
           print(f"SBOM components: {len(sbom['components'])}")
-          print(f"Vulnerability records: {len(audit)}")
+          print(f"Third-party packages audited: {len(requirements)}")
+          print(f"Known vulnerability records: {len(audit)}")
           PY
 
       - name: Upload SBOM and vulnerability report
