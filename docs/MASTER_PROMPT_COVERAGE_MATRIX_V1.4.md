@@ -210,3 +210,13 @@
 | ۱۱۹ | Sensor Trust Scoring | Partial | trust_score.py با hard veto احراز اصالت؛ شاخص heuristic و calibration باز |
 | ۱۲۶–۱۳۰ | Model Lifecycle / Model Card | Partial | قالب Model Card در بسته هست؛ registry و monitoring عملیاتی باز |
 | ۱۲۱–۱۲۵ | Benchmark / Ablation / Robustness | Pending | آزمون واحد به معنی benchmark پژوهشی نیست |
+
+
+## تکمیل مسیر چندکلاسه حمله و جلوگیری از نشت سناریو
+
+| شناسه الزام | شرح | وضعیت | شاهد | محدودیت |
+|---|---|---|---|---|
+| ۱۲ | استخراج ویژگی سری زمانی | Partial/بهبود‌یافته | features/temporal.py | rolling state اکنون به scenario_id محدود است؛ ویژگی‌های دامنه‌ای هنوز نیاز به توسعه دارند |
+| ۱۷ | تشخیص نوع حمله | Partial/پیاده‌سازی پایه | detection/classical_ml.py، experiments/scripts/run_synthetic_attack_classification.py | فقط baseline مصنوعی؛ نه benchmark میدانی |
+| ۶۳ | جلوگیری از Data Leakage | Partial/تقویت‌شده | evaluation/splitting.py | گروه‌بندی سناریویی فعال؛ ارزیابی بین‌دستگاهی/بین‌دامنه‌ای هنوز باز است |
+| ۶۴–۶۵ | ارزیابی Point/Event | Partial | evaluation/metrics.py و event_metrics.py | نوع حمله به‌صورت multiclass؛ Attribution حسگر از stream؛ زمان رخداد از Episode matching |

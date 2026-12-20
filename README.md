@@ -179,3 +179,16 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 ## ارزیابی رخداد در نسخه ۱٫۴
 
 ماژول event_metrics.py هشدارهای نقطه‌ای را به Episode تبدیل و با رخدادهای برچسب‌خورده به‌صورت one-to-one تطبیق می‌دهد. Event Precision/Recall/F1، تعداد هشدار کاذب رخدادی، Detection Delay و False Alarms per Hour را محاسبه می‌کند. دقت تشخیص نوع حمله و حسگر تنها وقتی گزارش می‌شود که آرایه‌های پیش‌بینی مستقل مدل به تابع داده شوند؛ Metadata شبیه‌ساز به‌عنوان پیش‌بینی مدل استفاده نمی‌شود.
+
+
+## طبقه‌بندی چندکلاسه نوع حمله و تقسیم گروهی
+
+در مسیر ML اختیاری، Random Forest چندکلاسه برای برچسب‌های `normal` و شش نوع حمله اضافه شده است. `grouped_train_validation_test_indices` سناریوها را به‌صورت کامل میان Train/Validation/Test جدا می‌کند. در مولد v0.2، محل زمانی حمله و حسگر هدف از Seed تصادفی می‌شود تا نوع حمله به یک حسگر یا Sequence Position ثابت گره نخورد.
+
+اجرای آزمایش مصنوعی:
+```bash
+pip install -e ".[ml]"
+python experiments/scripts/run_synthetic_attack_classification.py --seeds 42 43 44 45 46 47 48 49 50 51
+```
+
+خروجی‌های ماشین‌خوان در `experiments/results/` ذخیره می‌شوند. هر نتیجه صراحتاً synthetic است و معیار صنعتی یا عملکرد روی داده واقعی محسوب نمی‌شود.

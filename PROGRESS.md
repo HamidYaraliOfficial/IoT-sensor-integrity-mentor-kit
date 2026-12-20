@@ -192,3 +192,12 @@ SHA-256 آرشیو:
 - معیارهای Event Precision/Recall/F1، Missed Events، False Alarm Events، Delay و False Alarms per Hour اضافه شده‌اند.
 - Attack-Type Accuracy و Sensor-ID Accuracy فقط با آرایه‌های خروجی مستقل مدل قابل محاسبه‌اند؛ برچسب Ground Truth جای prediction را نمی‌گیرد.
 - آزمون‌های tolerance، ادغام Episode، هشدار کاذب و تطبیق یک‌به‌یک اضافه شده‌اند.
+
+
+### طبقه‌بندی چندکلاسه و آزمایش گروه‌محور
+- مولد Dataset v0.2 برای هر Seed یک scenario_id مستقل ثبت می‌کند؛ تخصیص حسگر و slot زمانی حملات تصادفی و قابل‌بازتولید است.
+- Feature extraction در صورت وجود scenario_id، rolling state را بین سناریوها reset می‌کند.
+- RandomForest چندکلاسه برای Normal و شش نوع حمله اضافه شده است؛ encoder فقط روی Train fit می‌شود.
+- GroupShuffleSplit، Train/Validation/Test را بر مبنای scenario_id جدا می‌کند؛ overlap گروه‌ها ممنوع است.
+- اسکریپت آزمایش ۱۰ Seed مستقل، Macro-F1، confusion matrix و Event-Level metrics را تولید می‌کند. نتایج فقط برای داده مصنوعی‌اند.
+- Workflow اختیاری ML باید آزمایش را اجرا کند و JSON/CSV نتایج مصنوعی را پس از موفقیت commit نماید.

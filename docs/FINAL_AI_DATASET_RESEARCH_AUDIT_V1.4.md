@@ -43,3 +43,13 @@ SWaT، WADI، BATADAL، HAI، Tennessee Eastman، TON_IoT و Edge-IIoTset فقط
 در نسخه فعلی هیچ ادعای عملکرد صنعتی، benchmark جامع یا دقت عددی برای مدل‌های Deep Learning ارائه نمی‌شود. نمودارهای نسخه ۱٫۴ صرفاً سیگنال مصنوعی برای تشریح مکانیسم حملات‌اند. هر نتیجه تجربی آینده باید فایل داده، پیکربندی، Seed، commit، مدل، split و خروجی ماشین‌خوان قابل بازتولید داشته باشد.
 
 **نتیجه ممیزی:** مسیر تولید داده مصنوعی و baseline اولیه وجود دارد؛ مقایسه علمی کامل مدل‌ها و اعتبارسنجی روی داده عمومی/میدانی هنوز باز است.
+
+## افزوده نسخه ۱٫۴: طبقه‌بندی چندکلاسه روی سناریوهای مستقل
+
+- Random Forest چندکلاسه برچسب‌های normal و شش حمله را یاد می‌گیرد؛ Ground Truth هرگز Feature نیست.
+- LabelEncoder تنها روی Train fit می‌شود.
+- مولد v0.2 تخصیص sensor target و temporal slot را با Seed تصادفی می‌کند.
+- Grouped split بر اساس scenario_id مانع قرارگیری یک سناریو در بیش از یک بخش می‌شود.
+- Feature extraction rolling windows را در مرز scenario_id reset می‌کند.
+- اسکریپت آزمایش Macro-F1، Weighted-F1، per-class precision/recall/F1، confusion matrix و Event-Level metrics را خروجی می‌دهد.
+- این آزمایش روی synthetic generator انجام می‌شود و به‌تنهایی اعتبار صنعتی یا تعمیم به داده میدانی را اثبات نمی‌کند.
