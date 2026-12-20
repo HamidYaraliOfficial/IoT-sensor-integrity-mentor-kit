@@ -146,24 +146,49 @@ class ModelArtifactRegistry:
             raise ValueError("model artifact path escapes registry root")
         key = f"{model_name}@{version}"
         index = self._read_index()
+        immutable_metadata = {
+            "algorithm": algorithm,
+            "framework": framework,
+            "dataset_fingerprint": dataset_fingerprint,
+            "metrics": normalized_metrics,
+            "parameters": normalized_parameters,
+            "tags": normalized_tags,
+        }
         existing = index["models"].get(key)
         if existing is not None:
             if existing.get("sha256") != checksum:
                 raise FileExistsError(
                     f"model version {key} is immutable and already has another checksum"
                 )
+            if any(existing.get(field) != value for field, value in immutable_metadata.items()):
+                raise FileExistsError(
+                    f"model version {key} has immutable metadata and cannot be changed"
+                )
             if not self.verify(model_name, version):
                 raise ValueError(f"registered model artifact {key} failed checksum verification")
             return dict(existing)
 
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if not destination.exists():
+        if destination.exists():
+            # A prior interrupted registration may have left an orphan at the
+            # content-addressed path. Never trust it merely because the name
+            # contains the expected digest.
+            if (
+                destination.stat().st_size != source.stat().st_size
+                or _sha256_file(destination) != checksum
+            ):
+                raise ValueError(
+                    "an unregistered artifact already occupies the expected checksum path"
+                )
+        else:
             temporary = destination.with_name(destination.name + ".tmp")
-            shutil.copyfile(source, temporary)
-            if _sha256_file(temporary) != checksum:
+            try:
+                shutil.copyfile(source, temporary)
+                if _sha256_file(temporary) != checksum:
+                    raise OSError("model artifact checksum changed during copy")
+                os.replace(temporary, destination)
+            finally:
                 temporary.unlink(missing_ok=True)
-                raise OSError("model artifact checksum changed during copy")
-            os.replace(temporary, destination)
 
         record = {
             "model_name": model_name,
