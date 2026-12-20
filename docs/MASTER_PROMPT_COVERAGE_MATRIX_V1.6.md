@@ -145,7 +145,7 @@
 | ۱۲۳ | Robustness Testing | Pending | نیاز در coverage matrix | نویز، missingness، drift، adversarial variants |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
 | ۱۲۵ | Benchmarking | Pending | template موجود | benchmarkهای واقعی، reproducible configs |
-| ۱۲۶ | Model Registry | Implemented / local single-writer | `registry/ModelArtifactRegistry`, `tests/test_model_registry.py` | multi-writer locking، signature/SBOM و deployment promotion باقی است |
+| ۱۲۶ | Model Registry | Implemented / local multi-process serialized | `registry/ModelArtifactRegistry`، `filelock`، تست شش Process هم‌زمان | قفل توزیع‌شده چندمیزبانه، signature/SBOM و deployment promotion باقی است |
 | ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
 | ۱۲۸ | Model Monitoring | Partial / window monitor implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ ارتباط اختیاری با Registry checksum verification | scheduler/daemon، storage history، alert routing و multi-worker integration باقی است |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
@@ -357,3 +357,12 @@
 | PostgreSQL 16 repeatability | Tested in CI | `tests/integration/test_postgres_migrations.py` در Schema ایزوله | Revisionهای incremental و multi-schema deployment باقی‌اند |
 | Future downgrade | Pending | Baseline اولیه عمداً downgrade را رد می‌کند | برای Revisionهای افزایشی آینده، rollback کنترل‌شده اضافه شود |
 
+
+
+### تکمیل هم‌زمانی رجیستری مدل
+
+| کنترل | وضعیت | شاهد | محدودیت |
+|---|---|---|---|
+| Registry initialization lock | Implemented | قفل مشترک هنگام ایجاد/خواندن اولیه Index | فایل‌سیستم محلی و قابلیت Lock آن فرض شده است |
+| Cross-process writer lock | Implemented | `FileLock` روی `.registry.lock` با timeout قابل تنظیم | قفل توزیع‌شده چندمیزبانه ارائه نشده است |
+| Lost-update concurrency test | Implemented / CI | شش Process مستقل، شش مدل متفاوت، حفظ هر شش رکورد و verify checksum | تست روی یک میزبان؛ نه Object Storage چند Region |
