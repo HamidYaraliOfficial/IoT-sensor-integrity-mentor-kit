@@ -50,3 +50,22 @@
 **هدف:** ذخیره measurement، event، prediction و experiment
 **معیار پذیرش:** Backup/Restore و traceability موفق
 **تحویل:** کد/پیکربندی، داده و metadata، تست، گزارش خطا و محدودیت.
+
+## بسته کدهای قابل اجرا
+نمونه کد هر ده پروژه در مخزن و همراه آزمون انتها‌به‌انتها نگهداری می‌شود:
+- کدها: `examples/small_projects/projects.py` و `examples/small_projects/run_all.py`
+- آزمون‌ها: `tests/test_small_projects.py`
+- راهنمای فارسی: `examples/small_projects/README_FA.md`
+
+### اجرای همه پروژه‌ها
+```bash
+python -m pip install -e ".[dev]"
+python -m examples.small_projects.run_all --seed 42 --output-dir artifacts/small_projects
+```
+
+### اجرای یک پروژه
+```bash
+python -m examples.small_projects.run_all --project 04 --seed 42
+```
+
+تمام ورودی‌ها مصنوعی و آموزشی‌اند. کلید HMAC پروژه ۰۲ یک کلید عمومیِ نمونه است و نباید در Production استفاده شود؛ Nonce Store نمونه نیز حافظه‌ای است. سایر پروژه‌ها نیز Baseline آموزشی‌اند و جایگزین آزمون میدانی/HIL نیستند.
