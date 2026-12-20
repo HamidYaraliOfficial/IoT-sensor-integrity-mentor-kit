@@ -295,3 +295,21 @@ SHA-256 آرشیو:
 - متن کتابچه، ارائه، سخنرانی و راهنمای کد با قابلیت‌های واقعی کد همسان شده است. داشبورد Streamlit آفلاین و ماژول‌های optional ML/DL موجودند؛ API/MQTT زنده و PostgreSQL عملیاتی هنوز تکمیل نشده‌اند.
 - نتیجه آزمایش مصنوعی v0.4 همچنان baseline ضعیف است؛ Macro-F1 خام حدود ۰٫۵۱۸ و Event-F1 خام حدود ۰٫۵۶۰. در مستندات ادعای عملکرد صنعتی یا benchmark جامع مطرح نشده است.
 - فهرست فارسی و لینک مستقیم همه خروجی‌ها: `docs/releases/v1.5/INDEX_FA.md`.
+
+
+## برنامه نسخه ۱٫۶ — امنیت درخواست و بازبینی انتشار
+
+**شاخه توسعه:** `feat/auth-hardening-docs-v1.6`
+
+| مورد | وضعیت در شاخه | شواهد / محدودیت |
+|---|---|---|
+| سخت‌سازی سیاست Timestamp/Nonce | Implemented | TTL باید کل پنجره ±Clock Skew را پوشش دهد |
+| محدودسازی Replay Guard حافظه‌ای | Implemented | ظرفیت محدود؛ برای تک‌پردازه و آموزش |
+| Redis Replay Guard | Implemented | آداپتور SET NX EX؛ تست Fake Redis، نه تست Integration با Redis واقعی |
+| مستند کدبه‌کد احراز هویت | Implemented | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` |
+| جداسازی Device Auth از User Auth | Documented | JWT/OIDC و ورود کاربر هنوز پیاده‌سازی نشده‌اند |
+| مسیر تولید نسخه ۱٫۶ | Draft | `docs/releases/v1.6/source/` و Workflow؛ انتشار فایل‌های باینری پس از اجرای CI/Workflow |
+| اصلاح خروجی بصری | Draft | فونت Noto Naskh Arabic، حذف page break اجباری، کنترل صفحه خالی در بدنه |
+| حذف تصویر شخصی | Verified for v1.5 package | گزارش QA نسخه ۱٫۵ مقدار `personal_photo_files=[]` دارد؛ هیچ پرتره‌ای در پیش‌نمایش‌های بازبینی‌شده مشاهده نشد |
+
+هیچ تستی از این تغییرات تا زمان اجرای GitHub Actions روی شاخه/PR موفق تلقی نمی‌شود. تست Redis واقعی، ورود انسانی OIDC، API عملیاتی، PostgreSQL عملیاتی، و بازبینی چشمی تمام صفحات نسخه ۱٫۶ همچنان در صورت عدم اجرای شاهد مربوطه، ناتمام باقی می‌مانند.

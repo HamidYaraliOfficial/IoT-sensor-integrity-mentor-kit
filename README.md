@@ -270,3 +270,15 @@ streamlit run dashboard/app.py
 - [گزارش QA](docs/releases/v1.5/files/QA_REPORT_FA_v1.5.json) و [خلاصه نهایی QA](docs/releases/v1.5/FINAL_QA_SUMMARY_FA.md)
 
 **نتیجه QA:** ۵۹ PDF با ۷۴۱ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ ارائه ماژولی، ۱۰۰٪ RTL در Word و PowerPoint، صفر عکس شخصی، ۴۶ پیش‌نمایش QA و CRC معتبر ZIP. جزئیات و محدودیت‌های فنی در فهرست تحویل ثبت شده‌اند.
+
+
+---
+
+## توسعه نسخه ۱٫۶ — سخت‌سازی احراز هویت و کنترل کیفیت اسناد
+
+- [راهنمای کدبه‌کد احراز هویت](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [سند امنیت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
+- [شاخه توسعه نسخه ۱٫۶](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/tree/feat/auth-hardening-docs-v1.6)
+- [منبع سازنده اسناد نسخه ۱٫۶](docs/releases/v1.6/source/build_release.py)
+
+نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. ورود کاربران انسانی، JWT/OIDC، API عملیاتی و Redis integration test با سرویس واقعی هنوز قابلیت‌های جداگانه و تکمیل‌نشده‌اند.
