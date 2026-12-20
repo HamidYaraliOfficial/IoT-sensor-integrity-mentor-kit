@@ -4,7 +4,7 @@ import pytest
 torch = pytest.importorskip("torch", reason="PyTorch is an optional deep-learning dependency")
 from iot_sensor_integrity.detection.deep_learning import (
     build_model, predict_proba, reconstruction_scores, train_autoencoder, train_classifier,
-)
+)  # noqa: E402
 
 
 @pytest.mark.parametrize("kind", ["mlp", "cnn1d", "lstm", "gru"])
