@@ -943,7 +943,7 @@ def build_speaker(out):
     for i,(title,timing,body,question) in enumerate(SPEAKER,1):
         add_heading(d,f"اسلاید {i:02d} | {title}",2)
         add_callout(d,"زمان",timing,PALE_CYAN,CYAN)
-        add_p(d,body,12)
+        add_p(d,body,11.5)
         add_callout(d,"پرسش تعاملی",question,PALE_AMBER,AMBER)
     add_heading(d,"پاسخ به پرسش‌های احتمالی داور",1)
     qa=[
