@@ -335,3 +335,41 @@ def test_postgres_store_rejects_sensor_identity_claimed_by_another_device(
         postgres_store.store_dataframe(forged)
 
     assert postgres_store.measurement_count(sensor_id) == before
+
+
+
+def test_postgres_store_rejects_sensor_metadata_mutation(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-fixed-sensor-{suffix}"
+    original = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-fixed-device-{suffix}",
+                "sensor_type": "temperature",
+                "value": 20.0,
+                "unit": "degC",
+                "sequence_number": 1,
+                "source_record_id": f"{sensor_id}:1",
+            }
+        ]
+    )
+    postgres_store.store_dataframe(original)
+    before = postgres_store.measurement_count(sensor_id)
+
+    mutated = original.copy(deep=True)
+    mutated["sensor_type"] = "pressure"
+    mutated["unit"] = "kPa"
+    mutated["sequence_number"] = 2
+    mutated["source_record_id"] = f"{sensor_id}:2"
+
+    with pytest.raises(ValueError, match="metadata cannot be changed"):
+        postgres_store.store_dataframe(mutated)
+
+    assert postgres_store.measurement_count(sensor_id) == before
