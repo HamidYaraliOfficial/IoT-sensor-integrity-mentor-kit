@@ -8,11 +8,11 @@
 
 ## ۱. نتیجه اجرایی
 
-در نسخه فعلی، هویت دستگاه از طریق HMAC-SHA256 روی Canonical Request بررسی می‌شود و یک REST endpoint اختیاری FastAPI نیز برای دریافت HTTP اضافه شده است. این endpoint پس از احراز هویت، اعتبارسنجی Schema و ثبت داده را انجام می‌دهد؛ با این حال سامانه ورود کاربران انسانی نیست.
+در نسخه فعلی، هویت دستگاه از طریق HMAC-SHA256 و HTTP ingestion در FastAPI بررسی می‌شود. برای کاربران انسانی نیز `OIDCVerifier`، اعتبارسنجی Access Token مبتنی بر JWKS و Role check در `GET /api/v1/admin/models` پیاده‌سازی شده است؛ اما سامانه Login/Account Management نیست و به Identity Provider خارجی متکی است.
 
 در نسخه ۱٫۶، Replay Guard حافظه‌ای محدود شده و آداپتور Redis با Claim اتمیک Nonce اضافه شده است. سیاست Timestamp/Nonce نیز اصلاح شده تا TTL حداقل تمام پنجره پذیرش Timestamp را پوشش دهد.
 
-**وضعیت کلی:** Device Request Authentication + HTTP Ingestion = پیاده‌سازی و آزمون CI؛ Production Deployment = ناقص؛ Human User Authentication = پیاده‌سازی نشده.
+**وضعیت کلی:** Device HMAC + HTTP Ingestion = پیاده‌سازی و آزمون CI؛ Human Access Token Validation + RBAC = پیاده‌سازی پایه؛ Production Deployment و Identity Provider/Account Lifecycle = وابسته به استقرار خارجی.
 
 ## ۲. اجزای اجرایی
 
@@ -58,7 +58,7 @@
 
 HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Hash بدنه وابسته است. پس برای یک درخواست مشخص ساخته می‌شود و Bearer Credential عمومی برای چند درخواست نیست.
 
-نسخه فعلی JWT، Access Token، Refresh Token، Cookie Session، Password Login یا OAuth/OIDC Token صادر نمی‌کند. برای ورود انسانی، استفاده از Identity Provider استاندارد OIDC/OAuth 2.0 با Authorization Code + PKCE پیشنهاد معماری است؛ این پیشنهاد، قابلیت موجود نیست.
+نسخه فعلی JWT، Access Token، Refresh Token، Cookie Session یا Password Login صادر نمی‌کند. Access Token مبتنی بر OIDC/JWT از IdP خارجی با JWKS، issuer، audience، exp/iat و الگوریتم نامتقارن مجاز اعتبارسنجی می‌شود. جریان ورود Authorization Code + PKCE، MFA، حساب کاربری و چرخه Refresh Token در IdP خارجی انجام می‌شود.
 
 ## ۶. اصلاحات امنیتی v1.6
 
@@ -91,11 +91,19 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
 | KMS/Vault/HSM adapter | Pending |
 | Key rotation/revocation/runbook | Pending |
-| User Identity Provider / OIDC | Pending |
-| JWT validation, scopes, audience, issuer | Out of current implementation |
-| Human RBAC و audit trail | Pending |
+| External Identity Provider / OIDC | External dependency; verifier implemented |
+| JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
+| Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles; central audit trail pending |
 | Request body / batch limits | Implemented: 1 MB / 5,000 records |
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
+
+### شواهد احراز هویت انسانی (OIDC)
+
+- `src/iot_sensor_integrity/security/oidc.py`: اعتبارسنجی JWT امضاشده با JWKS و Role/Scope extraction.
+- `GET /api/v1/admin/models`: endpoint محافظت‌شده با Bearer Token؛ نقش‌های مجاز از Environment قابل تنظیم‌اند.
+- `tests/test_oidc_auth.py`: امضای RSA، issuer/audience، exp/iat، kid، الگوریتم غیرمجاز و Roleهای Keycloak.
+- `tests/integration/test_oidc_api.py`: دسترسی مجاز، Token نامعتبر، نبود Token، Role غیرمجاز و سرویس پیکربندی‌نشده.
+- Job `api-integration` در CI، Extra اختیاری `auth-user` را نصب و این آزمون‌ها را اجرا می‌کند.
 
 ## ۹. فایل‌های مرجع
 
