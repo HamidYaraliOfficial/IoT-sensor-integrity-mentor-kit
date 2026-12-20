@@ -292,6 +292,21 @@ def add_code(d, text):
     rtl.set(qn("w:val"), "0")
     d.add_paragraph().paragraph_format.space_after=Pt(1)
 
+
+
+
+def remove_trailing_empty_body_paragraphs(document):
+    """Remove redundant empty body paragraphs after the final table/callout."""
+    body = document._element.body
+    # The final child is sectPr. Remove only empty paragraphs immediately before it.
+    while len(body) >= 2 and body[-2].tag == qn("w:p"):
+        paragraph = body[-2]
+        text = "".join(paragraph.xpath(".//w:t/text()"))
+        if text.replace("\u200b", "").strip():
+            break
+        body.remove(paragraph)
+
+
 def add_figure(d, image_path, caption, width_cm=16.8):
     p=d.add_paragraph(); p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before=Pt(5); p.paragraph_format.space_after=Pt(2)
@@ -512,14 +527,7 @@ def build_handbook(out):
     refs=["SWaT: https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/swat/","WADI: https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/wadi/","BATADAL: https://www.batadal.net/data.html","TON_IoT: https://research.unsw.edu.au/projects/toniot-datasets","HAI Dataset: https://github.com/icsdataset/hai","Ferrag et al., Edge-IIoTset, IEEE Access, 2022, DOI: 10.1109/ACCESS.2022.3165809.","Moustafa et al., TON_IoT Telemetry Dataset, IEEE Access, 2020, DOI: 10.1109/ACCESS.2020.3022862."]
     add_bullets(d,refs)
     add_callout(d,"یادآوری پایانی","اعتماد به داده، فراتر از اعتماد به پیام است. راهکار قابل دفاع باید منشأ داده، زمینه فیزیکی، تازگی پیام، منطق تشخیص و کیفیت ارزیابی را یکجا پوشش دهد.",PALE_BLUE,BLUE)
-    tail = d.add_paragraph()
-    tail.paragraph_format.space_before = Pt(0)
-    tail.paragraph_format.space_after = Pt(0)
-    tail.paragraph_format.line_spacing = Pt(1)
-    tail.paragraph_format.keep_with_next = False
-    tail.paragraph_format.keep_together = False
-    run = tail.add_run("\u200b")
-    set_run_font(run, 1, False, WHITE)
+    remove_trailing_empty_body_paragraphs(d)
     path=out/"IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.6.docx"; d.save(path); return path
 
 # ---------------- PPTX helpers ----------------
@@ -751,7 +759,7 @@ def make_main_deck(out):
     for i,(a,b,c) in enumerate(db):
         x=.65+i*2.55; add_rect(s,x,2.4,2.15,1.55,WHITE,"D8E2ED",True,.8); add_rect(s,x,2.4,2.15,.1,c,c,False,0); add_text(s,a,x+.1,2.78,1.95,.42,13,c,True,PP_ALIGN.CENTER,FONT_LATIN); add_text(s,b,x+.1,3.35,1.95,.32,11,SLATE,False,PP_ALIGN.CENTER)
         if i<4: add_text(s,"↔",x+2.16,2.94,.35,.3,16,CYAN,True,PP_ALIGN.CENTER)
-    add_text(s,"وضعیت فعلی: HTTP API با HMAC دستگاه، SQLite/PostgresStore و داشبورد Streamlit موجود | PostgreSQL 16 CI | OIDC انسانی و MQTT امن هنوز تکمیل نشده.",1.0,5.25,11.2,.65,12.5,RED,True,PP_ALIGN.CENTER)
+    add_text(s,"وضعیت فعلی: HTTP API با HMAC دستگاه، SQLite/PostgresStore و داشبورد Streamlit موجود | PostgreSQL 16 CI | OIDC/JWT انسانی با Role و models:read و Audit رجیستری پیاده‌سازی شده؛ MQTT/mTLS و استقرار TLS/KMS/SIEM باز است.",1.0,5.25,11.2,.65,12.5,RED,True,PP_ALIGN.CENTER)
     footer(s,13)
     # 14 no leakage
     s=setup_slide(p); slide_title(s,"ارزیابی منصفانه به Split بدون نشت نیاز دارد","واحد جداسازی باید با سناریوی تعمیم مورد انتظار سازگار باشد.")
@@ -964,17 +972,7 @@ def build_speaker(out):
       ("آیا PostgreSQL یا Deep Learning اکنون اجرا می‌شود؟","SQLite مسیر پیش‌فرض محلی و PostgresStore مسیر اختیاری است که روی PostgreSQL 16 در CI تست می‌شود؛ TimescaleDB و Migration هنوز تکمیل نشده‌اند. ماژول‌های اختیاری PyTorch شامل MLP، CNN1D، LSTM، GRU و Autoencoder هستند و CPU validation دارند؛ اما Benchmark جامع چنددیتاستی هنوز انجام نشده است."),
     ]
     add_table(d,["پرسش","پاسخ دقیق"],qa,[5.0,11.0],9.8)
-    # Word requires a final paragraph after the last table. Keep this spacer
-    # minimal so it cannot spill onto an otherwise empty PDF page.
-    tail = d.paragraphs[-1]
-    tail.paragraph_format.space_before = Pt(0)
-    tail.paragraph_format.space_after = Pt(0)
-    tail.paragraph_format.line_spacing = Pt(1)
-    tail.paragraph_format.keep_with_next = False
-    tail.paragraph_format.keep_together = False
-    if not tail.runs:
-        spacer = tail.add_run("\u200b")
-        set_run_font(spacer, 1, False, WHITE)
+    remove_trailing_empty_body_paragraphs(d)
     path=out/"IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.6.docx"; d.save(path); return path
 
 # ---------------- Handouts ----------------
@@ -1046,14 +1044,7 @@ def build_module_handout(m,out):
       ("آزمایش و کد","۳۰ دقیقه","اجرای مرحله‌ای و مشاهده خروجی"),
       ("تحلیل و رفع اشکال","۱۵ دقیقه","بررسی خطا و محدودیت"),
       ("آزمون و جمع‌بندی","۱۰ دقیقه","پرسش و تحویل artifact")],[3.4,2.2,11.5],9.2)
-    tail = d.add_paragraph()
-    tail.paragraph_format.space_before = Pt(0)
-    tail.paragraph_format.space_after = Pt(0)
-    tail.paragraph_format.line_spacing = Pt(1)
-    tail.paragraph_format.keep_with_next = False
-    tail.paragraph_format.keep_together = False
-    run = tail.add_run("\u200b")
-    set_run_font(run, 1, False, WHITE)
+    remove_trailing_empty_body_paragraphs(d)
     path=out/f"Module_{mid:02d}_FA_v1.6.docx"; d.save(path); return path
 
 def build_attack_handout(a,out):
@@ -1216,7 +1207,7 @@ def build_python_code_guide(out):
     add_heading(d,"۸. تست و کیفیت کد",1)
     add_bullets(d,["Unit tests برای هر تبدیل حمله، boundary و validation لازم است.","Integration test باید زنجیره generator→attack→features→detector→evaluation→database را پوشش دهد.","برای ورودی خالی، NaN، Timestamp نامعتبر و شناسه ناشناخته آزمون منفی تعریف شود.","Performance test زمان/حافظه و inference latency را با حجم‌های متفاوت بسنجند."])
     add_heading(d,"۹. مرز وضعیت فعلی",1)
-    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("EnvironmentalProfile","Offset محیط، بار، نویز، regime shift و faultهای dropout/stuck/bias/drift"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("ModelArtifactRegistry","رجیستری محلی single-writer با SHA-256 و metadata immutable؛ بدون اجرای Artifact"),("ModelMonitor","PSI، missingness، anomaly rate، p50/p95 latency و labelled metrics اختیاری"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL","PostgresStore و Integration Test واقعی PostgreSQL 16 موجود؛ Migration/benchmark باز"),("TimescaleDB","Hypertable فعال نشده و benchmark نشده"),("HTTP API دستگاه","FastAPI اختیاری؛ HMAC و Redis/SQLite/PostgreSQL؛ Integration CI"),("MQTT / OIDC انسانی","پیاده‌سازی نشده")],[7.8,9.2],8.8)
+    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("EnvironmentalProfile","Offset محیط، بار، نویز، regime shift و faultهای dropout/stuck/bias/drift"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("ModelArtifactRegistry","رجیستری محلی single-writer با SHA-256 و metadata immutable؛ بدون اجرای Artifact"),("ModelMonitor","PSI، missingness، anomaly rate، p50/p95 latency و labelled metrics اختیاری"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL","PostgresStore و Integration Test واقعی PostgreSQL 16 موجود؛ Migration/benchmark باز"),("TimescaleDB","Hypertable فعال نشده و benchmark نشده"),("HTTP API دستگاه","FastAPI اختیاری؛ HMAC و Redis/SQLite/PostgreSQL؛ Integration CI"),("MQTT امن / lifecycle حساب و Token انسانی","MQTT/mTLS و چرخه حساب/Token در IdP باز؛ OIDC/JWT Resource Server، Role، models:read و Audit رجیستری پیاده‌سازی و آزموده شده")],[7.8,9.2],8.8)
     add_heading(d,"۱۰. سناریوهای محیطی و خرابی حسگر",1)
     add_p(d,"تغییر محیط، تغییر رژیم فرایند یا خرابی یک حسگر لزوماً حمله نیست. EnvironmentalProfile این شرایط را جداگانه تنظیم می‌کند و Label را Normal نگه می‌دارد؛ حمله باید در گام مستقل و با Ground Truth مستقل اعمال شود.")
     add_code(d,"from iot_sensor_integrity.simulation import EnvironmentalProfile, generate_sensor_data\n\nprofile = EnvironmentalProfile(\n    ambient_temperature_offset_c=5.0,\n    noise_scale=1.5,\n    regime_change_index=500,\n    regime_load_delta=0.1,\n    fault_sensor_type=\"temperature\",\n    fault_mode=\"bias\",  # dropout / stuck / bias / drift\n    fault_start_index=600,\n    fault_duration=50,\n    fault_intensity=3.0,\n)\ndata = generate_sensor_data(samples=1000, seed=42, environment=profile)\nassert data[\"label\"].eq(0).all()")
