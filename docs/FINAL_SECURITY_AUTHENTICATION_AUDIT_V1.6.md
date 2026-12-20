@@ -8,11 +8,11 @@
 
 ## ۱. نتیجه اجرایی
 
-در نسخه فعلی، هویت دستگاه از طریق HMAC-SHA256 روی Canonical Request بررسی می‌شود. این قابلیت یک ماژول Python است و به‌تنهایی API Server یا سامانه ورود کاربر نیست.
+در نسخه فعلی، هویت دستگاه از طریق HMAC-SHA256 روی Canonical Request بررسی می‌شود و یک REST endpoint اختیاری FastAPI نیز برای دریافت HTTP اضافه شده است. این endpoint پس از احراز هویت، اعتبارسنجی Schema و ثبت داده را انجام می‌دهد؛ با این حال سامانه ورود کاربران انسانی نیست.
 
 در نسخه ۱٫۶، Replay Guard حافظه‌ای محدود شده و آداپتور Redis با Claim اتمیک Nonce اضافه شده است. سیاست Timestamp/Nonce نیز اصلاح شده تا TTL حداقل تمام پنجره پذیرش Timestamp را پوشش دهد.
 
-**وضعیت کلی:** Device Request Authentication = پیاده‌سازی ماژولی؛ Production Deployment = ناقص؛ Human User Authentication = پیاده‌سازی نشده.
+**وضعیت کلی:** Device Request Authentication + HTTP Ingestion = پیاده‌سازی و آزمون CI؛ Production Deployment = ناقص؛ Human User Authentication = پیاده‌سازی نشده.
 
 ## ۲. اجزای اجرایی
 
@@ -25,6 +25,8 @@
 | Memory Guard | `MemoryReplayGuard` | Claim هم‌زمان ایمن در یک پردازه، با ظرفیت محدود |
 | Redis Guard | `RedisReplayGuard` | Claim اتمیک مشترک با `SET NX EX`؛ بدون وابستگی اجباری به redis در هسته |
 | Policy | `AuthSettings` | کنترل Clock Skew و حداقل TTL امن |
+| HTTP Adapter | `api/app.py::create_app` | تأیید HMAC روی بایت‌های خام، Replay Check، JSON/Schema Validation و Store |
+| Storage Binding | SQLite/PostgresStore | اتصال Sensor ID به Device ID و جلوگیری از تغییر نوع/واحد ثبت‌شده |
 
 ## ۳. جریان درخواست
 
@@ -38,7 +40,9 @@
 8. سرور Canonical Request و HMAC مورد انتظار را از روی بدنه خام دوباره محاسبه می‌کند.
 9. امضا با مقایسه constant-time بررسی می‌شود.
 10. Nonce در Replay Guard به‌صورت اتمیک Claim می‌شود.
-11. فقط پس از موفقیت احراز هویت، Schema، واحد، محدوده و سازگاری فیزیکی داده بررسی می‌شود.
+11. فقط پس از موفقیت احراز هویت، بدنه JSON Parse می‌شود؛ سپس Schema/نوع داده Validate و Device ID فقط از هدر احرازشده اخذ می‌شود.
+12. Sensor ID به Device ID، نوع و واحد ثبت‌شده مقید است؛ Claim حسگر متعلق به دستگاه دیگر یا تغییر Metadata رد می‌شود.
+13. داده خام و نتیجه پذیرش/رد باید با Audit قابل ردیابی ذخیره شود.
 12. داده خام و نتیجه پذیرش/رد باید با Audit قابل ردیابی ذخیره شود.
 
 ## ۴. سیاست Credential
@@ -75,13 +79,13 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجرا می‌کند. Job مستقل `redis-integration` با Redis 7-alpine دو اتصال مستقل Redis را می‌سازد و ۱۶ تلاش هم‌زمان برای Claim یک Nonce مشترک می‌فرستد؛ دقیقاً یک Claim باید موفق شود. در Workflow شماره `50660058256` هر سه Job (Python 3.11، Python 3.12 و Redis Integration) موفق شدند. این شاهد، اتمیک بودن Claim در رقابت پایه را تأیید می‌کند؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
+GitHub Actions روی Python 3.11 و 3.12، تست واحد، Ruff و Jobهای مستقل Redis، PostgreSQL و HTTP API را اجرا می‌کند. تست HTTP مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، تزریق Ground Truth، Timestamp نامعتبر و محدودیت بدنه را پوشش می‌دهد. تست E2E جدید `tests/integration/test_api_postgres_redis_e2e.py` درخواست را از FastAPI به Redis 7 و PostgreSQL 16 می‌برد؛ همان Nonce در ارسال دوم باید 401 شود و تعداد رکوردهای ذخیره‌شده افزایش نیابد. این آزمون، مسیر پایه را پوشش می‌دهد؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
 | کنترل | وضعیت |
 |---|---|
-| FastAPI/HTTP ingestion endpoint | Pending |
+| FastAPI/HTTP ingestion endpoint | Implemented; integration tests and Redis/PostgreSQL E2E added |
 | TLS termination و certificate policy | Deployment Pending |
 | Redis integration (two independent clients) | Tested / CI success |
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
@@ -90,12 +94,16 @@ GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجر�
 | User Identity Provider / OIDC | Pending |
 | JWT validation, scopes, audience, issuer | Out of current implementation |
 | Human RBAC و audit trail | Pending |
-| Rate limiting و body-size limits | API-layer Pending |
-| End-to-end test از gateway تا database | Pending |
+| Request body / batch limits | Implemented: 1 MB / 5,000 records |
+| HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
 
 ## ۹. فایل‌های مرجع
 
 - `src/iot_sensor_integrity/security/auth.py`
+- `src/iot_sensor_integrity/api/app.py`
+- `tests/integration/test_ingestion_api.py`
+- `tests/integration/test_api_postgres_redis_e2e.py`
+- `docs/AUTHENTICATED_INGESTION_API_FA.md`
 - `src/iot_sensor_integrity/security/__init__.py`
 - `tests/test_auth.py`
 - `docs/SECURITY_AUTHENTICATION_FA.md`
