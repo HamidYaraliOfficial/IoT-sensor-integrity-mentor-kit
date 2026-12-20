@@ -93,7 +93,7 @@ flowchart RL
 
 در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. API اختیاری HTTP در مسیر `POST /api/v1/measurements` امضای بایت‌های خام را پیش از JSON parsing بررسی می‌کند، Nonce را Claim می‌کند، شناسه دستگاه را از Header می‌گیرد و سپس رکوردها را Validate و ذخیره می‌کند. برای چند Worker، Redis مبتنی بر `SET NX EX` استفاده می‌شود؛ `MemoryReplayGuard` فقط برای توسعه محلی است.
 
-این امضا یک **Bearer Token** یا JWT نیست. API فعلی ورود کاربران انسانی، Password Reset، OIDC/JWT یا RBAC انسانی را پیاده‌سازی نمی‌کند. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی هنوز به استقرار جداگانه نیاز دارند. همچنین امضای معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. جزئیات در [سند امنیت](docs/SECURITY_AUTHENTICATION_FA.md)، [راهنمای کدبه‌کد احراز هویت](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md) و [راهنمای API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) آمده است.
+این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی و کنترل Role برای `GET /api/v1/admin/models` پیاده‌سازی شده است. نقش‌های مجاز پیش‌فرض administrator، mentor و researcher هستند. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md).
 
 ## اصول داده و ارزیابی
 
@@ -163,7 +163,7 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 - برنامه اجرایی نسخهٔ نهایی: docs/PROJECT_PLAN_V1.4.md
 
 ### وضعیت علمی و فنی
-شبیه‌ساز فعلی، پنج نوع حسگر مصنوعی و شش تبدیل آفلاین دستکاری را پوشش می‌دهد. SQLite مسیر پیش‌فرض محلی و `PostgresStore` مسیر اختیاری PostgreSQL است؛ درج داده روی PostgreSQL 16 در CI آزمایش می‌شود. TimescaleDB/Hypertable، Migration، backup/restore عملیاتی و benchmark پایگاه‌داده هنوز باز هستند. داشبورد Streamlit آفلاین و ماژول‌های اختیاری ML/DL موجودند؛ API زنده، OIDC انسانی، XAI/uncertainty و آزمون مستقل Windows/Ubuntu همچنان در ماتریس به‌عنوان کار باز ثبت می‌شوند. هیچ دادهٔ مصنوعی به‌عنوان اندازه‌گیری صنعتی یا نتیجهٔ تجربی مدل معرفی نمی‌شود.
+شبیه‌ساز فعلی، پنج نوع حسگر مصنوعی و شش تبدیل آفلاین دستکاری را پوشش می‌دهد. SQLite مسیر پیش‌فرض محلی و `PostgresStore` مسیر اختیاری PostgreSQL است؛ درج داده روی PostgreSQL 16 در CI آزمایش می‌شود. TimescaleDB/Hypertable، Revisionهای incremental، backup/restore عملیاتی و benchmark پایگاه‌داده هنوز باز هستند. داشبورد Streamlit آفلاین و ماژول‌های اختیاری ML/DL موجودند؛ API دریافت دستگاه و اعتبارسنجی Access Token/Role انسانی پیاده شده‌اند؛ MQTT، صدور/مدیریت حساب کاربری، XAI/uncertainty و آزمون مستقل Windows/Ubuntu در ماتریس به‌عنوان کار باز ثبت می‌شوند. هیچ دادهٔ مصنوعی به‌عنوان اندازه‌گیری صنعتی یا نتیجهٔ تجربی مدل معرفی نمی‌شود.
 
 **وضعیت باینری‌ها:** تنها پس از موفقیت اجرای Workflow انتشار نسخهٔ ۱٫۴ و مشاهدهٔ فایل‌ها در مسیر بالا، نسخهٔ ۱٫۴ منتشرشده تلقی می‌شود.
 
@@ -283,7 +283,7 @@ streamlit run dashboard/app.py
 - [شاخه توسعه نسخه ۱٫۶](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/tree/feat/auth-hardening-docs-v1.6)
 - [منبع سازنده اسناد نسخه ۱٫۶](docs/releases/v1.6/source/build_release.py)
 
-نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. ورود کاربران انسانی، JWT/OIDC، API عملیاتی و Redis integration test با سرویس واقعی هنوز قابلیت‌های جداگانه و تکمیل‌نشده‌اند.
+نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. اعتبارسنجی JWT/OIDC و کنترل نقش برای Endpoint مشاهده رجیستری به بسته افزوده شده‌اند؛ صدور توکن، صفحه ورود و مدیریت حساب به Identity Provider خارجی واگذار شده‌اند. Redis و PostgreSQL integration test واقعی نیز در CI اجرا می‌شوند.
 
 
 ### مستندات امنیتی و ماتریس v1.6
@@ -306,7 +306,7 @@ streamlit run dashboard/app.py
 
 **خروجی کنترل‌شده CI:** ۵۹ PDF (۴۲۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Naskh Arabic؛ تصویر شخصی صفر. Workflow انتشار، پس از ادغام PR به `main`، باینری‌ها و Manifest/Checksum را در `docs/releases/v1.6/files/` commit می‌کند.
 
-**مرز فنی:** HMAC-SHA256 و کنترل Replay دستگاه پیاده‌سازی شده‌اند؛ JWT/OIDC انسانی، API عملیاتی، TLS termination و اتصال Production به KMS/Vault/HSM در این مرحله ادعا نمی‌شوند.
+**مرز فنی:** HMAC-SHA256، Redis Replay Guard، HTTP ingestion، اعتبارسنجی OIDC/JWT Access Token و Role-based model read پیاده‌سازی شده‌اند؛ صدور توکن و مدیریت حساب، MQTT، TLS termination و اتصال Production به KMS/Vault/HSM همچنان بر عهده استقرار/IdP خارجی هستند.
 
 
 ### PostgreSQL اختیاری
