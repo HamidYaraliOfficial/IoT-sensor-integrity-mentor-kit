@@ -32,6 +32,25 @@ def test_nonce_claim_is_shared_across_independent_redis_clients() -> None:
         assert client_b.ping()
         assert guard_a.claim(device_id, nonce)
         assert not guard_b.claim(device_id, nonce)
+
+        # Race many requests through two independent worker clients. Redis
+        # SET NX must allow exactly one winner for a shared nonce.
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        workers = 16
+        barrier = Barrier(workers)
+        concurrent_nonce = secrets.token_urlsafe(24)
+
+        def claim_from_worker(index: int) -> bool:
+            barrier.wait(timeout=5)
+            guard = guard_a if index % 2 == 0 else guard_b
+            return guard.claim(device_id, concurrent_nonce)
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(pool.map(claim_from_worker, range(workers)))
+
+        assert sum(outcomes) == 1
     finally:
         # The key expires automatically; closing both connections models
         # independent worker clients without deleting shared Redis state.
