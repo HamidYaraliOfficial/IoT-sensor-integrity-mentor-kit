@@ -1,0 +1,7 @@
+﻿attack_type,scenario_id,sensor_id,start_utc,end_utc,severity,seed,generator_version,point_labels_verified,event_labels_verified,detector_prediction_file,event_result_file,notes
+False Data Injection (FDI),,,,,,,,,,,,
+Replay Attack,,,,,,,,,,,,
+Sensor Freeze / Stuck-at,,,,,,,,,,,,
+Gradual Drift,,,,,,,,,,,,
+Spike / Burst,,,,,,,,,,,,
+Cross-Sensor Inconsistency,,,,,,,,,,,,
