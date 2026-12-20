@@ -1,16 +1,16 @@
 {
   "version": "1.6",
   "pdf_count": 59,
-  "pdf_pages": 437,
+  "pdf_pages": 469,
   "checks": [
     {
       "file": "19_modules/Module_00_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
       "file": "19_modules/Module_01_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -20,7 +20,7 @@
     },
     {
       "file": "19_modules/Module_03_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -35,7 +35,7 @@
     },
     {
       "file": "19_modules/Module_06_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -60,12 +60,12 @@
     },
     {
       "file": "19_modules/Module_11_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
       "file": "19_modules/Module_12_FA_v1.6.pdf",
-      "pages": 7,
+      "pages": 8,
       "issues": []
     },
     {
@@ -75,12 +75,12 @@
     },
     {
       "file": "19_modules/Module_14_FA_v1.6.pdf",
-      "pages": 7,
+      "pages": 8,
       "issues": []
     },
     {
       "file": "19_modules/Module_15_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -90,12 +90,12 @@
     },
     {
       "file": "19_modules/Module_17_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
       "file": "19_modules/Module_18_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -105,17 +105,17 @@
     },
     {
       "file": "IoT_Sensor_Integrity_Competition_Final_Report_Guide_FA_v1.6.pdf",
-      "pages": 4,
+      "pages": 5,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Competition_Presentation_Guide_FA_v1.6.pdf",
-      "pages": 4,
+      "pages": 5,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Complete_Course_Book_FA_v1.6.pdf",
-      "pages": 31,
+      "pages": 36,
       "issues": []
     },
     {
@@ -125,17 +125,17 @@
     },
     {
       "file": "IoT_Sensor_Integrity_Dataset_Engineering_Guide_FA_v1.6.pdf",
-      "pages": 7,
+      "pages": 8,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Experimental_Evaluation_Guide_FA_v1.6.pdf",
-      "pages": 5,
+      "pages": 6,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Judging_Handbook_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -145,32 +145,32 @@
     },
     {
       "file": "IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.6.pdf",
-      "pages": 27,
+      "pages": 31,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.6.pdf",
-      "pages": 12,
+      "pages": 13,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Practical_Lab_Manual_FA_v1.6.pdf",
-      "pages": 12,
+      "pages": 15,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.pdf",
-      "pages": 10,
+      "pages": 11,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Research_and_Dataset_Selection_Guide_FA_v1.6.pdf",
-      "pages": 5,
+      "pages": 6,
       "issues": []
     },
     {
       "file": "IoT_Sensor_Integrity_Troubleshooting_Handbook_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 8,
       "issues": []
     },
     {
@@ -299,8 +299,8 @@
       "issues": []
     }
   ],
-  "preview_sheet_count": 36,
-  "pdf_pages_rendered_for_review": 437,
+  "preview_sheet_count": 37,
+  "pdf_pages_rendered_for_review": 469,
   "preview_directory": "qa_previews",
   "docx_count": 38,
   "pptx_count": 21,
@@ -431,5 +431,5 @@
   "table_count": 417,
   "rtl_table_count": 417,
   "rtl_table_ratio": 1.0,
-  "font_family": "Noto Naskh Arabic"
+  "font_family": "Noto Sans Arabic"
 }
