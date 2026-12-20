@@ -28,7 +28,7 @@ mkdir -p artifacts/supply-chain
 python -m pip freeze --local > artifacts/supply-chain/runtime-requirements.all.txt
 ```
 
-سپس از خروجی Freeze فقط خط مربوط به `iot-sensor-integrity==0.1.0` را حذف کنید و مطمئن شوید بقیه خطوط همگی دقیقاً به شکل `name==version` هستند:
+سپس از خروجی Freeze فقط توزیع محلی پروژه (`iot-sensor-integrity @ file://...` یا در صورت وجود `iot-sensor-integrity==version`) را حذف کنید. هیچ URL وابستگی ثالثی پذیرفته نمی‌شود و همه خطوط باقی‌مانده باید دقیقاً به شکل `name==version` باشند:
 
 ```bash
 cyclonedx-py environment .venv-audit --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible

@@ -64,6 +64,16 @@ jobs:
                   continue
               if line.startswith(("-e ", "--editable ")):
                   raise SystemExit(f"Unexpected editable package in audit environment: {line}")
+              if " @ " in line:
+                  name = line.split(" @ ", 1)[0].strip()
+                  normalized_name = re.sub(r"[-_.]+", "-", name).lower()
+                  if normalized_name == "iot-sensor-integrity":
+                      skipped_local_project += 1
+                      continue
+                  raise SystemExit(
+                      f"Third-party direct URL requirement cannot be audited as an exact PyPI pin: {line}"
+                  )
+
               name, separator, version = line.partition("==")
               if not separator or not version:
                   raise SystemExit(f"Audit requirement is not pinned exactly: {line}")
