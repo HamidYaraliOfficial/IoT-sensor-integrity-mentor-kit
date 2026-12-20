@@ -23,7 +23,7 @@ def smooth_attack_predictions(
     This is temporal post-processing, not a learned detector; min_run must be
     selected on validation data and then frozen before test evaluation.
     """
-    labels = np.asarray(predictions, dtype=str)
+    labels = np.asarray(predictions, dtype=object)
     sensors = np.asarray(sensor_ids, dtype=str)
     scenarios = np.asarray(scenario_ids, dtype=str)
     if labels.ndim != 1 or sensors.ndim != 1 or scenarios.ndim != 1:
