@@ -388,7 +388,9 @@ def test_postgres_store_persists_model_monitoring_snapshots(
             "pressure_delta": rng.normal(0.0, 0.8, 120),
         }
     )
-    monitor = ModelMonitor("pg-sensor-detector", "2.1.0").fit_reference(reference)
+    model_name = f"pg-sensor-detector-{uuid.uuid4().hex}"
+    model_version = "2.1.0"
+    monitor = ModelMonitor(model_name, model_version).fit_reference(reference)
     current = reference.copy(deep=True)
     current["temperature_z"] += 4.0
     report = monitor.evaluate(
@@ -397,12 +399,11 @@ def test_postgres_store_persists_model_monitoring_snapshots(
         inference_latency_ms=np.full(len(current), 12.0),
     )
 
-    assert postgres_store.monitoring_count() >= 0
+    before = postgres_store.monitoring_count(model_name, model_version)
     monitoring_id = postgres_store.store_monitoring_report(report)
 
     assert monitoring_id > 0
-    assert postgres_store.monitoring_count() >= 1
-    assert postgres_store.monitoring_count("pg-sensor-detector", "2.1.0") == 1
+    assert postgres_store.monitoring_count(model_name, model_version) == before + 1
 
     with postgres_store._engine.connect() as connection:
         row = connection.execute(
@@ -417,8 +418,8 @@ def test_postgres_store_persists_model_monitoring_snapshots(
 
     import json
 
-    assert row["model_name"] == "pg-sensor-detector"
-    assert row["model_version"] == "2.1.0"
+    assert row["model_name"] == model_name
+    assert row["model_version"] == model_version
     assert row["sample_count"] == 120
     assert row["anomaly_rate"] == pytest.approx(1.0)
     assert json.loads(row["missing_rates_json"])["temperature_z"] == pytest.approx(0.0)
