@@ -189,6 +189,9 @@ CI از PostgreSQL 16 استفاده می‌کند؛ این به معنای نص
 
 Extraهای `api`، `auth-user` و در صورت چند Worker بودن `auth-distributed` را نصب کنید. مستندات [OIDC/RBAC](docs/OIDC_RBAC_FA.md) و [گردش کد احراز هویت](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md) را بخوانید.
 
+- Secret دستگاه از `IOT_DEVICE_KEYS_JSON` خوانده می‌شود؛ برای Secret Mount می‌توان به‌جای آن مسیر فایل را در `IOT_DEVICE_KEYS_JSON_FILE` قرار داد. هم‌زمانی این دو تنظیم رد می‌شود.
+- نام متغیرهای زمان احراز هویت `IOT_AUTH_MAX_CLOCK_SKEW_SECONDS` و `IOT_AUTH_NONCE_TTL_SECONDS` است؛ نام‌های قدیمی بدون پسوند `_SECONDS` برای سازگاری پذیرفته می‌شوند.
+
 - دستگاه‌ها از HMAC-SHA256، Timestamp، Nonce و SHA-256 بدنه استفاده می‌کنند.
 - کاربران انسانی Access Token را از Identity Provider خارجی دریافت می‌کنند؛ پروژه Password Login یا Token Issuance ندارد.
 - Endpoint رجیستری به Role مجاز و Scope برابر `models:read` نیاز دارد.

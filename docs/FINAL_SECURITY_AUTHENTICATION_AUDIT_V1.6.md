@@ -42,14 +42,14 @@
 10. Nonce در Replay Guard به‌صورت اتمیک Claim می‌شود.
 11. فقط پس از موفقیت احراز هویت، بدنه JSON Parse می‌شود؛ سپس Schema/نوع داده Validate و Device ID فقط از هدر احرازشده اخذ می‌شود.
 12. Sensor ID به Device ID، نوع و واحد ثبت‌شده مقید است؛ Claim حسگر متعلق به دستگاه دیگر یا تغییر Metadata رد می‌شود.
-13. داده خام و نتیجه پذیرش/رد باید با Audit قابل ردیابی ذخیره شود.
-12. داده خام و نتیجه پذیرش/رد باید با Audit قابل ردیابی ذخیره شود.
+13. برای ممیزی کامل مسیر دستگاه، رخدادهای پذیرش/رد ingestion باید در Audit امن ثبت شوند؛ این پوشش برای تمام درخواست‌های دستگاه در نسخه فعلی کامل نشده است.
 
 ## ۴. سیاست Credential
 
 - Secret برای هر دستگاه باید مستقل و حداقل ۳۲ بایت باشد.
 - `key_id` شناسه نسخه کلید است و به‌تنهایی محرمانه نیست.
-- Secret از `IOT_DEVICE_KEYS_JSON` خوانده می‌شود؛ مقادیر داخل فایل نمونه Placeholder هستند.
+- Secret از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شود؛ تعریف هم‌زمان هر دو منبع رد می‌شود.
+- در استقرار Production فایل Secret باید خارج از مخزن، فقط‌خواندنی و با مجوز دسترسی محدود به فرایند API mount شود.
 - Secret واقعی نباید در Git، Screenshot، PDF یا Log ثبت شود.
 - چرخش کلید، ابطال، بارگذاری مجدد در Workerهای فعال، و اتصال KMS/Vault/HSM هنوز API یا عملیات اجرایی تکمیل‌شده ندارند.
 - در Production باید Key Lifecycle، Audit و Recovery Runbook تعریف شوند.
@@ -103,6 +103,9 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
 | Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
 | Request body / batch limits | Implemented: 1 MB / 5,000 records |
+| Redis readiness probe | Implemented in `/healthz`; unhealthy replay storage returns 503 |
+| File-mounted device-key secret | Implemented through `IOT_DEVICE_KEYS_JSON_FILE`; production secret delivery remains deployment-owned |
+| Device-ingestion accept/reject security audit | Partial; human model-registry authorization is audited, but complete device-ingestion decision audit is pending |
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
 
 ### شواهد احراز هویت انسانی (OIDC)

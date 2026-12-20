@@ -78,16 +78,25 @@ class MeasurementStore(Protocol):
 
 
 def _environment_settings() -> AuthSettings:
-    """Load auth timing settings from environment variables."""
+    """Load auth timing settings, preferring the documented *_SECONDS names.
+
+    The legacy names remain accepted for deployments created before v1.6.
+    """
     try:
-        skew = int(os.getenv("IOT_AUTH_MAX_CLOCK_SKEW", "300"))
-        ttl = int(os.getenv("IOT_AUTH_NONCE_TTL", "600"))
+        skew_raw = os.getenv("IOT_AUTH_MAX_CLOCK_SKEW_SECONDS")
+        if skew_raw is None:
+            skew_raw = os.getenv("IOT_AUTH_MAX_CLOCK_SKEW", "300")
+        ttl_raw = os.getenv("IOT_AUTH_NONCE_TTL_SECONDS")
+        if ttl_raw is None:
+            ttl_raw = os.getenv("IOT_AUTH_NONCE_TTL", "600")
         return AuthSettings(
-            max_clock_skew_seconds=skew,
-            nonce_ttl_seconds=ttl,
+            max_clock_skew_seconds=int(skew_raw),
+            nonce_ttl_seconds=int(ttl_raw),
         )
     except (TypeError, ValueError) as exc:
-        raise RuntimeError("Invalid IOT_AUTH_MAX_CLOCK_SKEW/IOT_AUTH_NONCE_TTL") from exc
+        raise RuntimeError(
+            "Invalid IOT_AUTH_MAX_CLOCK_SKEW_SECONDS/IOT_AUTH_NONCE_TTL_SECONDS"
+        ) from exc
 
 
 def _create_replay_guard() -> tuple[Any, Any | None]:
@@ -145,6 +154,13 @@ def _create_oidc_verifier() -> OIDCVerifier | None:
         raise RuntimeError(
             "IOT_OIDC_ISSUER, IOT_OIDC_AUDIENCE and IOT_OIDC_JWKS_URL "
             "must be configured together"
+        )
+    environment = os.getenv("IOT_ENV", "development").strip().lower()
+    if environment in {"prod", "production"} and any(
+        not value.lower().startswith("https://") for value in (issuer or "", jwks_url or "")
+    ):
+        raise RuntimeError(
+            "Production OIDC issuer and JWKS endpoints must use HTTPS"
         )
     algorithms = tuple(
         value.strip()
@@ -399,7 +415,27 @@ def create_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Storage unavailable",
             ) from exc
-        return {"status": "ok", "storage": store_status.get("status", "ok")}
+
+        replay_health = getattr(replay_guard, "health_check", None)
+        replay_status = "not_reported"
+        if callable(replay_health):
+            try:
+                if not replay_health():
+                    raise RuntimeError("Replay store reported unhealthy")
+                replay_status = "ok"
+            except Exception as exc:  # noqa: BLE001 - do not mask replay-store outages
+                LOGGER.warning(
+                    "Replay protection health check failed: %s", type(exc).__name__
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Replay protection unavailable",
+                ) from exc
+        return {
+            "status": "ok",
+            "storage": store_status.get("status", "ok"),
+            "replay_protection": replay_status,
+        }
 
     @app.post(
         MEASUREMENTS_PATH,

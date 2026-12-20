@@ -13,6 +13,10 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from iot_sensor_integrity.api import create_app  # noqa: E402
+from iot_sensor_integrity.api.app import (  # noqa: E402
+    _create_oidc_verifier,
+    _environment_settings,
+)
 from iot_sensor_integrity.security.auth import (  # noqa: E402
     AuthSettings,
     DeviceKeyStore,
@@ -269,3 +273,91 @@ def test_oversized_signed_request_is_rejected_before_authentication(api_client) 
         )
     assert response.status_code == 413
     assert store.batches == []
+
+
+
+def test_auth_environment_uses_documented_seconds_variables(monkeypatch) -> None:
+    monkeypatch.setenv("IOT_AUTH_MAX_CLOCK_SKEW_SECONDS", "120")
+    monkeypatch.setenv("IOT_AUTH_NONCE_TTL_SECONDS", "240")
+    monkeypatch.delenv("IOT_AUTH_MAX_CLOCK_SKEW", raising=False)
+    monkeypatch.delenv("IOT_AUTH_NONCE_TTL", raising=False)
+
+    settings = _environment_settings()
+
+    assert settings.max_clock_skew_seconds == 120
+    assert settings.nonce_ttl_seconds == 240
+
+
+def test_auth_environment_keeps_legacy_variable_names(monkeypatch) -> None:
+    monkeypatch.delenv("IOT_AUTH_MAX_CLOCK_SKEW_SECONDS", raising=False)
+    monkeypatch.delenv("IOT_AUTH_NONCE_TTL_SECONDS", raising=False)
+    monkeypatch.setenv("IOT_AUTH_MAX_CLOCK_SKEW", "150")
+    monkeypatch.setenv("IOT_AUTH_NONCE_TTL", "300")
+
+    settings = _environment_settings()
+
+    assert settings.max_clock_skew_seconds == 150
+    assert settings.nonce_ttl_seconds == 300
+
+
+def test_documented_auth_environment_variables_take_precedence(monkeypatch) -> None:
+    monkeypatch.setenv("IOT_AUTH_MAX_CLOCK_SKEW_SECONDS", "90")
+    monkeypatch.setenv("IOT_AUTH_NONCE_TTL_SECONDS", "180")
+    monkeypatch.setenv("IOT_AUTH_MAX_CLOCK_SKEW", "300")
+    monkeypatch.setenv("IOT_AUTH_NONCE_TTL", "600")
+
+    settings = _environment_settings()
+
+    assert settings.max_clock_skew_seconds == 90
+    assert settings.nonce_ttl_seconds == 180
+
+
+def test_invalid_auth_environment_variables_are_rejected(monkeypatch) -> None:
+    monkeypatch.setenv("IOT_AUTH_MAX_CLOCK_SKEW_SECONDS", "not-an-integer")
+    monkeypatch.setenv("IOT_AUTH_NONCE_TTL_SECONDS", "600")
+
+    with pytest.raises(RuntimeError, match="MAX_CLOCK_SKEW_SECONDS"):
+        _environment_settings()
+
+
+def test_production_oidc_rejects_plain_http_issuer_and_jwks(monkeypatch) -> None:
+    monkeypatch.setenv("IOT_ENV", "production")
+    monkeypatch.setenv("IOT_OIDC_ISSUER", "http://identity.example.test/")
+    monkeypatch.setenv("IOT_OIDC_AUDIENCE", "iot-api")
+    monkeypatch.setenv(
+        "IOT_OIDC_JWKS_URL",
+        "http://identity.example.test/.well-known/jwks.json",
+    )
+
+    with pytest.raises(RuntimeError, match="must use HTTPS"):
+        _create_oidc_verifier()
+
+
+def test_healthz_reports_storage_and_replay_protection(api_client) -> None:
+    client, _store = api_client
+
+    response = client.get("/healthz")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.json()["storage"] == "ok"
+    assert response.json()["replay_protection"] == "ok"
+
+
+def test_healthz_fails_when_replay_protection_is_unhealthy() -> None:
+    class UnhealthyReplayGuard(MemoryReplayGuard):
+        def health_check(self):
+            return False
+
+    store = FakeMeasurementStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=UnhealthyReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    with TestClient(app) as client:
+        response = client.get("/healthz")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Replay protection unavailable"

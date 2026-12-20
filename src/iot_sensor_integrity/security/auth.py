@@ -14,6 +14,7 @@ import os
 import secrets
 import threading
 import time
+from pathlib import Path
 from dataclasses import dataclass
 from typing import Callable, Mapping, Protocol
 
@@ -59,9 +60,24 @@ class DeviceKeyStore:
     def from_environment(
         cls, variable: str = "IOT_DEVICE_KEYS_JSON"
     ) -> "DeviceKeyStore":
+        file_variable = f"{variable}_FILE"
         raw = os.getenv(variable)
+        secret_file = os.getenv(file_variable)
+        if raw and secret_file:
+            raise AuthenticationError(
+                f"Configure either {variable} or {file_variable}, not both"
+            )
+        if secret_file:
+            try:
+                raw = Path(secret_file).read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise AuthenticationError(
+                    f"Unable to read device key configuration from {file_variable}"
+                ) from exc
         if not raw:
-            raise AuthenticationError(f"Required environment variable {variable} is not set")
+            raise AuthenticationError(
+                f"Required environment variable {variable} or {file_variable} is not set"
+            )
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as exc:
@@ -95,6 +111,9 @@ class ReplayGuard(Protocol):
 
     ttl_seconds: int
 
+    def health_check(self) -> bool:
+        """Return whether the replay store is ready to accept nonce claims."""
+
     def claim(
         self,
         device_id: str,
@@ -122,6 +141,10 @@ class MemoryReplayGuard:
         self.max_entries = max_entries
         self._seen: dict[tuple[str, str], float] = {}
         self._lock = threading.Lock()
+
+    def health_check(self) -> bool:
+        """The in-memory replay cache is available while this object is alive."""
+        return True
 
     def claim(
         self,
@@ -172,6 +195,9 @@ class RedisStringSetClient(Protocol):
     ) -> object | None:
         """Set a key when absent and apply its expiry."""
 
+    def ping(self) -> object:
+        """Check that the Redis connection is responsive."""
+
 
 class RedisReplayGuard:
     """Distributed nonce guard using an atomic Redis SET NX EX operation.
@@ -193,6 +219,20 @@ class RedisReplayGuard:
         self._client = client
         self.ttl_seconds = ttl_seconds
         self.key_prefix = key_prefix
+
+    def health_check(self) -> bool:
+        """Verify connectivity to the shared replay store without mutating state."""
+        ping = getattr(self._client, "ping", None)
+        if not callable(ping):
+            raise AuthenticationError("Replay store health check is unavailable")
+        try:
+            if not ping():
+                raise AuthenticationError("Replay store health check failed")
+        except AuthenticationError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - readiness must fail closed
+            raise AuthenticationError("Replay store is unavailable") from exc
+        return True
 
     def claim(
         self,

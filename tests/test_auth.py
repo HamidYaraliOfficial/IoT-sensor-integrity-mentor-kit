@@ -111,6 +111,9 @@ class _FakeRedis:
         self.expiries[name] = int(ex or 0)
         return True
 
+    def ping(self):
+        return True
+
 
 def test_auth_settings_require_nonce_ttl_to_cover_timestamp_window() -> None:
     with pytest.raises(ValueError, match="twice"):
@@ -192,3 +195,67 @@ def test_verify_request_accepts_redis_replay_guard_and_rejects_reuse() -> None:
             settings=policy,
             now=now + 1,
         )
+
+
+
+def test_device_key_store_reads_json_from_a_secret_file(tmp_path, monkeypatch) -> None:
+    import json
+
+    from iot_sensor_integrity.security.auth import DeviceKeyStore
+
+    secret = "device-secret-with-at-least-32-bytes"
+    secret_file = tmp_path / "device-keys.json"
+    secret_file.write_text(
+        json.dumps({"sensor-01": {"key-v1": secret}}),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON", raising=False)
+    monkeypatch.setenv("IOT_DEVICE_KEYS_JSON_FILE", str(secret_file))
+
+    store = DeviceKeyStore.from_environment()
+
+    assert store.get("sensor-01", "key-v1") == secret.encode("utf-8")
+
+
+def test_device_key_store_rejects_ambiguous_environment_and_file_sources(
+    tmp_path, monkeypatch
+) -> None:
+    from iot_sensor_integrity.security.auth import DeviceKeyStore
+
+    secret_file = tmp_path / "device-keys.json"
+    secret_file.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        '{"sensor-01":{"key-v1":"device-secret-with-at-least-32-bytes"}}',
+    )
+    monkeypatch.setenv("IOT_DEVICE_KEYS_JSON_FILE", str(secret_file))
+
+    with pytest.raises(AuthenticationError, match="either"):
+        DeviceKeyStore.from_environment()
+
+
+def test_device_key_store_fails_closed_for_an_unreadable_secret_file(monkeypatch) -> None:
+    from iot_sensor_integrity.security.auth import DeviceKeyStore
+
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON", raising=False)
+    monkeypatch.setenv("IOT_DEVICE_KEYS_JSON_FILE", "/path/that/does/not/exist")
+
+    with pytest.raises(AuthenticationError, match="Unable to read"):
+        DeviceKeyStore.from_environment()
+
+
+def test_memory_replay_guard_health_check_is_ready() -> None:
+    assert MemoryReplayGuard().health_check() is True
+
+
+def test_redis_replay_guard_health_check_uses_ping_and_fails_closed() -> None:
+    from iot_sensor_integrity.security.auth import RedisReplayGuard
+
+    assert RedisReplayGuard(_FakeRedis()).health_check() is True
+
+    class UnavailableRedis(_FakeRedis):
+        def ping(self):
+            raise ConnectionError("private connection detail")
+
+    with pytest.raises(AuthenticationError, match="unavailable"):
+        RedisReplayGuard(UnavailableRedis()).health_check()
