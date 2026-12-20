@@ -14,7 +14,7 @@ from iot_sensor_integrity.simulation.sensor_simulator import generate_sensor_dat
 LEVELS = {
     1: {"duration": 40, "intensity": 14.0, "description": "حملات آشکار برای آموزش پایه"},
     2: {"duration": 60, "intensity": 6.0, "description": "تغییرات ظریف همراه نویز طبیعی"},
-    3: {"duration": 80, "intensity": 3.0, "description": "تغییرات کم‌شدت و چندحسگری"},
+    3: {"duration": 80, "intensity": 3.0, "description": "تغییرات کم‌شدت و دامنه دشوارتر"},
 }
 
 
@@ -23,12 +23,18 @@ def build_synthetic_dataset(
     samples_per_sensor: int = 1_000,
     seed: int = 42,
     level: int = 1,
+    start_time: str = "2025-01-01T00:00:00Z",
 ) -> tuple[pd.DataFrame, dict[str, object]]:
     """Create one deterministic baseline with one event per attack family."""
     if level not in LEVELS:
         raise ValueError("level must be 1, 2, or 3")
     settings = LEVELS[level]
-    data = generate_sensor_data(samples=samples_per_sensor, seed=seed, scenario_id=f"level-{level}")
+    data = generate_sensor_data(
+        samples=samples_per_sensor,
+        seed=seed,
+        scenario_id=f"level-{level}",
+        start_time=start_time,
+    )
     sensor_ids = sorted(data["sensor_id"].unique())
     start_base = max(120, samples_per_sensor // 5)
     stride = max(settings["duration"] + 20, samples_per_sensor // 8)
@@ -67,6 +73,7 @@ def build_synthetic_dataset(
         "dataset_version": "0.1.0",
         "generator_version": "0.1.0",
         "seed": seed,
+        "start_time": start_time,
         "level": level,
         "level_description": settings["description"],
         "samples_per_sensor": samples_per_sensor,
