@@ -54,6 +54,14 @@
 - چرخش کلید، ابطال، بارگذاری مجدد در Workerهای فعال، و اتصال KMS/Vault/HSM هنوز API یا عملیات اجرایی تکمیل‌شده ندارند.
 - در Production باید Key Lifecycle، Audit و Recovery Runbook تعریف شوند.
 
+## ۴-A. ممیزی پایدار دسترسی انسانی رجیستری
+
+برای `GET /api/v1/admin/models`، تمام تصمیم‌های احراز هویت/مجوزدهی با شناسه درخواست مستقل ثبت می‌شوند: نبود Bearer، OIDC غیرفعال، رجیستری غیرفعال، JWT نامعتبر، رد Role، رد Scope، خواندن موفق و خطای رجیستری. کنترل دسترسی به Scope الزامی `models:read` علاوه بر allowlist نقش‌ها نیاز دارد.
+
+پیاده‌سازی در `security/audit.py::SecurityAuditEvent`، `SQLiteStore.record_security_event` و `PostgresStore.record_security_event` از جدول موجود `system_logs` استفاده می‌کند و Migration تازه‌ای لازم ندارد. پیام ثبت‌شده فقط Metadata تصمیم و هویت تأییدشده را نگه می‌دارد؛ هیچ Token، Authorization Header، Secret یا متن خام استثنا ذخیره نمی‌شود. عدم دسترسی به Audit Store باعث پاسخ 503 و جلوگیری از ادامه Endpoint می‌شود.
+
+این کنترل، ثبت پایدار محلی در دیتابیس را فراهم می‌کند؛ ارسال مرکزی به SIEM، retention/archival، tamper-evident storage و alert routing همچنان کار استقرار و عملیات Production است.
+
 ## ۵. HMAC در برابر Token
 
 HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Hash بدنه وابسته است. پس برای یک درخواست مشخص ساخته می‌شود و Bearer Credential عمومی برای چند درخواست نیست.
@@ -93,14 +101,14 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | Key rotation/revocation/runbook | Pending |
 | External Identity Provider / OIDC | External dependency; verifier implemented |
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
-| Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles; central audit trail pending |
+| Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
 | Request body / batch limits | Implemented: 1 MB / 5,000 records |
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
 
 ### شواهد احراز هویت انسانی (OIDC)
 
 - `src/iot_sensor_integrity/security/oidc.py`: اعتبارسنجی JWT امضاشده با JWKS و Role/Scope extraction.
-- `GET /api/v1/admin/models`: endpoint محافظت‌شده با Bearer Token؛ نقش‌های مجاز از Environment قابل تنظیم‌اند.
+- `GET /api/v1/admin/models`: endpoint محافظت‌شده با Bearer Token؛ Role allowlist و Scope الزامی `models:read` از سمت API کنترل می‌شوند؛ همه تصمیم‌ها در `system_logs` ثبت می‌شوند.
 - `tests/test_oidc_auth.py`: امضای RSA، issuer/audience، exp/iat، kid، الگوریتم غیرمجاز و Roleهای Keycloak.
 - `tests/integration/test_oidc_api.py`: دسترسی مجاز، Token نامعتبر، نبود Token، Role غیرمجاز و سرویس پیکربندی‌نشده.
 - Job `api-integration` در CI، Extra اختیاری `auth-user` را نصب و این آزمون‌ها را اجرا می‌کند.
