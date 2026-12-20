@@ -10,10 +10,12 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from iot_sensor_integrity.api import create_app  # noqa: E402
-from iot_sensor_integrity.security import (  # noqa: E402
+from iot_sensor_integrity.security.auth import (  # noqa: E402
     AuthSettings,
     DeviceKeyStore,
     MemoryReplayGuard,
+)
+from iot_sensor_integrity.security.oidc import (  # noqa: E402
     OIDCAuthenticationError,
     UserPrincipal,
 )
