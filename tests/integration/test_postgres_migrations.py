@@ -34,11 +34,8 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
         migration_engine = create_engine(scoped_url, pool_pre_ping=True)
         repository_root = Path(__file__).resolve().parents[2]
         config = Config(str(repository_root / "alembic.ini"))
-        config.set_main_option(
-            "sqlalchemy.url",
-            scoped_url.render_as_string(hide_password=False),
-        )
-
+        # The test injects a connection with a schema-specific search_path;
+        # env.py does not need to interpolate a password-bearing URL.
         with migration_engine.connect() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, "head")
