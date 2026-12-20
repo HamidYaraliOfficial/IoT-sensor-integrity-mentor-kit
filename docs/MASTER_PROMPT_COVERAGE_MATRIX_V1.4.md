@@ -200,3 +200,13 @@
 ## ۴. سیاست اعلام نسخه نهایی
 
 تا زمانی که همه ۱۷۱ الزام یا تکمیل نشده‌اند یا با دلیل، شاهد و مالک به‌صورت Blocked/Out-of-Scope ثبت نشده‌اند، نسخه نهایی کامل اعلام نمی‌شود. هیچ Accuracy، F1، throughput یا نتیجه آزمایشی بدون artifact قابل‌بازتولید و پروتکل ثبت‌شده گزارش نخواهد شد.
+
+## به‌روزرسانی وضعیت کد — ۲۰ دسامبر ۲۰۲۶
+
+| شناسه پرامپت | موضوع | وضعیت تازه | شاهد |
+|---|---|---|---|
+| ۱۵–۱۶ | تشخیص آماری و مدل‌های ML | Partial | advanced_detectors.py و تست‌های EWMA/CUSUM/IQR/Stuck-at؛ اتصال کامل و benchmark باز است |
+| ۱۸–۱۹ | یادگیری عمیق | Partial | deep_learning.py شامل MLP/CNN1D/LSTM/GRU/Autoencoder؛ آزمون CPU ۲۴ تست در کل افزوده‌ها، benchmark باز |
+| ۱۱۹ | Sensor Trust Scoring | Partial | trust_score.py با hard veto احراز اصالت؛ شاخص heuristic و calibration باز |
+| ۱۲۶–۱۳۰ | Model Lifecycle / Model Card | Partial | قالب Model Card در بسته هست؛ registry و monitoring عملیاتی باز |
+| ۱۲۱–۱۲۵ | Benchmark / Ablation / Robustness | Pending | آزمون واحد به معنی benchmark پژوهشی نیست |

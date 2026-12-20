@@ -16,6 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+deep-learning = [
+  "torch>=2.2,<3",
+]
 ml = [
   "scikit-learn>=1.4,<2",
   "scipy>=1.11,<2",

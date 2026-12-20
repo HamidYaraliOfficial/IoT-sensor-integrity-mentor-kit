@@ -177,3 +177,11 @@ SHA-256 آرشیو:
 - آزمون پذیرش مستقل روی Windows و Ubuntu و ممیزی نهایی License/SBOM/Security.
 
 **قاعدهٔ وضعیت:** فایل تولیدشده، قابلیت نرم‌افزاری یا نتیجهٔ مدل فقط در صورت حضور artifact و شاهد آزمون مشخص، Completed اعلام می‌شود.
+
+
+### افزوده‌های اجرایی کد نسخه ۱٫۴
+- advanced_detectors.py: EWMA، CUSUM دوطرفه، IQR با reference data، Stuck-at و fusion رأی.
+- trust_score.py: شاخص heuristic شفاف برای authenticity/freshness/signal quality/physical consistency/history؛ hard veto در شکست احراز اصالت.
+- deep_learning.py: MLP، CNN1D، LSTM، GRU و Sequence Autoencoder؛ early stopping و training فقط با Train/Validation.
+- آزمون محلی PyTorch CPU: ۲۴ تست موفق؛ این تست‌ها صحت API/معماری/رفتار پایه را نشان می‌دهند و benchmark عملکرد واقعی نیستند.
+- محدودیت‌های باز: calibration، class weighting، XAI/uncertainty، event pipeline integration، benchmark چنددیتاستی و performance profiling.

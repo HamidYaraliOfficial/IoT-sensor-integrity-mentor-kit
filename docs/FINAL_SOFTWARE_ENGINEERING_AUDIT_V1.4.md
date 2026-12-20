@@ -53,3 +53,17 @@
 | Documentation build | نسخه ۱٫۴ دارای workflow انتشار | آزمون regression رندر و RTL |
 
 **نتیجه ممیزی:** هسته آموزشی/آفلاین قابل استفاده است؛ محصول Production یا پلتفرم زنده نیست. هر توسعه بعدی باید با تست یکپارچه و پذیرش کاربر جدید همراه باشد.
+
+## افزوده‌های نسخه ۱٫۴: baseline آماری، اعتماد حسگر و Deep Learning
+
+### Statistical baselines
+ماژول advanced_detectors.py شامل EWMA، CUSUM دوطرفه، IQR با مرجع مستقل، Stuck-at و multi-detector vote fusion است. تست‌ها تغییر پله‌ای، انحراف پایدار، outlier، انجماد، مقادیر missing و پارامتر نامعتبر را بررسی می‌کنند.
+
+### Sensor Trust Score
+ماژول trust_score.py پنج مؤلفه اصالت پیام، تازگی، کیفیت سیگنال، سازگاری فیزیکی و قابلیت اتکای تاریخی را به شاخص ۰ تا ۱ تبدیل می‌کند. این شاخص heuristic است؛ احتمال کالیبره‌شده یا اثبات صحت فیزیکی نیست. وزن‌ها calibration نشده‌اند.
+
+### Optional Deep Learning
+ماژول deep_learning.py ساختارهای MLP، CNN1D، LSTM، GRU و Sequence Autoencoder، آموزش با early stopping، predict_proba و reconstruction score را فراهم می‌کند. PyTorch فقط در extra اختیاری deep-learning اضافه شده است.
+
+### شواهد آزمون
+در محیط توسعه با PyTorch CPU، ۲۴ تست واحد برای detectorها، trust score و مدل‌های عمیق موفق بوده‌اند. این تست‌ها benchmark تشخیص نیستند. Benchmark، calibration، class weighting، uncertainty، XAI، cross-domain و profiling همچنان Pending هستند.
