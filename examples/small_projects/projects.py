@@ -30,6 +30,13 @@ from .common import (
 )
 
 
+def _validate_contract_columns(frame: pd.DataFrame, required: set[str]) -> None:
+    """Reject missing fields before values are parsed or transformed."""
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise ValueError(f"Dataset contract is missing columns: {missing}")
+
+
 def project_01_data_contract(
     output_dir: str | Path,
     *,
@@ -43,21 +50,18 @@ def project_01_data_contract(
         "sensor_type", "value", "unit", "sequence_number", "source_record_id",
         "sample_index", "scenario_id",
     }
-    missing = sorted(required - set(data.columns))
-    if missing:
-        raise ValueError(f"Dataset contract is missing columns: {missing}")
     original_snapshot = data.copy(deep=True)
+    _validate_contract_columns(data, required)
     checked = data.copy(deep=True)
     for column in ("timestamp", "received_at", "event_time"):
         checked[column] = pd.to_datetime(checked[column], utc=True, errors="raise")
     checked["value"] = pd.to_numeric(checked["value"], errors="raise")
     if checked["sensor_id"].isna().any() or checked["unit"].isna().any():
         raise ValueError("sensor_id and unit must be present")
-    # Negative test: removing a required field must be rejected.
+    # Negative test: run the same validator on a genuinely incomplete copy.
     negative_test_rejected = False
     try:
-        if "sensor_id" not in required - {"sensor_id"}:
-            raise ValueError("Missing columns: sensor_id")
+        _validate_contract_columns(checked.drop(columns=["sensor_id"]), required)
     except ValueError:
         negative_test_rejected = True
     target = ensure_dir(output_dir)
@@ -241,18 +245,42 @@ def project_05_sensor_freezing(
         event_id=f"project05-freeze-{seed}",
     )
     features = extract_temporal_features(attacked, window=12)
-    prediction = (
+    features["prediction"] = (
         features["past_zero_change_fraction"].fillna(0.0).ge(0.75).astype("int8")
     )
+    join_keys = ["sensor_id", "sample_index"]
+    if "scenario_id" in features.columns and "scenario_id" in attacked.columns:
+        join_keys.append("scenario_id")
+    prediction_map = features[[*join_keys, "prediction"]]
+    aligned = attacked.copy(deep=True)
+    aligned["_source_position"] = np.arange(len(aligned), dtype=int)
+    aligned = aligned.merge(
+        prediction_map,
+        on=join_keys,
+        how="left",
+        validate="one_to_one",
+        sort=False,
+    ).sort_values("_source_position", kind="stable")
+    if aligned["prediction"].isna().any():
+        raise ValueError("Freeze predictions could not be aligned to receive-order data")
+    prediction = aligned["prediction"].astype("int8")
     metrics = event_metrics(
-        attacked,
+        aligned.drop(columns=["_source_position"]),
         prediction,
         tolerance_seconds=0.0,
         merge_gap_seconds=60.0,
         timeline_column="received_at",
     )
-    features["prediction"] = prediction
-    write_frame(target / "freeze_features.csv", features)
+    # Attach ground truth only after feature construction for review/export.
+    label_map = attacked[[*join_keys, "label"]]
+    feature_output = features.merge(
+        label_map,
+        on=join_keys,
+        how="left",
+        validate="one_to_one",
+        sort=False,
+    )
+    write_frame(target / "freeze_features.csv", feature_output)
     report = {
         "project_id": "05",
         "status": "completed",
