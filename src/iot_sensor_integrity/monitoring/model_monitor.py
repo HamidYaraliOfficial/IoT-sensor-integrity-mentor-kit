@@ -33,8 +33,8 @@ class ModelMonitoringPolicy:
             raise ValueError("min_reference_samples must be at least 10")
         if self.n_bins < 2:
             raise ValueError("n_bins must be at least 2")
-        if not 0.0 < self.psi_threshold:
-            raise ValueError("psi_threshold must be positive")
+        if not np.isfinite(self.psi_threshold) or self.psi_threshold <= 0:
+            raise ValueError("psi_threshold must be finite and positive")
         if not 0.0 <= self.max_missing_rate <= 1.0:
             raise ValueError("max_missing_rate must lie in [0, 1]")
         if not 0.0 <= self.max_anomaly_rate <= 1.0:
@@ -106,10 +106,12 @@ def _population_stability_index(
         return None
     reference_counts, _ = np.histogram(reference_values, bins=edges)
     current_counts, _ = np.histogram(current_values, bins=edges)
-    reference_share = reference_counts.astype(float) / reference_counts.sum()
-    current_share = current_counts.astype(float) / current_counts.sum()
-    reference_share = np.clip(reference_share, epsilon, None)
-    current_share = np.clip(current_share, epsilon, None)
+    reference_share = (reference_counts.astype(float) + epsilon) / (
+        reference_counts.sum() + epsilon * len(reference_counts)
+    )
+    current_share = (current_counts.astype(float) + epsilon) / (
+        current_counts.sum() + epsilon * len(current_counts)
+    )
     return float(np.sum(
         (current_share - reference_share)
         * np.log(current_share / reference_share)
@@ -256,11 +258,19 @@ class ModelMonitor:
 
         labelled_metrics: dict[str, float | int] | None = None
         if y_true is not None:
-            labelled_metrics = point_metrics(y_true, predicted)
+            labels = np.asarray(y_true)
+            if labels.ndim != 1 or labels.shape[0] != len(predicted):
+                raise ValueError("y_true must be one-dimensional and aligned with predictions")
+            if (
+                not np.isin(labels, [0, 1, False, True]).all()
+                or not np.isfinite(labels.astype(float)).all()
+            ):
+                raise ValueError("y_true must contain finite binary labels")
+            labelled_metrics = point_metrics(labels, predicted)
 
         timestamp = observed_at or datetime.now(timezone.utc)
-        if timestamp.tzinfo is None:
-            raise ValueError("observed_at must be timezone-aware")
+        if not isinstance(timestamp, datetime) or timestamp.tzinfo is None:
+            raise ValueError("observed_at must be a timezone-aware datetime")
         return ModelMonitoringReport(
             model_name=self.model_name,
             model_version=self.model_version,
