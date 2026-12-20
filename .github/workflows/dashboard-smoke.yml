@@ -39,7 +39,7 @@ jobs:
       - name: Compile dashboard and lint
         run: |
           python -m py_compile dashboard/app.py
-          pytest -q tests/test_dashboard_detectors.py
+          PYTHONPATH=. pytest -q tests/test_dashboard_detectors.py
           ruff check dashboard src tests
 
       - name: Run dashboard helper smoke tests
