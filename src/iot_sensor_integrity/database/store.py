@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
@@ -183,6 +184,71 @@ class SQLiteStore:
                 records,
             )
         return len(frame)
+
+    def store_predictions(
+        self,
+        data: pd.DataFrame,
+        predictions: Any,
+        *,
+        anomaly_scores: Any | None = None,
+        experiment_id: str | None = None,
+    ) -> int:
+        """Persist model outputs aligned to data rows; ignore ground-truth columns."""
+        required = {"sensor_id", "event_time"}
+        missing = required - set(data.columns)
+        if missing:
+            raise ValueError(f"Missing columns: {', '.join(sorted(missing))}")
+        if data.empty:
+            raise ValueError("data cannot be empty")
+        raw = np.asarray(predictions)
+        if raw.ndim != 1 or raw.size != len(data) or not np.isin(raw, [0, 1, False, True]).all():
+            raise ValueError("predictions must be a binary one-dimensional array aligned to data")
+        predicted = raw.astype(int)
+        if anomaly_scores is None:
+            scores = predicted.astype(float)
+        else:
+            scores = np.asarray(anomaly_scores, dtype=float)
+            if scores.ndim != 1 or scores.size != len(data):
+                raise ValueError("anomaly_scores must be one-dimensional and aligned to data")
+            if not np.isfinite(scores).all() or (scores < 0).any():
+                raise ValueError("anomaly_scores must contain finite non-negative values")
+        frame = data[["sensor_id", "event_time"]].copy()
+        if frame["sensor_id"].isna().any() or frame["sensor_id"].astype(str).str.strip().eq("").any():
+            raise ValueError("sensor_id must contain non-empty values")
+        frame["event_time"] = pd.to_datetime(frame["event_time"], utc=True, errors="raise")
+        records = [
+            (experiment_id, str(sensor), timestamp.isoformat(), float(score), int(label), None, None)
+            for sensor, timestamp, score, label in zip(
+                frame["sensor_id"], frame["event_time"], scores, predicted, strict=True
+            )
+        ]
+        with self.connect() as connection:
+            registered = {
+                str(row["sensor_id"])
+                for row in connection.execute("SELECT sensor_id FROM sensors").fetchall()
+            }
+            unknown = sorted(set(frame["sensor_id"].astype(str)) - registered)
+            if unknown:
+                raise ValueError(
+                    "Measurements must be stored before predictions; unknown sensors: "
+                    + ", ".join(unknown)
+                )
+            connection.executemany(
+                """INSERT INTO detection_results
+                (experiment_id, sensor_id, event_time, anomaly_score, predicted_label,
+                 predicted_attack_type, attack_event_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                records,
+            )
+        return len(records)
+
+    def detection_count(self) -> int:
+        """Return the number of persisted model-output rows."""
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS count FROM detection_results"
+            ).fetchone()
+        return int(row["count"])
 
     def measurement_count(self) -> int:
         """Return the number of stored measurement rows."""
