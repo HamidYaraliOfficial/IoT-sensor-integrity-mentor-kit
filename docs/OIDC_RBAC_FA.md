@@ -1,0 +1,112 @@
+# راهنمای ورود انسانی OIDC و کنترل نقش در API
+
+این ماژول، اعتبارسنجی Access Token کاربران انسانی را به‌عنوان **Resource Server** انجام می‌دهد. صدور توکن، صفحه ورود، ثبت‌نام، نگهداری رمز عبور، Password Reset و Refresh Token در این مخزن پیاده‌سازی نشده و باید توسط Identity Provider استاندارد انجام شوند.
+
+احراز هویت دستگاه با HMAC-SHA256 مستقل از OIDC باقی می‌ماند.
+
+## ۱. نصب وابستگی اختیاری
+
+```bash
+pip install -e ".[api,auth-user]"
+```
+
+Extra `auth-user` شامل PyJWT و backend رمزنگاری آن است.
+
+## ۲. اتصال به Identity Provider
+
+متغیرهای محیطی نمونه:
+
+```bash
+export IOT_OIDC_ISSUER='https://identity.example.org/realms/iot'
+export IOT_OIDC_AUDIENCE='iot-sensor-api'
+export IOT_OIDC_JWKS_URL='https://identity.example.org/realms/iot/protocol/openid-connect/certs'
+export IOT_OIDC_ALGORITHMS='RS256'
+export IOT_OIDC_LEEWAY_SECONDS=30
+export IOT_OIDC_ROLE_CLAIM='roles'
+export IOT_OIDC_KEYCLOAK_CLIENT_ID='iot-sensor-api'
+export IOT_OIDC_MODEL_READ_ROLES='administrator,mentor,researcher'
+export IOT_MODEL_REGISTRY_PATH='artifacts/model-registry'
+```
+
+`issuer`، `audience` و `jwks_url` باید دقیقاً با تنظیم Identity Provider هماهنگ باشند. هر سه مقدار باید با هم تنظیم شوند؛ پیکربندی ناقص در Startup رد می‌شود. کلیدهای عمومی از JWKS دریافت و با Cache داخلی PyJWKClient استفاده می‌شوند.
+
+فقط الگوریتم‌های امضای نامتقارن مورد تأیید (مانند RS256، ES256 و EdDSA) مجازند؛ الگوریتم `none` و الگوریتم‌های HMAC رد می‌شوند تا از Algorithm Confusion جلوگیری شود.
+
+## ۳. Claimهای اجباری و کنترل توکن
+
+Access Token باید دست‌کم این Claimها را داشته باشد:
+
+| Claim | کنترل |
+|---|---|
+| `iss` | تطبیق دقیق با IOT_OIDC_ISSUER |
+| `aud` | شامل IOT_OIDC_AUDIENCE |
+| `sub` | شناسه غیرخالی کاربر |
+| `exp` | زمان انقضا |
+| `iat` | زمان صدور |
+| Header `kid` | یافتن کلید امضا در JWKS |
+| Header `alg` | عضویت در فهرست الگوریتم‌های نامتقارن مجاز |
+
+امضا، Issuer، Audience، انقضا، زمان صدور و Claimهای الزامی در سمت سرور بررسی می‌شوند. Token معتبر ولی بدون Role مجاز، دسترسی نمی‌گیرد.
+
+## ۴. Role mapping
+
+در پیاده‌سازی فعلی، Roleها به‌ترتیب از Claim مستقیم `roles` (یا Claim پیکربندی‌شده)، سپس `groups` و در صورت وجود از مسیرهای رایج Keycloak یعنی `realm_access.roles` و `resource_access.{client_id}.roles` خوانده می‌شوند.
+
+نقش‌های مجاز پیش‌فرض برای مشاهدهٔ رجیستری مدل:
+
+- `administrator`
+- `mentor`
+- `researcher`
+
+این فهرست با `IOT_OIDC_MODEL_READ_ROLES` قابل تنظیم است. Roleهای `participant` و `viewer` به‌صورت پیش‌فرض به Endpoint مدیریت مدل دسترسی ندارند.
+
+## ۵. Endpoint محافظت‌شده
+
+`GET /api/v1/admin/models`
+
+نمونه:
+
+```bash
+curl -H "Authorization: Bearer $ACCESS_TOKEN" \
+  https://api.example.org/api/v1/admin/models
+```
+
+پاسخ موفق شامل `subject` کاربر تأییدشده و Metadata رجیستری است. فایل مدل از API ارائه نمی‌شود و هیچ Artifactی Deserialize یا Execute نمی‌شود.
+
+| HTTP | معنی |
+|---|---|
+| 200 | توکن معتبر و Role مجاز |
+| 401 | نبود Bearer Token، امضای نامعتبر، issuer/audience نادرست یا توکن منقضی |
+| 403 | کاربر معتبر است اما Role لازم ندارد |
+| 503 | OIDC یا رجیستری در Startup/Runtime پیکربندی نشده است |
+
+## ۶. اجرای سرور
+
+```bash
+uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+API در صورت تنظیم OIDC، verifier را از Environment می‌سازد. اگر OIDC پیکربندی نشده باشد، Endpoint مدیریتی غیرفعال می‌ماند و خطای 503 برمی‌گرداند؛ احراز هویت دستگاه با HMAC همچنان مستقل کار می‌کند.
+
+## ۷. مرزهای امنیتی و عملیاتی
+
+- این مخزن Identity Provider راه‌اندازی نمی‌کند و توکن صادر نمی‌کند.
+- رمز عبور کاربر، session، refresh token و password reset نگهداری یا مدیریت نمی‌شود.
+- JWT باید Access Token صادرشده برای Audience همین API باشد؛ ID Token را به‌جای Access Token نفرستید.
+- MFA، چرخه عمر حساب، فهرست کاربران، سیاست دعوت و حذف کاربر بر عهده Identity Provider است.
+- TLS termination، rate limiting، audit مرکزی و secret rotation در Reverse Proxy/Deployment باید تنظیم شوند.
+- Role mapping باید از سمت IdP با least privilege پیکربندی شود؛ صرف قرار دادن نام Role در توکن، سیاست دسترسی را ایمن نمی‌کند.
+- برای استقرار Production، JWKS URL باید HTTPS معتبر باشد و دسترسی شبکه به آن کنترل شود.
+
+## ۸. جداسازی از احراز هویت دستگاه
+
+| مسیر | هویت | سازوکار |
+|---|---|---|
+| `POST /api/v1/measurements` | دستگاه/درگاه حسگر | HMAC-SHA256، Timestamp، Nonce و Redis Replay Guard |
+| `GET /api/v1/admin/models` | کاربر انسانی | OIDC Access Token، JWKS، issuer/audience و Role |
+ 
+HMAC دستگاه Bearer Token نیست. JWT انسانی نیز جایگزین HMAC درخواست دستگاه نمی‌شود؛ هر دو باید در مرز مربوط خود بررسی شوند.
+
+## ۹. آزمون
+
+`tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` پاسخ‌های 200/401/403/503 و دسترسی بر اساس Role را می‌آزماید. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
