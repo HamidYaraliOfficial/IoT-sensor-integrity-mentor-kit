@@ -32,6 +32,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+      - name: Compile v1.6 document build sources
+        run: |
+          python -m py_compile docs/releases/v1.6/source/build_release.py
+          python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Run unit tests
         run: pytest -q
       - name: Lint
