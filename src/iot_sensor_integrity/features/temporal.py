@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 
@@ -50,11 +51,7 @@ def extract_temporal_features(
     frame["elapsed_seconds"] = elapsed
     frame["rate_of_change"] = frame["value_diff_1"] / elapsed.where(elapsed > 0)
 
-    frame["hour_sin"] = __import__("numpy").sin(
-        2 * __import__("numpy").pi * frame["event_time"].dt.hour / 24
-    )
-    frame["hour_cos"] = __import__("numpy").cos(
-        2 * __import__("numpy").pi * frame["event_time"].dt.hour / 24
-    )
+    frame["hour_sin"] = np.sin(2 * np.pi * frame["event_time"].dt.hour / 24)
+    frame["hour_cos"] = np.cos(2 * np.pi * frame["event_time"].dt.hour / 24)
     forbidden = EXCLUDED_COLUMNS.intersection(frame.columns)
     return frame.drop(columns=sorted(forbidden), errors="ignore")
