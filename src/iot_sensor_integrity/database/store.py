@@ -1,11 +1,16 @@
-"""Small SQLite persistence adapter for the training reference system."""
+"""SQLite persistence adapter for the training reference system."""
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import pandas as pd
+
+from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
 
 
 class SQLiteStore:
@@ -32,6 +37,160 @@ class SQLiteStore:
         with self.connect() as connection:
             row = connection.execute("SELECT sqlite_version() AS version").fetchone()
         return {"status": "ok", "sqlite_version": str(row["version"])}
+
+    def store_dataframe(
+        self,
+        data: pd.DataFrame,
+        *,
+        generator_version: str = "0.1.0",
+        random_seed: int = 42,
+    ) -> int:
+        """Persist a validated sensor dataset and its known attack events.
+
+        Raw source identity duplicates are retained because replay evidence must
+        be storable. All SQL values are bound parameters, not string formatting.
+        """
+        required = {
+            "timestamp", "received_at", "event_time", "sensor_id", "device_id",
+            "sensor_type", "value", "unit", "sequence_number",
+        }
+        missing = required - set(data.columns)
+        if missing:
+            raise ValueError(f"Missing columns: {', '.join(sorted(missing))}")
+        if data.empty:
+            raise ValueError("data cannot be empty")
+
+        frame = data.copy(deep=True)
+        time_columns = ["timestamp", "received_at", "event_time"]
+        for column in time_columns:
+            frame[column] = pd.to_datetime(frame[column], utc=True, errors="raise")
+        if not pd.to_numeric(frame["value"], errors="coerce").notna().all():
+            raise ValueError("value contains non-numeric entries")
+
+        now = utc_now_iso()
+        scenario_ids = (
+            frame["scenario_id"].dropna().astype(str).unique().tolist()
+            if "scenario_id" in frame.columns
+            else ["unspecified"]
+        )
+        scenario_ids = scenario_ids or ["unspecified"]
+
+        with self.connect() as connection:
+            devices = frame[["device_id"]].drop_duplicates()
+            connection.executemany(
+                "INSERT OR IGNORE INTO devices(device_id, device_name, created_at) VALUES (?, ?, ?)",
+                [(str(row.device_id), str(row.device_id), now) for row in devices.itertuples()],
+            )
+
+            sensors = frame[
+                ["sensor_id", "device_id", "sensor_type", "unit"]
+            ].drop_duplicates()
+            sensor_values = []
+            for row in sensors.itertuples(index=False):
+                spec = SENSOR_SPECS.get(str(row.sensor_type), {})
+                sensor_values.append((
+                    str(row.sensor_id),
+                    str(row.device_id),
+                    str(row.sensor_type),
+                    str(row.unit),
+                    spec.get("minimum"),
+                    spec.get("maximum"),
+                    now,
+                ))
+            connection.executemany(
+                """INSERT OR IGNORE INTO sensors
+                (sensor_id, device_id, sensor_type, unit, min_value, max_value, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                sensor_values,
+            )
+
+            for scenario_id in scenario_ids:
+                connection.execute(
+                    """INSERT OR IGNORE INTO scenarios
+                    (scenario_id, scenario_name, generator_version, random_seed,
+                     configuration_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)""",
+                    (
+                        scenario_id,
+                        scenario_id,
+                        generator_version,
+                        int(random_seed),
+                        json.dumps({"source": "store_dataframe"}, ensure_ascii=False),
+                        now,
+                    ),
+                )
+
+            if {"attack_event_id", "label", "attack_type"}.issubset(frame.columns):
+                event_rows = frame.loc[
+                    frame["label"].fillna(0).astype(int).eq(1)
+                    & frame["attack_event_id"].notna()
+                ]
+                for event_id, group in event_rows.groupby("attack_event_id", sort=False):
+                    sensor_event_ids = group["sensor_id"].astype(str).unique().tolist()
+                    scenario_id = str(group["scenario_id"].iloc[0]) if "scenario_id" in group else None
+                    connection.execute(
+                        """INSERT OR IGNORE INTO attack_events
+                        (attack_event_id, scenario_id, attack_type, start_time, end_time,
+                         description, ground_truth_status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            str(event_id),
+                            scenario_id,
+                            str(group["attack_type"].iloc[0]),
+                            group["event_time"].min().isoformat(),
+                            group["event_time"].max().isoformat(),
+                            "Synthetic educational attack event",
+                            "known",
+                        ),
+                    )
+                    connection.executemany(
+                        """INSERT OR IGNORE INTO attack_event_sensors
+                        (attack_event_id, sensor_id) VALUES (?, ?)""",
+                        [(str(event_id), sensor_id) for sensor_id in sensor_event_ids],
+                    )
+
+            records = []
+            for row in frame.itertuples(index=False):
+                values = row._asdict()
+                scenario = str(values.get("scenario_id", "unspecified"))
+                label = values.get("label")
+                if pd.isna(label):
+                    label = None
+                attack_type = values.get("attack_type")
+                if pd.isna(attack_type):
+                    attack_type = None
+                event_id = values.get("attack_event_id")
+                if pd.isna(event_id):
+                    event_id = None
+                records.append((
+                    values["timestamp"].isoformat(),
+                    values["received_at"].isoformat(),
+                    values["event_time"].isoformat(),
+                    str(values["sensor_id"]),
+                    float(values["value"]),
+                    int(values["sequence_number"]),
+                    str(values.get("source_record_id", "")),
+                    scenario,
+                    None if label is None else int(label),
+                    attack_type,
+                    event_id,
+                ))
+            connection.executemany(
+                """INSERT INTO sensor_measurements
+                (timestamp, received_at, event_time, sensor_id, value, sequence_number,
+                 source_record_id, scenario_id, point_label, attack_type, attack_event_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                records,
+            )
+        return len(frame)
+
+    def measurement_count(self) -> int:
+        """Return the number of stored measurement rows."""
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS count FROM sensor_measurements"
+            ).fetchone()
+        return int(row["count"])
 
     def backup(self, destination: str | Path) -> Path:
         """Create a consistent SQLite backup using the online backup API."""
