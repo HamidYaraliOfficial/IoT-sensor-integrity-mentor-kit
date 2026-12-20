@@ -96,6 +96,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'No generated changes to commit.'
           else
-            git commit -m "انتشار کامل بسته مستندات و ارائه نسخه ۱٫۴"
+            git commit -m "انتشار کامل بسته مستندات و ارائه نسخه ۱٫۵"
             git push origin HEAD:main
           fi

@@ -457,11 +457,12 @@ def build_handbook(out):
       ("شبیه‌ساز و داده مصنوعی","پیاده‌سازی شده","پنج حسگر پایه، Seed و Metadata"),
       ("حملات","پیاده‌سازی شده","شش تبدیل آفلاین: FDI، Replay، Freeze، Drift، Spike، Cross-sensor"),
       ("احراز هویت","پیاده‌سازی ماژولی","HMAC دستگاه و Memory Replay Guard تک‌پردازه‌ای"),
-      ("تشخیص آماری","پیاده‌سازی شده","Robust Z-score و Rate of Change"),
-      ("مدل ML","اختیاری/نمونه","Isolation Forest و Random Forest در ماژول اختیاری"),
+      ("تشخیص آماری","پیاده‌سازی شده","Robust Z-score، Rate of Change، EWMA، CUSUM، IQR و Stuck-at"),
+      ("مدل ML","اختیاری/ماژولی","Isolation Forest، Random Forest و Attack-type classifier؛ نیازمند extra مربوطه"),
+      ("مدل DL","اختیاری/ماژولی","PyTorch MLP، CNN1D، LSTM، GRU و Autoencoder؛ Benchmark جامع هنوز باز است"),
+      ("داشبورد","موجود آفلاین","Streamlit برای CSV/داده نمونه و اجرای detectorهای پایه؛ بدون اتصال زنده"),
       ("ذخیره‌سازی","پیاده‌سازی شده","SQLite؛ PostgreSQL فقط Schema اولیه"),
-      ("API/Dashboard/MQTT زنده","تکمیل نشده","نیازمند طراحی، پیاده‌سازی و آزمون پذیرش"),
-      ("Deep Learning و مقایسه جامع","تکمیل نشده","نیازمند داده کافی، Pipeline و ارزیابی مستقل")], [4.1,3.8,9.3],9.1)
+      ("API/MQTT زنده","تکمیل نشده","API امن، telemetry زنده و اتصال MQTT نیازمند طراحی و آزمون پذیرش")], [3.8,3.6,9.8],8.9)
     add_callout(d,"قاعده انتشار علمی","نتایج دیتاست، Metadata و Label نباید با Prediction اشتباه گرفته شوند. فقط خروجی اجرای مدل با پروتکل مستند را به‌عنوان نتیجه عملکرد گزارش کنید.",PALE_RED,RED)
 
     add_heading(d,"۱۴. نقشه تدریس ۱۹ ماژولی",1)
@@ -689,11 +690,11 @@ def make_main_deck(out):
     footer(s,9)
     # 10 detector ladder
     s=setup_slide(p); slide_title(s,"مسیر انتخاب مدل: از Baseline قابل توضیح شروع کنید","روش پیچیده‌تر فقط وقتی ارزش دارد که روی آزمون سخت‌تر بهبود پایدار بسازد.")
-    levels=[("۱ | آماری","Robust Z-score\nRate of Change\nWindow variance",BLUE),("۲ | کلاسیک ML","Isolation Forest\nRandom Forest\nSVM / LOF",CYAN),("۳ | توالی/عمیق","Autoencoder\nLSTM / GRU",AMBER), ("۴ | ترکیبی","Rules + Models\nEvent correlation",GREEN)]
+    levels=[("۱ | آماری","Robust Z • Rate of Change\nEWMA • CUSUM • IQR • Stuck-at",BLUE),("۲ | کلاسیک ML","Isolation Forest\nRandom Forest\nAttack-type classifier",CYAN),("۳ | توالی/عمیق","MLP • CNN1D\nLSTM • GRU\nAutoencoder",AMBER), ("۴ | ترکیبی","Rule + Vote fusion\nEvent postprocessing",GREEN)]
     for i,(title,body,col) in enumerate(levels):
         x=.75+i*3.15; add_rect(s,x,2.0,2.75,2.65,WHITE,"D8E2ED",True,.8); add_rect(s,x,2,.12,2.65,col,col,False,0)
         add_text(s,title,x+.23,2.25,2.3,.4,16,NAVY,True); add_text(s,body,x+.23,2.9,2.25,1.35,14,col,True,PP_ALIGN.RIGHT,FONT_LATIN)
-    add_text(s,"در نسخه فعلی: Robust Z-score و Rate of Change اجرا می‌شوند؛ Isolation Forest و Random Forest در ماژول اختیاری هستند.",.9,5.35,11.65,.75,13,RED,True,PP_ALIGN.CENTER)
+    add_text(s,"Baselineهای آماری در کتابخانه و داشبورد آفلاین موجودند؛ ماژول‌های ML/DL اختیاری‌اند و Benchmark جامع هنوز انجام نشده است.",.9,5.35,11.65,.75,12.3,RED,True,PP_ALIGN.CENTER)
     footer(s,10)
     # 11 multi-sensor
     s=setup_slide(p); slide_title(s,"همجوشی چندحسگری: ناسازگاری را در زمینه فرایند بسنجید","رابطه آماری به‌تنهایی قانون فیزیکی نیست؛ فرضیه باید مهندسی و قابل دفاع باشد.")
@@ -717,7 +718,7 @@ def make_main_deck(out):
     for i,(a,b,c) in enumerate(db):
         x=.65+i*2.55; add_rect(s,x,2.4,2.15,1.55,WHITE,"D8E2ED",True,.8); add_rect(s,x,2.4,2.15,.1,c,c,False,0); add_text(s,a,x+.1,2.78,1.95,.42,13,c,True,PP_ALIGN.CENTER,FONT_LATIN); add_text(s,b,x+.1,3.35,1.95,.32,11,SLATE,False,PP_ALIGN.CENTER)
         if i<4: add_text(s,"↔",x+2.16,2.94,.35,.3,16,CYAN,True,PP_ALIGN.CENTER)
-    add_text(s,"وضعیت فعلی: SQLite عملیاتی | PostgreSQL در حد Schema اولیه | Dashboard و API زنده تکمیل نشده‌اند.",1.0,5.25,11.2,.65,13,RED,True,PP_ALIGN.CENTER)
+    add_text(s,"وضعیت فعلی: SQLite عملیاتی | PostgreSQL فقط Schema اولیه | داشبورد آفلاین Streamlit موجود | API امن و MQTT زنده تکمیل نشده.",1.0,5.25,11.2,.65,12.5,RED,True,PP_ALIGN.CENTER)
     footer(s,13)
     # 14 no leakage
     s=setup_slide(p); slide_title(s,"ارزیابی منصفانه به Split بدون نشت نیاز دارد","واحد جداسازی باید با سناریوی تعمیم مورد انتظار سازگار باشد.")
@@ -745,8 +746,8 @@ def make_main_deck(out):
     footer(s,16)
     # 17 current status
     s=setup_slide(p); slide_title(s,"آنچه اکنون وجود دارد را از نقشه توسعه جدا کنید","شفافیت فنی، بخشی از کیفیت علمی و اعتبار ارائه است.")
-    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر پایه و داده مصنوعی","شش تبدیل حمله آفلاین","HMAC دستگاه و Replay Guard حافظه‌ای","Robust Z-score و Rate of Change","Isolation Forest و Random Forest در ماژول اختیاری","ارزیابی و ذخیره‌سازی SQLite"],GREEN,PALE_CYAN)
-    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Replay Store توزیع‌شده و مدیریت کلید Production","API وب، داشبورد و MQTT زنده","PostgreSQL/Timescale عملیاتی","مقایسه جامع Deep Learning","آزمون پذیرش و Benchmark مستقل"],AMBER,PALE_AMBER)
+    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC و Replay Guard حافظه‌ای","Baseline آماری: Robust Z، EWMA، CUSUM، IQR و Stuck-at","ماژول‌های اختیاری ML و PyTorch DL","داشبورد آفلاین Streamlit برای CSV و داده نمونه","ارزیابی Point/Event و ذخیره‌سازی SQLite"],GREEN,PALE_CYAN)
+    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Replay Store توزیع‌شده و مدیریت کلید Production","API امن و اتصال telemetry/MQTT زنده","PostgreSQL/TimescaleDB عملیاتی","Benchmark جامع چنددیتاستی و Ablation","آزمون پذیرش صنعتی/HIL و تعمیم مستقل"],AMBER,PALE_AMBER)
     add_text(s,"هر قابلیت را با وضعیت، شاهد کد، تست و محدودیت مستند کنید.",1.0,6.05,11.5,.35,13,NAVY,True,PP_ALIGN.CENTER)
     corr_img=Path(__file__).resolve().parent/"visuals"/"synthetic_sensor_correlation.png"
     if corr_img.exists(): s.shapes.add_picture(str(corr_img),PInches(8.55),PInches(2.35),width=PInches(3.35),height=PInches(3.45))
@@ -897,14 +898,14 @@ SPEAKER = [
  ("نشانه‌های زمانی","۱:۰۰","برخی حملات در یک نقطه مشخص می‌شوند، برخی در پنجره زمانی و برخی فقط در رابطه بین حسگرها. نمودار این اسلاید شماتیک آموزشی است و نتیجه واقعی مدل نیست؛ در ارزیابی باید داده و برچسب مستند باشد.","چرا تحلیل پنجره‌ای برای Freeze مفید است؟"),
  ("جزئیات Replay","۱:۰۰","برای Replay دو کنترل مکمل لازم است: Timestamp و Nonce یا Sequence. بازپخش می‌تواند با event_time قدیمی و received_at جدید دیده شود. ذخیره‌ساز حافظه‌ای فقط برای نمونه تک‌پردازه‌ای است و در معماری توزیع‌شده کفایت نمی‌کند.","تفاوت Retry مشروع با Replay مخرب چیست؟"),
  ("مهندسی ویژگی","۱:۱۰","اختلاف نمونه، نرخ تغییر، میانگین و انحراف پنجره‌ای و residual بین حسگرها ویژگی‌های پایه‌اند. نکته حیاتی جلوگیری از نشت برچسب است؛ ستون‌هایی مانند label و attack_type نباید ورودی مدل باشند.","چرا Scaling باید فقط روی Train Fit شود؟"),
- ("انتخاب Detector","۱:۱۵","بهتر است از Baseline آماری قابل توضیح شروع کنیم و سپس ML یا DL را با Split سخت‌تر بیازماییم. در نسخه فعلی، Robust Z-score و Rate of Change پیاده‌سازی شده‌اند و Isolation Forest و Random Forest در مسیر اختیاری قرار دارند.","چه زمانی پیچیدگی مدل ارزش هزینه را دارد؟"),
+ ("انتخاب Detector","۱:۱۵","در کتابخانه، Baselineهای Robust Z-score، Rate of Change، EWMA، CUSUM، IQR و Stuck-at موجودند. ماژول‌های اختیاری scikit-learn و PyTorch نیز مدل‌های ML و MLP/CNN1D/LSTM/GRU/Autoencoder را فراهم می‌کنند؛ اما وجود ماژول با داشتن Benchmark جامع و برتری تجربی یکی نیست.","چه زمانی پیچیدگی مدل ارزش هزینه را دارد؟"),
  ("همجوشی چندحسگری","۰:۵۵","ناسازگاری ممکن است فقط وقتی آشکار شود که چند اندازه‌گیری کنار هم دیده شوند. اما همبستگی آماری الزاماً قید فیزیکی نیست؛ باید رابطه و تأخیرها بر اساس فرایند تعریف شوند.","یک رابطه معتبر بین دو حسگر را چگونه مستند می‌کنیم؟"),
  ("دیتاست و منشأ","۰:۵۵","برای هر دیتاست باید منبع، مجوز، Hash، نسخه، ساختار برچسب و محدودیت تعمیم ثبت شود. در داده مصنوعی نیز Seed و نسخه Generator ضروری‌اند؛ داده مصنوعی شاهد عملکرد صنعتی نیست.","چه چیزی بازتولیدپذیری را ممکن می‌کند؟"),
  ("پایگاه داده","۰:۵۵","داده اندازه‌گیری، سناریو، نتیجه تشخیص، رخداد و نسخه مدل باید به شکل قابل ردیابی ذخیره شوند. در نسخه فعلی SQLite اجرایی است و PostgreSQL در حد Schema اولیه قرار دارد.","چرا تصمیم مدل باید به نسخه مدل و داده وصل باشد؟"),
  ("Split و نشت داده","۱:۱۰","برای سنجش تعمیم به آینده از Temporal Split، برای دستگاه جدید Device Split و برای رخداد جدید Event Split استفاده می‌کنیم. پنجره‌های هم‌پوشان نباید بین Train و Test پخش شوند.","کدام Split به ادعای تعمیم تیم نزدیک‌تر است؟"),
  ("معیارهای ارزیابی","۱:۱۰","معیار Point-level با Precision، Recall، F1 و FPR ارزیابی می‌شود. در سطح رخداد، Recall رخداد، تأخیر تشخیص، تعداد هشدار کاذب در واحد زمان و شناسایی درست حسگر اهمیت دارند.","چرا Accuracy به تنهایی کافی نیست؟"),
  ("امتیاز رسمی","۱:۰۰","امتیاز پایه ۱۰۰ است و طراحی محیط آزمایش و چارچوب ارزیابی را می‌سنجد. ۴۰ امتیاز تشویقی به پیاده‌سازی یا شبیه‌سازی، نتایج کمی، تشخیص جزئیات حمله و نوآوری اختصاص دارد. پس طراحی دقیق را با اجرای عملی یکی نگیریم.","کدام موارد برای امتیاز پایه لازم‌اند؟"),
- ("وضعیت واقعی پیاده‌سازی","۱:۱۰","در نمونه فعلی، شبیه‌ساز پنج حسگر، شش حمله آفلاین، HMAC، Detectorهای پایه و SQLite وجود دارند. API زنده، داشبورد، PostgreSQL عملیاتی، Replay Store توزیع‌شده و مقایسه جامع Deep Learning هنوز در مسیر توسعه‌اند.","چرا باید وضعیت اجرا را شفاف گفت؟"),
+ ("وضعیت واقعی پیاده‌سازی","۱:۱۰","در نسخه فعلی، شبیه‌ساز پنج حسگر، شش حمله آفلاین، HMAC، کتابخانه Detectorهای آماری، ماژول‌های اختیاری ML/DL، داشبورد آفلاین Streamlit و SQLite وجود دارند. API امن و MQTT زنده، PostgreSQL عملیاتی، Replay Store توزیع‌شده و Benchmark جامع چنددیتاستی هنوز تکمیل نشده‌اند.","چرا باید وضعیت اجرا را شفاف گفت؟"),
  ("جمع‌بندی و پرسش","۰:۵۰","راهکار قابل دفاع باید چهار لایه اعتماد، شش خانواده حمله، داده قابل ممیزی، Split بدون نشت و معیارهای نقطه‌ای و رخدادی را پوشش دهد. ادعا باید متناسب با شواهد باشد و محدودیت‌ها بخشی از گزارش علمی هستند.","از هر ادعای فنی چه شاهدی ارائه می‌کنید؟"),
 ]
 
@@ -924,7 +925,7 @@ def build_speaker(out):
       ("آیا HMAC می‌تواند جعل مقدار حسگر را کشف کند؟","خیر؛ HMAC هویت کلید و تمامیت پیام را می‌سنجد. اگر دستگاه معتبر مقدار جعلی تولید و امضا کند، کنترل‌های فیزیکی و زمانی لازم است."),
       ("چرا Replay با جهش یکی نیست؟","در Replay مقدار ممکن است طبیعی باشد؛ تازگی، ترتیب و اختلاف event_time با received_at سرنخ اصلی است."),
       ("چگونه از نشت داده جلوگیری می‌کنید؟","Split زمانی/دستگاهی/رخدادی، Fit کردن پیش‌پردازش فقط روی Train و جلوگیری از عبور پنجره‌های هم‌پوشان از مرز Split."),
-      ("آیا PostgreSQL یا Deep Learning اکنون اجرا می‌شود؟","در نسخه فعلی SQLite مسیر اجرایی است؛ PostgreSQL فقط Schema اولیه دارد و Deep Learning در وضعیت توسعه/آموزش قرار دارد."),
+      ("آیا PostgreSQL یا Deep Learning اکنون اجرا می‌شود؟","SQLite مسیر اجرایی ذخیره‌سازی است و PostgreSQL در حد Schema اولیه قرار دارد. ماژول‌های اختیاری PyTorch شامل MLP، CNN1D، LSTM، GRU و Autoencoder هستند و CPU validation دارند؛ اما Benchmark جامع چنددیتاستی هنوز انجام نشده است."),
     ]
     add_table(d,["پرسش","پاسخ دقیق"],qa,[5.0,11.0],9.8)
     path=out/"IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.docx"; d.save(path); return path
@@ -1152,7 +1153,7 @@ def build_python_code_guide(out):
     add_heading(d,"۶. تست و کیفیت کد",1)
     add_bullets(d,["Unit tests برای هر تبدیل حمله، boundary و validation لازم است.","Integration test باید زنجیره generator→attack→features→detector→evaluation→database را پوشش دهد.","برای ورودی خالی، NaN، Timestamp نامعتبر و شناسه ناشناخته آزمون منفی تعریف شود.","Performance test زمان/حافظه و inference latency را با حجم‌های متفاوت بسنجند."])
     add_heading(d,"۷. مرز وضعیت فعلی",1)
-    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("Robust Z-score و Rate of Change","موجود"),("Isolation Forest و Random Forest","ماژول اختیاری/نمونه"),("Deep Learning","اختیاری؛ مدل‌های مرجع و تست CPU، benchmark پژوهشی باز"),("داشبورد Streamlit آفلاین","موجود؛ اتصال زنده/MQTT و API امن باز"),("SQLite","موجود"),("PostgreSQL/Timescale","Schema اولیه؛ اتصال و آزمون باقی است")],[7,10],9.3)
+    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL/Timescale","Schema اولیه؛ اتصال و آزمون باقی است"),("API امن و MQTT زنده","پیاده‌سازی نشده")],[7.8,9.2],8.8)
     p=out/"IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.5.docx"; d.save(p); return p
 
 def build_dataset_engineering_guide(out):
