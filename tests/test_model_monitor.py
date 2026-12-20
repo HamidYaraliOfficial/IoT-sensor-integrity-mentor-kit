@@ -98,7 +98,7 @@ def test_labelled_quality_is_optional_and_not_required_for_monitoring() -> None:
         features,
         predictions,
         [1.0, 2.0, 3.0, 4.0],
-        y_true=np.array([0, 1, 1, 1]),
+        y_true=np.array([0, 0, 1, 1]),
     )
 
     assert unlabeled.labelled_metrics is None
