@@ -5,8 +5,6 @@ Install the optional dependency group with: pip install -e ".[ml]".
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 import pandas as pd
 
@@ -44,6 +42,8 @@ def fit_isolation_forest(
     seed: int = 42,
 ) -> tuple[IsolationForest, pd.DataFrame]:
     """Fit an unsupervised anomaly detector; -1 is converted to anomaly=1."""
+    if not 0.0 < contamination <= 0.5:
+        raise ValueError("contamination must be in the interval (0, 0.5]")
     numeric = _validate_features(features)
     model = IsolationForest(
         n_estimators=200,
