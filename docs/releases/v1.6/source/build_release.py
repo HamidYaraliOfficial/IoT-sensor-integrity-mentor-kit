@@ -395,8 +395,12 @@ def build_handbook(out):
     add_heading(d,"۶-۱. توالی اعتبارسنجی",2)
     add_bullets(d,["Device ID و Key ID را دریافت و کلید همان دستگاه را از Key Provider استخراج کنید.","Timestamp را با پنجره Clock Skew مقایسه کنید و Canonical Request را بسازید.","HMAC مورد انتظار را محاسبه و با مقایسه Constant-Time بررسی کنید.","Nonce را به‌صورت اتمیک ثبت کنید؛ تکرار آن در محدوده سیاست، نشانه Replay است.","پس از احراز هویت، Schema و واحدها را کنترل و پیام خام و Audit را ذخیره کنید."])
     add_heading(d,"۶-۲. وضعیت عملیاتی و مرز Production",2)
-    add_p(d,"نمونه فعلی از HMAC برای امضای هر درخواست و MemoryReplayGuard تک‌پردازه‌ای استفاده می‌کند. این سازوکار آموزشی برای چند Worker یا چند میزبان کافی نیست؛ در محیط توزیع‌شده باید Nonce در Redis یا ذخیره‌ساز مشترک با ثبت اتمیک نگهداری شود. کلید خام نباید در Git قرار گیرد؛ برای استقرار واقعی از Secret Manager، Vault، KMS یا HSM و سیاست Rotation/Revocation استفاده کنید.")
-    add_callout(d,"شفافیت قابلیت","در نسخه فعلی JWT، Refresh Token یا ورود کاربر انسانی پیاده‌سازی نشده است. HMAC امضای درخواست است و نباید به‌عنوان Bearer Token معرفی شود.",PALE_AMBER,AMBER)
+    add_p(d,"نمونه فعلی از HMAC-SHA256 برای امضای هر درخواست استفاده می‌کند. MemoryReplayGuard برای محیط آموزشی و تک‌پردازه، ظرفیت محدود و Claim هم‌زمان ایمن دارد؛ در نسخه توسعه‌یافته، RedisReplayGuard با عملیات اتمیک SET NX EX برای چند Worker اضافه شده است. این Adapter به کتابخانه اختیاری redis وابسته است و در زمان قطع Redis به‌صورت Fail-Closed درخواست را رد می‌کند. تست فعلی از Fake Redis استفاده می‌کند و جایگزین آزمون Integration با Redis واقعی نیست. کلید خام نباید در Git یا Log قرار گیرد؛ KMS، Vault یا HSM و Runbook چرخش/ابطال کلید برای Production لازم‌اند.")
+    add_heading(d,"۶-۳. TTL، Timestamp و چرخه کلید",2)
+    add_p(d,"اگر Clock Skew مجاز S ثانیه باشد، Timestamp می‌تواند در بازه تقریبی ±S پذیرفته شود. بنابراین Nonce باید حداقل به مدت ۲S نگهداری شود تا پس از حذف Nonce هنوز Timestamp معتبر باقی نمانده باشد. AuthSettings این ناوردای امنیتی را کنترل می‌کند. مقادیر پیش‌فرض ۳۰۰ ثانیه برای Clock Skew و ۶۰۰ ثانیه برای Nonce TTL هستند؛ این مقادیر باید بر اساس NTP، latency و مشخصات Gateway بازتنظیم شوند.")
+    add_code(d,"# Distributed replay claim (Redis SET NX EX)\ncreated = redis_client.set(nonce_key, \"1\", nx=True, ex=nonce_ttl_seconds)\nif not created:\\n    reject_as_replay()")
+    add_bullets(d,["یک کلید مستقل برای هر دستگاه و Key ID برای هر نسخه کلید استفاده کنید.","کلید جدید را منتشر کنید، دستگاه‌ها را مرحله‌ای به آن منتقل کنید، مصرف کلید قدیمی را پایش کنید و سپس آن را ابطال کنید.","قطع Redis نباید باعث fallback خودکار به حافظه محلی و پذیرش درخواست شود."])
+    add_callout(d,"شفافیت قابلیت","در نسخه فعلی JWT، Refresh Token، Cookie Session یا ورود کاربر انسانی پیاده‌سازی نشده است. HMAC امضای وابسته به همان درخواست است و نباید Bearer Token معرفی شود.",PALE_AMBER,AMBER)
 
     add_heading(d,"۷. مهندسی ویژگی و پیش‌پردازش",1)
     add_p(d,"ویژگی‌سازی باید رفتار سیگنال را در زمینه زمانی و عملیاتی بازنمایی کند. ابتدا قرارداد داده، واحد، زمان و Missingness را بررسی کنید؛ سپس ویژگی‌های پنجره‌ای، روند و روابط چندحسگری را بسازید.")
@@ -456,7 +460,7 @@ def build_handbook(out):
     add_table(d,["قابلیت","وضعیت نسخه فعلی","توضیح دقیق"],[
       ("شبیه‌ساز و داده مصنوعی","پیاده‌سازی شده","پنج حسگر پایه، Seed و Metadata"),
       ("حملات","پیاده‌سازی شده","شش تبدیل آفلاین: FDI، Replay، Freeze، Drift، Spike، Cross-sensor"),
-      ("احراز هویت","پیاده‌سازی ماژولی","HMAC دستگاه و Memory Replay Guard تک‌پردازه‌ای"),
+      ("احراز هویت","پیاده‌سازی ماژولی","HMAC دستگاه؛ Memory Guard محدود و Redis SET NX EX Adapter اختیاری"),
       ("تشخیص آماری","پیاده‌سازی شده","Robust Z-score، Rate of Change، EWMA، CUSUM، IQR و Stuck-at"),
       ("مدل ML","اختیاری/ماژولی","Isolation Forest، Random Forest و Attack-type classifier؛ نیازمند extra مربوطه"),
       ("مدل DL","اختیاری/ماژولی","PyTorch MLP، CNN1D، LSTM، GRU و Autoencoder؛ Benchmark جامع هنوز باز است"),
@@ -678,7 +682,7 @@ def make_main_deck(out):
     add_card(s,4.95,2.15,3.45,1.5,"پیام بازپخش‌شده","event_time = 10:00\nreceived_at = 10:08\nnonce = N-41",RED,PALE_RED,15,12)
     add_card(s,9.05,2.15,3.45,1.5,"کنترل","Timestamp policy\nNonce store\nSequence window",CYAN,WHITE,15,12)
     add_line(s,4.3,2.92,4.95,2.92,RED,2); add_line(s,8.4,2.92,9.05,2.92,CYAN,2)
-    add_bullet_panel(s,1.0,4.45,11.3,1.5,"نکته طراحی",["Replay Guard حافظه‌ای فقط برای نمونه تک‌پردازه‌ای مناسب است.","در چند Worker باید ثبت Nonce اتمیک و ماندگار در ذخیره‌ساز مشترک انجام شود.","Retry مشروع و تأخیر شبکه نباید بدون سیاست زمینه‌محور به‌عنوان حمله رد شوند."],AMBER,PALE_AMBER)
+    add_bullet_panel(s,1.0,4.45,11.3,1.5,"نکته طراحی",["MemoryReplayGuard برای تست و یک پردازه است؛ ظرفیت آن محدود است.","RedisReplayGuard با SET NX EX برای Claim اتمیک مشترک ارائه شده؛ تست Redis واقعی هنوز لازم است.","Retry مشروع و تأخیر شبکه نباید بدون سیاست زمینه‌محور به‌عنوان حمله رد شوند."],AMBER,PALE_AMBER)
     footer(s,8)
     # 9 feature engineering
     s=setup_slide(p); slide_title(s,"ویژگی‌سازی باید زمینه را ببیند، نه فقط مقدار را","ویژگی‌ها را با تعریف، واحد، پنجره و منشأ نسخه‌بندی کنید.")
@@ -746,8 +750,8 @@ def make_main_deck(out):
     footer(s,16)
     # 17 current status
     s=setup_slide(p); slide_title(s,"آنچه اکنون وجود دارد را از نقشه توسعه جدا کنید","شفافیت فنی، بخشی از کیفیت علمی و اعتبار ارائه است.")
-    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC و Replay Guard حافظه‌ای","Baseline آماری: Robust Z، EWMA، CUSUM، IQR و Stuck-at","ماژول‌های اختیاری ML و PyTorch DL","داشبورد آفلاین Streamlit برای CSV و داده نمونه","ارزیابی Point/Event و ذخیره‌سازی SQLite"],GREEN,PALE_CYAN)
-    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Replay Store توزیع‌شده و مدیریت کلید Production","API امن و اتصال telemetry/MQTT زنده","PostgreSQL/TimescaleDB عملیاتی","Benchmark جامع چنددیتاستی و Ablation","آزمون پذیرش صنعتی/HIL و تعمیم مستقل"],AMBER,PALE_AMBER)
+    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC و Replay Guard حافظه‌ای/Redis Adapter","Baseline آماری: Robust Z، EWMA، CUSUM، IQR و Stuck-at","ماژول‌های اختیاری ML و PyTorch DL","داشبورد آفلاین Streamlit برای CSV و داده نمونه","ارزیابی Point/Event و ذخیره‌سازی SQLite"],GREEN,PALE_CYAN)
+    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Redis Integration Test واقعی، مدیریت/چرخش کلید Production","API امن و اتصال telemetry/MQTT زنده","PostgreSQL/TimescaleDB عملیاتی","Benchmark جامع چنددیتاستی و Ablation","آزمون پذیرش صنعتی/HIL و تعمیم مستقل"],AMBER,PALE_AMBER)
     add_text(s,"هر قابلیت را با وضعیت، شاهد کد، تست و محدودیت مستند کنید.",1.0,6.05,11.5,.35,13,NAVY,True,PP_ALIGN.CENTER)
     corr_img=Path(__file__).resolve().parent/"visuals"/"synthetic_sensor_correlation.png"
     if corr_img.exists(): s.shapes.add_picture(str(corr_img),PInches(8.55),PInches(2.35),width=PInches(3.35),height=PInches(3.45))
