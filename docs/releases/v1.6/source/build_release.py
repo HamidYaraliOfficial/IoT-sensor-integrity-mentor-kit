@@ -1143,6 +1143,26 @@ def build_delivery_templates(out):
     lines=["# ده پروژه کوچک عملی — نسخه ۱٫۶","","هر پروژه باید با داده مجاز/مصنوعی اجرا شود و خروجی قابل بازبینی داشته باشد."]
     for no,name,description,acceptance in projects:
         lines += [f"## پروژه {no:02d}: {name}",f"**هدف:** {description}",f"**معیار پذیرش:** {acceptance}","**تحویل:** کد/پیکربندی، داده و metadata، تست، گزارش خطا و محدودیت.",""]
+    lines += [
+        "## بسته کدهای قابل اجرا",
+        "نمونه کد هر ده پروژه در مخزن و همراه آزمون انتها‌به‌انتها نگهداری می‌شود:",
+        "- کدها: `examples/small_projects/projects.py` و `examples/small_projects/run_all.py`",
+        "- آزمون‌ها: `tests/test_small_projects.py`",
+        "- راهنمای فارسی: `examples/small_projects/README_FA.md`",
+        "",
+        "### اجرای همه پروژه‌ها",
+        "```bash",
+        "python -m pip install -e \".[dev]\"",
+        "python -m examples.small_projects.run_all --seed 42 --output-dir artifacts/small_projects",
+        "```",
+        "",
+        "### اجرای یک پروژه",
+        "```bash",
+        "python -m examples.small_projects.run_all --project 04 --seed 42",
+        "```",
+        "",
+        "تمام ورودی‌ها مصنوعی و آموزشی‌اند. کلید HMAC پروژه ۰۲ یک کلید عمومیِ نمونه است و نباید در Production استفاده شود؛ Nonce Store نمونه نیز حافظه‌ای است. سایر پروژه‌ها نیز Baseline آموزشی‌اند و جایگزین آزمون میدانی/HIL نیستند.",
+    ]
     (template_dir/"10_small_projects_catalog_FA_v1.6.md").write_text("\n".join(lines),encoding="utf-8")
 
 def build_complete_course_book(out):
