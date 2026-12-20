@@ -25,6 +25,7 @@
 | alerts | هشدارهای تجمیع‌شده |
 | system_logs | رویدادهای سیستمی |
 | sensor_health | شاخص سلامت حسگر |
+| model_monitoring_snapshots | تاریخچه پایش نسخه مدل: PSI، Missing Rate، نرخ خروجی مثبت، latency و هشدارها |
 
 ## ۳. قیود طراحی
 
@@ -100,7 +101,27 @@ print(store.detection_count())
 در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
 
 **محدوده:** Schema و اتصال PostgreSQL اکنون عملیاتی/آزموده‌شده در CI هستند؛ Alembic Migration، backup/restore عملیاتی، نقش‌ها و least privilege، بار/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
-## ۴. راه‌اندازی SQLite
+## ۴. ذخیره تاریخچه پایش مدل
+
+خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
+
+```python
+# report از ModelMonitor.evaluate(...) به دست می‌آید.
+from iot_sensor_integrity.database import SQLiteStore
+# یا: from iot_sensor_integrity.database import PostgresStore
+
+store = SQLiteStore("data/iot_integrity.sqlite3")
+store.initialize()
+monitoring_id = store.store_monitoring_report(report)
+history_count = store.monitoring_count("sensor-detector", "1.0.0")
+print({"monitoring_id": monitoring_id, "history_count": history_count})
+```
+
+جدول `model_monitoring_snapshots`، نام/نسخه مدل، زمان UTC، sample count، anomaly rate، latency p50/p95، نرخ Missing هر ویژگی، PSI هر ویژگی، alerts و labelled metrics اختیاری را ذخیره می‌کند. JSON و مقادیر عددی پیش از Insert اعتبارسنجی می‌شوند؛ ثبت هر گزارش پارامتری و تراکنشی است.
+
+**محدوده:** ذخیره Snapshot و شمارش تاریخچه در SQLite و PostgreSQL پیاده شده است؛ Scheduler، retention policy، تجمیع بازه‌ای، Alert Routing و اتصال Prometheus/OpenTelemetry هنوز باقی‌اند.
+
+## ۵. راه‌اندازی SQLite
 
 ```bash
 python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(); s.initialize(); print(s.health_check())"
@@ -108,7 +129,7 @@ python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(
 
 این فرمان فایل محلی دیتابیس را در مسیر پیش‌فرض `data/iot_integrity.sqlite3` می‌سازد. این فایل در Git نادیده گرفته می‌شود.
 
-## ۵. پشتیبان‌گیری
+## ۶. پشتیبان‌گیری
 
 ```python
 from iot_sensor_integrity.database import SQLiteStore
@@ -119,11 +140,11 @@ backup_path = store.backup("backups/iot_integrity_backup.sqlite3")
 print(backup_path)
 ```
 
-## ۶. امنیت
+## ۷. امنیت
 
 از Query پارامتری استفاده کنید؛ Secret و رمز دیتابیس را در متغیر محیطی یا Secret Manager قرار دهید. حساب برنامه در پایگاه داده عملیاتی نباید دسترسی مدیر داشته باشد. Backup حساس باید رمزنگاری و سیاست نگهداری/حذف مشخص داشته باشد.
 
-## ۷. محدودیت‌ها
+## ۸. محدودیت‌ها
 
 - این Schema نسخه آموزشی و پایه است.
 - Migration versioned هنوز اضافه نشده است.
