@@ -643,3 +643,25 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 **مرز فعلی:** Audit محلی و پایدار برای Endpoint خواندن Model Registry پیاده‌سازی شده است؛ این مورد را نباید به‌عنوان SIEM مرکزی، Audit سراسری همه Endpointها، WORM/tamper-evident storage یا alert routing معرفی کرد. TLS termination، rate limiting، KMS/Vault/HSM، چرخش/ابطال کلید دستگاه، مدیریت چرخه عمر حساب/توکن توسط IdP، MQTT/mTLS و آزمون Gateway واقعی هنوز بسته نشده‌اند.
 
 **کامیت‌های این فاز:** سه بخش کد/Backend، API و تست‌ها به‌صورت Commitهای جداگانه مستقیماً روی `main` ثبت شده‌اند؛ آزمون‌های GitHub Actions پس از آخرین Commit باید سبز شوند تا این فاز تأیید نهایی شود.
+
+
+---
+
+## تکمیل پروژه مرجع و اقلام مستندات مستقل — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن Detector مرجع detect_reference_zscore با Calibration مستقل و کنترل ورودی‌های خالی/غیرمتناهی.
+- [x] افزودن فرمان CLI reference-project برای اجرای Generator → Calibration → Detection → Point/Event Evaluation → SQLite.
+- [x] تولید CSV دیتاست، JSON Metadata، CSV پیش‌بینی، JSON گزارش، و فایل SQLite همراه SHA-256 دیتاست.
+- [x] جلوگیری از ورود Label/Attack Type به ورودی Detector؛ Label فقط برای ارزیابی و ذخیره‌سازی استفاده می‌شود.
+- [x] آزمون واحد و انتها‌به‌انتها برای مسیر پروژه مرجع؛ Python CI مربوط به Commit c2e55a5 موفق شد.
+- [x] افزودن راهنمای نصب کامل، دفترچه ۱۴ آزمایش و راهنمای پروژه مرجع.
+- [x] افزودن واژه‌نامه دوزبانه و بانک ۴۵ پرسش/پاسخ منتور.
+- [x] افزودن معیار پذیرش نهایی و نگاشت مفاهیم نسخه ۱٫۶.
+- [x] افزودن گزارش QA، تصمیم مجوز و فایل Citation CFF.
+- [x] به‌روزرسانی README و Quickstart برای پیوند به خروجی‌های تازه.
+- [ ] تکمیل Workflow بازتولید PDF/DOCX/PPTX با Noto Sans Arabic و عبور QA تمام صفحات؛ Workflowهای Commit 0f3e6e7 در زمان این ثبت در حال اجرا هستند.
+- [ ] بررسی بصری Preview Sheetهای جدید و ثبت Manifest/SHA-256 انتشار پس از موفقیت Workflow.
+- [ ] پذیرش مستقل Windows و Ubuntu، آزمون HIL/Gateway واقعی و Benchmark میدانی همچنان باز است.
+
+**مرز فنی پروژه مرجع:** این مسیر یک Baseline آماری تک‌متغیره روی داده مصنوعی است؛ Classifier نوع حمله، تشخیص قطعی حسگر/زمان متأثر یا اثبات عملکرد Plant واقعی نیست.  
+**شاهد CI امنیت/هویت:** Python CI #50678044226 پنج Job Python 3.11، Python 3.12، API، Redis و PostgreSQL را با موفقیت اجرا کرده است.

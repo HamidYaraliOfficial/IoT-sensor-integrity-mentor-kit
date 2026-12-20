@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or its educational materials, cite the repository and the exact commit used."
+title: "IoT Sensor Integrity Mentor Kit"
+type: software
+authors:
+  - family-names: Yarali
+    given-names: Hamid
+repository-code: "https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit"
+license: GPL-3.0-only
+version: 0.1.0
+date-released: 2026-12-20
+abstract: "Persian educational and research toolkit for synthetic IoT sensor data integrity, offline tampering scenarios, detection baselines, evaluation, and mentor training."
+keywords:
+  - Internet of Things
+  - Sensor Data Integrity
+  - Tampering Detection
+  - Time Series
+  - Machine Learning

@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** نسخه فارسی v1.6 روی `main` منتشر شده و شامل ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX است. Python CI پنج‌Job و Workflow ساخت انتشار موفق‌اند. جزئیات قابلیت‌ها و کارهای باقی‌مانده در [PROGRESS.md](PROGRESS.md) ثبت می‌شوند.
+> **وضعیت توسعه:** خروجی‌های v1.6 قبلاً در مخزن موجودند؛ منبع تولید اکنون برای Noto Sans Arabic و کنترل صفحات خالی اصلاح شده است. Python CI در Commit 67742eb با پنج Job موفق شد؛ بازتولید و QA انتشار برای Commit 0f3e6e7 در حال بررسی است و تا موفقیت آن، خروجی جدید فونت/صفحات نهایی تلقی نمی‌شود. وضعیت دقیق در گزارش QA و PROGRESS.md ثبت می‌شود.
 
 ## شروع سریع
 
@@ -74,6 +74,19 @@ flowchart RL
 
 ## معماری و مستندات
 
+- [راهنمای نصب کامل و پیکربندی](INSTALLATION_AND_SETUP_FA.md)
+- [دفترچه اجرای آزمایشگاه (۱۴ آزمایش)](FULL_LAB_WORKBOOK_FA.md)
+- [پروژه مرجع سرتاسری](docs/REFERENCE_PROJECT_GUIDE_FA.md)
+- [واژه‌نامه تخصصی دوزبانه](docs/technical_glossary_fa_en.md)
+- [بانک پرسش‌های منتور](docs/MENTOR_QUESTION_BANK_FA.md)
+- [نقشه ارتباط مفاهیم نسخه ۱٫۶](docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md)
+- [ماتریس پوشش ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- [معیار پذیرش نهایی](docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md)
+- [گزارش تضمین کیفیت](QUALITY_ASSURANCE_REPORT.md)
+- [تصمیم مجوز](LICENSE_DECISION.md)
+- [کاتالوگ ۱۰ پروژه کوچک](docs/releases/v1.6/files/templates/10_small_projects_catalog_FA_v1.6.md)
+- [اطلاعات استناد نرم‌افزار](CITATION.cff)
+
 - [ماتریس رسمی الزامات استخراج‌شده از پروپوزال](docs/competition_requirements_analysis.md)
 - [برنامه آموزشی ۱۹ ماژولی](docs/curriculum_fa.md)
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
@@ -93,7 +106,7 @@ flowchart RL
 
 در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. API اختیاری HTTP در مسیر `POST /api/v1/measurements` امضای بایت‌های خام را پیش از JSON parsing بررسی می‌کند، Nonce را Claim می‌کند، شناسه دستگاه را از Header می‌گیرد و سپس رکوردها را Validate و ذخیره می‌کند. برای چند Worker، Redis مبتنی بر `SET NX EX` استفاده می‌شود؛ `MemoryReplayGuard` فقط برای توسعه محلی است.
 
-این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی و کنترل Role برای `GET /api/v1/admin/models` پیاده‌سازی شده است. نقش‌های مجاز پیش‌فرض administrator، mentor و researcher هستند. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md).
+این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی برای `GET /api/v1/admin/models` پیاده‌سازی شده است. نقش‌های مجاز پیش‌فرض administrator، mentor و researcher هستند و Scope برابر `models:read` نیز اجباری است. تصمیم‌های مجاز/ردشده/خطا در `system_logs` ثبت می‌شوند؛ در صورت خرابی Audit Store، Endpoint با Fail-Closed پاسخ 503 می‌دهد. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md).
 
 ## اصول داده و ارزیابی
 

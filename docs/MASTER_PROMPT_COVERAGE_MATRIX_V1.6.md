@@ -5,7 +5,7 @@
 **مرجع:** فایل «MASTER PROMPT – نسخه نهایی جامع و توسعه‌یافته» بازیابی‌شده از متن اولیه گفتگو (۴۲۶۲ خط).  
 **مخزن:** `HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit`  
 **تاریخ ممیزی:** ۲۰ دسامبر ۲۰۲۶  
-**نسخه ممیزی:** ۱٫۶ (بر اساس شاخه `feat/auth-hardening-docs-v1.6`)
+**نسخه ممیزی:** ۱٫۶ (بر اساس شاخه `main`)
 
 > این ماتریس دقیقاً شماره‌گذاری الزامات ۱ تا ۱۷۱ پرامپت مادر را حفظ می‌کند. «سند تولید شده» به معنای «قابلیت اجرایی کامل» نیست. وضعیت فقط وقتی Done است که شاهد مشخص و آزمون پذیرش وجود داشته باشد.
 
@@ -44,12 +44,12 @@
 | ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16 CI | Alembic migration، role security، backup/restore و benchmark |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
-| ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Partial | Module_16 و CLI reference | acceptance test یکپارچه از generator تا DB/report |
+| ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ tests/test_reference_project.py | Classifier نوع/حسگر/زمان، چندSeed و داده واقعی مستقل باقی است |
 | ۲۶ | ماژول هفده: گزارش و ارائه | Partial | Speaker Script و Competition Deck | توسعه نمونه گزارش نهایی مستند به نتایج واقعی |
 | ۲۷ | ماژول هجده: نوآوری و روش‌های پیشرفته | Partial | Module_18 | پیاده‌سازی پژوهشی و ablation برای یک نوآوری مشخص |
 | ۲۸ | آموزش عمیق، نه جزوه خلاصه | Partial | Complete Course Book v1.4 | گسترش فصل‌ها به درس عمیق، منابع و مثال‌های محاسباتی |
-| ۲۹ | متن تدریس واقعی منتور | Partial | `instructor_notes/` | متن گفتاری کامل، پاسخ‌های داور و رفع اشکال هر جلسه |
-| ۳۰ | آموزش تصویری | Partial | جلد و پنج نمودار مرجع، ۶ حمله | تصویر/نمودار اختصاصی برای همه ۱۹ ماژول و الگوریتم‌ها |
+| ۲۹ | متن تدریس واقعی منتور | Partial / بهبود‌یافته | instructor_notes، Speaker Script و docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ | تکمیل پاسخ/رفع اشکال مجزا برای تمام زیرموضوع‌های ۱۹ ماژول |
+| ۳۰ | آموزش تصویری | Partial | ۱۹ Deck ماژولی، نمودارهای مرجع، شش حمله و QA Preview Sheets؛ تصویر شخصی وجود ندارد | افزودن نمودار مستقل برای تمام الگوریتم‌ها و بازبینی دیداری تک‌تک صفحات/اسلایدها |
 | ۳۱ | معماری نرم‌افزار | Partial | `src/iot_sensor_integrity/` | تکمیل dependency boundaries و component contracts |
 | ۳۲ | ساختار کدنویسی | Partial | `src/`, `tests/`, `pyproject.toml` | پوشش معماری، config، logging و error model |
 | ۳۳ | کدهای الزامی تولید/حمله/پردازش/تشخیص/ارزیابی/DB | Partial | ماژول‌های موجود | تکمیل روش‌های مفقود و acceptance tests سرتاسری |
@@ -75,7 +75,7 @@
 | ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
 | ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ تست واقعی PostgreSQL 16 در CI | پوشش CRUD کامل، Migration و تست‌های backup/restore/load |
 | ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Revisionهای incremental، seed نسخه‌بندی‌شده و admin/backup scripts |
-| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، محافظت از Secret و ثبت رخداد Authorization در `system_logs` برای دسترسی رجیستری | least privilege عملیاتی، rotation، backup encryption و Audit مرکزی/SIEM |
+| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، محافظت از Secret و ثبت پایدار Authorization در system_logs برای Model Registry در SQLite/PostgreSQL؛ Fail-Closed در API | least privilege عملیاتی، rotation، backup encryption، SIEM مرکزی و retention |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
 | ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / بهبود‌یافته در v1.6 | HMAC، validation، Redis replay adapter، پارامتری‌بودن DB و CI در Python 3.11/3.12 | SAST، secret scanning در history، dependency review و KMS lifecycle هنوز لازم است |
 | ۱۳۳ | Software Supply Chain | Pending | requirements pins | SBOM, dependency review, provenance/attestation |
-| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion و OIDC JWT/JWKS برای `GET /api/v1/admin/models`؛ Role allowlist به‌علاوه `models:read` و ثبت پایدار تصمیم‌ها در `system_logs` | IdP/Login/MFA، Token issuance/refresh در IdP، ارسال SIEM، TLS/Rate Limit و سیاست‌های granular باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role allowlist، Scope models:read و Audit پایدار allow/deny/error در system_logs | IdP/Login/MFA، Token issuance/refresh در IdP، SIEM مرکزی، TLS/Rate Limit عملیاتی و authorization per-model باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -177,11 +177,11 @@
 | ۱۵۵ | Final project report | Pending | template exists | compile actual metrics/code/data/DB and remaining gaps |
 | ۱۵۶ | Final quality standard | Partial | acceptance standard in coverage docs | close all critical failures and release audit |
 | ۱۵۷ | Educational Quality Review | Partial | audit doc | final review after complete module set |
-| ۱۵۸ | Educational Coverage Matrix | Partial | this 171-ID matrix | close all items or declare blocked with owner/evidence |
-| ۱۵۹ | Software Quality Audit | Partial | audit document | test full code coverage and acceptance suite |
+| ۱۵۸ | Educational Coverage Matrix | Partial / بهبود‌یافته | ماتریس ۱۷۱ الزام، نقشه مفهومی ۱٫۶، واژه‌نامه و دفترچه آزمایشگاه | تکمیل همه زیرموضوع‌ها یا ثبت Blocked/Out-of-Scope همراه مالک و شواهد |
+| ۱۵۹ | Software Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، Python CI پنج‌Job و آزمون Reference Project | coverage gate، type checking، clean OS acceptance و security scanning کامل |
 | ۱۶۰ | AI/Dataset Quality Audit | Partial | research and dataset audit | run measured benchmarks and verify every dataset license |
 | ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite و PostgreSQL 16؛ تست ذخیره‌سازی Measurement و DetectionResult، حفظ Replay Evidence و Rollback تراکنش | load/restore، migration، least privilege و Timescale benchmarks |
-| ۱۶۲ | Repository Quality Audit | Partial | GitHub audit | security scan and v1.4 tree verification |
+| ۱۶۲ | Repository Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، LICENSE_DECISION.md و CITATION.cff | secret/dependency scanning خودکار و ممیزی حقوق تمام دارایی‌های ثالث |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
 | ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
@@ -190,13 +190,13 @@
 | ۱۶۸ | Mentor question bank | Partial | exercises and speaker Q&A | structured bank by module/difficulty with full answers |
 | ۱۶۹ | Bilingual technical glossary | Pending | terminology across docs | full Persian/English glossary with consistent definitions |
 | ۱۷۰ | Concept relationship map | Partial | pipeline, dependency graph concept | complete curriculum prerequisite graph/visual map |
-| ۱۷۱ | Final Acceptance Criteria | Partial | project acceptance section and QA docs | execute criteria and attach signed test evidence |
+| ۱۷۱ | Final Acceptance Criteria | Partial / بهبود‌یافته | docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md و QUALITY_ASSURANCE_REPORT.md | اجرای همه معیارهای OS/HIL/Production و ضمیمه‌کردن شواهد نهایی |
 
 ## ۳. جمع‌بندی نسخه ۱٫۴
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** benchmark علمی کامل Deep Learning، توسعه چند الگوریتم پیشرفته، TimescaleDB/Hypertable و Migration/backup/restore عملیاتی، MQTT، ورود انسانی OIDC/JWT و RBAC، KMS/Vault/HSM، آزمون بار و پذیرش میدانی، ۱۰ پروژه مستقل با کد و داده، glossary کامل، TOC و بازبینی دیداری تک‌تک صفحات/اسلایدها و آزمون پذیرش مستقل. REST API دستگاه با HMAC و مسیر پایه HTTP→Redis→PostgreSQL افزوده شده است.
+**باقی‌مانده‌های اصلی:** benchmark علمی چندSeed/چنددیتاستی و Cross-Domain برای Deep Learning، Classifier عملیاتی نوع/حسگر/زمان، TimescaleDB/Hypertable، Backup/Restore و Load Test عملیاتی، MQTT/mTLS، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی، آزمون بار و پذیرش میدانی/HIL، پذیرش مستقل Windows/Ubuntu، و بازبینی دیداری نهایی پس از بازتولید فونت. کاتالوگ ۱۰ پروژه کوچک، واژه‌نامه، پرسش‌های منتور و معیار پذیرش در نسخه ۱٫۶ موجودند؛ اجرای مستقل تمام پروژه‌های کاتالوگ هنوز باید با شواهد ثبت شود.
 
 ## ۴. سیاست اعلام نسخه نهایی
 
@@ -240,7 +240,7 @@
 | Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
 | ورود/هویت کاربر انسانی | Partial / Resource Server implemented | `OIDCVerifier` با JWKS، issuer/audience/exp/iat و `GET /api/v1/admin/models` | Identity Provider، Login، MFA، Session/Password lifecycle و Token issuance external |
 | JWT/Access/Refresh Token | Access validation implemented; issuance not implemented | OIDC JWT verifier و آزمون RSA/JWKS | Access/Refresh issuance در IdP خارجی؛ HMAC دستگاه Bearer Token نیست |
-| کنترل دسترسی API | Partial / human role gate added | HMAC برای Device Ingestion و administrator/mentor/researcher برای Model Registry read | Audit trail متمرکز، scopes per-resource و policyهای granular باقی است |
+| کنترل دسترسی API | Implemented baseline / Role + Scope + Audit | HMAC برای Device Ingestion؛ Model Registry با Role، models:read و ثبت پایدار تصمیم‌ها | Audit مرکزی/SIEM، per-model policies و hardening عملیاتی باقی است |
 | TLS | Deployment Requirement | Production checklist | TLS server/config در این کتابخانه پیاده‌سازی نشده است |
 
 ### تست‌های امنیتی v1.6
@@ -283,7 +283,7 @@
 | عدم پذیرش Ground Truth | پیاده‌سازی‌شده | رد label، attack_type، original_value و فیلدهای مدل | Audit مستقل پذیرش/رد برای Production |
 | Device-to-Sensor Binding | پیاده‌سازی‌شده | SQLite/PostgresStore؛ Sensor ID به Device ID/type/unit متصل است | بازبینی race در محیط پرترافیک و سیاست تغییر مالکیت |
 | HTTP→Redis→PostgreSQL | Integration E2E افزوده | `tests/integration/test_api_postgres_redis_e2e.py` | منتظر اجرای نهایی CI همین commit و افزودن Gateway واقعی |
-| MQTT و هویت انسانی | خارج از پیاده‌سازی جاری | در اسناد به‌عنوان کار باز مشخص شده | MQTT security/QoS، OIDC/JWT، RBAC، Session |
+| MQTT و هویت انسانی | Partial / External | OIDC Resource Server با Role، Scope و Audit برای Model Registry پیاده شده؛ Token issuance/login/MFA به IdP واگذار شده | MQTT/mTLS/QoS، MFA، مدیریت حساب/Session و SIEM عملیاتی باقی است |
 
 **مرز فنی:** API دستگاه را نباید به‌عنوان API ورود کاربر یا Gateway Production کامل معرفی کرد. امضای HMAC اصالت کلید و تمامیت درخواست را کنترل می‌کند، نه صحت فیزیکی مقدار سنسور.
 
@@ -296,7 +296,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه با HMAC و اعتبارسنجی Access Token مبتنی بر OIDC/JWKS برای مشاهده رجیستری مدل در main پیاده‌سازی شده‌اند؛ IdP، ورود/MFA، صدور/تمدید توکن و Audit مرکزی همچنان خارجی/باز هستند.
+- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry در main پیاده‌سازی شده است؛ Role، Scope models:read و Audit محلی پایدار نیز enforce می‌شوند. IdP، Login/MFA، صدور/تمدید Token، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
@@ -380,3 +380,17 @@
 | Model registry access | Implemented | `GET /api/v1/admin/models`، Role allowlist، Scope `models:read` و ثبت مجاز/رد/خطا در `system_logs` | Authorization per-model، SIEM مرکزی و retention عملیاتی باقی است |
 | Login/Password/MFA | External | به IdP واگذار شده | در مخزن پیاده‌سازی نمی‌شود |
 | Token issuance/refresh/revocation | External | IdP مسئول صدور و چرخه عمر توکن است | API مدیریتی/Revocation introspection در مخزن نیست |
+
+
+## تکمیل شواهد نهایی و مستندات مستقل — ۲۰ دسامبر ۲۰۲۶
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Reference Project CLI | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py و tests/test_reference_project.py | Baseline تک‌متغیره و داده مصنوعی |
+| Full Installation Guide | Implemented | INSTALLATION_AND_SETUP_FA.md | پذیرش مستقل دستگاه تمیز Windows/Ubuntu |
+| Full Lab Workbook | Implemented | FULL_LAB_WORKBOOK_FA.md با ۱۴ آزمایش | اجرای مستقل همه آزمایش‌ها و ثبت Result Artifacts |
+| Mentor Question Bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ | پاسخ‌های اختصاصی برای همه زیرموضوع‌ها |
+| Technical Glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات تخصصی براساس بازبینی منتور |
+| Final Acceptance / QA | Partial / evidence-driven | docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md و QUALITY_ASSURANCE_REPORT.md | تکمیل QA انتشار جاری و تست‌های OS/HIL |
+| License / Citation | Documented | LICENSE_DECISION.md و CITATION.cff | تصمیم مالک درباره مجوز اسناد/دارایی‌های ثالث |
+| Visual release v1.6 | Pending CI | Build/Validate Workflow برای Commit 0f3e6e7 | QA تمام PDFها، RTL، فونت و Manifest نهایی |

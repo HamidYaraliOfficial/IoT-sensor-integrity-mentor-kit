@@ -115,7 +115,15 @@ print(store.measurement_count())
 - از ورود `original_value`، `attack_type` یا سایر برچسب‌های حقیقت مبنا به ویژگی‌های مدل جلوگیری کنید.
 - برای ارزیابی، داده‌های یک رخداد یا پنجره‌های هم‌پوشان را میان آموزش و آزمون تقسیم نکنید.
 
-## ۱۰. راهنماهای بعدی
+## ۱۰. اجرای مسیر پروژه مرجع سرتاسری
+
+~~~bash
+iot-integrity reference-project --samples-per-sensor 1000 --calibration-samples 150 --seed 42 --level 1 --threshold 3.5 --output-dir artifacts/reference_project
+~~~
+
+این فرمان داده مصنوعی چندحسگری می‌سازد، Calibration را از Evaluation جدا می‌کند، تشخیص Robust Z-score را اجرا می‌کند، معیارهای Point/Event را محاسبه و تمام داده را در SQLite ذخیره می‌کند. محدودیت‌های تک‌متغیره بودن Detector و مصنوعی بودن داده را در گزارش لحاظ کنید.
+
+## ۱۱. راهنماهای بعدی
 
 - [راهنمای معماری](docs/architecture_fa.md)
 - [امنیت و احراز هویت](docs/SECURITY_AUTHENTICATION_FA.md)
@@ -123,13 +131,18 @@ print(store.measurement_count())
 - [راهنمای دیتاست‌ها](docs/datasets/dataset_profiles_fa.md)
 - [فرهنگ داده](docs/data_dictionary_fa.md)
 - [پروتکل ارزیابی](docs/evaluation_protocol_fa.md)
+- [راهنمای نصب کامل](INSTALLATION_AND_SETUP_FA.md)
+- [دفترچه آزمایشگاه](FULL_LAB_WORKBOOK_FA.md)
+- [پروژه مرجع](docs/REFERENCE_PROJECT_GUIDE_FA.md)
+- [واژه‌نامه دوزبانه](docs/technical_glossary_fa_en.md)
+- [بانک پرسش منتور](docs/MENTOR_QUESTION_BANK_FA.md)
 - [وضعیت پروژه](PROGRESS.md)
 
 </div>
 
 
-## بستهٔ مستندات نسخهٔ ۱٫۴
+## بستهٔ مستندات نسخهٔ ۱٫۶
 
-پس از موفقیت Workflow، نسخه‌های PDF/Word/PowerPoint مستقل در docs/releases/v1.4/files/ قرار می‌گیرند. بسته شامل کتابچه، کتاب جامع، آزمایشگاه، راهنمای کدنویسی، دیتاست، پایگاه داده، ارزیابی، گزارش و ارائه مسابقه، ۱۹ ماژول و شش راهنمای حمله است.
+پس از موفقیت Workflow، نسخه‌های PDF/Word/PowerPoint مستقل در docs/releases/v1.6/files/ قرار می‌گیرند. بسته شامل کتابچه، کتاب جامع، آزمایشگاه، راهنمای کدنویسی، دیتاست، پایگاه داده، ارزیابی، گزارش و ارائه مسابقه، ۱۹ ماژول و شش راهنمای حمله است.
 
-برای ردیابی نیازمندی‌ها و محدودیت هر پیاده‌سازی، به docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.4.md مراجعه کنید. نتایج مدل تنها با Dataset Card، Seed، Split بدون leakage، Model Card و فایل خروجی قابل بازتولید گزارش شوند.
+برای ردیابی نیازمندی‌ها و محدودیت هر پیاده‌سازی، به docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md مراجعه کنید. نتایج مدل تنها با Dataset Card، Seed، Split بدون leakage، Model Card و فایل خروجی قابل بازتولید گزارش شوند.
