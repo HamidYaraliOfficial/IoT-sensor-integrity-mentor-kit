@@ -124,7 +124,7 @@ def conformal_classification_metrics(y_true: Any, prediction_sets: Any) -> dict[
         try:
             values = [int(value) for value in prediction_set]
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("each prediction set must contain integer class indices") from exc
+            raise ValueError("each prediction set must contain integers for class indices") from exc
         if any(value < 0 for value in values):
             raise ValueError("prediction set class indices must be non-negative")
         if any(not isinstance(value, (int, np.integer)) for value in prediction_set):
