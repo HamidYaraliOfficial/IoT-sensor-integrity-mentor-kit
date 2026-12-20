@@ -133,6 +133,32 @@ jobs:
 
   api-integration:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: iot-test-only
+          POSTGRES_DB: iot_api_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iot_api_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      IOT_POSTGRES_URL: postgresql+psycopg://postgres:iot-test-only@localhost:5432/iot_api_test
+      IOT_REDIS_URL: redis://localhost:6379/14
     steps:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
@@ -147,8 +173,8 @@ jobs:
       - name: Install API and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,api]"
-      - name: Run authenticated HTTP ingestion tests
-        run: pytest -q tests/integration/test_ingestion_api.py
+          pip install -e ".[dev,api,database,auth-distributed]"
+      - name: Run authenticated HTTP tests and real Redis/PostgreSQL end-to-end ingestion test
+        run: pytest -q tests/integration/test_ingestion_api.py tests/integration/test_api_postgres_redis_e2e.py
       - name: Lint
         run: ruff check src tests
