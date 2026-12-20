@@ -11,7 +11,7 @@ import pandas as pd
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.detection import detect_robust_zscore
 from iot_sensor_integrity.evaluation import point_metrics
-from iot_sensor_integrity.simulation import generate_sensor_data
+from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -30,6 +30,14 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--duration", type=int, default=60)
     generate.add_argument("--intensity", type=float, default=8.0)
     generate.add_argument("--output", type=Path, default=Path("data/generated/sensor_data.csv"))
+
+    dataset = subparsers.add_parser(
+        "dataset", help="ساخت دیتاست چندحسگری با هر شش خانواده حمله"
+    )
+    dataset.add_argument("--samples-per-sensor", type=int, default=1_000)
+    dataset.add_argument("--seed", type=int, default=42)
+    dataset.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
+    dataset.add_argument("--output-dir", type=Path, default=Path("data/generated"))
 
     evaluate = subparsers.add_parser("evaluate", help="اجرای Baseline آماری روی CSV")
     evaluate.add_argument("csv_path", type=Path)
@@ -70,6 +78,20 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
+        return 0
+
+    if args.command == "dataset":
+        csv_path, metadata_path = write_dataset(
+            args.output_dir,
+            samples_per_sensor=args.samples_per_sensor,
+            seed=args.seed,
+            level=args.level,
+        )
+        print(json.dumps({
+            "status": "generated",
+            "csv": str(csv_path),
+            "metadata": str(metadata_path),
+        }, ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "evaluate":
