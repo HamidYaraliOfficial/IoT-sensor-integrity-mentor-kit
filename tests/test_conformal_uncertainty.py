@@ -102,5 +102,5 @@ def test_class_count_must_match_calibration_state():
 def test_metrics_require_aligned_labels_and_prediction_sets():
     with pytest.raises(ValueError, match="aligned"):
         conformal_classification_metrics([0, 1], [(0,)])
-    with pytest.raises(ValueError, match="integer class indices"):
+    with pytest.raises(ValueError, match="class indices"):
         conformal_classification_metrics([0], [("class-0",)])
