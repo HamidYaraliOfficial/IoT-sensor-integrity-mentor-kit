@@ -329,3 +329,10 @@ streamlit run dashboard/app.py
 
 - [راهنمای فارسی Permutation Feature Importance](docs/EXPLAINABILITY_FA.md)
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)
+
+
+## رجیستری مدل و یکپارچگی Artifact
+
+- [راهنمای فارسی Model Registry](docs/MODEL_REGISTRY_FA.md)
+- [پیاده‌سازی رجیستری](src/iot_sensor_integrity/registry/model_registry.py)
+- [تست‌های یکپارچگی Artifact](tests/test_model_registry.py)
