@@ -1,0 +1,204 @@
+"""Integration tests for the HMAC-authenticated HTTP ingestion API."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from iot_sensor_integrity.api import create_app  # noqa: E402
+from iot_sensor_integrity.security.auth import (  # noqa: E402
+    AuthSettings,
+    DeviceKeyStore,
+    MemoryReplayGuard,
+    sign_request,
+)
+
+DEVICE_ID = "device-test-01"
+KEY_ID = "key-v1"
+SECRET = b"test-device-secret-at-least-32-bytes-long"
+
+
+class FakeMeasurementStore:
+    """Collect writes while preserving the DataFrame contract."""
+
+    def __init__(self) -> None:
+        self.batches: list[Any] = []
+
+    def store_dataframe(self, data, *, generator_version="0.1.0", random_seed=42):
+        self.batches.append(data.copy(deep=True))
+        return len(data)
+
+    def health_check(self):
+        return {"status": "ok"}
+
+
+@pytest.fixture
+def api_client():
+    store = FakeMeasurementStore()
+    key_store = DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}})
+    app = create_app(
+        key_store=key_store,
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    with TestClient(app) as client:
+        yield client, store
+
+
+def make_request(
+    client: TestClient,
+    payload: list[dict[str, Any]],
+    *,
+    nonce: str = "nonce-test-001",
+    timestamp: int | None = None,
+):
+    import time
+
+    sent_at = int(time.time()) if timestamp is None else timestamp
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        **sign_request(
+            SECRET,
+            "POST",
+            "/api/v1/measurements",
+            DEVICE_ID,
+            KEY_ID,
+            body,
+            timestamp=sent_at,
+            nonce=nonce,
+        ),
+    }
+    return client.post("/api/v1/measurements", content=body, headers=headers)
+
+
+def valid_payload(**overrides: Any) -> list[dict[str, Any]]:
+    record: dict[str, Any] = {
+        "timestamp": "2026-12-20T12:00:00Z",
+        "event_time": "2026-12-20T11:59:59Z",
+        "sensor_id": "temperature-01",
+        "sensor_type": "temperature",
+        "value": 34.2,
+        "unit": "degC",
+        "sequence_number": 17,
+        "source_record_id": "temperature-01:17",
+    }
+    record.update(overrides)
+    return [record]
+
+
+def test_signed_measurement_is_persisted_with_server_owned_identity_and_ingress_time(
+    api_client,
+) -> None:
+    client, store = api_client
+
+    response = make_request(client, valid_payload())
+
+    assert response.status_code == 201
+    assert response.json()["accepted_records"] == 1
+    assert response.json()["device_id"] == DEVICE_ID
+    assert len(store.batches) == 1
+    persisted = store.batches[0].iloc[0]
+    assert persisted["device_id"] == DEVICE_ID
+    assert persisted["received_at"].tzinfo is not None
+    assert persisted["scenario_id"] == "device-api-v1"
+    assert "label" not in store.batches[0].columns
+    assert "attack_type" not in store.batches[0].columns
+
+
+def test_replay_of_the_same_signed_request_is_rejected(api_client) -> None:
+    client, store = api_client
+    payload = valid_payload()
+
+    first = make_request(client, payload, nonce="nonce-replay")
+    second = make_request(client, payload, nonce="nonce-replay")
+
+    assert first.status_code == 201
+    assert second.status_code == 401
+    assert len(store.batches) == 1
+
+
+def test_body_tampering_without_resigning_is_rejected(api_client) -> None:
+    client, store = api_client
+    payload = valid_payload()
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        **sign_request(
+            SECRET,
+            "POST",
+            "/api/v1/measurements",
+            DEVICE_ID,
+            KEY_ID,
+            body,
+            nonce="nonce-tamper",
+        ),
+    }
+    altered = json.dumps(valid_payload(value=88.0), separators=(",", ":")).encode("utf-8")
+
+    response = client.post(
+        "/api/v1/measurements",
+        content=altered,
+        headers=headers,
+    )
+
+    assert response.status_code == 401
+    assert store.batches == []
+
+
+def test_payload_cannot_impersonate_another_device(api_client) -> None:
+    client, store = api_client
+
+    response = make_request(
+        client,
+        valid_payload(device_id="device-victim"),
+        nonce="nonce-spoof",
+    )
+
+    assert response.status_code == 403
+    assert store.batches == []
+
+
+def test_ground_truth_fields_are_rejected_from_device_payload(api_client) -> None:
+    client, store = api_client
+
+    response = make_request(
+        client,
+        valid_payload(label=1),
+        nonce="nonce-ground-truth",
+    )
+
+    assert response.status_code == 422
+    assert store.batches == []
+
+
+def test_invalid_timestamp_is_rejected_before_persistence(api_client) -> None:
+    client, store = api_client
+
+    response = make_request(
+        client,
+        valid_payload(timestamp="not-a-timestamp"),
+        nonce="nonce-invalid-time",
+    )
+
+    assert response.status_code == 422
+    assert store.batches == []
+
+
+def test_query_string_and_non_json_content_are_rejected(api_client) -> None:
+    client, store = api_client
+
+    query_response = client.post("/api/v1/measurements?debug=true", content=b"")
+    media_response = client.post("/api/v1/measurements", content=b"[]")
+
+    assert query_response.status_code == 400
+    assert media_response.status_code == 415
+    assert store.batches == []
