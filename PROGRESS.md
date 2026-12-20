@@ -2,7 +2,7 @@
 
 # گزارش پیشرفت پروژه
 
-**به‌روزرسانی:** ۱۴۰۵/۰۹/۲۹ — انتشار آموزشی نسخه ۱٫۲  
+**به‌روزرسانی:** ۲۰ دسامبر ۲۰۲۶ — انتشار نسخه ۱٫۶ و گسترش مسیر دریافت داده  
 **مسئول مجموعه:** حمید یارعلی
 
 این سند تنها مرجع وضعیت تحویل است. «طراحی‌شده» به معنی «پیاده‌سازی‌شده» نیست و «پیاده‌سازی‌شده» نیز تا پیش از اجرای آزمون موفق، «آزمایش‌شده» محسوب نمی‌شود.
@@ -21,8 +21,8 @@
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین و HTTP ingestion دستگاه با HMAC موجودند؛ OIDC انسانی و MQTT تکمیل نشده‌اند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آزمون واحد و Ruff در GitHub Actions برای Python 3.11 و 3.12 موفق بوده‌اند؛ CI هر تغییر مستنداتی نیز در صف/در حال اجرا می‌تواند باشد |
-| ۱۲ | انتشار GitHub | کد و مستندات متنی روی main ثبت شده‌اند؛ بارگذاری باینری‌های PDF/DOCX/PPTX هنوز تأیید نشده است |
+| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با پنج Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16 و HTTP API؛ Workflow انتشار v1.6 نیز موفق است |
+| ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
 ## خروجی‌های ایجادشده
@@ -170,9 +170,9 @@ SHA-256 آرشیو:
 
 ### موارد باز
 - اجرای مستقل خروجی‌های DL و benchmark چنددیتاستی.
-- تکمیل اتصال PostgreSQL/Timescale، migration و آزمون‌های backup/restore/load.
+- تکمیل Alembic Migration، TimescaleDB/Hypertable، backup/restore عملیاتی و benchmark پایگاه داده.
 - اتصال event correlation و تشخیص نوع حمله/حسگر/زمان بر پایهٔ prediction مدل، نه صرفاً metadata شبیه‌ساز.
-- API/داشبورد، XAI، uncertainty، concept drift و model registry.
+- MQTT امن، OIDC/JWT انسانی و RBAC، XAI، uncertainty calibration، model registry/monitoring، drift پیشرفته و اتصال زنده داشبورد.
 - تکمیل کد، داده، آزمون و پاسخ‌نامهٔ اجرایی مجزا برای تمام پروژه‌های کوچک.
 - آزمون پذیرش مستقل روی Windows و Ubuntu و ممیزی نهایی License/SBOM/Security.
 
@@ -495,3 +495,39 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] regression/class-conditional conformal و evaluation تحت drift/shift همچنان باز هستند.
 
 **قید علمی:** تضمین split conformal حاشیه‌ای و مشروط به exchangeability است؛ تحت distribution shift یا برای هر کلاس به‌صورت جداگانه ادعای پوشش تضمین‌شده وجود ندارد.
+
+
+---
+
+## وضعیت واقعی شاخه اصلی و انتشار — ۲۰ دسامبر ۲۰۲۶
+
+**Branch:** `main`  
+**آخرین Commit بررسی‌شده:** `f88363f76d82b331b78d47b47b95bf9f9451eb8c263e952943829eb1afa70999`  
+**آخرین Python CI:** [50668026688](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50668026688) — موفق  
+**انتشار v1.6:** [Build and publish](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50666795316) — موفق؛ فایل‌ها در مسیر `docs/releases/v1.6/files/` در main قرار دارند.
+
+### موجودی باینری نسخه ۱٫۶
+- PDF: ۵۹ فایل
+- DOCX: ۳۸ فایل
+- PPTX: ۲۱ فایل
+- اقلام تکمیلی: Manifest/Checksum، فایل‌های راهنما، داده‌ها، تصاویر فنی، نمودارها و بسته ZIP.
+- فونت فارسی خروجی Noto Naskh Arabic است؛ کنترل‌های RTL و حذف تصویر شخصی در Workflow انتشار اجرا شده‌اند.
+
+### مسیر احراز هویت و ذخیره‌سازی
+- HMAC-SHA256 روی Method/Path/Device/Key/Timestamp/Nonce/Body Digest.
+- Redis Replay Guard با SET NX EX و آزمون رقابتی ۱۶ تلاش هم‌زمان.
+- FastAPI: `POST /api/v1/measurements`؛ بررسی امضا روی بایت‌های خام قبل از JSON parsing.
+- رد فیلدهای Ground Truth از payload دستگاه، محدودیت اندازه بدنه و تعداد رکورد، و اخذ Device ID از Header امضاشده.
+- SQLite/PostgreSQL: Sensor ID به Device ID و نوع/واحد ثابت حسگر مقید است.
+- PostgreSQL 16 و Redis 7 در Integration CI واقعی اجرا می‌شوند؛ E2E API→Redis→PostgreSQL نیز افزوده شده است.
+- آخرین Python CI پنج Job روی Python 3.11/3.12، Redis، PostgreSQL و API را با موفقیت گذرانده است.
+
+### اقلام باز بعدی
+1. OIDC/JWT و RBAC کاربران انسانی؛ مستقل از HMAC دستگاه.
+2. MQTT امن، mutual TLS دستگاه و سیاست QoS.
+3. TLS termination، Rate Limiting توزیع‌شده، KMS/Vault/HSM و Rotation/Revocation کلید.
+4. Alembic Migration، PostgreSQL least privilege، backup/restore، TimescaleDB/Hypertable و benchmark.
+5. مدل‌رجیستری/نسخه‌بندی Artifact، توضیح‌پذیری، کالیبراسیون uncertainty و آزمون robust روی داده مجاز واقعی.
+6. پذیرش مستقل روی Windows/Linux و آزمون Gateway سخت‌افزاری.
+
+**محدودیت ادعا:** سبز بودن CI به معنی آماده بودن سرویس برای اینترنت عمومی یا اثبات عملکرد صنعتی/میدانی نیست. `MemoryReplayGuard` فقط برای توسعه محلی است؛ در Production باید Redis، PostgreSQL، TLS و مدیریت Secret عملیاتی به‌درستی پیکربندی شوند.
