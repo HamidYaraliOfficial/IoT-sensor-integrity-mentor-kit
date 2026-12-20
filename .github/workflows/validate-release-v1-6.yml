@@ -73,7 +73,12 @@ jobs:
           assert qa['rtl_table_ratio'] >= 0.98
           assert qa['pptx_rtl_ratio'] >= 0.95
           assert qa['pptx_font_violations'] == []
-          assert all(not x['issues'] for x in qa['checks']), 'PDF page QA contains errors'
+          bad_pages = [
+              f"{item['file']}: {issue}"
+              for item in qa['checks'] for issue in item['issues']
+          ]
+          assert not bad_pages, "PDF QA issues:\\n" + "\\n".join(bad_pages[:120])
+          assert qa['pdf_pages'] >= 500, f"Unexpectedly short PDF output: {qa['pdf_pages']} pages"
           manifest = json.loads((root / 'RELEASE_MANIFEST_FA_v1.6.json').read_text(encoding='utf-8'))
           manifest_paths = {x['path'] for x in manifest['files']}
           for source in (root / 'source_assets').rglob('*'):

@@ -216,7 +216,13 @@ def init_doc(title, subtitle=""):
         style.font.color.rgb = RGBColor.from_string(color)
         style.paragraph_format.space_before = Pt(14 if name != "Title" else 0)
         style.paragraph_format.space_after = Pt(7)
-        style.paragraph_format.keep_with_next = True
+        # Keep headings with the following paragraph, but never chain all
+        # Normal paragraphs together. That chain forced blank/near-empty pages
+        # during LibreOffice pagination of long Persian tables and callouts.
+        style.paragraph_format.keep_with_next = name in (
+            "Title", "Heading 1", "Heading 2", "Heading 3"
+        )
+        style.paragraph_format.keep_together = False
         _set_style_rtl(style)
     h = section.header.paragraphs[0]
     set_rtl_paragraph(h)
