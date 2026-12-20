@@ -610,3 +610,15 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] backup/restore، role security و rollout چندمرحله‌ای Production.
 
 **مرز عملیاتی:** این Baseline، مسیر versioned upgrade را شروع می‌کند؛ جایگزین review و طراحی Migration اختصاصی برای تغییرات داده‌دار آینده نیست.
+
+
+## تکمیل هم‌زمانی رجیستری مدل — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن FileLock cross-platform به وابستگی‌های اصلی.
+- [x] Lock مشترک روی فایل `.registry.lock` هنگام initialization و ثبت.
+- [x] timeout قابل تنظیم قفل و خطای صریح هنگام انتظار بیش از حد.
+- [x] جلوگیری از Lost Update در به‌روزرسانی اتمیک `registry.json`.
+- [x] تست شش Process مستقل برای ثبت شش Artifact متفاوت در یک Registry؛ هر شش رکورد باید باقی بمانند و checksum آن‌ها تأیید شود.
+- [ ] قفل توزیع‌شده چندمیزبانه، Object Storage تراکنشی و Artifact Signing/SBOM همچنان باز هستند.
+
+**مرز فنی:** FileLock هم‌زمانی Thread/Process روی فایل‌سیستم محلی یک میزبان را serialize می‌کند؛ برای نوشتن توزیع‌شده در چند میزبان، این سازوکار به‌تنهایی کافی نیست.
