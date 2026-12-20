@@ -1,0 +1,154 @@
+-- PostgreSQL counterpart to schema.sql. All timestamps are timezone-aware.
+CREATE TABLE IF NOT EXISTS devices (
+    device_id TEXT PRIMARY KEY,
+    device_name TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensors (
+    sensor_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL REFERENCES devices(device_id),
+    sensor_type TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    min_value DOUBLE PRECISION,
+    max_value DOUBLE PRECISION,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scenarios (
+    scenario_id TEXT PRIMARY KEY,
+    scenario_name TEXT NOT NULL,
+    generator_version TEXT NOT NULL,
+    random_seed INTEGER NOT NULL,
+    configuration_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS datasets (
+    dataset_id TEXT PRIMARY KEY,
+    dataset_name TEXT NOT NULL,
+    description TEXT,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dataset_versions (
+    dataset_version_id TEXT PRIMARY KEY,
+    dataset_id TEXT NOT NULL REFERENCES datasets(dataset_id),
+    version TEXT NOT NULL,
+    sample_count BIGINT NOT NULL CHECK(sample_count >= 0),
+    random_seed INTEGER,
+    metadata_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    UNIQUE(dataset_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS sensor_measurements (
+    measurement_id BIGSERIAL PRIMARY KEY,
+    timestamp TIMESTAMPTZ NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL,
+    event_time TIMESTAMPTZ NOT NULL,
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    value DOUBLE PRECISION NOT NULL,
+    sequence_number BIGINT NOT NULL,
+    source_record_id TEXT NOT NULL,
+    scenario_id TEXT REFERENCES scenarios(scenario_id),
+    point_label SMALLINT CHECK(point_label IN (0, 1) OR point_label IS NULL),
+    attack_type TEXT,
+    attack_event_id TEXT
+);
+
+-- No uniqueness constraint is placed on sequence/source identity because
+-- replayed measurements must remain storable as evidence for later analysis.
+CREATE TABLE IF NOT EXISTS attack_events (
+    attack_event_id TEXT PRIMARY KEY,
+    scenario_id TEXT REFERENCES scenarios(scenario_id),
+    attack_type TEXT NOT NULL,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ NOT NULL,
+    description TEXT,
+    ground_truth_status TEXT NOT NULL DEFAULT 'known'
+);
+
+CREATE TABLE IF NOT EXISTS attack_event_sensors (
+    attack_event_id TEXT NOT NULL REFERENCES attack_events(attack_event_id),
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    PRIMARY KEY (attack_event_id, sensor_id)
+);
+
+CREATE TABLE IF NOT EXISTS model_registry (
+    model_id TEXT PRIMARY KEY,
+    model_name TEXT NOT NULL,
+    model_family TEXT NOT NULL,
+    description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS model_versions (
+    model_version_id TEXT PRIMARY KEY,
+    model_id TEXT NOT NULL REFERENCES model_registry(model_id),
+    version TEXT NOT NULL,
+    artifact_uri TEXT,
+    parameters_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    UNIQUE(model_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+    experiment_id TEXT PRIMARY KEY,
+    dataset_version_id TEXT REFERENCES dataset_versions(dataset_version_id),
+    model_version_id TEXT REFERENCES model_versions(model_version_id),
+    split_strategy TEXT NOT NULL,
+    random_seed INTEGER NOT NULL,
+    configuration_json TEXT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL,
+    completed_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS detection_results (
+    detection_id BIGSERIAL PRIMARY KEY,
+    experiment_id TEXT REFERENCES experiments(experiment_id),
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    event_time TIMESTAMPTZ NOT NULL,
+    anomaly_score DOUBLE PRECISION NOT NULL,
+    predicted_label SMALLINT NOT NULL CHECK(predicted_label IN (0, 1)),
+    predicted_attack_type TEXT,
+    attack_event_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+    alert_id BIGSERIAL PRIMARY KEY,
+    detection_id BIGINT NOT NULL REFERENCES detection_results(detection_id),
+    severity TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TIMESTAMPTZ NOT NULL,
+    acknowledged_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS system_logs (
+    log_id BIGSERIAL PRIMARY KEY,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    level TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    device_id TEXT,
+    request_id TEXT,
+    message TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensor_health (
+    sensor_id TEXT PRIMARY KEY REFERENCES sensors(sensor_id),
+    health_score DOUBLE PRECISION CHECK(health_score BETWEEN 0 AND 1),
+    status TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_pg_measurements_sensor_event_time
+    ON sensor_measurements(sensor_id, event_time DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_measurements_received_at
+    ON sensor_measurements(received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_measurements_source_record
+    ON sensor_measurements(sensor_id, source_record_id, sequence_number);
+CREATE INDEX IF NOT EXISTS idx_pg_measurements_attack_event
+    ON sensor_measurements(attack_event_id);
+CREATE INDEX IF NOT EXISTS idx_pg_detections_experiment_time
+    ON detection_results(experiment_id, event_time DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_alerts_status_created
+    ON alerts(status, created_at DESC);
