@@ -117,7 +117,7 @@
 | ۹۵ | ایجاد/مدیریت مخزن | Done | مخزن موجود | branch policy و ownership |
 | ۹۶ | انتشار فایل‌ها | Partial | v1.3 binaries committed؛ v1.4 workflow | بررسی commit نهایی و شمار فایل‌های v1.4 |
 | ۹۷ | تست کد | Partial | pytest/ruff CI | پوشش کامل و branch coverage |
-| ۹۸ | تست یکپارچه | Pending | workflow CI اولیه | end-to-end generator→detect→eval→DB |
+| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره اندازه‌گیری/پیش‌بینی در SQLite | اجرای CI و گزارش پذیرش مصنوعی؛ API/MQTT زنده، PostgreSQL و آزمون بار هنوز باز هستند |
 | ۹۹ | تست عملکرد | Pending | هنوز benchmark جامع نیست | latency, throughput, memory, scale tests |
 | ۱۰۰ | تست مستندات | Partial | PDF QA scripts | text, links, fonts, RTL, visual regression |
 | ۱۰۱ | گزارش QA | Partial | QA_REPORT v1.4 | تجمیع Software/Educational/Research/DB/Repo QA |
@@ -186,7 +186,7 @@
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
 | ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
 | ۱۶۶ | Full laboratory execution guide | Partial | Practical Lab Manual | commands, sample data, expected outputs and screenshots per lab |
-| ۱۶۷ | Complete demonstration project | Partial | simulator/CLI and template | one end-to-end submission-ready project with real run evidence |
+| ۱۶۷ | Complete demonstration project | Partial / بهبود‌یافته | tests/integration/test_pipeline_end_to_end.py و docs/END_TO_END_PIPELINE_FA.md | اجرای پذیرش سرتاسری Synthetic/SQLite؛ نسخه Submission-ready با دیتاست مجاز واقعی و گزارش میدانی هنوز باز است |
 | ۱۶۸ | Mentor question bank | Partial | exercises and speaker Q&A | structured bank by module/difficulty with full answers |
 | ۱۶۹ | Bilingual technical glossary | Pending | terminology across docs | full Persian/English glossary with consistent definitions |
 | ۱۷۰ | Concept relationship map | Partial | pipeline, dependency graph concept | complete curriculum prerequisite graph/visual map |
@@ -258,3 +258,11 @@ CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` م�
 - مبنا: Median/MAD مقاوم، آماره تجمعی دوطرفه، baseline ثابت، مدیریت None/NaN.
 - تست‌ها: تغییر مثبت/منفی، نبود هشدار در Stream پایدار، Missing، reset، baseline immutable، جداسازی حسگر و ورودی نامعتبر.
 - محدودیت: این خروجی فقط Level/Mean Shift است؛ به‌تنهایی تشخیص حمله یا پوشش کامل Concept Drift محسوب نمی‌شود. آزمون میدانی، threshold calibration و تغییر واریانس/رابطه حسگرها باز است.
+
+
+## تکمیل فاز اتصال سرتاسری — ۲۰ دسامبر ۲۰۲۶
+
+- SQLite اکنون علاوه بر اندازه‌گیری‌ها، خروجی پیش‌بینی‌های مستقل مدل را در detection_results ذخیره می‌کند.
+- متد store_predictions برابری طول، binary labels، finite/non-negative scores، شناسه حسگر و وجود اندازه‌گیری قبلی را کنترل می‌کند.
+- تست یکپارچه: generator → ingestion validation → per-sensor IQR baseline → point/event metrics → SQLite measurements + predictions.
+- معیارهای این تست فقط شواهد اتصال نرم‌افزار روی داده مصنوعی هستند؛ هیچ claim پژوهشی یا عملکرد صنعتی از آن استخراج نمی‌شود.
