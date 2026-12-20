@@ -1,6 +1,6 @@
 # راهنمای API دریافت داده با احراز هویت دستگاه
 
-این API یک ورودی HTTP اختیاری برای ارسال اندازه‌گیری حسگر است. احراز هویت آن از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ این سازوکار با ورود کاربران انسانی، JWT/OIDC یا MQTT متفاوت است.
+این API مسیر HTTP دستگاه و یک Endpoint مدیریتی اختیاری برای کاربران انسانی دارد. مسیر داده حسگر از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ مسیر مشاهده رجیستری مدل از **OIDC/JWT Access Token خارجی و RBAC** استفاده می‌کند. این دو credential مستقل‌اند؛ MQTT در این نسخه پیاده نشده است.
 
 ## ۱. نصب
 
@@ -152,7 +152,8 @@ Headerهای امنیتی عبارت‌اند از:
 
 ## ۷. محدودیت‌های صریح
 
-- این API ورود انسانی، حساب کاربری، Password Reset، JWT/OIDC، Refresh Token یا RBAC کاربران را پیاده‌سازی نمی‌کند.
+- این مخزن صفحه Login، حساب کاربری، Password Reset، صدور JWT/Refresh Token یا MFA ندارد؛ اما Access Token صادرشده از IdP خارجی را با JWKS و RBAC برای `GET /api/v1/admin/models` اعتبارسنجی می‌کند.
+- تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
 - API فعلی HTTP است؛ MQTT Broker، mutual TLS دستگاه، QoS و مدیریت پیام MQTT در این محدوده نیست.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
 - TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، چرخش و ابطال کلید، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند.
