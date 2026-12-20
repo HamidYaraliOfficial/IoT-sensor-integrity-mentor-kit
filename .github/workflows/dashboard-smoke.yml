@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'dashboard/**'
+      - 'tests/test_dashboard_detectors.py'
       - 'pyproject.toml'
       - '.github/workflows/dashboard-smoke.yml'
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
       - name: Compile dashboard and lint
         run: |
           python -m py_compile dashboard/app.py
+          pytest -q tests/test_dashboard_detectors.py
           ruff check dashboard src tests
 
       - name: Run dashboard helper smoke tests
