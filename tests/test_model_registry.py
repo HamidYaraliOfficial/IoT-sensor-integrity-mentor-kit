@@ -122,3 +122,54 @@ def test_registry_refuses_corrupt_or_unsupported_index(tmp_path):
     registry.index_path.write_text(json.dumps({"schema_version": 99, "models": {}}))
     with pytest.raises(ValueError, match="unsupported schema"):
         registry.list_models()
+
+
+
+def test_registered_version_metadata_is_immutable(tmp_path):
+    source = tmp_path / "model.bin"
+    source.write_bytes(b"identical-artifact")
+    registry = ModelArtifactRegistry(tmp_path / "registry")
+    registry.register(
+        source,
+        model_name="detector",
+        version="v1",
+        algorithm="lstm",
+        framework="pytorch",
+        metrics={"f1": 0.9},
+    )
+
+    with pytest.raises(FileExistsError, match="immutable metadata"):
+        registry.register(
+            source,
+            model_name="detector",
+            version="v1",
+            algorithm="lstm",
+            framework="pytorch",
+            metrics={"f1": 0.99},
+        )
+
+
+def test_orphaned_content_addressed_path_is_verified_before_registration(tmp_path):
+    source = tmp_path / "model.bin"
+    source.write_bytes(b"expected-content")
+    registry = ModelArtifactRegistry(tmp_path / "registry")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    destination = (
+        tmp_path
+        / "registry"
+        / "artifacts"
+        / "detector"
+        / "v1"
+        / f"{digest}.bin"
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(b"corrupted-orphan")
+
+    with pytest.raises(ValueError, match="checksum path"):
+        registry.register(
+            source,
+            model_name="detector",
+            version="v1",
+            algorithm="lstm",
+            framework="pytorch",
+        )
