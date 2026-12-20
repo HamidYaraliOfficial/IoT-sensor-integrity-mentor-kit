@@ -298,3 +298,40 @@ def test_postgres_store_rejects_misaligned_or_nonfinite_predictions(
     with pytest.raises(ValueError, match="finite non-negative"):
         postgres_store.store_predictions(frame, [1], anomaly_scores=[float("nan")])
     assert postgres_store.detection_count(sensor_id) == before
+
+
+
+def test_postgres_store_rejects_sensor_identity_claimed_by_another_device(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-owned-sensor-{suffix}"
+    original = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-owner-{suffix}",
+                "sensor_type": "temperature",
+                "value": 20.0,
+                "unit": "degC",
+                "sequence_number": 1,
+                "source_record_id": f"{sensor_id}:1",
+            }
+        ]
+    )
+    postgres_store.store_dataframe(original)
+    before = postgres_store.measurement_count(sensor_id)
+
+    forged = original.copy(deep=True)
+    forged["device_id"] = f"pg-attacker-{suffix}"
+    forged["sequence_number"] = 2
+    forged["source_record_id"] = f"{sensor_id}:2"
+
+    with pytest.raises(ValueError, match="belongs to another device"):
+        postgres_store.store_dataframe(forged)
+
+    assert postgres_store.measurement_count(sensor_id) == before
