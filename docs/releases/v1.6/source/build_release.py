@@ -25,7 +25,7 @@ from pptx.enum.dml import MSO_LINE_DASH_STYLE
 
 VERSION = "1.6"
 TODAY = "۲۰ دسامبر ۲۰۲۶"
-FONT = "Noto Naskh Arabic"
+FONT = "Noto Sans Arabic"
 FONT_LATIN = "DejaVu Sans"
 NAVY = "10243A"
 NAVY2 = "193653"

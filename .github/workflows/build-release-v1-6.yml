@@ -43,7 +43,11 @@ jobs:
           python -m pip install -r docs/releases/v1.6/source/requirements.txt
       - name: Build all version 1.6 documents and presentations
         run: |
-          fc-match 'Noto Naskh Arabic' | head -1
+          FONT_MATCH="$(fc-match 'Noto Sans Arabic' -f '%{family}\\n' | head -1)"
+          case "$FONT_MATCH" in
+            *"Noto Sans Arabic"*) echo "Verified Persian font: $FONT_MATCH" ;;
+            *) echo "Required Noto Sans Arabic font is unavailable: $FONT_MATCH" >&2; exit 1 ;;
+          esac
           python docs/releases/v1.6/source/build_release.py --out docs/releases/v1.6/files
       - name: Verify files, page/deck counts, manifest, RTL and ZIP
         run: |
@@ -65,7 +69,7 @@ jobs:
           assert report['pdf_count'] == 59 and report['docx_count'] == 38 and report['pptx_count'] == 21
           assert report['module_deck_slides'] == [6] * 19
           assert report['presentation_branding_violations'] == []
-          assert report['font_family'] == 'Noto Naskh Arabic'
+          assert report['font_family'] == 'Noto Sans Arabic'
           assert report['personal_photo_files'] == [], report['personal_photo_files']
           manifest = json.loads((root / 'RELEASE_MANIFEST_FA_v1.6.json').read_text(encoding='utf-8'))
           manifest_paths = {x['path'] for x in manifest['files']}
