@@ -74,7 +74,7 @@ flowchart RL
 
 ## معماری و مستندات
 
-- [تحلیل الزامات مسابقه و ماتریس ردیابی](docs/competition_requirements_analysis.md)
+- [ماتریس رسمی الزامات استخراج‌شده از پروپوزال](docs/competition_requirements_analysis.md)
 - [برنامه آموزشی ۱۹ ماژولی](docs/curriculum_fa.md)
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
 - [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
