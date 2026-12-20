@@ -1,7 +1,7 @@
 {
   "version": "1.6",
   "pdf_count": 59,
-  "pdf_pages": 432,
+  "pdf_pages": 433,
   "checks": [
     {
       "file": "19_modules/Module_00_FA_v1.6.pdf",
@@ -160,7 +160,7 @@
     },
     {
       "file": "IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.pdf",
-      "pages": 7,
+      "pages": 8,
       "issues": []
     },
     {
@@ -299,8 +299,8 @@
       "issues": []
     }
   ],
-  "preview_sheet_count": 35,
-  "pdf_pages_rendered_for_review": 432,
+  "preview_sheet_count": 36,
+  "pdf_pages_rendered_for_review": 433,
   "preview_directory": "qa_previews",
   "docx_count": 38,
   "pptx_count": 21,
@@ -423,13 +423,13 @@
   "pptx_font_violations": [],
   "image_asset_count": 26,
   "personal_photo_files": [],
-  "persian_docx_paragraphs": 3649,
-  "rtl_docx_paragraphs": 3649,
+  "persian_docx_paragraphs": 3656,
+  "rtl_docx_paragraphs": 3656,
   "rtl_docx_ratio": 1.0,
-  "persian_run_count": 3798,
+  "persian_run_count": 3807,
   "rtl_persian_run_ratio": 1.0,
-  "table_count": 405,
-  "rtl_table_count": 405,
+  "table_count": 409,
+  "rtl_table_count": 409,
   "rtl_table_ratio": 1.0,
   "font_family": "Noto Naskh Arabic"
 }
