@@ -1180,7 +1180,7 @@ def build_python_code_guide(out):
     add_code(d,"python -m venv .venv\n# Windows PowerShell\n.venv\\Scripts\\Activate.ps1\n# Linux/macOS\nsource .venv/bin/activate\npython -m pip install --upgrade pip\npip install -e \".[dev]\"\npytest -q\nruff check src tests")
     add_heading(d,"۳. نصب اختیاری PostgreSQL",1)
     add_code(d,"pip install -e \".[database]\"")
-    add_code(d,"# Set IOT_POSTGRES_URL in the environment; never commit credentials.\\nfrom iot_sensor_integrity.database import PostgresStore\\n\\nstore = PostgresStore()\\nstore.initialize()\\nprint(store.health_check())\\n# store_dataframe writes device/sensor/scenario/event/measurements in one transaction\\nstore.close()")
+    add_code(d,"# Set IOT_POSTGRES_URL in the environment; never commit credentials.\nfrom iot_sensor_integrity.database import PostgresStore\n\nstore = PostgresStore()\nstore.initialize()\nprint(store.health_check())\n# store_dataframe writes device/sensor/scenario/event/measurements in one transaction\nstore.close()")
     add_heading(d,"۴. فرمان‌های CLI نمونه",1)
     add_code(d,"iot-integrity dataset --samples-per-sensor 1000 --seed 42 --level 1\niot-integrity generate --samples 1000 --seed 42 --attack none\niot-integrity generate --samples 1000 --seed 42 \\\n  --attack false_data_injection --sensor-id temperature-01 \\\n  --start 300 --duration 60 --intensity 5\niot-integrity evaluate data/generated/sensor_data.csv \\\n  --sensor-id temperature-01 --threshold 3.5")
     add_heading(d,"۵. قراردادهای فنی مهم",1)
