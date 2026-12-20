@@ -20,8 +20,9 @@
 | جلوگیری از Replay | `MemoryReplayGuard` و آداپتور توزیع‌شده `RedisReplayGuard` |
 | اعتبارسنجی بدنه و واحد فیزیکی | در لایه Ingestion/Validation؛ پس از احراز هویت |
 | TLS | الزام محیط استقرار؛ در این ماژول سرور TLS وجود ندارد |
-| ورود کاربران انسانی، Password Reset و RBAC | پیاده‌سازی نشده |
-| JWT، OAuth/OIDC و Refresh Token | در نسخه فعلی صادر نمی‌شوند |
+| احراز هویت کاربر انسانی | OIDC Access Token خارجی با `OIDCVerifier` اعتبارسنجی می‌شود |
+| RBAC | نقش‌های Claim روی `GET /api/v1/admin/models` اعمال می‌شوند |
+| صدور JWT، Password Reset و Refresh Token | توسط IdP خارجی؛ در این مخزن صادر نمی‌شوند |
 
 بنابراین، عبارت «احراز هویت» در مستندات این ماژول به دستگاه/درخواست اشاره دارد، نه Login کاربران.
 
@@ -242,13 +243,51 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 - **JWT / Access Token:** توکن هویتی قابل اعتبارسنجی در چند درخواست، با Claimهایی مانند Issuer، Audience و Expiry است.
 - **Refresh Token:** اعتبارنامه طولانی‌عمر برای تمدید نشست کاربر است.
 
-نسخه فعلی، JWT، Access Token، Refresh Token، Cookie Session یا Password Login صادر نمی‌کند. نباید HMAC Signature را JWT یا Bearer Token معرفی کرد.
+این مخزن JWT یا Access Token صادر نمی‌کند؛ اما JWT Access Token خارجی را در `OIDCVerifier` اعتبارسنجی می‌کند. نباید HMAC Signature دستگاه را JWT یا Bearer Token معرفی کرد.
 
-## ۸. ورود کاربران انسانی در آینده
+## ۸. ورود انسانی و RBAC با OIDC
 
-برای داشبورد چندکاربره، پیشنهاد امن این است که احراز هویت کاربران از یک Identity Provider استاندارد مبتنی بر OIDC/OAuth 2.0 با Authorization Code + PKCE انجام شود. API باید Issuer، Audience، Expiry، Signature، Key ID و Scope را کنترل کند. دسترسی‌ها بر مبنای نقش‌های Administrator، Mentor، Researcher، Participant و Viewer و اصل Least Privilege محدود شوند.
+در نسخه فعلی، ماژول `src/iot_sensor_integrity/security/oidc.py` یک Resource Server برای اعتبارسنجی Access Token است. توکن باید از IdP خارجی صادر شده باشد؛ این مخزن صفحه Login، Password Reset، MFA یا Refresh Token ندارد.
 
-این مسیر باید مستقل از HMAC دستگاه بماند. پیاده‌سازی دستی JWT یا نگهداری Passwordهای متنی در پروژه توصیه نمی‌شود. نقش‌ها و جریان OIDC در حال حاضر طراحی پیشنهادی‌اند، نه قابلیت اجرایی موجود.
+`OIDCVerifier` این موارد را کنترل می‌کند:
+
+1. `kid` در Header برای پیدا کردن کلید عمومی در JWKS.
+2. الگوریتم نامتقارن مجاز (پیش‌فرض RS256؛ الگوریتم `none` و HMAC رد می‌شوند).
+3. امضای رمزنگاری‌شده با کلید عمومی IdP.
+4. `iss` و `aud` دقیقاً مطابق تنظیمات.
+5. Claimهای الزامی `sub`، `exp` و `iat`؛ `nbf` نیز در صورت وجود طبق قواعد JWT بررسی می‌شود.
+6. استخراج Role از Claim مستقیم، `groups` یا مسیرهای رایج Keycloak.
+
+پیکربندی نمونه:
+
+```dotenv
+IOT_OIDC_ISSUER=https://identity.example.org/realms/iot
+IOT_OIDC_AUDIENCE=iot-sensor-api
+IOT_OIDC_JWKS_URL=https://identity.example.org/realms/iot/protocol/openid-connect/certs
+IOT_OIDC_ALGORITHMS=RS256
+IOT_OIDC_LEEWAY_SECONDS=30
+IOT_OIDC_ROLE_CLAIM=roles
+IOT_OIDC_KEYCLOAK_CLIENT_ID=iot-sensor-api
+IOT_OIDC_MODEL_READ_ROLES=administrator,mentor,researcher
+IOT_MODEL_REGISTRY_PATH=artifacts/model-registry
+```
+
+هر سه مقدار Issuer/Audience/JWKS باید با هم تنظیم شوند؛ پیکربندی ناقص Startup را متوقف می‌کند. برای فعال‌سازی، Extra اختیاری را نصب کنید:
+
+```bash
+pip install -e ".[api,auth-user]"
+```
+
+Endpoint محافظت‌شده:
+
+```bash
+curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
+  https://api.example.org/api/v1/admin/models
+```
+
+نقش‌های مجاز پیش‌فرض برای مشاهدهٔ رجیستری `administrator`، `mentor` و `researcher` هستند. Roleهای دیگر با HTTP 403 رد می‌شوند. اگر OIDC یا رجیستری تنظیم نشده باشد، Endpoint با HTTP 503 غیرفعال می‌ماند.
+
+این مسیر مستقل از HMAC دستگاه است. IdP خارجی مسئول ورود، Password، MFA، صدور و تمدید توکن است؛ سرویس IoT فقط Access Token را اعتبارسنجی و دسترسی را اعمال می‌کند.
 
 ## ۹. آزمون‌های امنیتی
 
@@ -279,6 +318,6 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
-**جمع‌بندی:** نسخه فعلی ابزار هویت دستگاه و کنترل Replay را به یک HTTP ingestion endpoint متصل می‌کند؛ برای Production هنوز TLS termination، Secret Manager/KMS، چرخش و ابطال کلید، Rate Limiting، Redis Failover و مانیتورینگ و آزمون بار لازم است. این API، JWT/OIDC یا ورود کاربران انسانی ارائه نمی‌دهد.
+**جمع‌بندی:** نسخه فعلی HMAC/Replay دستگاه را به HTTP ingestion و OIDC/JWT خارجی را به RBAC انسانی برای مشاهده رجیستری متصل می‌کند. برای Production هنوز TLS termination، Secret Manager/KMS، چرخش/ابطال کلید، Rate Limiting، Redis Failover و مانیتورینگ/آزمون بار لازم است. صدور توکن و مدیریت حساب در IdP خارجی انجام می‌شود.
 
 </div>
