@@ -346,3 +346,23 @@ SHA-256 آرشیو:
 - Failover، ACL/TLS، persistence و observability برای Redis.
 - Benchmark چنددیتاستی و ablation معتبر برای مقایسه ML/DL.
 - بازبینی نهایی متن علمی و رندر Word/PowerPoint روی Microsoft Office ویندوز.
+
+
+---
+
+## فاز اجرایی بعد از ادغام v1.6 — Streaming Drift Monitor
+
+**شاخه:** feat/streaming-drift-monitor
+
+- [x] اضافه شدن PageHinkleyDriftDetector برای پایش جریانی تغییر پایدار سطح سیگنال.
+- [x] اضافه شدن MultiSensorDriftMonitor با baseline مستقل برای هر حسگر.
+- [x] کالیبراسیون robust با Median/MAD و fallback مقاوم برای مقیاس.
+- [x] ثابت ماندن baseline در زمان Stream؛ بازکالیبراسیون فقط با فراخوانی صریح fit.
+- [x] مدیریت داده مفقود None/NaN و نگهداری شمارنده مشاهده/نمونه معتبر.
+- [x] راهنمای فارسی پارامترها، مرز علمی و روش اجرا در docs/DRIFT_MONITORING_FA.md.
+- [x] تست‌های مثبت/منفی، stable stream، missing data، reset، immutable baseline و multi-sensor در tests/test_drift.py.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید نهایی پس از Push.
+- [ ] کالیبراسیون آستانه روی داده Validation مجاز و Benchmark چندحسگری.
+- [ ] گسترش به drift واریانس، هم‌بستگی و conditional/concept drift.
+
+**مرز علمی:** نسخه فعلی یک detector برای persistent level/mean shift است؛ هشدار آن به معنی حمله نیست و baseline به‌صورت خودکار با stream جدید تطبیق داده نمی‌شود.
