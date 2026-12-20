@@ -301,6 +301,7 @@ streamlit run dashboard/app.py
 
 
 ### مستندات امنیتی و ماتریس v1.6
+- [اسکن خودکار Secretها با Gitleaks](.github/workflows/secret-scan.yml) — اجرا در Push، Pull Request و برنامه هفتگی؛ بدون نوشتن Comment روی PR.
 - [ماتریس به‌روزشده ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
 - [ممیزی احراز هویت و Credential](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
 - [Workflow ساخت و انتشار فایل‌های v1.6](.github/workflows/build-release-v1-6.yml)

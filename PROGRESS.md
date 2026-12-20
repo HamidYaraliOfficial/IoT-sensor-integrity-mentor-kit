@@ -705,3 +705,13 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] تست‌های SQLite rollback، PostgreSQL atomic commit و API برای هویت تأییدشده/تأییدنشده اضافه شدند.
 
 **موارد خارج از محدوده تکمیل‌شده:** SIEM مرکزی، WORM/tamper evidence، retention/archival، Alert Routing، Failover و آزمون بار در Production.
+
+
+## خودکارسازی اسکن Secret و به‌روزرسانی GitHub Actions — ۲۰ دسامبر ۲۰۲۶
+
+- [x] Workflow مستقل Gitleaks برای Push، Pull Request، اجرای دستی و اسکن دوره‌ای Git history.
+- [x] Token حداقلی `contents: read`؛ Comment و Artifact جانبی Gitleaks غیرفعال برای جلوگیری از مجوز نوشتن غیرضروری.
+- [x] Pin کردن Actionها به Commit SHA ثابت به‌جای Tag متغیر.
+- [x] ارتقای checkout، setup-python و upload-artifact به نسخه‌های سازگار با Node 24.
+- [x] اصلاح بررسی فونت Workflow اعتبارسنجی به Noto Sans Arabic.
+- [ ] نتیجه اولین اجرای Gitleaks باید بررسی شود؛ کشف Secret واقعی نیازمند Rotation/Revocation بیرون از GitHub است.

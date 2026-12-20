@@ -65,7 +65,7 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | محرمانگی | Partial | env.example و کنترل دستی؛ Secret Scan خودکار باید تثبیت شود |
+| GH-02 | محرمانگی | Automated baseline / first-run pending | `.env.example`، نادیده‌گیری فایل‌های Secret و Workflow اسکن کامل Git history با Gitleaks؛ نتیجه اولین Run باید سبز شود |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
 | GH-04 | GitHub Actions | PASS برای Python CI و Release v1.6 | Python CI #50681472165 پنج Job موفق؛ Build #50681240101 و Validate #50681240145 موفق |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
