@@ -13,6 +13,7 @@ from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.detection import detect_robust_zscore
 from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import point_metrics
+from iot_sensor_integrity.evaluation.synthetic_benchmark import run_synthetic_benchmark
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
@@ -57,6 +58,20 @@ def build_parser() -> argparse.ArgumentParser:
     reference.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
     reference.add_argument("--threshold", type=float, default=3.5)
     reference.add_argument("--output-dir", type=Path, default=Path("artifacts/reference_project"))
+
+    benchmark = subparsers.add_parser(
+        "benchmark",
+        help="مقایسه چندSeed و چندسطحی Detectorها با Point/Event metrics",
+    )
+    benchmark.add_argument("--seeds", nargs="+", type=int, default=[7, 17, 29])
+    benchmark.add_argument("--levels", nargs="+", type=int, choices=(1, 2, 3), default=[1, 2, 3])
+    benchmark.add_argument("--samples-per-sensor", type=int, default=1_000)
+    benchmark.add_argument("--calibration-samples", type=int, default=100)
+    benchmark.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("artifacts/synthetic_benchmark"),
+    )
 
     return parser
 
@@ -131,6 +146,17 @@ def main(argv: list[str] | None = None) -> int:
             seed=args.seed,
             level=args.level,
             threshold=args.threshold,
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "benchmark":
+        report = run_synthetic_benchmark(
+            args.output_dir,
+            seeds=args.seeds,
+            levels=args.levels,
+            samples_per_sensor=args.samples_per_sensor,
+            calibration_samples=args.calibration_samples,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
