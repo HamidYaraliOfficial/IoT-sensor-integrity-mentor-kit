@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.ingestion import validate_measurements
@@ -23,7 +24,11 @@ from iot_sensor_integrity.security.auth import (
     DeviceKeyStore,
     MemoryReplayGuard,
     RedisReplayGuard,
+    OIDCAuthenticationError,
+    OIDCSettings,
+    OIDCVerifier,
 )
+from iot_sensor_integrity.registry import ModelArtifactRegistry
 
 LOGGER = logging.getLogger(__name__)
 MEASUREMENTS_PATH = "/api/v1/measurements"
@@ -118,6 +123,43 @@ def _create_store() -> MeasurementStore:
     return sqlite_store
 
 
+
+
+
+def _create_oidc_verifier() -> OIDCVerifier | None:
+    """Enable human-user OIDC validation only when all IdP settings are present."""
+    issuer = os.getenv("IOT_OIDC_ISSUER")
+    audience = os.getenv("IOT_OIDC_AUDIENCE")
+    jwks_url = os.getenv("IOT_OIDC_JWKS_URL")
+    configured = [bool(value) for value in (issuer, audience, jwks_url)]
+    if not any(configured):
+        return None
+    if not all(configured):
+        raise RuntimeError(
+            "IOT_OIDC_ISSUER, IOT_OIDC_AUDIENCE and IOT_OIDC_JWKS_URL "
+            "must be configured together"
+        )
+    algorithms = tuple(
+        value.strip()
+        for value in os.getenv("IOT_OIDC_ALGORITHMS", "RS256").split(",")
+        if value.strip()
+    )
+    try:
+        leeway = int(os.getenv("IOT_OIDC_LEEWAY_SECONDS", "30"))
+    except ValueError as exc:
+        raise RuntimeError("IOT_OIDC_LEEWAY_SECONDS must be an integer") from exc
+    settings = OIDCSettings(
+        issuer=issuer or "",
+        audience=audience or "",
+        jwks_url=jwks_url or "",
+        algorithms=algorithms,
+        leeway_seconds=leeway,
+        role_claim=os.getenv("IOT_OIDC_ROLE_CLAIM", "roles"),
+        keycloak_client_id=os.getenv("IOT_OIDC_KEYCLOAK_CLIENT_ID") or None,
+    )
+    return OIDCVerifier(settings)
+
+
 def create_app(
     *,
     key_store: DeviceKeyStore | None = None,
@@ -126,14 +168,17 @@ def create_app(
     settings: AuthSettings | None = None,
     max_body_bytes: int = 1_000_000,
     max_records: int = 5_000,
+    oidc_verifier: Any | None = None,
+    model_registry: Any | None = None,
 ) -> FastAPI:
     """Create the optional authenticated ingestion API.
 
     For local development, omitted dependencies are created from environment
     variables with SQLite and the in-memory replay guard. In production,
     IOT_REDIS_URL and IOT_POSTGRES_URL are mandatory; no unsafe fallback is
-    silently selected. KMS/HSM, TLS termination and human OIDC remain
-    deployment responsibilities and are not implemented by this module.
+    silently selected. Optional OIDC validation protects the human-user
+    model-registry read endpoint; user accounts, login pages, password flows,
+    token issuance and an Identity Provider remain external responsibilities.
     """
     if max_body_bytes <= 0 or max_records <= 0:
         raise ValueError("max_body_bytes and max_records must be positive")
@@ -150,6 +195,12 @@ def create_app(
         store = _create_store()
     if settings is None:
         settings = _environment_settings()
+    if oidc_verifier is None:
+        oidc_verifier = _create_oidc_verifier()
+    if model_registry is None:
+        registry_path = os.getenv("IOT_MODEL_REGISTRY_PATH")
+        if registry_path:
+            model_registry = ModelArtifactRegistry(registry_path)
 
     environment = os.getenv("IOT_ENV", "development").strip().lower()
     if environment in {"prod", "production"}:
@@ -167,13 +218,62 @@ def create_app(
         title="IoT Sensor Integrity Authenticated Ingestion",
         version="0.1.0",
         description=(
-            "HMAC-authenticated device telemetry ingestion. This API does not "
-            "implement human login, JWT/OIDC, or MQTT."
+            "HMAC-authenticated device telemetry ingestion with optional OIDC "
+            "validation for human model-registry read access. MQTT is not implemented."
         ),
     )
     app.state.measurement_store = store
     app.state.replay_guard = replay_guard
     app.state.key_store = key_store
+    app.state.oidc_verifier = oidc_verifier
+    app.state.model_registry = model_registry
+
+    bearer_scheme = HTTPBearer(auto_error=False)
+
+    @app.get("/api/v1/admin/models", tags=["human-admin"])
+    async def list_registered_models(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    ) -> dict[str, Any]:
+        if credentials is None or credentials.scheme.lower() != "bearer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Bearer access token is required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if oidc_verifier is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Human OIDC access is not configured",
+            )
+        if model_registry is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Model registry is not configured",
+            )
+        try:
+            principal = oidc_verifier.verify(credentials.credentials)
+        except OIDCAuthenticationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Human access token is invalid",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        allowed_roles = {
+            value.strip()
+            for value in os.getenv(
+                "IOT_OIDC_MODEL_READ_ROLES", "administrator,mentor,researcher"
+            ).split(",")
+            if value.strip()
+        }
+        if not principal.has_any_role(allowed_roles):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The authenticated user does not have a model-read role",
+            )
+        return {
+            "subject": principal.subject,
+            "models": model_registry.list_models(),
+        }
 
     @app.get("/healthz", tags=["health"])
     async def healthz() -> dict[str, Any]:
