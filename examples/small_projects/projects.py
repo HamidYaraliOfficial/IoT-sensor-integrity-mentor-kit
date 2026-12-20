@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -523,12 +524,37 @@ def project_10_sqlite_evidence(
         generator_version=str(metadata["generator_version"]),
         random_seed=seed,
     )
+    experiment_id = f"small-project-10-seed-{seed}"
+    experiment_config = {
+        "dataset_id": metadata["dataset_id"],
+        "generator_version": metadata["generator_version"],
+        "detector": "reference-window Robust Z-score",
+        "calibration_samples_per_sensor": 150,
+        "threshold": 3.5,
+        "prediction_policy": "ground truth is excluded from detector inputs",
+    }
+    # The detection_results table has a foreign key to experiments.
+    # Register the experiment before inserting any prediction rows.
+    with store.connect() as connection:
+        connection.execute(
+            """INSERT INTO experiments
+            (experiment_id, dataset_version_id, model_version_id, split_strategy,
+             random_seed, configuration_json, started_at)
+            VALUES (?, NULL, NULL, ?, ?, ?, ?)""",
+            (
+                experiment_id,
+                "per-sensor temporal calibration holdout",
+                seed,
+                json.dumps(experiment_config, ensure_ascii=False, sort_keys=True),
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
     predictions, scores = score_against_reference(data)
     prediction_rows = store.store_predictions(
         data,
         predictions.astype(int),
         anomaly_scores=scores,
-        experiment_id=f"small-project-10-seed-{seed}",
+        experiment_id=experiment_id,
     )
     backup_path = store.backup(target / "evidence-backup.sqlite3")
     restored = SQLiteStore(backup_path)
@@ -540,6 +566,13 @@ def project_10_sqlite_evidence(
         "stored_measurements_returned": stored_rows,
         "stored_predictions": store.detection_count(),
         "stored_predictions_returned": prediction_rows,
+        "experiment_id": experiment_id,
+        "experiment_rows": int(
+            store.connect().execute(
+                "SELECT COUNT(*) FROM experiments WHERE experiment_id = ?",
+                (experiment_id,),
+            ).fetchone()[0]
+        ),
         "restored_measurements": restored.measurement_count(),
         "restored_predictions": restored.detection_count(),
         "database_health": restored.health_check(),
