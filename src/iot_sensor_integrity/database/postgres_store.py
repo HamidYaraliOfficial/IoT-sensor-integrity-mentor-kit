@@ -105,6 +105,8 @@ class PostgresStore:
         frame = data.copy(deep=True)
         for column in _TIME_COLUMNS:
             frame[column] = pd.to_datetime(frame[column], utc=True, errors="raise")
+            if frame[column].isna().any():
+                raise ValueError(f"{column} contains missing timestamps")
 
         numeric_values = pd.to_numeric(frame["value"], errors="coerce")
         if numeric_values.isna().any() or not numeric_values.map(
@@ -118,13 +120,17 @@ class PostgresStore:
                 raise ValueError(f"{column} contains empty values")
 
         now = datetime.now(timezone.utc)
-        if "scenario_id" in frame.columns:
-            scenario_ids = (
-                frame["scenario_id"].dropna().astype(str).unique().tolist()
-            )
+        if "scenario_id" not in frame.columns:
+            frame["scenario_id"] = "unspecified"
         else:
-            scenario_ids = []
-        scenario_ids = scenario_ids or ["unspecified"]
+            frame["scenario_id"] = (
+                frame["scenario_id"]
+                .fillna("unspecified")
+                .astype(str)
+                .str.strip()
+                .replace("", "unspecified")
+            )
+        scenario_ids = frame["scenario_id"].unique().tolist()
 
         device_rows = [
             {"device_id": str(device_id), "device_name": str(device_id), "created_at": now}
@@ -166,15 +172,16 @@ class PostgresStore:
                 labels.eq(1) & frame["attack_event_id"].notna()
             ]
             for event_id, group in event_frame.groupby("attack_event_id", sort=False):
+                attack_type_value = group["attack_type"].iloc[0]
+                if pd.isna(attack_type_value) or not str(attack_type_value).strip():
+                    raise ValueError(
+                        f"Attack event {event_id!r} is missing attack_type"
+                    )
                 event_rows.append(
                     {
                         "attack_event_id": str(event_id),
-                        "scenario_id": (
-                            str(group["scenario_id"].iloc[0])
-                            if "scenario_id" in group and pd.notna(group["scenario_id"].iloc[0])
-                            else "unspecified"
-                        ),
-                        "attack_type": str(group["attack_type"].iloc[0]),
+                        "scenario_id": str(group["scenario_id"].iloc[0]),
+                        "attack_type": str(attack_type_value),
                         "start_time": group["event_time"].min().to_pydatetime(),
                         "end_time": group["event_time"].max().to_pydatetime(),
                         "description": "Synthetic educational attack event",
