@@ -662,7 +662,8 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] تکمیل Workflow بازتولید PDF/DOCX/PPTX با Noto Sans Arabic؛ Build #50681240101 و Validate #50681240145 موفق شدند.
 - [x] بررسی Preview Sheetها و ثبت Manifest/SHA-256؛ QA شامل ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۳۷ Preview Sheet، RTL برابر ۱۰۰٪ و صفر صفحه خالی است.
 - [x] افزودن ده پروژه کوچک اجرایی در `examples/small_projects/` و آزمون یکپارچه همه آن‌ها؛ Python CI #50681472165 پنج از پنج Job را سبز کرد.
-- [ ] پذیرش مستقل Windows و Ubuntu، آزمون HIL/Gateway واقعی و Benchmark میدانی همچنان باز است.
+- [x] پذیرش خودکار روی Runnerهای تمیز Windows و Ubuntu با Python 3.11 و 3.12: چهار از چهار PASS (نصب در venv، pip check، CLI فارسی، تست‌های پروژه و Ruff).
+- [ ] پذیرش دستی روی Desktop کاربر، آزمون HIL/Gateway واقعی و Benchmark میدانی همچنان باز است.
 
 **مرز فنی پروژه مرجع:** این مسیر یک Baseline آماری تک‌متغیره روی داده مصنوعی است؛ Classifier نوع حمله، تشخیص قطعی حسگر/زمان متأثر یا اثبات عملکرد Plant واقعی نیست.  
 **شاهد CI امنیت/هویت:** Python CI #50678044226 پنج Job Python 3.11، Python 3.12، API، Redis و PostgreSQL را با موفقیت اجرا کرده است.
@@ -714,4 +715,15 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Pin کردن Actionها به Commit SHA ثابت به‌جای Tag متغیر.
 - [x] ارتقای checkout، setup-python و upload-artifact به نسخه‌های سازگار با Node 24.
 - [x] اصلاح بررسی فونت Workflow اعتبارسنجی به Noto Sans Arabic.
-- [ ] نتیجه اولین اجرای Gitleaks باید بررسی شود؛ کشف Secret واقعی نیازمند Rotation/Revocation بیرون از GitHub است.
+- [x] Gitleaks full-history PASS: ۳۹۱ Commit و حدود ۹٫۶۱ MB اسکن؛ هیچ Secret دیگری یافت نشد. تنها fingerprint دقیق یک کلید ساختگی تاریخی در تست OIDC مستثنا شد؛ Rule و فایل به‌صورت عمومی exclude نشده‌اند.
+
+
+## نتیجه نهایی پذیرش محیط تمیز و اسکن تاریخچه — ۲۰ دسامبر ۲۰۲۶
+
+- [x] [Clean OS acceptance #50685899291](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50685899291): Ubuntu Python 3.11، Ubuntu Python 3.12، Windows Python 3.11 و Windows Python 3.12 — هر چهار Job موفق.
+- [x] [Python CI #50685899229](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50685899229): پنج از پنج Job موفق؛ Python 3.11/3.12، API، Redis و PostgreSQL.
+- [x] [Gitleaks #50685899140](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50685899140): اسکن کامل ۳۹۱ Commit و حدود ۹٫۶۱ MB؛ بدون Secret تازه پس از استثنای دقیق false positive آزمایشی.
+- [x] CLI فارسی روی Windows با UTF-8 اجرا می‌شود؛ آزمون رگرسیون برای Windows و عدم تغییر رفتار Linux اضافه شد.
+- [x] محیط مجازی مستقل در هر Runner مانع تداخل پکیج‌های میزبان (از جمله pipx) با وابستگی‌های پروژه می‌شود.
+
+**مرز پذیرش:** این نتایج، Runnerهای تمیز GitHub-hosted را پوشش می‌دهند؛ اجرای دستی روی کامپیوتر کاربر، Gateway واقعی/HIL، شبکه و سرویس‌های Production یا benchmark میدانی را جایگزین نمی‌کنند.

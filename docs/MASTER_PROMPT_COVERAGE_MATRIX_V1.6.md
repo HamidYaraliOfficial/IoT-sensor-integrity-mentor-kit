@@ -178,13 +178,13 @@
 | ۱۵۶ | Final quality standard | Partial | acceptance standard in coverage docs | close all critical failures and release audit |
 | ۱۵۷ | Educational Quality Review | Partial | audit doc | final review after complete module set |
 | ۱۵۸ | Educational Coverage Matrix | Partial / بهبود‌یافته | ماتریس ۱۷۱ الزام، نقشه مفهومی ۱٫۶، واژه‌نامه و دفترچه آزمایشگاه | تکمیل همه زیرموضوع‌ها یا ثبت Blocked/Out-of-Scope همراه مالک و شواهد |
-| ۱۵۹ | Software Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، Python CI پنج‌Job و آزمون Reference Project | coverage gate، type checking، clean OS acceptance و security scanning کامل |
+| ۱۵۹ | Partial / substantially improved | QUALITY_ASSURANCE_REPORT.md، Python CI پنج‌Job، Gitleaks full-history scan و clean OS matrix چهارگانه Windows/Ubuntu × Python 3.11/3.12 همگی PASS | coverage gate و type checking سراسری، HIL و ارزیابی میدانی
 | ۱۶۰ | AI/Dataset Quality Audit | Partial | research and dataset audit | run measured benchmarks and verify every dataset license |
 | ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite و PostgreSQL 16؛ تست ذخیره‌سازی Measurement و DetectionResult، حفظ Replay Evidence و Rollback تراکنش | load/restore، migration، least privilege و Timescale benchmarks |
 | ۱۶۲ | Repository Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، LICENSE_DECISION.md و CITATION.cff | secret/dependency scanning خودکار و ممیزی حقوق تمام دارایی‌های ثالث |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
-| ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
-| ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
+| ۱۶۴ | Partial / automated clean-runner acceptance PASS | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu و Python 3.11/3.12، نصب تازه، CLI، تست‌ها و Ruff موفق | اجرای دستی روی دستگاه متعلق به کاربر، راه‌اندازی واقعی سرویس‌ها و HIL
+| ۱۶۵ | Partial / automated installation verified | QUICKSTART_FA.md و INSTALLATION_AND_SETUP_FA.md؛ نصب تمیز روی Runnerهای Windows/Ubuntu × Python 3.11/3.12 موفق | اجرای مستقل روی Desktop کاربر و تأیید تجربه نصب نهایی
 | ۱۶۶ | Full laboratory execution guide | Implemented baseline | FULL_LAB_WORKBOOK_FA.md شامل ۱۴ آزمایش، فرمان، کنترل، شواهد و محدودیت‌ها | اجرای مستقل همه آزمایش‌ها و ثبت artifactهای هر اجرا |
 | ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md؛ ده پروژه کوچک اجرایی در examples/small_projects/ و tests/test_small_projects.py | Baselineها تک‌متغیره/آموزشی و داده مصنوعی‌اند؛ classifier عملیاتی و پذیرش میدانی باز است |
 | ۱۶۸ | Mentor question bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ مقدماتی، متوسط و پیشرفته | توسعه پاسخ‌های اختصاصی برای تمام زیربخش‌های ۱۹ ماژول |
@@ -196,7 +196,7 @@
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** benchmark علمی چندSeed/چنددیتاستی و Cross-Domain برای Deep Learning، Classifier عملیاتی نوع/حسگر/زمان، TimescaleDB/Hypertable، Backup/Restore و Load Test عملیاتی، MQTT/mTLS، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی، آزمون بار و پذیرش میدانی/HIL، پذیرش مستقل Windows/Ubuntu، و بازبینی دیداری نهایی پس از بازتولید فونت. کاتالوگ ۱۰ پروژه کوچک، واژه‌نامه، پرسش‌های منتور و معیار پذیرش در نسخه ۱٫۶ موجودند؛ اجرای مستقل تمام پروژه‌های کاتالوگ هنوز باید با شواهد ثبت شود.
+**باقی‌مانده‌های اصلی:** benchmark علمی چندSeed/چنددیتاستی و Cross-Domain برای Deep Learning، Classifier عملیاتی نوع/حسگر/زمان، TimescaleDB/Hypertable، Backup/Restore و Load Test عملیاتی، MQTT/mTLS، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی، آزمون بار و پذیرش میدانی/HIL، پذیرش دستی روی Desktop کاربر و HIL واقعی، SIEM/Production عملیات، و بازبینی دیداری نهایی پس از بازتولید فونت. کاتالوگ ۱۰ پروژه کوچک، واژه‌نامه، پرسش‌های منتور و معیار پذیرش در نسخه ۱٫۶ موجودند؛ اجرای مستقل تمام پروژه‌های کاتالوگ هنوز باید با شواهد ثبت شود.
 
 ## ۴. سیاست اعلام نسخه نهایی
 

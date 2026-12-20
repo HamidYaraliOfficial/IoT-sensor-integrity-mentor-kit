@@ -26,7 +26,7 @@
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
 | SW-03 | اجرای Detectorها | Partial | Baselineهای آماری و مدل‌های تکمیلی موجود؛ Benchmark کامل باز است |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
-| SW-05 | تست واحد/یکپارچه | Partial | CI Python، API، Redis و PostgreSQL؛ پذیرش مستقل میزکار کاربر باز است |
+| SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
 
 ## ۳. معیار دیتاست
@@ -65,11 +65,11 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | محرمانگی | Automated baseline / first-run pending | `.env.example`، نادیده‌گیری فایل‌های Secret و Workflow اسکن کامل Git history با Gitleaks؛ نتیجه اولین Run باید سبز شود |
+| GH-02 | PASS — full-history secret scan | Gitleaks commitهای فعلی و تاریخچه ۳۹۱ Commit (حدود ۹٫۶۱ MB) را اسکن کرد؛ موردی یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق Commit/File/Rule/Line مستثنا شده است |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
 | GH-04 | GitHub Actions | PASS برای Python CI و Release v1.6 | Python CI #50681472165 پنج Job موفق؛ Build #50681240101 و Validate #50681240145 موفق |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | پذیرش روی Windows و Ubuntu تمیز | Pending | سناریو تعریف شده؛ Log مستقل هنوز ثبت نشده |
+| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب در venv مستقل، `pip check`، اجرای CLI فارسی، آزمون‌های مرجع/امنیت/API و Ruff همگی موفق؛ سیستم شخصی کاربر و HIL هنوز پذیرش جدا می‌خواهند |
 
 ## ۷. قاعده بستن معیار
 
