@@ -1,7 +1,7 @@
 {
   "version": "1.6",
   "pdf_count": 59,
-  "pdf_pages": 436,
+  "pdf_pages": 437,
   "checks": [
     {
       "file": "19_modules/Module_00_FA_v1.6.pdf",
@@ -120,7 +120,7 @@
     },
     {
       "file": "IoT_Sensor_Integrity_Database_Administration_Guide_FA_v1.6.pdf",
-      "pages": 6,
+      "pages": 7,
       "issues": []
     },
     {
@@ -300,7 +300,7 @@
     }
   ],
   "preview_sheet_count": 36,
-  "pdf_pages_rendered_for_review": 436,
+  "pdf_pages_rendered_for_review": 437,
   "preview_directory": "qa_previews",
   "docx_count": 38,
   "pptx_count": 21,
@@ -423,13 +423,13 @@
   "pptx_font_violations": [],
   "image_asset_count": 26,
   "personal_photo_files": [],
-  "persian_docx_paragraphs": 3674,
-  "rtl_docx_paragraphs": 3674,
+  "persian_docx_paragraphs": 3677,
+  "rtl_docx_paragraphs": 3677,
   "rtl_docx_ratio": 1.0,
-  "persian_run_count": 3827,
+  "persian_run_count": 3831,
   "rtl_persian_run_ratio": 1.0,
-  "table_count": 415,
-  "rtl_table_count": 415,
+  "table_count": 417,
+  "rtl_table_count": 417,
   "rtl_table_ratio": 1.0,
   "font_family": "Noto Naskh Arabic"
 }
