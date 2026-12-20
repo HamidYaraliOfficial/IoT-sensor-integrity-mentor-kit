@@ -228,3 +228,6 @@ SHA-256 آرشیو:
 - sample_index صرفاً برای ترتیب ثابت سناریو/حمله استفاده می‌شود و وارد Feature Matrix مدل نمی‌شود.
 - Workflow اختیاری ML اکنون تست‌های Replay receive-order و event clock را هم اجرا می‌کند.
 - خروجی v0.4 باید با Event-Level evaluator مبتنی بر received_at بازتولید و سپس commit شود.
+
+- نرخ هشدار کاذب با واحد صریح sensor-hour گزارش می‌شود؛ فیلدهای legacy برای سازگاری حفظ شده‌اند.
+- warningهای ساخت Timedelta در simulator و evaluator به API صریح unit="s" منتقل شده‌اند.

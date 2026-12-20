@@ -78,7 +78,7 @@ def generate_sensor_data(
         device_id = f"device-{sensor_type}-01"
         frame = pd.DataFrame({
             "timestamp": times,
-            "received_at": times + pd.Timedelta(seconds=1 + sensor_index),
+            "received_at": times + pd.Timedelta(1 + sensor_index, unit="s"),
             "event_time": times,
             "sample_index": sample_index,
             "sensor_id": sensor_id,

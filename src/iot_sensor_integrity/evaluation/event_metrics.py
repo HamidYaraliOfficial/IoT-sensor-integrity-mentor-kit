@@ -183,7 +183,7 @@ def event_metrics(
     )
     used_predictions: set[int] = set()
     matches: list[dict[str, Any]] = []
-    tolerance = pd.Timedelta(seconds=float(tolerance_seconds))
+    tolerance = pd.Timedelta(float(tolerance_seconds), unit="s")
 
     for gt in ground_truth:
         candidates = [
@@ -297,6 +297,12 @@ def event_metrics(
         "false_alarm_rate_per_normal_point": (
             false_alarm_points / normal_points if normal_points else 0.0
         ),
+        "normal_observation_sensor_hours": normal_hours,
+        "false_alarms_per_sensor_hour": (
+            false_alarm_events / normal_hours if normal_hours > 0 else 0.0
+        ),
+        "exposure_unit": "sensor-hour; summed across sensor/scenario streams",
+        # Backward-compatible aliases. These are sensor-hour rates, not wall-clock hours.
         "normal_observation_hours": normal_hours,
         "false_alarms_per_hour": (
             false_alarm_events / normal_hours if normal_hours > 0 else 0.0
