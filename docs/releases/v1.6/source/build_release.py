@@ -487,7 +487,7 @@ def build_handbook(out):
       ("داشبورد","موجود آفلاین","Streamlit برای CSV/داده نمونه و اجرای detectorهای پایه؛ بدون اتصال زنده"),
       ("ذخیره‌سازی","پیاده‌سازی شده","SQLite + PostgresStore؛ PostgreSQL 16 Integration CI"),
       ("HTTP API دریافت داده","پیاده‌سازی پایه","FastAPI اختیاری؛ HMAC، Replay Guard، Validation و اتصال به Store"),
-      ("MQTT / OIDC انسانی","تکمیل نشده","MQTT امن، ورود انسانی، JWT/OIDC و RBAC نیازمند طراحی و آزمون پذیرش")], [3.8,3.6,9.8],8.9)
+      ("MQTT امن و چرخه هویت انسانی","جزئی / پایه پیاده‌سازی شده","OIDC/JWT Resource Server، Role + models:read و Audit رجیستری اجرا و تست شده‌اند؛ MQTT/mTLS، MFA، صدور/تمدید Token در IdP و استقرار TLS/KMS/SIEM باز هستند")], [3.8,3.6,9.8],8.9)
     add_callout(d,"قاعده انتشار علمی","نتایج دیتاست، Metadata و Label نباید با Prediction اشتباه گرفته شوند. فقط خروجی اجرای مدل با پروتکل مستند را به‌عنوان نتیجه عملکرد گزارش کنید.",PALE_RED,RED)
 
     add_heading(d,"۱۴. نقشه تدریس ۱۹ ماژولی",1)
@@ -512,6 +512,14 @@ def build_handbook(out):
     refs=["SWaT: https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/swat/","WADI: https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/wadi/","BATADAL: https://www.batadal.net/data.html","TON_IoT: https://research.unsw.edu.au/projects/toniot-datasets","HAI Dataset: https://github.com/icsdataset/hai","Ferrag et al., Edge-IIoTset, IEEE Access, 2022, DOI: 10.1109/ACCESS.2022.3165809.","Moustafa et al., TON_IoT Telemetry Dataset, IEEE Access, 2020, DOI: 10.1109/ACCESS.2020.3022862."]
     add_bullets(d,refs)
     add_callout(d,"یادآوری پایانی","اعتماد به داده، فراتر از اعتماد به پیام است. راهکار قابل دفاع باید منشأ داده، زمینه فیزیکی، تازگی پیام، منطق تشخیص و کیفیت ارزیابی را یکجا پوشش دهد.",PALE_BLUE,BLUE)
+    tail = d.add_paragraph()
+    tail.paragraph_format.space_before = Pt(0)
+    tail.paragraph_format.space_after = Pt(0)
+    tail.paragraph_format.line_spacing = Pt(1)
+    tail.paragraph_format.keep_with_next = False
+    tail.paragraph_format.keep_together = False
+    run = tail.add_run("\u200b")
+    set_run_font(run, 1, False, WHITE)
     path=out/"IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.6.docx"; d.save(path); return path
 
 # ---------------- PPTX helpers ----------------
@@ -772,7 +780,7 @@ def make_main_deck(out):
     # 17 current status
     s=setup_slide(p); slide_title(s,"آنچه اکنون وجود دارد را از نقشه توسعه جدا کنید","شفافیت فنی، بخشی از کیفیت علمی و اعتبار ارائه است.")
     add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC دستگاه و Redis Replay Guard با Race Test","REST API اختیاری: امضا پیش از JSON parsing، Validation و ذخیره‌سازی","PostgresStore پایه و SQLite با مالکیت ثابت Sensor ID","Baseline آماری، ماژول‌های ML/DL و داشبورد آفلاین","ارزیابی Point/Event و ثبت داده قابل ممیزی"],GREEN,PALE_CYAN)
-    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Redis 7 Integration و Race Test انجام شده؛ Failover/ACL/TLS/persistence و چرخش کلید باز","OIDC/JWT و RBAC انسانی، Password Reset و MQTT امن","PostgreSQL: Migration/role security/backup/restore/TimescaleDB باز","TLS termination، KMS/Vault/HSM و Rate Limiting عملیاتی","Benchmark چنددیتاستی/Ablation و آزمون صنعتی/HIL"],AMBER,PALE_AMBER)
+    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Redis 7 Integration و Race Test انجام شده؛ Failover/ACL/TLS/persistence و چرخش کلید باز","OIDC/JWT، Role + models:read و Audit رجیستری موجود؛ MFA/مدیریت حساب IdP و MQTT/mTLS باز","PostgreSQL: Migration/role security/backup/restore/TimescaleDB باز","TLS termination، KMS/Vault/HSM و SIEM مرکزی عملیاتی باز","Benchmark چنددیتاستی/Ablation و آزمون صنعتی/HIL"],AMBER,PALE_AMBER)
     add_text(s,"هر قابلیت را با وضعیت، شاهد کد، تست و محدودیت مستند کنید.",1.0,6.05,11.5,.35,13,NAVY,True,PP_ALIGN.CENTER)
     corr_img=Path(__file__).resolve().parent/"visuals"/"synthetic_sensor_correlation.png"
     if corr_img.exists(): s.shapes.add_picture(str(corr_img),PInches(8.55),PInches(2.35),width=PInches(3.35),height=PInches(3.45))
@@ -930,7 +938,7 @@ SPEAKER = [
  ("Split و نشت داده","۱:۱۰","برای سنجش تعمیم به آینده از Temporal Split، برای دستگاه جدید Device Split و برای رخداد جدید Event Split استفاده می‌کنیم. پنجره‌های هم‌پوشان نباید بین Train و Test پخش شوند.","کدام Split به ادعای تعمیم تیم نزدیک‌تر است؟"),
  ("معیارهای ارزیابی","۱:۱۰","معیار Point-level با Precision، Recall، F1 و FPR ارزیابی می‌شود. در سطح رخداد، Recall رخداد، تأخیر تشخیص، تعداد هشدار کاذب در واحد زمان و شناسایی درست حسگر اهمیت دارند.","چرا Accuracy به تنهایی کافی نیست؟"),
  ("امتیاز رسمی","۱:۰۰","امتیاز پایه ۱۰۰ است و طراحی محیط آزمایش و چارچوب ارزیابی را می‌سنجد. ۴۰ امتیاز تشویقی به پیاده‌سازی یا شبیه‌سازی، نتایج کمی، تشخیص جزئیات حمله و نوآوری اختصاص دارد. پس طراحی دقیق را با اجرای عملی یکی نگیریم.","کدام موارد برای امتیاز پایه لازم‌اند؟"),
- ("وضعیت واقعی پیاده‌سازی","۱:۱۰","در نسخه فعلی، شبیه‌ساز پنج حسگر، شش حمله آفلاین، HMAC، کتابخانه Detectorهای آماری، ماژول‌های اختیاری ML/DL، داشبورد آفلاین Streamlit، SQLite و PostgresStore پایه وجود دارند؛ PostgreSQL 16 در CI آزموده می‌شود. API ingestion زنده، MQTT، OIDC انسانی، Migration/TimescaleDB، Failover/ACL/TLS برای Redis و Benchmark جامع چنددیتاستی هنوز تکمیل نشده‌اند.","چرا باید وضعیت اجرا را شفاف گفت؟"),
+ ("وضعیت واقعی پیاده‌سازی","۱:۱۰","در نسخه فعلی، شبیه‌ساز پنج حسگر، شش حمله آفلاین، HMAC، Detectorهای آماری، ماژول‌های اختیاری ML/DL، داشبورد آفلاین Streamlit، SQLite و PostgresStore وجود دارند. API ingestion و OIDC/JWT انسانی با Role و Scope و Audit برای Model Registry پیاده‌سازی شده‌اند؛ PostgreSQL 16 و Redis در CI آزموده می‌شوند. MQTT امن، MFA و چرخه حساب/Token در IdP، TLS/KMS/SIEM عملیاتی، Migration/TimescaleDB و Benchmark جامع چنددیتاستی باز هستند.","چرا باید وضعیت اجرا را شفاف گفت؟"),
  ("جمع‌بندی و پرسش","۰:۵۰","راهکار قابل دفاع باید چهار لایه اعتماد، شش خانواده حمله، داده قابل ممیزی، Split بدون نشت و معیارهای نقطه‌ای و رخدادی را پوشش دهد. ادعا باید متناسب با شواهد باشد و محدودیت‌ها بخشی از گزارش علمی هستند.","از هر ادعای فنی چه شاهدی ارائه می‌کنید؟"),
 ]
 
@@ -1038,6 +1046,14 @@ def build_module_handout(m,out):
       ("آزمایش و کد","۳۰ دقیقه","اجرای مرحله‌ای و مشاهده خروجی"),
       ("تحلیل و رفع اشکال","۱۵ دقیقه","بررسی خطا و محدودیت"),
       ("آزمون و جمع‌بندی","۱۰ دقیقه","پرسش و تحویل artifact")],[3.4,2.2,11.5],9.2)
+    tail = d.add_paragraph()
+    tail.paragraph_format.space_before = Pt(0)
+    tail.paragraph_format.space_after = Pt(0)
+    tail.paragraph_format.line_spacing = Pt(1)
+    tail.paragraph_format.keep_with_next = False
+    tail.paragraph_format.keep_together = False
+    run = tail.add_run("\u200b")
+    set_run_font(run, 1, False, WHITE)
     path=out/f"Module_{mid:02d}_FA_v1.6.docx"; d.save(path); return path
 
 def build_attack_handout(a,out):
