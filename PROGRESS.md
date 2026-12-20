@@ -476,3 +476,23 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] SHAP/local explanation، counterfactual و benchmark وفاداری توضیح همچنان باز هستند.
 
 **قید علمی:** permutation importance رابطه پیش‌بینی مدل با ویژگی را نشان می‌دهد، نه علیت یا توضیح محلی هر نمونه؛ ویژگی‌های هم‌بسته ممکن است اهمیت هم را پنهان کنند.
+
+
+---
+
+## فاز نخست Model Registry — Immutable Artifact Metadata
+
+**شاخه:** feat/model-artifact-registry
+
+- [x] افزودن ModelArtifactRegistry برای ثبت نام/نسخه/framework/algorithm.
+- [x] کپی immutable artifact با نام SHA-256 و ثبت اندازه/checksum.
+- [x] ثبت metrics، parameters، dataset fingerprint و tags در registry.json.
+- [x] جلوگیری از overwrite نسخه با artifact متفاوت؛ ثبت مجدد همان محتوا idempotent است.
+- [x] verify با کنترل containment مسیر، اندازه فایل و checksum.
+- [x] atomic replace برای Index و کنترل metadata JSON-safe / finite metrics.
+- [x] تست tamper، immutable version، idempotence، path traversal، index schema و metric نامعتبر.
+- [x] راهنمای فارسی و README.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید نهایی.
+- [ ] multi-writer locking، artifact signing، SBOM/provenance، promotion/rollback و deployment integration باز هستند.
+
+**قید امنیتی:** رجیستری فایل مدل را اجرا یا deserialize نمی‌کند؛ آن را فقط به‌صورت bytes ذخیره و checksum آن را بررسی می‌کند.
