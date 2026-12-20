@@ -136,7 +136,8 @@ def test_human_model_registry_endpoint_rejects_invalid_oidc_token() -> None:
 
     assert response.status_code == 401
     assert client.audit_store.audit_events[0].reason == "invalid_token"
-    assert "invalid" not in client.audit_store.audit_events[0].to_message()
+    assert "bad token" not in client.audit_store.audit_events[0].to_message()
+    assert "Bearer " not in client.audit_store.audit_events[0].to_message()
 
 
 def test_human_model_registry_endpoint_enforces_roles() -> None:
