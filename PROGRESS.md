@@ -594,3 +594,19 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 **شاهد CI:** اجرای [Python CI شماره 50673124655](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50673124655) با پنج Job موفق شد: Python 3.11، Python 3.12، Redis 7، PostgreSQL 16 و HTTP API. در Job PostgreSQL، آزمون Schema/Wheel، Integration Test و Ruff همگی موفق بودند.
 
 **مرز فنی:** Snapshotهای پایش اکنون در DB ذخیره می‌شوند؛ این قابلیت به معنای وجود Scheduler دائمی، داشبورد Monitoring، Alert Routing یا observability production نیست.
+
+
+## فاز Migration نسخه‌بندی‌شده DB — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن Alembic به extra اختیاری `database`.
+- [x] افزودن `alembic.ini` و محیط Migration قابل استفاده با connection تزریق‌شده در تست.
+- [x] افزودن Revision پایه `0001_schema_baseline` برای SQLite و PostgreSQL.
+- [x] اجرای idempotent با `CREATE TABLE/INDEX IF NOT EXISTS`؛ حفظ داده‌های دیتابیس موجود.
+- [x] تست SQLite: اجرای upgrade دو بار، حضور جداول، ثبت Revision و حفظ جدول/داده قبلی.
+- [x] تست PostgreSQL 16: اجرای upgrade دو بار در Schema ایزوله و بررسی model_monitoring_snapshots.
+- [x] افزودن دستورهای راه‌اندازی به Database Guide و Python/CI workflow.
+- [ ] Revisionهای افزایشی برای تغییرات آینده و سیاست migration data.
+- [ ] downgrade کنترل‌شده فقط برای Revisionهای افزایشی؛ Baseline اولیه عمداً مخرب نیست.
+- [ ] backup/restore، role security و rollout چندمرحله‌ای Production.
+
+**مرز عملیاتی:** این Baseline، مسیر versioned upgrade را شروع می‌کند؛ جایگزین review و طراحی Migration اختصاصی برای تغییرات داده‌دار آینده نیست.
