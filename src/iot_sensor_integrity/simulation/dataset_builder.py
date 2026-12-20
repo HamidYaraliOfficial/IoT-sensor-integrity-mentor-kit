@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-
 import pandas as pd
 
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
@@ -27,24 +26,33 @@ def build_synthetic_dataset(
     level: int = 1,
     start_time: str = "2025-01-01T00:00:00Z",
 ) -> tuple[pd.DataFrame, dict[str, object]]:
-    """Create one deterministic baseline with one event per attack family."""
+    """Create one deterministic scenario with six attacks at randomized locations.
+
+    Attack-to-sensor assignment and temporal slots are randomized from the
+    scenario seed. This prevents attack type from being deterministically tied
+    to one sensor or one fixed sequence position across independent scenarios.
+    """
     if level not in LEVELS:
         raise ValueError("level must be 1, 2, or 3")
     settings = LEVELS[level]
+    rng = np.random.default_rng(seed)
+    scenario_id = f"level-{level}-seed{seed}"
     data = generate_sensor_data(
         samples=samples_per_sensor,
         seed=seed,
-        scenario_id=f"level-{level}",
+        scenario_id=scenario_id,
         start_time=start_time,
     )
     sensor_ids = sorted(data["sensor_id"].unique())
     start_base = max(120, samples_per_sensor // 5)
     stride = max(settings["duration"] + 20, samples_per_sensor // 8)
+    slot_order = rng.permutation(len(ATTACK_TYPES))
+    sensor_assignment = rng.choice(sensor_ids, size=len(ATTACK_TYPES), replace=True)
 
     attack_records = []
     for index, attack_type in enumerate(ATTACK_TYPES):
-        sensor_id = sensor_ids[index % len(sensor_ids)]
-        start = start_base + index * stride
+        sensor_id = str(sensor_assignment[index])
+        start = start_base + int(slot_order[index]) * stride
         if start + settings["duration"] >= samples_per_sensor:
             raise ValueError(
                 "samples_per_sensor is too small for six separated scenarios; use at least 1000"
@@ -65,15 +73,17 @@ def build_synthetic_dataset(
             "attack_event_id": event_id,
             "attack_type": attack_type,
             "sensor_id": sensor_id,
+            "start_index": start,
             "start_time": pd.to_datetime(affected["event_time"], utc=True).min().isoformat(),
             "end_time": pd.to_datetime(affected["event_time"], utc=True).max().isoformat(),
             "point_count": int(len(affected)),
         })
 
     metadata: dict[str, object] = {
-        "dataset_id": f"iot-sensor-integrity-synthetic-L{level}",
-        "dataset_version": "0.1.0",
-        "generator_version": "0.1.0",
+        "dataset_id": f"iot-sensor-integrity-synthetic-L{level}-seed{seed}",
+        "scenario_id": scenario_id,
+        "dataset_version": "0.2.0",
+        "generator_version": "0.2.0",
         "seed": seed,
         "start_time": start_time,
         "level": level,
