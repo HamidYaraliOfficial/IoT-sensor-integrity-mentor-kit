@@ -1211,7 +1211,11 @@ def build_python_code_guide(out):
     add_heading(d,"۱۲. پایش Drift و کیفیت عملیاتی مدل",1)
     add_p(d,"پایشگر هر نسخه مدل را با یک پنجره مرجع ثابت مقایسه می‌کند. PSI تغییر توزیع Feature، Missing Rate کیفیت داده، Anomaly Rate نسبت خروجی مثبت و p95 زمان inference را خلاصه می‌کند. هشدار Drift مساوی حمله یا افت کیفیت مدل نیست.")
     add_code(d,"from iot_sensor_integrity.monitoring import ModelMonitor, ModelMonitoringPolicy\nfrom iot_sensor_integrity.registry import ModelArtifactRegistry\n\nregistry = ModelArtifactRegistry(\"artifacts/model-registry\")\nmonitor = ModelMonitor(\n    \"sensor-detector\", \"1.0.0\",\n    policy=ModelMonitoringPolicy(psi_threshold=0.20, max_latency_p95_ms=100.0),\n    registry=registry,\n)\nmonitor.fit_reference(reference_features)  # clean, representative window\nreport = monitor.evaluate(\n    current_features, predictions, inference_latency_ms,\n    # y_true=independent_labels,  # optional; never used as model input\n)\nprint(report.to_dict())")
-    add_callout(d,"مرز پایش","Thresholdهای پیش‌فرض آموزشی‌اند و باید روی Validation/SLO واقعی کالیبره شوند. Scheduler، تاریخچه DB، Alert Routing و Prometheus/OpenTelemetry در این نسخه پیاده نشده‌اند.",PALE_AMBER,AMBER)
+    add_callout(d,"مرز پایش","Thresholdهای پیش‌فرض آموزشی‌اند و باید روی Validation/SLO واقعی کالیبره شوند. Scheduler، Alert Routing و Prometheus/OpenTelemetry در این نسخه پیاده نشده‌اند؛ ذخیره Window Report در SQLite/PostgreSQL پیاده شده است.",PALE_AMBER,AMBER)
+    add_code(d,"from iot_sensor_integrity.database import PostgresStore  # or SQLiteStore\n\nstore = PostgresStore()\nstore.initialize()\nmonitoring_id = store.store_monitoring_report(report)\nhistory_count = store.monitoring_count(\"sensor-detector\", \"1.0.0\")\nprint(monitoring_id, history_count)\nstore.close()")
+    add_heading(d,"۱۳. تاریخچه پایش در پایگاه داده",1)
+    add_p(d,"هر Window Report در جدول model_monitoring_snapshots با نام/نسخه مدل، زمان UTC، PSI، نرخ داده مفقود، نرخ خروجی مثبت، latency و فهرست هشدارها ثبت می‌شود. در SQLite و PostgreSQL اعتبارسنجی JSON و مقادیر پیش از Insert انجام می‌شود.")
+    add_table(d,["آزمون","معیار پذیرش"],[("Schema","جدول monitoring snapshots در هر دو DB"),("Persist","ذخیره یک گزارش و بازیابی شمارش نسخه مدل"),("Validation","رد anomaly_rate خارج [0,1] و عدم Insert"),("JSON","ساختار feature PSI/missing/alerts قابل Parse")],[4.0,13.0],9.0)
     p=out/"IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.docx"; d.save(p); return p
 
 def build_dataset_engineering_guide(out):
