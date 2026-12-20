@@ -1,0 +1,299 @@
+"""Optional PostgreSQL persistence adapter for production-like integration tests.
+
+The adapter intentionally mirrors the SQLiteStore's core ingestion contract.
+It does not enable TimescaleDB extensions or hypertables; those require a
+separate deployment decision and workload-specific validation.
+"""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+
+_REQUIRED_COLUMNS = {
+    "timestamp",
+    "received_at",
+    "event_time",
+    "sensor_id",
+    "device_id",
+    "sensor_type",
+    "value",
+    "unit",
+    "sequence_number",
+}
+_TIME_COLUMNS = ("timestamp", "received_at", "event_time")
+
+
+class PostgresStore:
+    """PostgreSQL store with transactional inserts and parameterized SQL.
+
+    Install the optional dependency with `pip install -e ".[database]"`.
+    Supply a SQLAlchemy URL or set IOT_POSTGRES_URL. Secrets must be injected
+    by the runtime environment or a secret manager, never committed to Git.
+    """
+
+    def __init__(self, url: str | None = None) -> None:
+        try:
+            from sqlalchemy import create_engine, text
+        except ImportError as exc:  # pragma: no cover - depends on optional extra
+            raise RuntimeError(
+                "PostgreSQL support requires the optional 'database' extra"
+            ) from exc
+
+        dsn = url or os.getenv("IOT_POSTGRES_URL")
+        if not dsn:
+            raise ValueError("Provide url or set IOT_POSTGRES_URL")
+        self._text = text
+        self._engine = create_engine(
+            dsn,
+            pool_pre_ping=True,
+            pool_recycle=1800,
+            future=True,
+        )
+
+    def initialize(self) -> None:
+        """Create the version-controlled PostgreSQL schema if it is absent."""
+        schema_path = Path(__file__).with_name("schema_postgres.sql")
+        statements = [
+            statement.strip()
+            for statement in schema_path.read_text(encoding="utf-8").split(";")
+            if statement.strip()
+        ]
+        with self._engine.begin() as connection:
+            for statement in statements:
+                connection.exec_driver_sql(statement)
+
+    def health_check(self) -> dict[str, Any]:
+        """Check connectivity and report the server version."""
+        with self._engine.connect() as connection:
+            version = connection.execute(
+                self._text("SELECT version()")
+            ).scalar_one()
+        return {"status": "ok", "postgres_version": str(version)}
+
+    @staticmethod
+    def _timestamp(value: Any, column: str) -> datetime:
+        parsed = pd.to_datetime(value, utc=True, errors="raise")
+        if pd.isna(parsed):
+            raise ValueError(f"{column} contains a missing timestamp")
+        return parsed.to_pydatetime()
+
+    def store_dataframe(
+        self,
+        data: pd.DataFrame,
+        *,
+        generator_version: str = "0.1.0",
+        random_seed: int = 42,
+    ) -> int:
+        """Persist measurements and optional synthetic attack-event metadata.
+
+        All rows are inserted in one database transaction. Source identity and
+        sequence duplicates are deliberately retained to preserve replay
+        evidence. Input data is copied and never mutated.
+        """
+        missing = _REQUIRED_COLUMNS - set(data.columns)
+        if missing:
+            raise ValueError(f"Missing columns: {', '.join(sorted(missing))}")
+        if data.empty:
+            raise ValueError("data cannot be empty")
+
+        frame = data.copy(deep=True)
+        for column in _TIME_COLUMNS:
+            frame[column] = pd.to_datetime(frame[column], utc=True, errors="raise")
+
+        numeric_values = pd.to_numeric(frame["value"], errors="coerce")
+        if numeric_values.isna().any() or not numeric_values.map(
+            lambda value: pd.notna(value) and float("-inf") < float(value) < float("inf")
+        ).all():
+            raise ValueError("value contains invalid or non-finite numeric entries")
+        frame["value"] = numeric_values.astype(float)
+
+        for column in ("sensor_id", "device_id", "sensor_type", "unit"):
+            if frame[column].isna().any() or frame[column].astype(str).str.strip().eq("").any():
+                raise ValueError(f"{column} contains empty values")
+
+        now = datetime.now(timezone.utc)
+        if "scenario_id" in frame.columns:
+            scenario_ids = (
+                frame["scenario_id"].dropna().astype(str).unique().tolist()
+            )
+        else:
+            scenario_ids = []
+        scenario_ids = scenario_ids or ["unspecified"]
+
+        device_rows = [
+            {"device_id": str(device_id), "device_name": str(device_id), "created_at": now}
+            for device_id in frame["device_id"].drop_duplicates().tolist()
+        ]
+        sensor_frame = frame[
+            ["sensor_id", "device_id", "sensor_type", "unit"]
+        ].drop_duplicates()
+        sensor_rows = [
+            {
+                "sensor_id": str(row.sensor_id),
+                "device_id": str(row.device_id),
+                "sensor_type": str(row.sensor_type),
+                "unit": str(row.unit),
+                "created_at": now,
+            }
+            for row in sensor_frame.itertuples(index=False)
+        ]
+        scenario_rows = [
+            {
+                "scenario_id": scenario_id,
+                "scenario_name": scenario_id,
+                "generator_version": generator_version,
+                "random_seed": int(random_seed),
+                "configuration_json": json.dumps(
+                    {"source": "PostgresStore.store_dataframe"},
+                    ensure_ascii=False,
+                ),
+                "created_at": now,
+            }
+            for scenario_id in scenario_ids
+        ]
+
+        event_rows: list[dict[str, Any]] = []
+        event_sensor_rows: list[dict[str, str]] = []
+        if {"attack_event_id", "label", "attack_type"}.issubset(frame.columns):
+            labels = pd.to_numeric(frame["label"], errors="coerce").fillna(0).astype(int)
+            event_frame = frame.loc[
+                labels.eq(1) & frame["attack_event_id"].notna()
+            ]
+            for event_id, group in event_frame.groupby("attack_event_id", sort=False):
+                event_rows.append(
+                    {
+                        "attack_event_id": str(event_id),
+                        "scenario_id": (
+                            str(group["scenario_id"].iloc[0])
+                            if "scenario_id" in group and pd.notna(group["scenario_id"].iloc[0])
+                            else "unspecified"
+                        ),
+                        "attack_type": str(group["attack_type"].iloc[0]),
+                        "start_time": group["event_time"].min().to_pydatetime(),
+                        "end_time": group["event_time"].max().to_pydatetime(),
+                        "description": "Synthetic educational attack event",
+                        "ground_truth_status": "known",
+                    }
+                )
+                for sensor_id in group["sensor_id"].astype(str).unique():
+                    event_sensor_rows.append(
+                        {"attack_event_id": str(event_id), "sensor_id": sensor_id}
+                    )
+
+        measurement_rows: list[dict[str, Any]] = []
+        for row in frame.itertuples(index=False):
+            values = row._asdict()
+            label_value = values.get("label")
+            attack_type = values.get("attack_type")
+            event_id = values.get("attack_event_id")
+            scenario_id = values.get("scenario_id")
+            measurement_rows.append(
+                {
+                    "timestamp": values["timestamp"].to_pydatetime(),
+                    "received_at": values["received_at"].to_pydatetime(),
+                    "event_time": values["event_time"].to_pydatetime(),
+                    "sensor_id": str(values["sensor_id"]),
+                    "value": float(values["value"]),
+                    "sequence_number": int(values["sequence_number"]),
+                    "source_record_id": str(values.get("source_record_id", "")),
+                    "scenario_id": (
+                        str(scenario_id) if pd.notna(scenario_id) else "unspecified"
+                    ),
+                    "point_label": (
+                        int(label_value)
+                        if label_value is not None and pd.notna(label_value)
+                        else None
+                    ),
+                    "attack_type": (
+                        str(attack_type)
+                        if attack_type is not None and pd.notna(attack_type)
+                        else None
+                    ),
+                    "attack_event_id": (
+                        str(event_id)
+                        if event_id is not None and pd.notna(event_id)
+                        else None
+                    ),
+                }
+            )
+
+        statements = {
+            "devices": self._text(
+                """INSERT INTO devices (device_id, device_name, created_at)
+                   VALUES (:device_id, :device_name, :created_at)
+                   ON CONFLICT (device_id) DO NOTHING"""
+            ),
+            "sensors": self._text(
+                """INSERT INTO sensors
+                   (sensor_id, device_id, sensor_type, unit, created_at)
+                   VALUES (:sensor_id, :device_id, :sensor_type, :unit, :created_at)
+                   ON CONFLICT (sensor_id) DO NOTHING"""
+            ),
+            "scenarios": self._text(
+                """INSERT INTO scenarios
+                   (scenario_id, scenario_name, generator_version, random_seed,
+                    configuration_json, created_at)
+                   VALUES (:scenario_id, :scenario_name, :generator_version,
+                           :random_seed, :configuration_json, :created_at)
+                   ON CONFLICT (scenario_id) DO NOTHING"""
+            ),
+            "events": self._text(
+                """INSERT INTO attack_events
+                   (attack_event_id, scenario_id, attack_type, start_time, end_time,
+                    description, ground_truth_status)
+                   VALUES (:attack_event_id, :scenario_id, :attack_type, :start_time,
+                           :end_time, :description, :ground_truth_status)
+                   ON CONFLICT (attack_event_id) DO NOTHING"""
+            ),
+            "event_sensors": self._text(
+                """INSERT INTO attack_event_sensors (attack_event_id, sensor_id)
+                   VALUES (:attack_event_id, :sensor_id)
+                   ON CONFLICT (attack_event_id, sensor_id) DO NOTHING"""
+            ),
+            "measurements": self._text(
+                """INSERT INTO sensor_measurements
+                   (timestamp, received_at, event_time, sensor_id, value, sequence_number,
+                    source_record_id, scenario_id, point_label, attack_type, attack_event_id)
+                   VALUES (:timestamp, :received_at, :event_time, :sensor_id, :value,
+                           :sequence_number, :source_record_id, :scenario_id,
+                           :point_label, :attack_type, :attack_event_id)"""
+            ),
+        }
+
+        # One transaction ensures a failed event or measurement insert does not
+        # leave partial device/sensor/scenario metadata behind.
+        with self._engine.begin() as connection:
+            if device_rows:
+                connection.execute(statements["devices"], device_rows)
+            if sensor_rows:
+                connection.execute(statements["sensors"], sensor_rows)
+            if scenario_rows:
+                connection.execute(statements["scenarios"], scenario_rows)
+            if event_rows:
+                connection.execute(statements["events"], event_rows)
+            if event_sensor_rows:
+                connection.execute(statements["event_sensors"], event_sensor_rows)
+            connection.execute(statements["measurements"], measurement_rows)
+
+        return len(measurement_rows)
+
+    def measurement_count(self, sensor_id: str | None = None) -> int:
+        """Count stored rows, optionally limited to one sensor."""
+        query = (
+            "SELECT COUNT(*) FROM sensor_measurements WHERE sensor_id = :sensor_id"
+            if sensor_id is not None
+            else "SELECT COUNT(*) FROM sensor_measurements"
+        )
+        params = {"sensor_id": sensor_id} if sensor_id is not None else {}
+        with self._engine.connect() as connection:
+            return int(connection.execute(self._text(query), params).scalar_one())
+
+    def close(self) -> None:
+        """Release the SQLAlchemy connection pool."""
+        self._engine.dispose()
