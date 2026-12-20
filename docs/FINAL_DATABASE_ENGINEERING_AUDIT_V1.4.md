@@ -20,19 +20,21 @@
 | UTC timestamps | قرارداد و schema مستند شده |
 | Point/Event separation | مدل داده و مستندات جدا می‌کنند |
 | Backup/Restore | کد/راهنمای اولیه موجود؛ آزمون پذیرش کامل باید تکمیل شود |
-| PostgreSQL connector | Implemented; PostgreSQL 16 CI integration |
+| PostgreSQL connector | Implemented; PostgreSQL 16 CI integration and transaction tests |
 | TimescaleDB hypertables | Incomplete |
 | Alembic migrations | Incomplete |
+| Sensor ownership / immutable metadata | Tested in SQLite and PostgreSQL integration tests |
+| HTTP → Redis → PostgreSQL persistence | Tested in E2E CI; duplicate Nonce is rejected |
 | Concurrent ingestion/load benchmark | Incomplete |
 | Access roles/production secrets | Incomplete |
 
 ## برنامه بستن شکاف‌ها
 
-1. PostgreSQL service در CI اضافه شده و تست Schema و درج داده روی PostgreSQL 16 اجرا می‌شود.
-2. تست درج دسته‌ای، حفظ رکوردهای Replay و Rollback تراکنش اضافه شده؛ CRUD کامل برای همه repositories هنوز لازم است.
+1. PostgreSQL 16 service در CI با هشت Integration Test شامل schema، insert, duplicate evidence، constraint rollback، sensor ownership و immutable metadata اجرا می‌شود.
+2. تست درج دسته‌ای، حفظ رکوردهای Replay، Rollback تراکنش و مسیر HTTP→Redis→PostgreSQL اضافه شده؛ CRUD کامل برای همه repositories هنوز لازم است.
 3. migration نسخه‌بندی‌شده و rollback test ایجاد شود.
 4. Backup/restore در هر دو مسیر آزمایش و checksum تأیید شود.
 5. queryهای زمان‌محور روی sensor_id/event_time با حجم افزایشی benchmark شوند.
 6. Retention، least privilege، credential rotation و audit ثبت شوند.
 
-**نتیجه ممیزی:** SQLite مسیر آموزشی محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. PostgreSQL connector را می‌توان از نظر مسیر پایهٔ درج داده آزموده‌شده دانست؛ Alembic، backup/restore، role security، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+**نتیجه ممیزی:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر پایهٔ HTTP ingestion→Redis Replay Guard→PostgreSQL نیز E2E آزموده شده است. Alembic، backup/restore، role security، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
