@@ -102,7 +102,7 @@ jobs:
 
       - name: Audit every pinned third-party runtime dependency
         run: |
-          pip-audit --no-deps --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
+          pip-audit --no-deps --disable-pip --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
 
       - name: Validate generated SBOM and audit report
         run: |

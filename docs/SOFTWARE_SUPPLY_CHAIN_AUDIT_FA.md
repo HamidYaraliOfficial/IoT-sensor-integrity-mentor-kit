@@ -36,7 +36,7 @@ python -m pip freeze --local > artifacts/supply-chain/runtime-requirements.all.t
 
 ```bash
 cyclonedx-py environment .venv-audit --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible
-pip-audit --no-deps --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
+pip-audit --no-deps --disable-pip --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
 ```
 
 ## محدودیت
