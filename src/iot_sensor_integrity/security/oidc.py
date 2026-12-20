@@ -10,6 +10,16 @@ class OIDCAuthenticationError(ValueError):
     """Raised when an external identity token is invalid."""
 
 
+_ALLOWED_ASYMMETRIC_ALGORITHMS = frozenset(
+    {
+        "RS256", "RS384", "RS512",
+        "PS256", "PS384", "PS512",
+        "ES256", "ES384", "ES512",
+        "EdDSA",
+    }
+)
+
+
 class SigningKey(Protocol):
     key: Any
 
@@ -39,10 +49,12 @@ class OIDCSettings:
         if not isinstance(self.jwks_url, str) or not self.jwks_url.startswith(("https://", "http://")):
             raise ValueError("OIDC JWKS URL must be an HTTP(S) URL")
         if not self.algorithms or any(
-            not isinstance(item, str) or not item or item.lower() == "none"
+            not isinstance(item, str) or item not in _ALLOWED_ASYMMETRIC_ALGORITHMS
             for item in self.algorithms
         ):
-            raise ValueError("OIDC algorithms must be explicit and cannot include none")
+            raise ValueError(
+                "OIDC algorithms must be approved asymmetric signing algorithms"
+            )
         if isinstance(self.leeway_seconds, bool) or self.leeway_seconds < 0:
             raise ValueError("leeway_seconds cannot be negative")
         if not isinstance(self.role_claim, str) or not self.role_claim.strip():
