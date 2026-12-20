@@ -1,0 +1,3 @@
+# Exact historical false positive: non-production dummy key in an OIDC integration-test fixture.
+# Scope is limited to this one commit, file, rule and line; no detector rules or paths are disabled.
+6c60ad1e1d373bd5b6ae5b4ecd7f3d69967510b6e433985564290c7a268a8ea6:tests/integration/test_oidc_api.py:generic-api-key:61
