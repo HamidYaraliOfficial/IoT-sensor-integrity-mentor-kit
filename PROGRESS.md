@@ -531,3 +531,34 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 6. پذیرش مستقل روی Windows/Linux و آزمون Gateway سخت‌افزاری.
 
 **محدودیت ادعا:** سبز بودن CI به معنی آماده بودن سرویس برای اینترنت عمومی یا اثبات عملکرد صنعتی/میدانی نیست. `MemoryReplayGuard` فقط برای توسعه محلی است؛ در Production باید Redis، PostgreSQL، TLS و مدیریت Secret عملیاتی به‌درستی پیکربندی شوند.
+
+
+---
+
+## فاز سناریوهای محیطی و خرابی حسگر — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن `EnvironmentalProfile` با offset دما و رطوبت محیط.
+- [x] مقیاس بار فرایند، شدت نویز، تغییر رژیم عملیاتی و Operating Mode مجزا.
+- [x] افزودن Sensor Faultهای dropout، stuck-at، bias و drift در پنجره زمانی.
+- [x] حفظ Ground Truth: تغییرات محیطی و خرابی عملیاتی به‌تنهایی Attack Label تولید نمی‌کنند.
+- [x] ثبت کامل پروفایل در Metadata دیتاست برای بازتولید Seed/Scenario.
+- [x] اعتبارسنجی ورودی‌های نامعتبر و محدوده پنجره Fault.
+- [x] تست‌های deterministic، offset، regime shift، noise، fault window و label separation.
+- [ ] کالیبراسیون پارامترها روی داده مجاز از Plant واقعی و بررسی چندخرابی هم‌زمان.
+
+**مرز علمی:** مولد همچنان شبیه‌ساز آموزشی و تقریبی است؛ این Profileها شواهد عملکرد صنعتی یا مدل فیزیکی کالیبره‌شده نیستند.
+
+## فاز Model Artifact Registry — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن `ModelArtifactRegistry` برای فایل‌های مدل با مسیر محتوایی مبتنی بر SHA-256.
+- [x] ثبت Framework، Algorithm، Metrics، Parameters، Dataset Fingerprint و Tags.
+- [x] immutable بودن `model_name@version` و جلوگیری از جایگزینی فایل یا Metadata متفاوت.
+- [x] verify اندازه فایل، SHA-256 و containment مسیر؛ کنترل فایل یتیم/خراب قبل از ثبت.
+- [x] نوشتن اتمیک `registry.json` و idempotency برای ثبت مجدد همان artifact.
+- [x] رد شناسه نامعتبر، fingerprint نامعتبر و Metric غیرمتناهی/غیرعددی.
+- [x] تست‌های امنیت مسیر، tamper، metadata immutability، checksum و schema.
+- [ ] Multi-writer locking، امضای Artifact، SBOM/Provenance و storage راه‌دور.
+- [ ] Promotion/rollback و اتصال رجیستری به سرویس inference/deployment.
+
+**مرز اجرایی:** رجیستری فعلی محلی و single-writer است و فایل مدل را Deserialize یا Execute نمی‌کند. ثبت Artifact به‌معنی اثبات کیفیت یا اعتبار تجربی مدل نیست.
+
