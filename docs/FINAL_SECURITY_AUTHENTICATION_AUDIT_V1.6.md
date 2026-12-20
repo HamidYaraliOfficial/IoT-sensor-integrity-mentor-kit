@@ -79,7 +79,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-GitHub Actions روی Python 3.11 و 3.12، تست واحد، Ruff و Jobهای مستقل Redis، PostgreSQL و HTTP API را اجرا می‌کند. تست HTTP مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، تزریق Ground Truth، Timestamp نامعتبر و محدودیت بدنه را پوشش می‌دهد. تست E2E جدید `tests/integration/test_api_postgres_redis_e2e.py` درخواست را از FastAPI به Redis 7 و PostgreSQL 16 می‌برد؛ همان Nonce در ارسال دوم باید 401 شود و تعداد رکوردهای ذخیره‌شده افزایش نیابد. این آزمون، مسیر پایه را پوشش می‌دهد؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
+Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.11، Python 3.12، Redis 7 Integration، PostgreSQL 16 Integration و API Integration. Job API تعداد ۱۱ تست را سبز کرد؛ Job PostgreSQL هشت تست و Job Redis تست رقابت Nonce را با موفقیت اجرا کردند. تست E2E `tests/integration/test_api_postgres_redis_e2e.py` درخواست را از FastAPI به Redis 7 و PostgreSQL 16 می‌برد؛ همان Nonce در ارسال دوم 401 می‌شود و تعداد رکوردهای ذخیره‌شده افزایش نمی‌یابد. این آزمون، مسیر پایه را پوشش می‌دهد؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
