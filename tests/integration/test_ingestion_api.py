@@ -202,3 +202,70 @@ def test_query_string_and_non_json_content_are_rejected(api_client) -> None:
     assert query_response.status_code == 400
     assert media_response.status_code == 415
     assert store.batches == []
+
+
+
+def test_invalid_json_is_parsed_only_after_a_valid_hmac(api_client) -> None:
+    client, store = api_client
+    body = b"{not-json"
+    import time
+
+    headers = {
+        "Content-Type": "application/json",
+        **sign_request(
+            SECRET,
+            "POST",
+            "/api/v1/measurements",
+            DEVICE_ID,
+            KEY_ID,
+            body,
+            timestamp=int(time.time()),
+            nonce="nonce-invalid-json",
+        ),
+    }
+
+    response = client.post("/api/v1/measurements", content=body, headers=headers)
+
+    assert response.status_code == 400
+    assert "valid UTF-8 JSON" in response.json()["detail"]
+    assert store.batches == []
+
+
+def test_production_mode_forbids_in_memory_replay_guard(api_client, monkeypatch) -> None:
+    from iot_sensor_integrity.api import create_app
+    from iot_sensor_integrity.database import SQLiteStore
+
+    monkeypatch.setenv("IOT_ENV", "production")
+    key_store = DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}})
+    store = SQLiteStore(":memory:")
+    with pytest.raises(RuntimeError, match="MemoryReplayGuard is forbidden"):
+        create_app(
+            key_store=key_store,
+            replay_guard=MemoryReplayGuard(ttl_seconds=600),
+            store=store,
+            settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        )
+
+
+def test_oversized_signed_request_is_rejected_before_authentication(api_client) -> None:
+    client, store = api_client
+    body = b" " * 128
+    # Construct an app with a strict limit to test streaming protection.
+    from iot_sensor_integrity.api import create_app
+
+    key_store = DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}})
+    app = create_app(
+        key_store=key_store,
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        max_body_bytes=32,
+    )
+    with TestClient(app) as small_client:
+        response = small_client.post(
+            "/api/v1/measurements",
+            content=body,
+            headers={"Content-Type": "application/json"},
+        )
+    assert response.status_code == 413
+    assert store.batches == []
