@@ -1,0 +1,152 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS devices (
+    device_id TEXT PRIMARY KEY,
+    device_name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensors (
+    sensor_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL REFERENCES devices(device_id),
+    sensor_type TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    min_value REAL,
+    max_value REAL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scenarios (
+    scenario_id TEXT PRIMARY KEY,
+    scenario_name TEXT NOT NULL,
+    generator_version TEXT NOT NULL,
+    random_seed INTEGER NOT NULL,
+    configuration_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS datasets (
+    dataset_id TEXT PRIMARY KEY,
+    dataset_name TEXT NOT NULL,
+    description TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dataset_versions (
+    dataset_version_id TEXT PRIMARY KEY,
+    dataset_id TEXT NOT NULL REFERENCES datasets(dataset_id),
+    version TEXT NOT NULL,
+    sample_count INTEGER NOT NULL CHECK(sample_count >= 0),
+    random_seed INTEGER,
+    metadata_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(dataset_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS sensor_measurements (
+    measurement_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    event_time TEXT NOT NULL,
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    value REAL NOT NULL,
+    sequence_number INTEGER NOT NULL,
+    source_record_id TEXT NOT NULL,
+    scenario_id TEXT REFERENCES scenarios(scenario_id),
+    point_label INTEGER CHECK(point_label IN (0, 1) OR point_label IS NULL),
+    attack_type TEXT,
+    attack_event_id TEXT,
+    UNIQUE(sensor_id, source_record_id, sequence_number)
+);
+
+CREATE TABLE IF NOT EXISTS attack_events (
+    attack_event_id TEXT PRIMARY KEY,
+    scenario_id TEXT REFERENCES scenarios(scenario_id),
+    attack_type TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    description TEXT,
+    ground_truth_status TEXT NOT NULL DEFAULT 'known'
+);
+
+CREATE TABLE IF NOT EXISTS attack_event_sensors (
+    attack_event_id TEXT NOT NULL REFERENCES attack_events(attack_event_id),
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    PRIMARY KEY (attack_event_id, sensor_id)
+);
+
+CREATE TABLE IF NOT EXISTS model_registry (
+    model_id TEXT PRIMARY KEY,
+    model_name TEXT NOT NULL,
+    model_family TEXT NOT NULL,
+    description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS model_versions (
+    model_version_id TEXT PRIMARY KEY,
+    model_id TEXT NOT NULL REFERENCES model_registry(model_id),
+    version TEXT NOT NULL,
+    artifact_uri TEXT,
+    parameters_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(model_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+    experiment_id TEXT PRIMARY KEY,
+    dataset_version_id TEXT REFERENCES dataset_versions(dataset_version_id),
+    model_version_id TEXT REFERENCES model_versions(model_version_id),
+    split_strategy TEXT NOT NULL,
+    random_seed INTEGER NOT NULL,
+    configuration_json TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    completed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS detection_results (
+    detection_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    experiment_id TEXT REFERENCES experiments(experiment_id),
+    sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+    event_time TEXT NOT NULL,
+    anomaly_score REAL NOT NULL,
+    predicted_label INTEGER NOT NULL CHECK(predicted_label IN (0, 1)),
+    predicted_attack_type TEXT,
+    attack_event_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+    alert_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    detection_id INTEGER NOT NULL REFERENCES detection_results(detection_id),
+    severity TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL,
+    acknowledged_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS system_logs (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    occurred_at TEXT NOT NULL,
+    level TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    device_id TEXT,
+    request_id TEXT,
+    message TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensor_health (
+    sensor_id TEXT PRIMARY KEY REFERENCES sensors(sensor_id),
+    health_score REAL CHECK(health_score BETWEEN 0 AND 1),
+    status TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_measurements_sensor_event_time
+    ON sensor_measurements(sensor_id, event_time);
+CREATE INDEX IF NOT EXISTS idx_measurements_received_at
+    ON sensor_measurements(received_at);
+CREATE INDEX IF NOT EXISTS idx_measurements_attack_event
+    ON sensor_measurements(attack_event_id);
+CREATE INDEX IF NOT EXISTS idx_detections_experiment_time
+    ON detection_results(experiment_id, event_time);
+CREATE INDEX IF NOT EXISTS idx_alerts_status_created
+    ON alerts(status, created_at);
