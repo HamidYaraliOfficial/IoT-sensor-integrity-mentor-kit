@@ -74,3 +74,41 @@ jobs:
         run: pytest -q tests/integration/test_redis_replay_guard.py
       - name: Lint
         run: ruff check src tests
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: iot-test-only
+          POSTGRES_DB: iot_integrity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iot_integrity_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      IOT_POSTGRES_URL: postgresql+psycopg://postgres:iot-test-only@localhost:5432/iot_integrity_test
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and PostgreSQL integration dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,database]"
+      - name: Run PostgreSQL schema and ingestion integration tests
+        run: pytest -q tests/integration/test_postgres_store.py
+      - name: Lint
+        run: ruff check src tests
