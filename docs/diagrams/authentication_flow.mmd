@@ -1,27 +1,31 @@
 sequenceDiagram
     autonumber
     participant D as Sensor / Gateway
-    participant API as Ingestion Adapter
+    participant API as FastAPI Ingestion API
     participant K as DeviceKeyStore
     participant H as HMAC Verifier
-    participant R as Replay Guard
+    participant R as Redis Replay Guard
     participant V as Data Validator
-    participant DB as Database
+    participant DB as PostgreSQL / SQLite
 
     D->>D: Serialize exact request bytes
     D->>D: Timestamp + Nonce + HMAC-SHA256
-    D->>API: HTTPS + 5 auth headers + body
+    D->>API: HTTP behind TLS proxy + 5 auth headers + body
+    API->>API: Enforce Content-Type and streaming body/batch limits
     API->>K: Resolve device_id + key_id
     K-->>H: Device secret
     API->>H: method + path + headers + raw body
     H->>H: Clock-skew validation
     H->>H: Recompute HMAC and constant-time compare
-    H->>R: Atomic nonce claim (Memory or Redis)
+    H->>R: Atomic nonce claim (SET NX EX)
     R-->>H: New / duplicate / unavailable
     H-->>API: Authenticated device identity
-    API->>V: Validate schema, type, unit and provenance
-    V->>DB: Store raw record + audit outcome
-    DB-->>D: Accept / reject
+    API->>API: Parse UTF-8 JSON only after HMAC succeeds
+    API->>V: Validate schema, type, unit, device and sensor ownership
+    V->>DB: Store raw measurement in one transaction
+    DB-->>API: Commit / rollback
+    API-->>D: Accept / reject response
 
-    Note over API,H: Adapter is an integration point; no HTTP endpoint is currently shipped.
-    Note over H,R: HMAC signature is request-bound, not a Bearer or JWT token.
+    Note over API,H: Device HMAC is not human login, JWT or a Bearer token.
+    Note over R,DB: Real Redis 7 + PostgreSQL 16 E2E is covered in GitHub CI.
+    Note over API,DB: TLS termination, KMS/Vault, OIDC, MQTT and production operations remain external/open.
