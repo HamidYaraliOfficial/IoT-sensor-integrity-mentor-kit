@@ -1,0 +1,48 @@
+{
+  "release": "v1.2",
+  "generated_at": "2026-12-20",
+  "language": "fa-IR",
+  "theme": "navy-blue-cyan-professional",
+  "direction": "Persian paragraphs and tables RTL/right aligned; technical identifiers LTR",
+  "counts": {
+    "pdf": 29,
+    "docx": 27,
+    "pptx": 2,
+    "png": 4,
+    "md": 3
+  },
+  "total_pdf_pages": 138,
+  "archive_entries": 65,
+  "docx_validation": {
+    "files": 27,
+    "rtl_paragraphs": 1388,
+    "paragraphs": 1388,
+    "rtl_tables": 69,
+    "tables": 69
+  },
+  "main_presentation": {
+    "slides": 16,
+    "paragraphs": 262,
+    "persian_paragraphs": 223,
+    "rtl_paragraphs": 223
+  },
+  "module_presentation": {
+    "slides": 20,
+    "paragraphs": 259,
+    "persian_paragraphs": 231,
+    "rtl_paragraphs": 231
+  },
+  "speaker_script": {
+    "docx": "IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.2.docx",
+    "pdf": "IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.2.pdf",
+    "markdown": "SPEAKER_SCRIPT_FA_v1.2.md",
+    "sections": 16,
+    "estimated_duration": "17-19 minutes"
+  },
+  "archive": {
+    "file": "IoT_Sensor_Integrity_Deliverables_FA_v1.2.zip",
+    "bytes": 7245958,
+    "sha256": "06be407b25b0001198b1d929d16543c4ddef93ea567e1940cc606c5c8e596f50"
+  },
+  "github_binary_upload": "pending - binary files have been generated and validated locally; binary write action is unavailable in current GitHub connector session"
+}
