@@ -1,0 +1,42 @@
+name: Experiment / benchmark record
+description: Register a reproducible experiment or benchmark.
+title: "[EXPERIMENT] "
+labels: [experiment]
+body:
+  - type: input
+    id: objective
+    attributes:
+      label: Hypothesis and objective
+    validations:
+      required: true
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset/version/hash
+    validations:
+      required: true
+  - type: input
+    id: split
+    attributes:
+      label: Split protocol
+      placeholder: temporal / device / event / cross-domain
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Random seeds
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Point-level and event-level metrics with definitions
+    validations:
+      required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Config, command, commit and artifact paths
+    validations:
+      required: true

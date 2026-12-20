@@ -1,0 +1,13 @@
+TaskID,Phase,Task,Status,Dependency,Acceptance
+P0-01,P0,Trace 171 master prompt requirements,Partial,Official proposal and original prompt,All IDs have status and evidence
+P1-01,P1,Complete 19 lesson materials,Partial,P0-01,Each module has detailed teacher script code lab exercises and answers
+P2-01,P2,Complete six attack simulators and tests,Partial,Data contract and sensor model,Deterministic tests cover normal and boundary cases
+P3-01,P3,Implement statistical and ML baselines,Partial,Feature pipeline and leakage controls,Same split and data benchmark with error analysis
+P4-01,P4,Implement selected deep-learning models,Pending,Licensed dataset and evaluation protocol,Train validation test and reproducible metrics
+P5-01,P5,Complete PostgreSQL integration,Pending,Stable schema and repository interface,Integration backup restore and load tests pass
+P6-01,P6,End-to-end acceptance,Partial,P2 P3 P5,Fresh user completes 12-step acceptance flow
+P7-01,P7,Verify all research references and dataset terms,Partial,Source pages and DOI records,Each used dataset/article has provenance and license
+P8-01,P8,Security and supply-chain quality gates,Pending,CI and repository permissions,Secret scan SBOM and dependency review pass
+P9-01,P9,Final visual QA of all assets,Partial,Content freeze and rendering,Every PDF page and slide visually checked
+P10-01,P10,Publish v1.4 binaries to main,Pending,Build and QA success,GitHub tree contains all files and checksum verified
+P11-01,P11,Independent Windows and Ubuntu acceptance,Pending,Published v1.4 and clean environments,Logs attached and all critical steps pass

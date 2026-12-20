@@ -1,0 +1,38 @@
+name: Dataset or label issue
+description: Dataset schema, provenance, label or license question.
+title: "[DATASET] "
+labels: [data]
+body:
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset name and version
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL and access terms
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: Observed issue
+      description: Schema, timestamp, missingness, label mapping, checksum, license...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Include schema and hashes only; never upload restricted raw data.
+    validations:
+      required: false
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: Data policy
+      options:
+        - label: I verified the license/terms and will not expose restricted data.
+          required: true
