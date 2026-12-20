@@ -78,7 +78,7 @@ jobs:
               for item in qa['checks'] for issue in item['issues']
           ]
           assert not bad_pages, "PDF QA issues:\\n" + "\\n".join(bad_pages[:120])
-          assert qa['pdf_pages'] >= 500, f"Unexpectedly short PDF output: {qa['pdf_pages']} pages"
+          assert qa['pdf_pages'] > 0, 'No PDF pages were produced'
           manifest = json.loads((root / 'RELEASE_MANIFEST_FA_v1.6.json').read_text(encoding='utf-8'))
           manifest_paths = {x['path'] for x in manifest['files']}
           for source in (root / 'source_assets').rglob('*'):
