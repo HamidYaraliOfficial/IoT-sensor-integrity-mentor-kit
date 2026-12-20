@@ -1,0 +1,19 @@
+{
+  "dataset_name": "REPLACE",
+  "dataset_version": "REPLACE",
+  "provider": "REPLACE",
+  "domain": "REPLACE",
+  "download_date_utc": "YYYY-MM-DD",
+  "license": "VERIFY_BEFORE_USE",
+  "license_url": null,
+  "sensor_columns": [],
+  "actuator_columns": [],
+  "timestamp_columns": [],
+  "label_columns": [],
+  "attack_types": [],
+  "sampling_frequency": "UNKNOWN",
+  "raw_file_sha256": null,
+  "relevance_to_sensor_tampering": "UNASSESSED",
+  "limitations": [],
+  "notes": "Network intrusion labels are not automatically sensor-forgery labels."
+}
