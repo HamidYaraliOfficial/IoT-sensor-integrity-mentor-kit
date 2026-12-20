@@ -147,7 +147,7 @@
 | ۱۲۵ | Benchmarking | Pending | template موجود | benchmarkهای واقعی، reproducible configs |
 | ۱۲۶ | Model Registry | Implemented / local single-writer | `registry/ModelArtifactRegistry`, `tests/test_model_registry.py` | multi-writer locking، signature/SBOM و deployment promotion باقی است |
 | ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
-| ۱۲۸ | Model Monitoring | Partial / detector-level only | drift monitor و coverage checks | registry event integration، alert routing و model performance monitoring باقی است |
+| ۱۲۸ | Model Monitoring | Partial / window monitor implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ ارتباط اختیاری با Registry checksum verification | scheduler/daemon، storage history، alert routing و multi-worker integration باقی است |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
 | ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
@@ -328,4 +328,19 @@
 | Immutable model version | Implemented | نام/نسخه و checksum؛ metadata نیز immutable | promotion/rollback و اتصال به inference service |
 | Integrity verification | Implemented | size/hash verification و کنترل مسیر | امضای کلیددار، SBOM و attestation |
 | Model monitoring | Partial | drift detectors موجودند | اتصال ثبت مدل/نسخه به پایش عملکرد و هشدار |
+
+
+
+## تکمیل فاز Model Monitoring — ۲۰ دسامبر ۲۰۲۶
+
+| شاخص | وضعیت | شاهد | محدودیت |
+|---|---|---|---|
+| Frozen reference profile | Implemented | `ModelMonitor.fit_reference` و Quantile bins | Reference باید از داده سالم/نماینده انتخاب شود |
+| Feature drift | Implemented | PSI به‌ازای هر ویژگی | PSI هشدار توزیع است، نه تشخیص حمله یا اثبات افت مدل |
+| Missingness | Implemented | Missing/non-finite rate | طبقه‌بندی علت افت داده به لایه Gateway نیاز دارد |
+| Prediction rate | Implemented | سهم خروجی مثبت در هر Batch | نرخ هشدار مثبت، Precision/Recall نیست |
+| Inference latency | Implemented | p50 و p95 milliseconds | instrumentation واقعی باید در لایه inference فراخوانی شود |
+| Labelled quality | Optional | Point metrics فقط با y_true مستقل | وابسته به Ground Truth معتبر و بدون leakage |
+| Artifact integrity | Optional | Registry checksum در هر evaluate مجدداً verify می‌شود | Artifact signing و trusted storage باقی‌اند |
+| Alerting/History | Pending | گزارش JSON هر Batch | daemon/scheduler، DB history، Prometheus/OpenTelemetry و routing باقی‌اند |
 
