@@ -72,9 +72,9 @@
 | ۵۰ | هدف آموزش پایگاه داده | Partial | Database Guide | آموزش transaction، index، isolation و backup عملی |
 | ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
 | ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
-| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic migration و آزمون همه ارتباطات/جداول |
+| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
 | ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ تست واقعی PostgreSQL 16 در CI | پوشش CRUD کامل، Migration و تست‌های backup/restore/load |
-| ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Alembic، seed data نسخه‌بندی‌شده و admin/backup scripts |
+| ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Revisionهای incremental، seed نسخه‌بندی‌شده و admin/backup scripts |
 | ۵۶ | امنیت Database | Partial | راهنما و query پارامتری | roles, least privilege, secret rotation, audit |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
@@ -343,4 +343,17 @@
 | Labelled quality | Optional | Point metrics فقط با y_true مستقل | وابسته به Ground Truth معتبر و بدون leakage |
 | Artifact integrity | Optional | Registry checksum در هر evaluate مجدداً verify می‌شود | Artifact signing و trusted storage باقی‌اند |
 | Monitoring History | Implemented | `model_monitoring_snapshots` در SQLite/PostgreSQL؛ store_monitoring_report و monitoring_count | daemon/scheduler، Prometheus/OpenTelemetry و routing باقی‌اند |
+
+
+
+## تکمیل فاز Migration نسخه‌بندی‌شده — ۲۰ دسامبر ۲۰۲۶
+
+| قابلیت | وضعیت | شاهد | محدودیت |
+|---|---|---|---|
+| Alembic configuration | Implemented | `alembic.ini`, `migrations/env.py` | کنترل secret/URL در استقرار واقعی بر عهده محیط است |
+| Schema baseline | Implemented | `0001_schema_baseline.py` از SQLite/PostgreSQL SQL schema استفاده می‌کند | Baseline فقط سازنده جداول/Indexهای مفقود است |
+| Non-destructive adoption | Implemented | `CREATE TABLE/INDEX IF NOT EXISTS`؛ داده موجود حذف نمی‌شود | schema drift پیچیده نیازمند diff و بازبینی دستی است |
+| SQLite repeatability | Tested | `tests/test_database_migrations.py` دو اجرای upgrade و حفظ جدول قبلی را می‌آزماید | downgrade اولیه مخرب نیست و پشتیبانی نمی‌شود |
+| PostgreSQL 16 repeatability | Tested in CI | `tests/integration/test_postgres_migrations.py` در Schema ایزوله | Revisionهای incremental و multi-schema deployment باقی‌اند |
+| Future downgrade | Pending | Baseline اولیه عمداً downgrade را رد می‌کند | برای Revisionهای افزایشی آینده، rollback کنترل‌شده اضافه شود |
 
