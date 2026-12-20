@@ -37,7 +37,7 @@
 | ۱۵ | ماژول شش: روش‌های آماری | Partial | `detection/statistical.py` | پیاده‌سازی EWMA/CUSUM/IQR/SPC و benchmark |
 | ۱۶ | ماژول هفت: مبانی AI/ML | Partial | Module_07 | تمرین supervised/unsupervised و انتخاب مدل با شواهد |
 | ۱۷ | ماژول هشت: الگوریتم‌های ML | Partial | `detection/classical_ml.py` | تکمیل SVM/LOF/Boosting و train/validation/test pipeline |
-| ۱۸ | ماژول نه: Deep Learning | Pending | مبانی مفهومی در Module_09 | پیاده‌سازی MLP/CNN/LSTM/GRU/Autoencoder و آزمون |
+| ۱۸ | ماژول نه: Deep Learning | Partial / پیاده‌سازی و CPU smoke test | detection/deep_learning.py؛ MLP/CNN1D/LSTM/GRU/Autoencoder و tests/test_deep_learning_models.py؛ PyTorch اختیاری | benchmark چند Seed/دیتاست، calibration، مقایسه آماری و ارزیابی GPU هنوز باز است |
 | ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
 | ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
 | ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
@@ -80,7 +80,7 @@
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
 | ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
 | ۶۰ | معماری نرم‌افزار تفصیلی | Partial | package structure | component API و end-to-end contracts |
-| ۶۱ | داشبورد اختیاری | Pending | هنوز پیاده‌سازی نشده | Streamlit/Web dashboard در صورت حفظ دامنه |
+| ۶۱ | داشبورد اختیاری | Partial / پیاده‌سازی پایه | dashboard/app.py و dashboard/detectors.py؛ آزمون smoke و اجرای آفلاین Streamlit | اتصال API زنده، کنترل دسترسی کاربر، monitoring و آزمون بار dashboard باز است |
 | ۶۲ | طراحی آزمایش | Partial | Evaluation Protocol | ثبت preregistered hypotheses و execution artifacts |
 | ۶۳ | جلوگیری از Leakage | Partial | feature validation و guides | group split و tests برای overlap/ground truth |
 | ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
@@ -138,7 +138,7 @@
 | ۱۱۶ | Uncertainty Estimation | Pending | در محتوای advanced | calibration، abstention و tests |
 | ۱۱۷ | Online Detection و Edge AI | Pending | محتوای مفهومی | streaming detector و latency/memory benchmark |
 | ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
-| ۱۱۹ | Sensor Trust Scoring | Pending | ماتریس نیازمندی | تعریف score، calibration و case studies |
+| ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
 | ۱۲۰ | Graph-Based Sensor Relationships | Partial | cross-sensor chart/concept | graph construction و graph model tests |
 | ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
 | ۱۲۲ | تحلیل آماری نتایج | Partial | metric guides | CI، effect size و repeated-seed analysis |
@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / بهبود‌یافته در v1.6 | HMAC، validation، Redis replay adapter، پارامتری‌بودن DB و CI در Python 3.11/3.12 | SAST، secret scanning در history، dependency review و KMS lifecycle هنوز لازم است |
 | ۱۳۳ | Software Supply Chain | Pending | requirements pins | SBOM, dependency review, provenance/attestation |
-| ۱۳۴ | Access Control | Pending | docs only | user roles and API auth if API enters scope |
+| ۱۳۴ | Access Control | Partial / Device API | HMAC-authenticated POST /api/v1/measurements با timestamp، nonce، Redis replay و validation | OIDC/JWT، Session و RBAC کاربران انسانی پیاده‌سازی نشده‌اند؛ TLS/Rate Limit در Gateway لازم است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -165,7 +165,7 @@
 | ۱۴۳ | Dependencies | Partial | requirements and workflow | dependency graph and critical path |
 | ۱۴۴ | Automated Quality Control | Partial | GitHub Actions for code/docs | all artifact and security quality gates |
 | ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
-| ۱۴۶ | Issue Templates | Pending | not verified | bug, dataset, experiment, docs templates |
+| ۱۴۶ | Issue Templates | Done | .github/ISSUE_TEMPLATE/؛ فرم‌های Bug، Dataset، Experiment، Documentation و تنظیم منع Issue خالی | بازبینی تجربه مشارکت‌کننده در آینده |
 | ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
 | ۱۴۸ | GitHub Security | Partial | secret policies documented | secret scanning, Dependabot, dependency review, permissions |
 | ۱۴۹ | No fabricated results | Done | clear synthetic/actual separation in docs | enforce for every new chart/result |
@@ -289,3 +289,12 @@
 
 
 **شاهد پذیرش CI:** [Workflow 50664764842](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50664764842) — پنج Job موفق؛ تست API/E2E برابر ۱۱، تست PostgreSQL برابر ۸ و تست Redis رقابتی موفق. این شاهد، آزمون آزمایشگاهی CI است و به معنی آزمون Gateway سخت‌افزاری یا آماده‌بودن Production نیست.
+
+
+## ممیزی تکمیلی قابلیت‌های موجود — ۲۰ دسامبر ۲۰۲۶
+
+- Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
+- داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
+- Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
+- API دریافت دستگاه از طریق HMAC در main پیاده‌سازی و در CI با Redis/PostgreSQL واقعی آزموده می‌شود؛ احراز هویت کاربران انسانی و RBAC هنوز پیاده‌سازی نشده‌اند.
+- قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.

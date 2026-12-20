@@ -1,0 +1,33 @@
+name: Documentation improvement / بهبود مستندات
+description: Report an unclear, incorrect, or missing educational document.
+title: "[DOCS] "
+labels: ["documentation", "triage"]
+body:
+  - type: input
+    id: path
+    attributes:
+      label: File path or module
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is unclear or incorrect?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Proposed correction or missing content
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Persian
+        - English
+        - Both
+    validations:
+      required: true

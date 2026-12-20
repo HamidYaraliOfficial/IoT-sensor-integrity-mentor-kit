@@ -1,0 +1,37 @@
+name: Experiment proposal / پیشنهاد آزمایش
+description: Propose a reproducible model, robustness, or performance experiment.
+title: "[EXPERIMENT] "
+labels: ["experiment", "research"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question / پرسش پژوهشی
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis and expected contribution
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Dataset split, baselines, seeds, and metrics
+      description: State how leakage is prevented and how thresholds are selected.
+    validations:
+      required: true
+  - type: textarea
+    id: resources
+    attributes:
+      label: Compute and dependencies
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Artifacts and acceptance criteria
+      description: List the expected configs, logs, metrics, and reproducibility evidence.
+    validations:
+      required: true
