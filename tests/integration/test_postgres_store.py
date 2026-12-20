@@ -6,6 +6,7 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -13,6 +14,7 @@ pytest.importorskip("sqlalchemy")
 pytest.importorskip("psycopg")
 
 from iot_sensor_integrity.database import PostgresStore  # noqa: E402
+from iot_sensor_integrity.monitoring import ModelMonitor  # noqa: E402
 
 
 @pytest.fixture
@@ -373,3 +375,75 @@ def test_postgres_store_rejects_sensor_metadata_mutation(
         postgres_store.store_dataframe(mutated)
 
     assert postgres_store.measurement_count(sensor_id) == before
+
+
+
+def test_postgres_store_persists_model_monitoring_snapshots(
+    postgres_store: PostgresStore,
+) -> None:
+    rng = np.random.default_rng(42)
+    reference = pd.DataFrame(
+        {
+            "temperature_z": rng.normal(0.0, 1.0, 120),
+            "pressure_delta": rng.normal(0.0, 0.8, 120),
+        }
+    )
+    monitor = ModelMonitor("pg-sensor-detector", "2.1.0").fit_reference(reference)
+    current = reference.copy(deep=True)
+    current["temperature_z"] += 4.0
+    report = monitor.evaluate(
+        current,
+        predictions=np.ones(len(current), dtype=int),
+        inference_latency_ms=np.full(len(current), 12.0),
+    )
+
+    assert postgres_store.monitoring_count() >= 0
+    monitoring_id = postgres_store.store_monitoring_report(report)
+
+    assert monitoring_id > 0
+    assert postgres_store.monitoring_count() >= 1
+    assert postgres_store.monitoring_count("pg-sensor-detector", "2.1.0") == 1
+
+    with postgres_store._engine.connect() as connection:
+        row = connection.execute(
+            postgres_store._text(
+                """SELECT model_name, model_version, sample_count, anomaly_rate,
+                          missing_rates_json, psi_by_feature_json, alerts_json,
+                          labelled_metrics_json
+                   FROM model_monitoring_snapshots WHERE monitoring_id = :monitoring_id"""
+            ),
+            {"monitoring_id": monitoring_id},
+        ).mappings().one()
+
+    import json
+
+    assert row["model_name"] == "pg-sensor-detector"
+    assert row["model_version"] == "2.1.0"
+    assert row["sample_count"] == 120
+    assert row["anomaly_rate"] == pytest.approx(1.0)
+    assert json.loads(row["missing_rates_json"])["temperature_z"] == pytest.approx(0.0)
+    assert json.loads(row["psi_by_feature_json"])["temperature_z"] > 0.0
+    assert "feature_drift:temperature_z" in json.loads(row["alerts_json"])
+    assert row["labelled_metrics_json"] is None
+
+
+def test_postgres_store_rejects_invalid_monitoring_report_atomically(
+    postgres_store: PostgresStore,
+) -> None:
+    report = {
+        "model_name": "bad-detector",
+        "model_version": "v1",
+        "observed_at": "2026-12-20T12:00:00+00:00",
+        "sample_count": 10,
+        "anomaly_rate": 1.5,
+        "latency_p50_ms": 1.0,
+        "latency_p95_ms": 2.0,
+        "missing_rates": {"temperature_z": 0.0},
+        "psi_by_feature": {"temperature_z": 0.0},
+        "alerts": [],
+        "labelled_metrics": None,
+    }
+    before = postgres_store.monitoring_count()
+    with pytest.raises(ValueError, match="anomaly_rate"):
+        postgres_store.store_monitoring_report(report)
+    assert postgres_store.monitoring_count() == before
