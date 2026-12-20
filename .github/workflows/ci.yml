@@ -130,3 +130,25 @@ jobs:
         run: pytest -q tests/integration/test_postgres_store.py
       - name: Lint
         run: ruff check src tests
+
+  api-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,api]"
+      - name: Run authenticated HTTP ingestion tests
+        run: pytest -q tests/integration/test_ingestion_api.py
+      - name: Lint
+        run: ruff check src tests
