@@ -559,6 +559,20 @@ def project_10_sqlite_evidence(
     backup_path = store.backup(target / "evidence-backup.sqlite3")
     restored = SQLiteStore(backup_path)
     restored.initialize()
+    with store.connect() as connection:
+        experiment_rows = int(
+            connection.execute(
+                "SELECT COUNT(*) FROM experiments WHERE experiment_id = ?",
+                (experiment_id,),
+            ).fetchone()[0]
+        )
+    with restored.connect() as connection:
+        restored_experiments = int(
+            connection.execute(
+                "SELECT COUNT(*) FROM experiments WHERE experiment_id = ?",
+                (experiment_id,),
+            ).fetchone()[0]
+        )
     report = {
         "project_id": "10",
         "status": "completed",
@@ -567,12 +581,8 @@ def project_10_sqlite_evidence(
         "stored_predictions": store.detection_count(),
         "stored_predictions_returned": prediction_rows,
         "experiment_id": experiment_id,
-        "experiment_rows": int(
-            store.connect().execute(
-                "SELECT COUNT(*) FROM experiments WHERE experiment_id = ?",
-                (experiment_id,),
-            ).fetchone()[0]
-        ),
+        "experiment_rows": experiment_rows,
+        "restored_experiments": restored_experiments,
         "restored_measurements": restored.measurement_count(),
         "restored_predictions": restored.detection_count(),
         "database_health": restored.health_check(),
@@ -586,5 +596,7 @@ def project_10_sqlite_evidence(
         raise RuntimeError("SQLite backup did not preserve measurement count")
     if report["restored_predictions"] != report["stored_predictions"]:
         raise RuntimeError("SQLite backup did not preserve prediction count")
+    if report["restored_experiments"] != report["experiment_rows"]:
+        raise RuntimeError("SQLite backup did not preserve experiment record")
     write_json(target / "sqlite_evidence_report.json", report)
     return report
