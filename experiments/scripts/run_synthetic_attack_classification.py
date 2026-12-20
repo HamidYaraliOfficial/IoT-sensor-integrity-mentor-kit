@@ -167,7 +167,6 @@ def run_experiment(
     test_metrics = multiclass_metrics(labels.iloc[test_idx], test_predictions)
 
     validation_rows = aligned.iloc[validation_idx].reset_index(drop=True)
-    validation_predictions_array = validation_predictions.to_numpy()
     candidate_results: list[dict[str, object]] = []
     for min_run in (1, 2, 3, 5, 8, 12):
         smoothed_validation = _smooth(
