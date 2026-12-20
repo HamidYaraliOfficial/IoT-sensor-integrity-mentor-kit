@@ -10,6 +10,7 @@ import json
 import logging
 import os
 from datetime import datetime, timezone
+from uuid import uuid4
 from typing import Any, Protocol
 
 import pandas as pd
@@ -25,6 +26,7 @@ from iot_sensor_integrity.security.auth import (
     MemoryReplayGuard,
     RedisReplayGuard,
 )
+from iot_sensor_integrity.security.audit import SecurityAuditEvent
 from iot_sensor_integrity.security.oidc import (
     OIDCAuthenticationError,
     OIDCSettings,
@@ -70,6 +72,9 @@ class MeasurementStore(Protocol):
 
     def health_check(self) -> dict[str, Any]:
         """Return a database connectivity status."""
+
+    def record_security_event(self, event: SecurityAuditEvent) -> int:
+        """Persist one security authorization decision without credentials."""
 
 
 def _environment_settings() -> AuthSettings:
@@ -232,22 +237,80 @@ def create_app(
 
     bearer_scheme = HTTPBearer(auto_error=False)
 
+    def write_model_registry_audit(
+        *,
+        request_id: str,
+        outcome: str,
+        reason: str,
+        principal: Any | None = None,
+        models_returned: int | None = None,
+    ) -> None:
+        """Write an authorization event before returning the corresponding response."""
+        event = SecurityAuditEvent(
+            request_id=request_id,
+            occurred_at=datetime.now(timezone.utc),
+            outcome=outcome,  # type: ignore[arg-type]
+            reason=reason,
+            actor_sub=principal.subject if principal is not None else None,
+            actor_issuer=principal.issuer if principal is not None else None,
+            roles=tuple(sorted(principal.roles)) if principal is not None else (),
+            scopes=tuple(sorted(principal.scopes)) if principal is not None else (),
+            models_returned=models_returned,
+        )
+        recorder = getattr(store, "record_security_event", None)
+        if not callable(recorder):
+            LOGGER.error(
+                "Security audit sink is unavailable request_id=%s", request_id
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Security audit storage is unavailable",
+            )
+        try:
+            recorder(event)
+        except Exception as exc:  # noqa: BLE001 - never bypass an unavailable audit sink
+            LOGGER.error(
+                "Security audit persistence failed request_id=%s error_type=%s",
+                request_id,
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Security audit storage is unavailable",
+            ) from exc
+
     @app.get("/api/v1/admin/models", tags=["human-admin"])
     async def list_registered_models(
         credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),  # noqa: B008
     ) -> dict[str, Any]:
+        request_id = uuid4().hex
         if credentials is None or credentials.scheme.lower() != "bearer":
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="missing_bearer",
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Bearer access token is required",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         if oidc_verifier is None:
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="oidc_not_configured",
+            )
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Human OIDC access is not configured",
             )
         if model_registry is None:
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="registry_not_configured",
+            )
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Model registry is not configured",
@@ -255,11 +318,17 @@ def create_app(
         try:
             principal = oidc_verifier.verify(credentials.credentials)
         except OIDCAuthenticationError as exc:
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="invalid_token",
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Human access token is invalid",
                 headers={"WWW-Authenticate": "Bearer"},
             ) from exc
+
         allowed_roles = {
             value.strip()
             for value in os.getenv(
@@ -268,13 +337,56 @@ def create_app(
             if value.strip()
         }
         if not principal.has_any_role(allowed_roles):
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="role_denied",
+                principal=principal,
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="The authenticated user does not have a model-read role",
             )
+        if not principal.has_all_scopes({"models:read"}):
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="scope_denied",
+                principal=principal,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The authenticated user does not have the models:read scope",
+            )
+        try:
+            models = model_registry.list_models()
+        except Exception as exc:  # noqa: BLE001 - registry errors must be audited
+            write_model_registry_audit(
+                request_id=request_id,
+                outcome="error",
+                reason="registry_read_failed",
+                principal=principal,
+            )
+            LOGGER.error(
+                "Model registry read failed request_id=%s error_type=%s",
+                request_id,
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Model registry is unavailable",
+            ) from exc
+        write_model_registry_audit(
+            request_id=request_id,
+            outcome="allowed",
+            reason="access_granted",
+            principal=principal,
+            models_returned=len(models),
+        )
         return {
             "subject": principal.subject,
-            "models": model_registry.list_models(),
+            "models": models,
+            "request_id": request_id,
         }
 
     @app.get("/healthz", tags=["health"])
