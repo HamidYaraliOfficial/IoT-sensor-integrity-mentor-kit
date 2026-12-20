@@ -55,7 +55,7 @@
 | ۳۳ | کدهای الزامی تولید/حمله/پردازش/تشخیص/ارزیابی/DB | Partial | ماژول‌های موجود | تکمیل روش‌های مفقود و acceptance tests سرتاسری |
 | ۳۴ | استاندارد کدها | Partial | Ruff و CI | افزودن type checking، security lint و coverage gate |
 | ۳۵ | مدل رفتاری پنج حسگر | Partial | `sensor_simulator.py` | کالیبراسیون/مدل فیزیکی و operating modes واقع‌گرایانه‌تر |
-| ۳۶ | سناریوهای محیطی | Pending | سطح دشواری generator | دما/رطوبت/بار/تغییر رژیم/خرابی حسگر و نویز قابل تنظیم |
+| ۳۶ | سناریوهای محیطی | Implemented / synthetic only | `simulation/environment.py`, `EnvironmentalProfile`, `test_environment_profiles.py` | plant calibration، چندخرابی هم‌زمان و validation روی داده واقعی باقی است |
 | ۳۷ | قابلیت تنظیم simulator | Partial | seed/level و پارامترهای حمله | پیکربندی یکپارچه، validation و tests برای مرزهای پارامتر |
 | ۳۸ | اصول Attack Simulation و حفظ baseline | Partial | attacks + dataset builder | آزمون مرزی/ترکیبی و audit تغییرات برای همه سناریوها |
 | ۳۹ | FDI | Partial | Attack_01 و simulator | سناریوهای ثابت/مقیاس‌دار/وابسته به فرایند و تست |
@@ -145,9 +145,9 @@
 | ۱۲۳ | Robustness Testing | Pending | نیاز در coverage matrix | نویز، missingness، drift، adversarial variants |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
 | ۱۲۵ | Benchmarking | Pending | template موجود | benchmarkهای واقعی، reproducible configs |
-| ۱۲۶ | Model Registry | Pending | model card template | registry implementation and tests |
-| ۱۲۷ | Model Versioning | Partial | model card/experiment docs | versioned artifact store and migration |
-| ۱۲۸ | Model Monitoring | Pending | design only | performance/drift monitor and alerts |
+| ۱۲۶ | Model Registry | Implemented / local single-writer | `registry/ModelArtifactRegistry`, `tests/test_model_registry.py` | multi-writer locking، signature/SBOM و deployment promotion باقی است |
+| ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
+| ۱۲۸ | Model Monitoring | Partial / detector-level only | drift monitor و coverage checks | registry event integration، alert routing و model performance monitoring باقی است |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
 | ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
@@ -314,3 +314,18 @@
 - به‌جای برچسب قطعی، مجموعه کلاس‌های سازگار برای هر نمونه بازگردانده می‌شود.
 - سنجه‌ها: empirical coverage، average set size، singleton rate و empty-set rate.
 - ادعای پوشش فقط تحت فرض exchangeability و به‌صورت marginal است؛ ضمانت class-conditional یا مقاوم به dataset shift ادعا نمی‌شود.
+
+
+## تکمیل فاز سناریوهای محیطی و رجیستری Artifact — ۲۰ دسامبر ۲۰۲۶
+
+| قابلیت | وضعیت | شاهد | مرز/کار باز |
+|---|---|---|---|
+| Ambient temperature/humidity offsets | Implemented | `EnvironmentalProfile` | اعتبارسنجی با فرایند فیزیکی واقعی |
+| Process load/noise/regime shift | Implemented | `process_load_scale`, `noise_scale`, `regime_change_index` | کالیبراسیون به داده plant |
+| Sensor fault injection | Implemented | dropout/stuck/bias/drift در بازه کنترل‌شده | چندخرابی هم‌زمان و مدل خرابی مبتنی بر سخت‌افزار |
+| Ground Truth separation | Implemented | خرابی محیطی/عملیاتی به‌صورت label=0 می‌ماند؛ حمله باید جداگانه اعمال شود | سیاست ترکیب چند حمله و چند خرابی |
+| Model file registry | Implemented | SHA-256 content-addressed artifacts؛ عدم اجرای/Deserialize فایل | چندنویسنده، Object Storage و Artifact Signing |
+| Immutable model version | Implemented | نام/نسخه و checksum؛ metadata نیز immutable | promotion/rollback و اتصال به inference service |
+| Integrity verification | Implemented | size/hash verification و کنترل مسیر | امضای کلیددار، SBOM و attestation |
+| Model monitoring | Partial | drift detectors موجودند | اتصال ثبت مدل/نسخه به پایش عملکرد و هشدار |
+
