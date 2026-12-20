@@ -737,3 +737,17 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] به‌روزرسانی SBOM/گزارش QA تنها پس از موفقیت اجرای ممیزی جدید انجام می‌شود.
 
 **مرز فنی:** استفاده پروژه از API پایه `FileLock` است و آزمون‌های Model Registry رقابت چندفرایندی را بررسی می‌کنند؛ با وجود این، وابستگی آسیب‌پذیر ارتقا داده شد و استثنای CVE ثبت/نادیده گرفته نشده است.
+
+
+## تجمیع شواهد نهایی کد، سیستم‌عامل، امنیت و Benchmark — ۲۰ دسامبر ۲۰۲۶
+
+**Commit آزموده‌شده:** `1da632ca872474d79d540b221f34c0c42754d7a9926e9d51639b0999b99e586e`
+
+- [x] [Python CI #50690503816](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503816): Python 3.11/3.12، API، Redis و PostgreSQL — پنج از پنج Job موفق.
+- [x] [Clean OS acceptance #50690503770](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503770): Windows و Ubuntu × Python 3.11/3.12 — چهار از چهار Runner موفق؛ نصب venv، `pip check`، CLI فارسی، Benchmark smoke، تست‌ها و Ruff.
+- [x] [Gitleaks #50690503733](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503733): ۴۰۵ Commit و حدود ۹٫۶۵ MB تاریخچه؛ بدون Secret تازه.
+- [x] [SBOM + pip-audit #50690503754](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503754): CycloneDX 1.6، ۷۲ Component، ممیزی ۷۱ dependency ثالث و صفر CVE شناخته‌شده؛ FileLock به 4.7.0 ارتقا یافت.
+- [x] [Synthetic benchmark #50690503686](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503686): ۹ سناریو، ۵۴ اجرای Detector و ۱۸ aggregation؛ ضعف Baselineها در گزارش QA و راهنمای Benchmark ثبت شد.
+- [x] CLI فارسی Windows، Device Audit، Rollback اتمیک Measurement/Audit و تست چندفرایندی Registry پس از ارتقای FileLock اجرا شدند.
+
+**مرز باز:** Desktop شخصی کاربر، Gateway/HIL و داده فیزیکی واقعی به این Runnerها متصل نشده‌اند. IdP/MFA/Token lifecycle، MQTT/mTLS، TLS/KMS/Vault/HSM، SIEM/WORM، DR/Load و Cross-Domain واقعی همچنان خارج از پذیرش انجام‌شده‌اند.

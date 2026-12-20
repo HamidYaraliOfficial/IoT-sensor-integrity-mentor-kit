@@ -24,7 +24,7 @@
 |---|---|---|---|
 | SW-01 | ساختار ماژولار و قابل نصب | Implemented baseline | pyproject.toml و src/ |
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
-| SW-03 | اجرای Detectorها | Partial | Baselineهای آماری و مدل‌های تکمیلی موجود؛ Benchmark کامل باز است |
+| SW-03 | Partial / synthetic benchmark complete | شش Detector؛ ۳ Seed × ۳ Level × ۶ روش، ۵۴ اجرا و ۱۸ تجمیع؛ Point/Event metrics و Hash دیتاست ثبت شده | Macro-F1 Baselineها پایین است؛ calibration، threshold analysis، ML/DL چنددیتاستی و داده میدانی باز است |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
 | SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
@@ -47,7 +47,7 @@
 | DB-02 | PostgreSQL | Implemented baseline | PostgresStore و Integration در CI با PostgreSQL 16 |
 | DB-03 | Schema و Referential Integrity | Partial | Schema موجود؛ Migration/CRUD/Benchmark کامل‌تر نیاز است |
 | DB-04 | Backup/Restore | Partial / آزمون محلی CI | پروژه کوچک ۱۰ بقای Measurement، Prediction و Experiment را در Backup/Restore SQLite بررسی می‌کند؛ Disaster Recovery عملیاتی همچنان باز است |
-| DB-05 | امنیت دیتابیس | Partial | Query پارامتری، Audit انسانی/دستگاهی و Transaction اتمیک؛ Role عملیاتی، encryption و SIEM مرکزی باز است |
+| DB-05 | امنیت دیتابیس | Partial / امنیت نرم‌افزاری بهبود‌یافته | Query پارامتری، Audit انسانی/دستگاهی، Transaction اتمیک؛ FileLock>=4.7.0؛ SBOM شامل ۷۲ مؤلفه و pip-audit برای ۷۱ وابستگی ثالث با صفر CVE شناخته‌شده | Role عملیاتی، encryption، SIEM مرکزی و DR همچنان باز است |
 
 ## ۵. معیار پژوهشی و ارزیابی
 
@@ -56,7 +56,7 @@
 | RES-01 | روش‌ها توجیه علمی دارند | Partial | اسناد روش‌شناسی موجود؛ مرور نظام‌مند تمام روش‌ها لازم است |
 | RES-02 | Baseline وجود دارد | Implemented baseline | Robust Z-score و روش‌های آماری |
 | RES-03 | جلوگیری از Leakage | Partial | Split و Reference Calibration موجود؛ آزمون‌های چندسناریویی بیشتر لازم است |
-| RES-04 | Point/Event metrics | Implemented baseline | point_metrics و event_metrics؛ Benchmark کامل نشده |
+| RES-04 | Implemented / synthetic multi-seed baseline | point_metrics و event_metrics در ۵۴ اجرای Detector؛ CSV/JSON و mean/std برای ۳ Seed × ۳ Level | نتیجه‌ها آموزشی و ضعیف‌اند؛ Cross-Domain و داده واقعی وجود ندارد |
 | RES-05 | تفکیک نتایج واقعی و فرضی | Partial | خروجی Synthetic صریحاً برچسب خورده؛ نتایج میدانی وجود ندارد |
 | RES-06 | محدودیت‌ها مستندند | Partial | در راهنماها و پروژه مرجع؛ گزارش چندSeed لازم است |
 
@@ -65,11 +65,12 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | PASS — full-history secret scan | Gitleaks commitهای فعلی و تاریخچه ۳۹۱ Commit (حدود ۹٫۶۱ MB) را اسکن کرد؛ موردی یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق Commit/File/Rule/Line مستثنا شده است |
+| GH-02 | PASS — full-history secret scan | Gitleaks تاریخچه ۴۰۵ Commit و حدود ۹٫۶۵ MB را در Run #50690503733 اسکن کرد؛ Secret تازه‌ای یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق مستثنا شده است |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | GitHub Actions | PASS برای Python CI و Release v1.6 | Python CI #50681472165 پنج Job موفق؛ Build #50681240101 و Validate #50681240145 موفق |
+| GH-04 | PASS — CI, OS, Security and Benchmark workflows | Python CI #50690503816 پنج Job؛ OS #50690503770 چهار Runner؛ Gitleaks #50690503733؛ SBOM #50690503754؛ Benchmark #50690503686؛ Release Build/Validate نیز موفق | پذیرش دستی Desktop، HIL و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب در venv مستقل، `pip check`، اجرای CLI فارسی، آزمون‌های مرجع/امنیت/API و Ruff همگی موفق؛ سیستم شخصی کاربر و HIL هنوز پذیرش جدا می‌خواهند |
+| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب venv، `pip check`، CLI فارسی، Benchmark smoke، تست‌ها و Ruff موفق در Run #50690503770 | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
+| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50690503754: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث Pin‌شده؛ صفر آسیب‌پذیری شناخته‌شده | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
 
 ## ۷. قاعده بستن معیار
 

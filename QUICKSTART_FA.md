@@ -137,6 +137,14 @@ python -m examples.small_projects.run_all --project 04 --seed 42
 
 خروجی هر پروژه در پوشه مستقل ذخیره می‌شود. راهنمای هر ده نمونه و محدودیت‌های آن‌ها در [examples/small_projects/README_FA.md](examples/small_projects/README_FA.md) قرار دارد.
 
+## اجرای Benchmark تکرارپذیر چندSeed و چندLevel
+
+```bash
+iot-integrity benchmark --seeds 7 17 29 --levels 1 2 3 --samples-per-sensor 1000 --calibration-samples 100 --output-dir artifacts/synthetic_benchmark
+```
+
+خروجی شامل ۵۴ اجرای شش Detector روی ۹ سناریوی مصنوعی، CSV اجراها، تجمیع میانگین/انحراف معیار و JSON شامل SHA-256 دیتاست‌هاست. این Benchmark آموزشی است؛ برای ادعای عملکرد واقعی به داده دارای مجوز، Split مستقل و ارزیابی بین‌دامنه‌ای نیاز است. جزئیات در [راهنمای Benchmark](docs/SYNTHETIC_BENCHMARK_GUIDE_FA.md) آمده است.
+
 ## ۱۱. راهنماهای بعدی
 
 - [راهنمای معماری](docs/architecture_fa.md)

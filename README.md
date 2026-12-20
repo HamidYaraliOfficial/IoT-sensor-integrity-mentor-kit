@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** نسخه ۱٫۶ بازتولید و در `main` منتشر شده است: ۵۹ PDF با ۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ فونت Noto Sans Arabic، RTL برابر ۱۰۰٪ در کنترل‌های Word/PowerPoint و صفر صفحه خالی. Python CI روی Commit `0d77f43` پنج از پنج Job را موفق اجرا کرده است. گزارش و شواهد در [QUALITY_ASSURANCE_REPORT.md](QUALITY_ASSURANCE_REPORT.md) موجودند.
+> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی. Python CI پنج Job، پذیرش Windows/Ubuntu چهار Runner، Gitleaks تاریخچه ۴۰۵ Commit، SBOM/CVE برای ۷۱ وابستگی ثالث (صفر CVE شناخته‌شده) و Benchmark مصنوعی ۵۴ اجرا همگی در آخرین مجموعه Workflowها موفق‌اند. [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را نگه می‌دارد.
 
 ## شروع سریع
 
@@ -177,7 +177,7 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 - برنامه اجرایی نسخهٔ نهایی: docs/PROJECT_PLAN_V1.4.md
 
 ### وضعیت علمی و فنی
-شبیه‌ساز فعلی، پنج نوع حسگر مصنوعی و شش تبدیل آفلاین دستکاری را پوشش می‌دهد. SQLite مسیر پیش‌فرض محلی و `PostgresStore` مسیر اختیاری PostgreSQL است؛ درج داده روی PostgreSQL 16 در CI آزمایش می‌شود. TimescaleDB/Hypertable، Revisionهای incremental، backup/restore عملیاتی و benchmark پایگاه‌داده هنوز باز هستند. داشبورد Streamlit آفلاین و ماژول‌های اختیاری ML/DL موجودند؛ API دریافت دستگاه و اعتبارسنجی Access Token/Role انسانی پیاده شده‌اند؛ MQTT، صدور/مدیریت حساب کاربری، XAI/uncertainty و آزمون مستقل Windows/Ubuntu در ماتریس به‌عنوان کار باز ثبت می‌شوند. هیچ دادهٔ مصنوعی به‌عنوان اندازه‌گیری صنعتی یا نتیجهٔ تجربی مدل معرفی نمی‌شود.
+شبیه‌ساز پنج نوع حسگر مصنوعی و شش خانواده دستکاری را پوشش می‌دهد. SQLite و PostgreSQL 16 در CI آزمایش می‌شوند؛ TimescaleDB/Hypertable، Revisionهای incremental، Backup/Restore و Load Test عملیاتی باز هستند. داشبورد Streamlit آفلاین و ماژول‌های ML/DL موجودند؛ HMAC ingestion، OIDC/JWT Resource Server، Human RBAC، Device Audit، OIDC Audit و Secret-file support پیاده شده‌اند. پذیرش تمیز GitHub-hosted روی Windows/Ubuntu و Python 3.11/3.12 موفق است؛ MQTT، مدیریت حساب/MFA/Token در IdP، SIEM مرکزی، HIL و اجرای دستی روی Desktop کاربر همچنان بازند. Benchmark مصنوعی فعلی F1 ضعیفی برای Baselineها نشان می‌دهد و نباید به‌عنوان عملکرد صنعتی معرفی شود.
 
 **وضعیت باینری‌ها:** تنها پس از موفقیت اجرای Workflow انتشار نسخهٔ ۱٫۴ و مشاهدهٔ فایل‌ها در مسیر بالا، نسخهٔ ۱٫۴ منتشرشده تلقی می‌شود.
 
@@ -285,7 +285,7 @@ streamlit run dashboard/app.py
 - [متن سخنرانی PDF](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.pdf) و [Word قابل ویرایش](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.docx)
 - [گزارش QA](docs/releases/v1.5/files/QA_REPORT_FA_v1.5.json) و [خلاصه نهایی QA](docs/releases/v1.5/FINAL_QA_SUMMARY_FA.md)
 
-**نتیجه QA:** ۵۹ PDF با ۷۴۱ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ ارائه ماژولی، ۱۰۰٪ RTL در Word و PowerPoint، صفر عکس شخصی، ۴۶ پیش‌نمایش QA و CRC معتبر ZIP. جزئیات و محدودیت‌های فنی در فهرست تحویل ثبت شده‌اند.
+**نتیجه تاریخی QA نسخه ۱٫۵:** ۵۹ PDF با ۷۴۱ صفحه و ۴۶ پیش‌نمایش QA. این شمار صفحه/پیش‌نمایش مربوط به نسخه قبلی است؛ نتیجه نهایی نسخه ۱٫۶ در بخش انتشار پایین‌تر و در گزارش QA برابر ۴۶۹ صفحه و ۳۷ Preview Sheet ثبت شده است.
 
 
 ---
