@@ -1,5 +1,11 @@
 name: Validate Persian IoT Sensor Integrity release v1.6
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/validate-release-v1-6.yml'
+      - '.github/workflows/build-release-v1-6.yml'
+      - 'docs/releases/v1.6/source/**'
   pull_request:
     branches: [main]
     paths:
@@ -54,6 +60,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, hashlib
+          import xml.etree.ElementTree as ET
           from pathlib import Path
           from zipfile import ZipFile
           root = Path('docs/releases/v1.6/files')
@@ -79,6 +86,37 @@ jobs:
           ]
           assert not bad_pages, "PDF QA issues:\\n" + "\\n".join(bad_pages[:120])
           assert qa['pdf_pages'] > 0, 'No PDF pages were produced'
+
+          # Code samples must override the document's default RTL direction.
+          ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+          val_attr = '{' + ns['w'] + '}val'
+          code_paragraphs = 0
+          for docx_path in docx:
+              with ZipFile(docx_path) as package:
+                  xml_root = ET.fromstring(package.read('word/document.xml'))
+              for paragraph in xml_root.findall('.//w:p', ns):
+                  code_runs = []
+                  for run in paragraph.findall('.//w:r', ns):
+                      rpr = run.find('w:rPr', ns)
+                      fonts = rpr.find('w:rFonts', ns) if rpr is not None else None
+                      if fonts is not None and fonts.get('{'+ns['w']+'}ascii') == 'DejaVu Sans Mono':
+                          code_runs.append((run, rpr))
+                  if not code_runs:
+                      continue
+                  ppr = paragraph.find('w:pPr', ns)
+                  bidi = ppr.find('w:bidi', ns) if ppr is not None else None
+                  assert bidi is not None and bidi.get(val_attr) == '0', (
+                      f'Code paragraph is not LTR: {docx_path.name}'
+                  )
+                  for _, rpr in code_runs:
+                      rtl = rpr.find('w:rtl', ns)
+                      assert rtl is not None and rtl.get(val_attr) == '0', (
+                          f'Code run has RTL enabled: {docx_path.name}'
+                      )
+                  code_paragraphs += 1
+          assert code_paragraphs > 0, 'No LTR monospace code blocks were found'
+          print(f'Validated {code_paragraphs} LTR monospace code paragraphs')
+
           manifest = json.loads((root / 'RELEASE_MANIFEST_FA_v1.6.json').read_text(encoding='utf-8'))
           manifest_paths = {x['path'] for x in manifest['files']}
           for source in (root / 'source_assets').rglob('*'):
