@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from uuid import uuid4
 
 import numpy as np
@@ -21,6 +22,8 @@ ATTACK_TYPES = (
 def _select_window(
     frame: pd.DataFrame, sensor_id: str | None, start: int, duration: int
 ) -> tuple[pd.DataFrame, pd.Index]:
+    if start < 0:
+        raise ValueError("start cannot be negative")
     if duration < 1:
         raise ValueError("duration must be positive")
     working = frame.copy(deep=True)
@@ -55,9 +58,13 @@ def apply_attack(
     """
     if attack_type not in ATTACK_TYPES:
         raise ValueError(f"Unsupported attack type: {attack_type}")
-    required = {"sensor_id", "sensor_type", "value", "label", "attack_type",
-                "attack_event_id", "event_time", "received_at", "sequence_number",
-                "source_record_id", "original_value"}
+    if not math.isfinite(intensity):
+        raise ValueError("intensity must be finite")
+    required = {
+        "sensor_id", "sensor_type", "value", "label", "attack_type",
+        "attack_event_id", "event_time", "received_at", "sequence_number",
+        "source_record_id", "original_value",
+    }
     missing = required - set(data.columns)
     if missing:
         raise ValueError(f"Input dataset is missing columns: {', '.join(sorted(missing))}")
@@ -68,12 +75,11 @@ def apply_attack(
     rng = np.random.default_rng(seed)
     target_sensor = frame.loc[selected[0], "sensor_id"]
     sensor_rows = frame.index[frame["sensor_id"] == target_sensor]
-    target_type = frame.loc[selected[0], "sensor_type"]
     position_map = {index: position for position, index in enumerate(sensor_rows)}
     positions = [position_map[index] for index in selected]
 
     if attack_type == "false_data_injection":
-        # Bounded offset keeps the example useful for learning physical limits.
+        # A constant offset can remain inside a configured physical range.
         frame.loc[selected, "value"] = frame.loc[selected, "value"].astype(float) + intensity
 
     elif attack_type == "replay":
@@ -86,7 +92,7 @@ def apply_attack(
         target_rows = list(selected)
         for column in ("value", "timestamp", "event_time", "sequence_number", "source_record_id"):
             frame.loc[target_rows, column] = frame.loc[source_rows, column].to_numpy()
-        # received_at remains the actual current arrival time to expose the delay.
+        # received_at remains the actual arrival time to expose the replay delay.
         frame.loc[selected, "received_at"] = data.loc[selected, "received_at"].to_numpy()
 
     elif attack_type == "sensor_freezing":
@@ -108,8 +114,7 @@ def apply_attack(
         selected = pd.Index(spike_rows)
 
     elif attack_type == "cross_sensor_inconsistency":
-        # A pedagogical perturbation: the affected sensor conflicts with
-        # otherwise correlated process measurements; it is not a universal law.
+        # This is a pedagogical perturbation, not a universal process equation.
         frame.loc[selected, "value"] = (
             frame.loc[selected, "value"].to_numpy(dtype=float) + intensity * 1.5
         )
