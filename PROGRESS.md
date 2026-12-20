@@ -572,8 +572,25 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] محاسبه Precision/Recall/F1 فقط در صورت ارائه Ground Truth مستقل و هم‌تراز.
 - [x] اتصال اختیاری به ModelArtifactRegistry و Verify مجدد SHA-256 قبل از هر پنجره پایش.
 - [x] تست Stable Window، Feature Shift، Constant Feature، Missingness، Latency، Label Alignment و Artifact Tamper.
-- [ ] Scheduler/Daemon، ذخیره تاریخچه در DB، Alert Routing و اتصال Prometheus/OpenTelemetry.
+- [x] ذخیره Window Report در SQLite و PostgreSQL با اعتبارسنجی Timestamp، metrics و JSON؛ جدول `model_monitoring_snapshots` و شمارش تاریخچه به تفکیک نسخه مدل.
+- [x] تست SQLite و Integration Test واقعی PostgreSQL 16 برای درج، بازیابی PSI/Missing/Alerts و رد گزارش نامعتبر.
+- [ ] Scheduler/Daemon، Alert Routing و اتصال Prometheus/OpenTelemetry.
 - [ ] کالیبراسیون آستانه PSI/Missing/Latency بر مبنای Validation و SLO محیط واقعی.
 
 **مرز علمی:** PSI به معنی حمله یا افت کیفیت مدل نیست؛ برای اثبات افت کیفیت، برچسب مستقل و ارزیابی خارج از نمونه لازم است. Thresholdهای پیش‌فرض آموزشی‌اند و استاندارد صنعتی نیستند.
 
+
+
+## تکمیل تاریخچه پایش مدل در SQLite/PostgreSQL — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن جدول `model_monitoring_snapshots` به Schemaهای SQLite و PostgreSQL.
+- [x] افزودن اعتبارسنجی مشترک گزارش، Timestamp آگاه از منطقه زمانی، نرخ‌ها، latency و ساختار JSON.
+- [x] افزودن `store_monitoring_report` و `monitoring_count` به هر دو Store با Query پارامتری و تراکنش.
+- [x] تست SQLite برای ذخیره Snapshot و بازیابی JSON فیلدهای PSI، Missing Rate و Alerts.
+- [x] Integration Test واقعی PostgreSQL 16 برای Snapshot پایش و رد گزارش نامعتبر.
+- [x] کنترل اینکه فایل‌های SQL Schema در Wheel توزیع Python بسته‌بندی شوند.
+- [ ] Retention/archival، partitioning، زمان‌بندی پایش، alert routing و داشبورد تاریخی باقی‌اند.
+
+**شاهد CI:** اجرای [Python CI شماره 50673124655](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50673124655) با پنج Job موفق شد: Python 3.11، Python 3.12، Redis 7، PostgreSQL 16 و HTTP API. در Job PostgreSQL، آزمون Schema/Wheel، Integration Test و Ruff همگی موفق بودند.
+
+**مرز فنی:** Snapshotهای پایش اکنون در DB ذخیره می‌شوند؛ این قابلیت به معنای وجود Scheduler دائمی، داشبورد Monitoring، Alert Routing یا observability production نیست.
