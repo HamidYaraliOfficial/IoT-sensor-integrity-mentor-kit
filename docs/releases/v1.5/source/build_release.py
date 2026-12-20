@@ -605,7 +605,7 @@ def make_main_deck(out):
         add_rect(s,x,2.25,2.75,.12,col,col,False,0)
         add_text(s,a,x+.18,2.68,2.35,.42,18,NAVY,True)
         add_text(s,b,x+.18,3.28,2.35,.34,13,SLATE,False)
-        add_text(s,c,x+.18,3.9,2.35,.34,12,col,True,PP_ALIGN.RIGHT,FONT_LATIN)
+        add_text(s,c,x+.18,3.9,2.35,.34,12,col,True,PP_ALIGN.RIGHT)
     add_bullet_panel(s,.75,5.1,11.95,1.05,"نتیجه عملی",["دستگاه آلوده می‌تواند مقدار جعلی تولید کند و آن را با کلید معتبر امضا کند.","برای کشف جعل فیزیکی به تحلیل زمانی، زمینه فرایند و رابطه حسگرها نیاز است."],RED,PALE_RED)
     footer(s,3)
     # 4 architecture pipeline
