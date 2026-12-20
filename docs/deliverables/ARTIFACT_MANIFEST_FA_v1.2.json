@@ -44,5 +44,7 @@
     "bytes": 7245958,
     "sha256": "06be407b25b0001198b1d929d16543c4ddef93ea567e1940cc606c5c8e596f50"
   },
-  "github_binary_upload": "pending - binary files have been generated and validated locally; binary write action is unavailable in current GitHub connector session"
+  "github_binary_upload": "pending - executable PowerShell uploader committed; run docs/deliverables/UPLOAD_TO_GITHUB_v1.2.ps1 beside the verified ZIP from a Windows machine with GitHub CLI authenticated",
+  "github_upload_guide": "docs/deliverables/BINARY_UPLOAD_GUIDE_FA_v1.2.md",
+  "github_upload_script": "docs/deliverables/UPLOAD_TO_GITHUB_v1.2.ps1"
 }
