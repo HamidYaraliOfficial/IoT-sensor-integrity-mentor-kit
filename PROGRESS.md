@@ -366,3 +366,22 @@ SHA-256 آرشیو:
 - [ ] گسترش به drift واریانس، هم‌بستگی و conditional/concept drift.
 
 **مرز علمی:** نسخه فعلی یک detector برای persistent level/mean shift است؛ هشدار آن به معنی حمله نیست و baseline به‌صورت خودکار با stream جدید تطبیق داده نمی‌شود.
+
+
+---
+
+## فاز اتصال سرتاسری نرم‌افزار — End-to-End Acceptance
+
+**شاخه:** feat/end-to-end-pipeline
+
+- [x] اتصال Dataset Builder به Ingestion Validator.
+- [x] اجرای baseline مستقل IQR برای هر حسگر با پنجره کالیبراسیون ۱۰۰ نمونه سالم.
+- [x] محاسبه معیارهای Point-Level و Event-Level بدون استفاده از Ground Truth در تولید پیش‌بینی.
+- [x] افزودن SQLiteStore.store_predictions برای ثبت Model Output در detection_results.
+- [x] اعتبارسنجی طول آرایه، binary predictions، finite/non-negative scores و FK حسگر.
+- [x] تست سرتاسری generator → detect → evaluate → DB در tests/integration/test_pipeline_end_to_end.py.
+- [x] مستند فارسی اجرای مسیر در docs/END_TO_END_PIPELINE_FA.md.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید پس از Push.
+- [ ] PostgreSQL/Timescale، migration، API/MQTT و تست بار عملیاتی همچنان باز هستند.
+
+**مرز علمی:** IQR فقط baseline پذیرش نرم‌افزار است. عددهای Point/Event در این تست نباید به‌عنوان benchmark مدل، کیفیت میدانی یا ادعای مسابقه نقل شوند.
