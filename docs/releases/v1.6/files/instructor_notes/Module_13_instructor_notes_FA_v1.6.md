@@ -26,4 +26,4 @@ Schema را اجرا کنید، رکورد معتبر و نامعتبر وارد
 Schema و مسیر ذخیره‌سازی
 
 ## خطای رایج و جمع‌بندی
-نسخه فعلی ذخیره‌سازی اجرایی SQLite دارد؛ PostgreSQL در حد Schema اولیه است.
+SQLite مسیر پیش‌فرض محلی و PostgresStore مسیر اختیاری آزموده‌شده با PostgreSQL 16 CI است؛ TimescaleDB هنوز benchmark نشده است.
