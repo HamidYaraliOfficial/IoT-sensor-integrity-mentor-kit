@@ -50,7 +50,9 @@ def test_replay_features_use_receive_order_and_flag_old_sequence():
     assert len(replayed) == 10
     assert "attack_event_id" not in features.columns
     assert replayed["received_event_lag_seconds"].gt(0).all()
-    assert replayed["sequence_non_increasing"].eq(1.0).all()
+    assert replayed["sequence_non_increasing"].iloc[0] == 1.0
+    assert replayed["sequence_gap"].iloc[0] < 0
+    assert replayed["sequence_non_increasing"].iloc[1:].eq(0.0).all()
     assert replayed["source_record_duplicate"].eq(1.0).all()
 
 
