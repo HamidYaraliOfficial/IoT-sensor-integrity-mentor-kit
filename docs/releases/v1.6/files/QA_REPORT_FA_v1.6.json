@@ -1,0 +1,435 @@
+{
+  "version": "1.6",
+  "pdf_count": 59,
+  "pdf_pages": 429,
+  "checks": [
+    {
+      "file": "19_modules/Module_00_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_01_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_02_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_03_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_04_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_05_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_06_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_07_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_08_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_09_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_10_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_11_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_12_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_13_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_14_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_15_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_16_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_17_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "19_modules/Module_18_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_19_Module_Training_Deck_FA_v1.6.pdf",
+      "pages": 20,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Competition_Final_Report_Guide_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Competition_Presentation_Guide_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Complete_Course_Book_FA_v1.6.pdf",
+      "pages": 31,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Database_Administration_Guide_FA_v1.6.pdf",
+      "pages": 5,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Dataset_Engineering_Guide_FA_v1.6.pdf",
+      "pages": 7,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Experimental_Evaluation_Guide_FA_v1.6.pdf",
+      "pages": 5,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Judging_Handbook_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Mentor_Deck_FA_v1.6.pdf",
+      "pages": 18,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.6.pdf",
+      "pages": 27,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.6.pdf",
+      "pages": 11,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Practical_Lab_Manual_FA_v1.6.pdf",
+      "pages": 12,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.pdf",
+      "pages": 5,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Research_and_Dataset_Selection_Guide_FA_v1.6.pdf",
+      "pages": 5,
+      "issues": []
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Troubleshooting_Handbook_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_01_False_Data_Injection_FDI_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_02_Replay_Attack_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_03_Sensor_Freeze_Stuck_at_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_04_Gradual_Drift_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_05_Spike_Burst_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "attack_guides/Attack_06_Cross_Sensor_Inconsistency_FA_v1.6.pdf",
+      "pages": 4,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_00_topic_00_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_01_IoT_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_02_IoT_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_03_topic_03_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_04_topic_04_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_05_topic_05_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_06_topic_06_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_07_AI_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_08_topic_08_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_09_topic_09_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_10_topic_10_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_11_topic_11_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_12_topic_12_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_13_topic_13_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_14_topic_14_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_15_topic_15_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_16_topic_16_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_17_topic_17_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    },
+    {
+      "file": "module_decks/Module_18_topic_18_FA_v1.6.pdf",
+      "pages": 6,
+      "issues": []
+    }
+  ],
+  "preview_sheet_count": 35,
+  "pdf_pages_rendered_for_review": 429,
+  "preview_directory": "qa_previews",
+  "docx_count": 38,
+  "pptx_count": 21,
+  "module_deck_count": 19,
+  "module_deck_pdf_count": 19,
+  "module_handout_count": 19,
+  "attack_guide_count": 6,
+  "deck_checks": [
+    {
+      "file": "IoT_Sensor_Integrity_19_Module_Training_Deck_FA_v1.6.pptx",
+      "slides": 20
+    },
+    {
+      "file": "IoT_Sensor_Integrity_Mentor_Deck_FA_v1.6.pptx",
+      "slides": 18
+    },
+    {
+      "file": "module_decks/Module_00_topic_00_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_01_IoT_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_02_IoT_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_03_topic_03_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_04_topic_04_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_05_topic_05_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_06_topic_06_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_07_AI_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_08_topic_08_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_09_topic_09_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_10_topic_10_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_11_topic_11_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_12_topic_12_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_13_topic_13_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_14_topic_14_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_15_topic_15_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_16_topic_16_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_17_topic_17_FA_v1.6.pptx",
+      "slides": 6
+    },
+    {
+      "file": "module_decks/Module_18_topic_18_FA_v1.6.pptx",
+      "slides": 6
+    }
+  ],
+  "main_deck_slides": 18,
+  "overview_deck_slides": 20,
+  "module_deck_slides": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+  ],
+  "presentation_branding_violations": [],
+  "pptx_persian_paragraphs": 1346,
+  "pptx_rtl_ratio": 1.0,
+  "pptx_font_violations": [],
+  "image_asset_count": 26,
+  "personal_photo_files": [],
+  "persian_docx_paragraphs": 3638,
+  "rtl_docx_paragraphs": 3638,
+  "rtl_docx_ratio": 1.0,
+  "persian_run_count": 3785,
+  "rtl_persian_run_ratio": 1.0,
+  "table_count": 397,
+  "rtl_table_count": 397,
+  "rtl_table_ratio": 1.0,
+  "font_family": "Noto Naskh Arabic"
+}
