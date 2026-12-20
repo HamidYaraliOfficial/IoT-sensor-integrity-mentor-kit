@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** نسخه آغازین مهندسی. وضعیت هر قابلیت در [PROGRESS.md](PROGRESS.md) ثبت می‌شود. هیچ قابلیت یا نتیجه‌ای پیش از آزمون موفق، «تکمیل‌شده و آزموده‌شده» معرفی نمی‌شود.
+> **وضعیت توسعه:** شاخه سخت‌سازی امنیت و انتشار فارسی v1.6 در PR شماره ۱ قرار دارد. Python CI و اعتبارسنجی کامل بسته v1.6 موفق شده‌اند؛ وضعیت باینری‌های منتشرشده در `main` پس از Merge و اجرای Workflow انتشار به‌روزرسانی می‌شود. جزئیات و اقلام باز در [PROGRESS.md](PROGRESS.md) ثبت می‌شوند.
 
 ## شروع سریع
 
@@ -291,3 +291,19 @@ streamlit run dashboard/app.py
 - [ممیزی احراز هویت و Credential](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
 - [Workflow ساخت و انتشار فایل‌های v1.6](.github/workflows/build-release-v1-6.yml)
 - [Workflow اعتبارسنجی فایل‌های v1.6](.github/workflows/validate-release-v1-6.yml)
+
+
+---
+
+## اعتبارسنجی و انتشار نسخه ۱٫۶
+
+- [Pull Request شاخه v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/1)
+- [Python CI — Python 3.11/3.12 و Redis Integration](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50660058256)
+- [اعتبارسنجی بسته فارسی v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50660058255)
+- ماتریس ۱۷۱ الزام/۴۳ فصل: [MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- ممیزی امنیت و احراز هویت: [FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- راهنمای کدبه‌کد احراز هویت: [AUTHENTICATION_CODE_WALKTHROUGH_FA.md](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+
+**خروجی کنترل‌شده CI:** ۵۹ PDF (۴۲۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Naskh Arabic؛ تصویر شخصی صفر. Workflow انتشار، پس از ادغام PR به `main`، باینری‌ها و Manifest/Checksum را در `docs/releases/v1.6/files/` commit می‌کند.
+
+**مرز فنی:** HMAC-SHA256 و کنترل Replay دستگاه پیاده‌سازی شده‌اند؛ JWT/OIDC انسانی، API عملیاتی، TLS termination و اتصال Production به KMS/Vault/HSM در این مرحله ادعا نمی‌شوند.
