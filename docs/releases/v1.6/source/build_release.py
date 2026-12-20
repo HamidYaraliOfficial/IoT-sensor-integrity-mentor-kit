@@ -961,6 +961,7 @@ def build_speaker(out):
         add_callout(d,"زمان",timing,PALE_CYAN,CYAN)
         add_p(d,body,11.5)
         add_callout(d,"پرسش تعاملی",question,PALE_AMBER,AMBER)
+    remove_trailing_empty_body_paragraphs(d)
     faq_heading = add_heading(d,"پاسخ به پرسش‌های احتمالی داور",1)
     # Keep the final Q&A table on its own content page. The final Word paragraph
     # after a table must exist; this prevents it spilling onto a blank PDF page.
