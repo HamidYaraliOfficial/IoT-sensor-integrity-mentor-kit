@@ -385,3 +385,33 @@ SHA-256 آرشیو:
 - [ ] PostgreSQL/Timescale، migration، API/MQTT و تست بار عملیاتی همچنان باز هستند.
 
 **مرز علمی:** IQR فقط baseline پذیرش نرم‌افزار است. عددهای Point/Event در این تست نباید به‌عنوان benchmark مدل، کیفیت میدانی یا ادعای مسابقه نقل شوند.
+
+
+---
+
+## تکمیل مسیر PostgreSQL — ۲۰ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+- آداپتور اختیاری `PostgresStore` با SQLAlchemy 2 و psycopg 3 اضافه شد.
+- Schema مستقل PostgreSQL با Timestampهای timezone-aware و Indexهای زمانی در `schema_postgres.sql` اضافه شد.
+- درج دسته‌ای Device/Sensor/Scenario/Attack Event/Measurement در یک Transaction انجام می‌شود.
+- رکوردهای دارای Source ID یا Sequence تکراری عمداً حذف نمی‌شوند تا شواهد Replay باقی بمانند.
+- Timestamp نامعتبر، مقدار غیرعددی/غیرمتناهی، Sensor ID خالی و Attack Event بدون نوع حمله پیش از نوشتن رد می‌شوند.
+- Scenario خالی به شناسه `unspecified` نرمال می‌شود.
+- آداپتور از متغیر محیطی `IOT_POSTGRES_URL` استفاده می‌کند و Credential داخل مخزن نگهداری نمی‌شود.
+- فایل‌های SQL در تنظیمات package-data برای توزیع wheel ثبت شدند.
+
+### شواهد آزمون
+- PostgreSQL 16 به‌صورت سرویس واقعی GitHub Actions راه‌اندازی می‌شود.
+- در Workflow شماره `50662878229`، چهار Integration Test روی PostgreSQL واقعی موفق شد؛ شامل درج داده، حفظ رکورد تکراری، رد مقدار نامعتبر، Rollback کامل Metadata در شکست Constraint و نرمال‌سازی Scenario خالی.
+- Ruff در همان Job موفق شد.
+- Workflow جدید شماره `50663008742` پیش از افزودن کنترل wheel اجرا شده بود؛ کنترل ساخت wheel و حضور هر دو Schema در بسته در Commit `543323d` به CI افزوده شده و باید در اجرای بعدی تأیید شود.
+
+### مرزهای باز
+- Alembic Migration و سیاست نسخه‌بندی/rollback schema.
+- PostgreSQL role/least-privilege، TLS، secret rotation و connection-pool/load tuning.
+- Backup/restore عملیاتی با checksum و بازیابی آزموده‌شده.
+- Benchmark اندازه‌گیری‌شده برای throughput و query latency.
+- TimescaleDB extension/Hypertable هنوز فعال نشده و نتیجه‌ای برای آن گزارش نشده است.
+- اجرای عملیاتی خارج از CI و آزمون پذیرش روی Windows/Linux کاربر نهایی هنوز انجام نشده است.
+
