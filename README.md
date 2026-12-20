@@ -257,3 +257,16 @@ streamlit run dashboard/app.py
 `docs/releases/v1.5/files/`
 
 جزئیات معیارهای پذیرش در `docs/releases/v1.5/QUALITY_STANDARD_FA.md` و تغییرات در `docs/releases/v1.5/RELEASE_NOTES_FA.md` ثبت شده‌اند.
+
+
+## انتشار نهایی فارسی نسخه ۱٫۵
+
+نسخهٔ ۱٫۵ به‌صورت کامل در مخزن منتشر شد. [فهرست فارسی و لینک تمام خروجی‌ها](docs/releases/v1.5/INDEX_FA.md) را ببینید.
+
+- [بسته کامل PDF/Word/PowerPoint و منابع تصویری](docs/releases/v1.5/files/IoT_Sensor_Integrity_Deliverables_FA_v1.5.zip)
+- [کتابچه منتور PDF](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.5.pdf) و [Word قابل ویرایش](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Handbook_FA_v1.5.docx)
+- [ارائه ۱۸ اسلایدی PDF](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Deck_FA_v1.5.pdf) و [PowerPoint قابل ویرایش](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Deck_FA_v1.5.pptx)
+- [متن سخنرانی PDF](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.pdf) و [Word قابل ویرایش](docs/releases/v1.5/files/IoT_Sensor_Integrity_Mentor_Speaker_Script_FA_v1.5.docx)
+- [گزارش QA](docs/releases/v1.5/files/QA_REPORT_FA_v1.5.json) و [خلاصه نهایی QA](docs/releases/v1.5/FINAL_QA_SUMMARY_FA.md)
+
+**نتیجه QA:** ۵۹ PDF با ۷۴۱ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ ارائه ماژولی، ۱۰۰٪ RTL در Word و PowerPoint، صفر عکس شخصی، ۴۶ پیش‌نمایش QA و CRC معتبر ZIP. جزئیات و محدودیت‌های فنی در فهرست تحویل ثبت شده‌اند.
