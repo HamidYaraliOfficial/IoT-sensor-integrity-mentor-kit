@@ -67,12 +67,19 @@ jobs:
           "$VENV_PYTHON" -m pytest -q \
             tests/test_cli_console.py \
             tests/test_reference_project.py \
+            tests/test_synthetic_benchmark.py \
             tests/test_small_projects.py \
             tests/test_auth.py \
             tests/test_security_audit.py \
             tests/test_environment_profiles.py \
             tests/integration/test_ingestion_api.py \
             tests/integration/test_oidc_api.py
+
+      - name: Smoke test the benchmark CLI and generated reports
+        shell: bash
+        run: |
+          "$VENV_CLI" benchmark --seeds 7 --levels 1 --samples-per-sensor 1000 --calibration-samples 100 --output-dir artifacts/platform_benchmark
+          "$VENV_PYTHON" -c "import json,pathlib; p=pathlib.Path('artifacts/platform_benchmark/benchmark_summary.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d['status']=='completed' and d['run_count']==6 and len(d['dataset_sha256'])==1"
 
       - name: Lint
         shell: bash
