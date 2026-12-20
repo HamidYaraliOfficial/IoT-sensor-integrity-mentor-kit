@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
+from filelock import FileLock, Timeout
+
 
 _NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _SHA256_PATTERN = re.compile(r"^[a-f0-9]{64}$")
@@ -57,18 +59,40 @@ class ModelArtifactRegistry:
     """Register immutable model files with metadata and SHA-256 verification.
 
     Use a trusted, access-controlled directory. Registry updates are atomic for
-    one writer process; concurrent writers should be serialized by the caller.
+    one writer at a time across processes using a portable lock file.
     Model files are never unpickled, imported, or executed by this class.
     """
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(
+        self,
+        root: str | Path,
+        *,
+        lock_timeout_seconds: float = 30.0,
+    ) -> None:
+        if (
+            isinstance(lock_timeout_seconds, bool)
+            or not isinstance(lock_timeout_seconds, (int, float))
+            or not math.isfinite(float(lock_timeout_seconds))
+            or lock_timeout_seconds <= 0
+        ):
+            raise ValueError("lock_timeout_seconds must be finite and positive")
         self.root = Path(root).expanduser().resolve()
         self.artifacts_dir = self.root / "artifacts"
         self.index_path = self.root / "registry.json"
+        self.lock_path = self.root / ".registry.lock"
+        self.lock_timeout_seconds = float(lock_timeout_seconds)
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
-        if not self.index_path.exists():
-            self._write_index({"schema_version": _INDEX_SCHEMA_VERSION, "models": {}})
-        self._read_index()
+        try:
+            # Initialization and all writers share the same inter-process lock,
+            # preventing a late empty-index write from clobbering a new record.
+            with FileLock(str(self.lock_path), timeout=self.lock_timeout_seconds):
+                if not self.index_path.exists():
+                    self._write_index(
+                        {"schema_version": _INDEX_SCHEMA_VERSION, "models": {}}
+                    )
+                self._read_index()
+        except Timeout as exc:
+            raise TimeoutError("timed out while opening the model registry") from exc
 
     def _read_index(self) -> dict[str, Any]:
         try:
@@ -102,6 +126,38 @@ class ModelArtifactRegistry:
             raise
 
     def register(
+        self,
+        source_path: str | Path,
+        *,
+        model_name: str,
+        version: str,
+        algorithm: str,
+        framework: str,
+        metrics: Mapping[str, Any] | None = None,
+        parameters: Mapping[str, Any] | None = None,
+        dataset_fingerprint: str | None = None,
+        tags: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Serialize concurrent writers and atomically register one model version."""
+        try:
+            with FileLock(str(self.lock_path), timeout=self.lock_timeout_seconds):
+                return self._register_unlocked(
+                    source_path,
+                    model_name=model_name,
+                    version=version,
+                    algorithm=algorithm,
+                    framework=framework,
+                    metrics=metrics,
+                    parameters=parameters,
+                    dataset_fingerprint=dataset_fingerprint,
+                    tags=tags,
+                )
+        except Timeout as exc:
+            raise TimeoutError(
+                "timed out waiting for the model registry writer lock"
+            ) from exc
+
+    def _register_unlocked(
         self,
         source_path: str | Path,
         *,
