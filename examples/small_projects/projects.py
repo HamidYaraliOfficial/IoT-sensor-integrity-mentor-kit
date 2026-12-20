@@ -46,6 +46,7 @@ def project_01_data_contract(
     missing = sorted(required - set(data.columns))
     if missing:
         raise ValueError(f"Dataset contract is missing columns: {missing}")
+    original_snapshot = data.copy(deep=True)
     checked = data.copy(deep=True)
     for column in ("timestamp", "received_at", "event_time"):
         checked[column] = pd.to_datetime(checked[column], utc=True, errors="raise")
@@ -69,7 +70,7 @@ def project_01_data_contract(
         "required_fields": sorted(required),
         "utc_columns": ["timestamp", "received_at", "event_time"],
         "negative_schema_test_rejected": negative_test_rejected,
-        "raw_input_mutated": not data.equals(checked),
+        "raw_input_preserved": data.equals(original_snapshot),
         "dataset_id": metadata["dataset_id"],
         "limitations": [
             "The schema contract is for the synthetic teaching dataset.",
@@ -333,6 +334,7 @@ def project_07_peer_context(
 ) -> dict[str, Any]:
     """Use peer residual features as statistical context, not physical causality."""
     target = ensure_dir(output_dir)
+    # Feature extraction intentionally drops all ground-truth columns.
     features = extract_temporal_features(data, window=12)
     required = {"peer_residual_mean", "peer_residual_std", "deviation_from_peer_median"}
     missing = sorted(required - set(features.columns))
@@ -348,9 +350,23 @@ def project_07_peer_context(
         .astype(int)
         .to_dict()
     )
+    # Reattach labels only after feature generation, for reporting and evaluation.
+    join_keys = ["sensor_id", "sample_index"]
+    if "scenario_id" in features.columns and "scenario_id" in data.columns:
+        join_keys.append("scenario_id")
+    label_map = data[[*join_keys, "label"]].copy()
+    output = features.merge(
+        label_map,
+        on=join_keys,
+        how="left",
+        validate="one_to_one",
+        sort=False,
+    )
+    if output["label"].isna().any():
+        raise ValueError("Ground-truth labels could not be aligned to peer features")
     write_frame(
         target / "peer_context_features.csv",
-        features[
+        output[
             [
                 "sensor_id", "sample_index", "event_time", "label",
                 "peer_residual_mean", "peer_residual_std",
