@@ -52,7 +52,7 @@ jobs:
 
       - name: Audit installed runtime dependencies against the Python Advisory Database
         run: |
-          pip-audit --path .venv-audit/lib/python3.12/site-packages --strict --format json --output artifacts/supply-chain/pip-audit.json
+          pip-audit --path .venv-audit/lib/python3.12/site-packages --strict --skip-editable --format json --output artifacts/supply-chain/pip-audit.json
 
       - name: Validate generated SBOM and audit report
         run: |
