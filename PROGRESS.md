@@ -457,3 +457,22 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - Redis: تست واقعی Claim رقابتی چند Worker موفق.
 - Ruff در Jobهای مربوطه سبز است.
 - Link: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50664764842
+
+
+---
+
+## فاز نخست Explainable AI — Permutation Feature Importance
+
+**شاخه:** feat/permutation-explainability
+
+- [x] افزودن explainability/permutation.py با API مستقل از نوع مدل.
+- [x] محاسبه score baseline و افت امتیاز ناشی از permutation برای هر ویژگی.
+- [x] گزارش mean، standard deviation و empirical quantiles بین تکرارها.
+- [x] پشتیبانی از permutation سراسری و درون گروه (برای مثال sensor_id).
+- [x] کنترل هم‌ترازی داده، نام تکراری ویژگی، خروجی predictor و امتیاز غیرمتناهی.
+- [x] تست feature informative در برابر noise، grouped permutation، deterministic seed و عدم تغییر ورودی.
+- [x] راهنمای فارسی پروتکل Holdout و محدودیت‌های علمی در docs/EXPLAINABILITY_FA.md.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید نهایی.
+- [ ] SHAP/local explanation، counterfactual و benchmark وفاداری توضیح همچنان باز هستند.
+
+**قید علمی:** permutation importance رابطه پیش‌بینی مدل با ویژگی را نشان می‌دهد، نه علیت یا توضیح محلی هر نمونه؛ ویژگی‌های هم‌بسته ممکن است اهمیت هم را پنهان کنند.
