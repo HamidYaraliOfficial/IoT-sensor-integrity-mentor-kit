@@ -15,6 +15,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .monitoring_records import normalize_monitoring_report
+
 
 _REQUIRED_COLUMNS = {
     "timestamp",
@@ -420,6 +422,46 @@ class PostgresStore:
             else "SELECT COUNT(*) FROM sensor_measurements"
         )
         params = {"sensor_id": sensor_id} if sensor_id is not None else {}
+        with self._engine.connect() as connection:
+            return int(connection.execute(self._text(query), params).scalar_one())
+
+    def store_monitoring_report(self, report: Any) -> int:
+        """Persist one validated model-monitoring window and return its row ID."""
+        record = normalize_monitoring_report(report)
+        statement = self._text(
+            """INSERT INTO model_monitoring_snapshots
+            (model_name, model_version, observed_at, sample_count, anomaly_rate,
+             latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
+             alerts_json, labelled_metrics_json, created_at)
+            VALUES (:model_name, :model_version, :observed_at, :sample_count,
+                    :anomaly_rate, :latency_p50_ms, :latency_p95_ms,
+                    :missing_rates_json, :psi_by_feature_json, :alerts_json,
+                    :labelled_metrics_json, :created_at)
+            RETURNING monitoring_id"""
+        )
+        with self._engine.begin() as connection:
+            monitoring_id = connection.execute(statement, record).scalar_one()
+        return int(monitoring_id)
+
+    def monitoring_count(
+        self,
+        model_name: str | None = None,
+        model_version: str | None = None,
+    ) -> int:
+        """Count monitoring snapshots globally or for one model version."""
+        if (model_name is None) != (model_version is None):
+            raise ValueError("model_name and model_version must be supplied together")
+        query = (
+            "SELECT COUNT(*) FROM model_monitoring_snapshots "
+            "WHERE model_name = :model_name AND model_version = :model_version"
+            if model_name is not None
+            else "SELECT COUNT(*) FROM model_monitoring_snapshots"
+        )
+        params = (
+            {"model_name": model_name, "model_version": model_version}
+            if model_name is not None
+            else {}
+        )
         with self._engine.connect() as connection:
             return int(connection.execute(self._text(query), params).scalar_one())
 
