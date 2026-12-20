@@ -1,5 +1,6 @@
 """Device authentication and request integrity helpers."""
 
+from .oidc import OIDCAuthenticationError, OIDCSettings, OIDCVerifier, UserPrincipal
 from .auth import (
     AuthenticationError,
     DeviceKeyStore,
@@ -12,6 +13,10 @@ from .auth import (
 
 __all__ = [
     "AuthenticationError",
+    "OIDCAuthenticationError",
+    "OIDCSettings",
+    "OIDCVerifier",
+    "UserPrincipal",
     "DeviceKeyStore",
     "MemoryReplayGuard",
     "ReplayGuard",
