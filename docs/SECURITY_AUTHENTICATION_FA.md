@@ -4,7 +4,7 @@
 
 ## ۱. وضعیت فعلی و مرزبندی
 
-در وضعیت فعلی مخزن، احراز هویت درخواست دستگاه با HMAC-SHA256 و API اختیاری FastAPI برای دریافت HTTP پیاده‌سازی شده‌اند. مسیر `POST /api/v1/measurements` بایت‌های خام را پیش از JSON parsing امضا‌سنجی می‌کند، Nonce را کنترل و داده را به Store ارسال می‌کند. سامانه ورود کاربران انسانی، OAuth/OIDC و JWT همچنان در این نسخه پیاده‌سازی نشده‌اند.
+در وضعیت فعلی مخزن، احراز هویت دستگاه با HMAC-SHA256 و API اختیاری FastAPI برای HTTP ingestion پیاده‌سازی شده‌اند. مسیر `POST /api/v1/measurements` بایت‌های خام را پیش از JSON parsing امضا‌سنجی می‌کند، Nonce را کنترل و داده را به Store ارسال می‌کند. برای کاربران انسانی نیز اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی و کنترل نقش در مسیر `GET /api/v1/admin/models` پیاده‌سازی شده است؛ صدور توکن، صفحه ورود و مدیریت حساب همچنان بر عهده IdP خارجی است.
 
 سه مفهوم را با هم اشتباه نگیرید:
 
@@ -26,8 +26,8 @@
 | Replay Guard | جلوگیری از استفاده مجدد از nonce | Memory محدود + Redis اتمیک و fail-closed؛ Redis 7 در CI تست می‌شود |
 | HTTP Ingestion | دریافت داده امضاشده | FastAPI؛ raw-body HMAC، validation، ۱ MB و ۵۰۰۰ رکورد limit |
 | Secret Manager | نگهداری امن کلیدهای بلندمدت | Environment برای نمونه؛ KMS/Vault برای تولید |
-| User Identity / RBAC | احراز هویت کاربران و نقش‌ها | هنوز پیاده‌سازی نشده |
-| JWT/OIDC Token Service | صدور/تمدید توکن کاربر | هنوز پیاده‌سازی نشده |
+| User Identity / RBAC | احراز هویت کاربر انسانی با Access Token خارجی و Role check در مدل‌رجیستری | پیاده‌سازی پایه؛ IdP و چرخه حساب خارجی |
+| JWT/OIDC Token Issuance | صدور/تمدید توکن کاربر | در مخزن صادر نمی‌شود؛ Access Token خارجی اعتبارسنجی می‌شود |
 
 ## ۳. اجزای یک درخواست امضاشده
 
@@ -133,19 +133,21 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 
 ## ۸. توکن‌ها (Tokens)
 
-در نسخه مرجع فعلی، سامانه **توکن Bearer، JWT، Refresh Token یا Session کاربر صادر نمی‌کند**. امضای HMAC یک توکن قابل حمل نیست؛ به یک درخواست و بدنه مشخص وابسته است و باید برای هر درخواست دوباره محاسبه شود.
+در نسخه مرجع فعلی، سامانه **توکن Bearer، JWT یا Refresh Token صادر نمی‌کند**؛ اما به‌عنوان Resource Server، Access Token مبتنی بر OIDC/JWT را از IdP خارجی اعتبارسنجی می‌کند. امضای HMAC دستگاه یک توکن قابل حمل نیست؛ به یک درخواست و بدنه مشخص وابسته است و باید برای هر درخواست دوباره محاسبه شود.
 
-اگر در آینده داشبورد یا REST API برای کاربران انسانی افزوده شود، مسیر پیشنهادی:
+برای اتصال IdP خارجی، متغیرهای `IOT_OIDC_ISSUER`، `IOT_OIDC_AUDIENCE` و `IOT_OIDC_JWKS_URL` را با مقادیر واقعی Discovery/Provider تنظیم کنید و Extra اختیاری `auth-user` را نصب کنید. الگوریتم نامتقارن مجاز، `kid`، Issuer، Audience، Subject، Expiry و Issued-At بررسی می‌شوند. مسیر `GET /api/v1/admin/models` نقش‌های `administrator`، `mentor` و `researcher` را به‌صورت پیش‌فرض می‌پذیرد.
+
+مواردی که همچنان بر عهده IdP خارجی هستند:
 
 - OIDC/OAuth 2.0 Authorization Code + PKCE برای ورود کاربر.
 - Access Token کوتاه‌عمر و محدود به Audience و Scope.
 - اعتبارسنجی `iss`، `aud`، `exp`، `nbf`، `kid` و الگوریتم مجاز.
 - عدم اعتماد به `alg` انتخابی ورودی؛ الگوریتم‌های مجاز باید سمت سرویس ثابت شوند.
 - Refresh Token چرخشی، قابل ابطال و نگهداری‌شده در Cookie امن `HttpOnly` و `SameSite` برای وب، متناسب با معماری نهایی.
-- RBAC/Least Privilege برای نقش‌های viewer، operator و administrator.
+- RBAC/Least Privilege با Claimهای roles/groups و مسیرهای رایج Keycloak؛ فهرست مجاز Endpoint مدل از Environment قابل تنظیم است.
 - عدم ثبت Access Token، Refresh Token یا Secret در Log، Issue، Screenshot یا فایل نمونه.
 
-این موارد **پیشنهاد معماری برای فاز آینده** هستند، نه قابلیت موجود.
+صدور Access/Refresh Token، ورود با Password، ثبت‌نام، MFA، Session و Password Reset هنوز پیاده‌سازی نشده‌اند و باید در IdP انجام شوند.
 
 ## ۹. لاگ و Audit
 
@@ -186,7 +188,8 @@ Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، ن
 - `MemoryReplayGuard`: کنترل Replay تک‌پردازه‌ای و محدود.
 - `RedisReplayGuard`: آداپتور اختیاری برای کنترل اتمیک مشترک.
 - `AuthSettings`: کنترل Clock Skew و حداقل TTL امن.
-- `create_app`: endpointهای `POST /api/v1/measurements` و `GET /healthz`.
+- `create_app`: endpointهای `POST /api/v1/measurements`، `GET /healthz` و `GET /api/v1/admin/models` با OIDC/RBAC اختیاری.
+- `OIDCVerifier`: اعتبارسنجی Access Token با JWKS، issuer/audience، exp/iat و الگوریتم نامتقارن مجاز.
 - `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
-برای توضیح خط‌به‌خط و مثال‌های کدنویسی به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` مراجعه کنید. ورود کاربران انسانی، Password Login، RBAC عملیاتی و صدور/تمدید JWT/OIDC Token در نسخه فعلی پیاده‌سازی نشده‌اند.
+برای توضیح خط‌به‌خط به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و برای اتصال IdP به `docs/OIDC_RBAC_FA.md` مراجعه کنید. ورود/ثبت‌نام و مدیریت حساب در IdP خارجی انجام می‌شود؛ صدور/تمدید JWT در این مخزن وجود ندارد.
