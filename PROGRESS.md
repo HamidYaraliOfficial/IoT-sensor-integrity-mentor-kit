@@ -562,3 +562,18 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **مرز اجرایی:** رجیستری فعلی محلی و single-writer است و فایل مدل را Deserialize یا Execute نمی‌کند. ثبت Artifact به‌معنی اثبات کیفیت یا اعتبار تجربی مدل نیست.
 
+
+
+## فاز Model Monitoring — ۲۰ دسامبر ۲۰۲۶
+
+- [x] افزودن `ModelMonitor` برای هر زوج `model_name@model_version`.
+- [x] ساخت Reference Profile ثابت با Quantile Bins و محاسبه PSI برای هر Feature.
+- [x] محاسبه Missing Rate، Anomaly/Positive Rate و p50/p95 inference latency برای هر Batch.
+- [x] محاسبه Precision/Recall/F1 فقط در صورت ارائه Ground Truth مستقل و هم‌تراز.
+- [x] اتصال اختیاری به ModelArtifactRegistry و Verify مجدد SHA-256 قبل از هر پنجره پایش.
+- [x] تست Stable Window، Feature Shift، Constant Feature، Missingness، Latency، Label Alignment و Artifact Tamper.
+- [ ] Scheduler/Daemon، ذخیره تاریخچه در DB، Alert Routing و اتصال Prometheus/OpenTelemetry.
+- [ ] کالیبراسیون آستانه PSI/Missing/Latency بر مبنای Validation و SLO محیط واقعی.
+
+**مرز علمی:** PSI به معنی حمله یا افت کیفیت مدل نیست؛ برای اثبات افت کیفیت، برچسب مستقل و ارزیابی خارج از نمونه لازم است. Thresholdهای پیش‌فرض آموزشی‌اند و استاندارد صنعتی نیستند.
+
