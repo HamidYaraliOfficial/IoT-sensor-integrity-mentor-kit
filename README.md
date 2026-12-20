@@ -147,7 +147,8 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 **محتوای باینری نسخهٔ ۱٫۴ پس از اجرای موفق Workflow در مسیر docs/releases/v1.4/files/ قرار می‌گیرد:** ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX؛ شامل کتابچه، کتاب جامع ۱۹ فصل، راهنمای آزمایشگاه، کدنویسی، دیتاست، پایگاه داده، ارزیابی، گزارش و ارائهٔ مسابقه، ۱۹ جزوه و ۱۹ ارائهٔ مستقل ماژول، و شش راهنمای حمله.
 
 ### مستندات مهندسی و کنترل پوشش
-- ماتریس پوشش ۱۷۱ الزام: docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.4.md
+- ماتریس پوشش ۱۷۱ الزام (نسخه ممیزی ۱٫۶): [docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- ممیزی اختصاصی احراز هویت و اعتبارنامه‌ها: [docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
 - بازبینی کیفیت آموزشی: docs/FINAL_EDUCATIONAL_QUALITY_REVIEW_V1.4.md
 - ممیزی مهندسی نرم‌افزار: docs/FINAL_SOFTWARE_ENGINEERING_AUDIT_V1.4.md
 - ممیزی AI و دیتاست: docs/FINAL_AI_DATASET_RESEARCH_AUDIT_V1.4.md
@@ -282,3 +283,10 @@ streamlit run dashboard/app.py
 - [منبع سازنده اسناد نسخه ۱٫۶](docs/releases/v1.6/source/build_release.py)
 
 نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. ورود کاربران انسانی، JWT/OIDC، API عملیاتی و Redis integration test با سرویس واقعی هنوز قابلیت‌های جداگانه و تکمیل‌نشده‌اند.
+
+
+### مستندات امنیتی و ماتریس v1.6
+- [ماتریس به‌روزشده ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
+- [ممیزی احراز هویت و Credential](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- [Workflow ساخت و انتشار فایل‌های v1.6](.github/workflows/build-release-v1-6.yml)
+- [Workflow اعتبارسنجی فایل‌های v1.6](.github/workflows/validate-release-v1-6.yml)
