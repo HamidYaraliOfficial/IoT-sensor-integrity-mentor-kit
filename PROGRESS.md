@@ -17,8 +17,8 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite Schema/Store/Backup و ثبت داده؛ تست واحد SQLite موفق؛ اتصال عملیاتی PostgreSQL/TimescaleDB و migration هنوز باقی است |
-| ۸ | پروژه مرجع | مسیر CLI برای ساخت دیتاست، ذخیره SQLite و ارزیابی Baseline موجود است؛ API/داشبورد تکمیل نشده |
+| ۷ | پایگاه داده | SQLite و PostgresStore پایه؛ PostgreSQL 16 در CI برای درج/rollback تست می‌شود؛ TimescaleDB، Migration و عملیات Production باز هستند |
+| ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین و HTTP ingestion دستگاه با HMAC موجودند؛ OIDC انسانی و MQTT تکمیل نشده‌اند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
 | ۱۱ | تضمین کیفیت | آزمون واحد و Ruff در GitHub Actions برای Python 3.11 و 3.12 موفق بوده‌اند؛ CI هر تغییر مستنداتی نیز در صف/در حال اجرا می‌تواند باشد |
@@ -120,7 +120,7 @@ SHA-256 آرشیو:
 - متن فایل Word ریشه مخزن استخراج شد؛ ۷۹ پاراگراف محتوایی شناسایی شد.
 - تفکیک ۱۰۰ امتیاز پایه و ۴۰ امتیاز تشویقی به‌صورت صریح در ماتریس ثبت شد.
 - الزامات اجباری گزارش، ارائه، مرور ادبیات، تحلیل پوشش و طراحی محیط آزمایش از پیاده‌سازی اختیاری تفکیک شدند.
-- بررسی کد نشان می‌دهد شبیه‌ساز، شش حمله آفلاین، Baseline آماری، دو مدل ML کلاسیک، معیارهای نقطه‌ای/رخدادی و ذخیره‌سازی SQLite موجودند؛ DL، API/داشبورد و PostgreSQL عملیاتی هنوز پیاده‌سازی‌شده محسوب نمی‌شوند.
+- بررسی کد نشان می‌دهد شبیه‌ساز، شش حمله آفلاین، Baseline آماری، ML/DL اختیاری، داشبورد Streamlit آفلاین، HTTP API با HMAC، SQLite و PostgresStore پایه موجودند؛ Benchmark علمی، MQTT، ورود انسانی، TimescaleDB و استقرار Production هنوز باز هستند.
 - تولید Metadata سناریو شامل نوع حمله/حسگر/زمان است؛ این موضوع نباید با تشخیص مستقل این فیلدها توسط مدل اشتباه شود.
 
 
@@ -292,7 +292,7 @@ SHA-256 آرشیو:
 - خطای فونت فارسی در PPTX: صفر؛ عکس شخصی/پرتره: صفر؛ منبع تصویر PNG/SVG: ۲۶؛ پیش‌نمایش QA: ۴۶.
 - هر ۷۴۱ صفحه PDF رندر شده و فایل‌های PDF بدون issue ثبت‌شده‌اند؛ ZIP CRC موفق است.
 - SHA-256 بسته: `6968aa4effb911de3a122cf63edcceafe66e21e6d2f02fffad54ca38cec26b06`.
-- متن کتابچه، ارائه، سخنرانی و راهنمای کد با قابلیت‌های واقعی کد همسان شده است. داشبورد Streamlit آفلاین و ماژول‌های optional ML/DL موجودند؛ API/MQTT زنده و PostgreSQL عملیاتی هنوز تکمیل نشده‌اند.
+- متن کتابچه، ارائه، سخنرانی و راهنمای کد با قابلیت‌های واقعی کد همسان شده است. داشبورد Streamlit آفلاین، REST API دستگاه با HMAC، SQLite و PostgresStore پایه موجودند؛ MQTT، OIDC انسانی، Migration و اجزای عملیاتی Production هنوز باز هستند.
 - نتیجه آزمایش مصنوعی v0.4 همچنان baseline ضعیف است؛ Macro-F1 خام حدود ۰٫۵۱۸ و Event-F1 خام حدود ۰٫۵۶۰. در مستندات ادعای عملکرد صنعتی یا benchmark جامع مطرح نشده است.
 - فهرست فارسی و لینک مستقیم همه خروجی‌ها: `docs/releases/v1.5/INDEX_FA.md`.
 
@@ -339,10 +339,10 @@ SHA-256 آرشیو:
 بسته کامل در اجرای اعتبارسنجی ساخته و QA شده و Artifact پیش‌نمایش/گزارش در GitHub Actions موجود است. Workflow انتشار نهایی، پس از ادغام PR به `main` و اجرای موفق، فایل‌های باینری را در `docs/releases/v1.6/files/` commit و push می‌کند. تا پیش از آن، باینری‌های v1.6 را نباید در `main` منتشرشده تلقی کرد.
 
 ### موارد باز فنی
-- API ingestion عملیاتی و TLS termination.
+- TLS termination، Rate Limiting توزیع‌شده، KMS/Vault/HSM، چرخش و ابطال کلید و آماده‌سازی Production برای API.
 - اتصال Production به KMS/Vault/HSM و Runbook چرخش/ابطال کلید.
 - User Authentication مبتنی بر OIDC/JWT و RBAC انسانی.
-- PostgreSQL/TimescaleDB، Migration و تست‌های integration/load.
+- TimescaleDB/Hypertable، Alembic Migration، backup/restore عملیاتی و benchmark/load برای PostgreSQL.
 - Failover، ACL/TLS، persistence و observability برای Redis.
 - Benchmark چنددیتاستی و ablation معتبر برای مقایسه ML/DL.
 - بازبینی نهایی متن علمی و رندر Word/PowerPoint روی Microsoft Office ویندوز.
@@ -382,7 +382,9 @@ SHA-256 آرشیو:
 - [x] تست سرتاسری generator → detect → evaluate → DB در tests/integration/test_pipeline_end_to_end.py.
 - [x] مستند فارسی اجرای مسیر در docs/END_TO_END_PIPELINE_FA.md.
 - [ ] اجرای CI روی Python 3.11/3.12 و تأیید پس از Push.
-- [ ] PostgreSQL/Timescale، migration، API/MQTT و تست بار عملیاتی همچنان باز هستند.
+- [x] REST API دستگاه با HMAC، محدودیت بدنه/Batch، Validation و اتصال پایه به Store پیاده‌سازی و تست شده است.
+- [x] تست Integration HTTP→Redis 7→PostgreSQL 16 به CI اضافه شده است؛ نتیجه اجرای نهایی آخرین Commit باید کنترل شود.
+- [ ] MQTT، OIDC/JWT و RBAC انسانی، TLS termination، KMS/Vault/HSM، Rate Limiting توزیع‌شده، Timescale، Migration و آزمون بار Production باز هستند.
 
 **مرز علمی:** IQR فقط baseline پذیرش نرم‌افزار است. عددهای Point/Event در این تست نباید به‌عنوان benchmark مدل، کیفیت میدانی یا ادعای مسابقه نقل شوند.
 
@@ -401,3 +403,48 @@ SHA-256 آرشیو:
 - [x] مستند فارسی Database Guide برای قرارداد مشترک SQLite/PostgreSQL.
 - [ ] اجرای CI روی PostgreSQL 16 و Python 3.11/3.12 و تأیید merge.
 - [ ] TimescaleDB، Migration، backup/restore عملیاتی و benchmark همچنان باز هستند.
+
+
+---
+
+## فاز API دریافت داده دستگاه با HMAC — ۲۰ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] اضافه شدن `src/iot_sensor_integrity/api/app.py` و factory با `create_app`.
+- [x] مسیر `POST /api/v1/measurements` و `GET /healthz`.
+- [x] احراز هویت روی بایت‌های خام درخواست، قبل از JSON parsing، با HMAC-SHA256.
+- [x] کنترل Timestamp/Clock Skew، Key ID، Device ID و Claim اتمیک Nonce.
+- [x] استفاده از RedisReplayGuard برای چند Worker؛ MemoryReplayGuard در حالت Production رد می‌شود.
+- [x] در Production نبود `IOT_REDIS_URL` یا `IOT_POSTGRES_URL` باعث شکست Startup می‌شود؛ fallback ناامن به Memory/SQLite انجام نمی‌شود.
+- [x] محدودیت Stream بدنه ۱ MB و حداکثر ۵۰۰۰ رکورد.
+- [x] رد Label/Ground Truth و فیلدهای مدل از Payload دستگاه.
+- [x] تولید `received_at` و `device_id` در سمت سرور؛ Device ID بدنه در صورت ارائه باید با Header برابر باشد.
+- [x] اتصال Sensor ID به Device ID، sensor_type و unit ثبت‌شده در SQLite و PostgreSQL؛ تغییر مالکیت/Metadata رد می‌شود.
+- [x] افزودن Extra اختیاری `api` و Job مستقل `api-integration` در GitHub Actions.
+- [x] تست‌های API برای درخواست معتبر، Replay، tampering، Device ID spoofing، Ground Truth، Timestamp، JSON، Query String، Content-Type، Body limit و سیاست Production.
+- [x] افزودن E2E Test برای مسیر FastAPI → Redis 7 → PostgreSQL 16.
+
+### شواهد و وضعیت CI
+- CI روی Python 3.11 و 3.12 به‌علاوه Jobهای Redis 7، PostgreSQL 16 و API اجرا می‌شود.
+- اجرای پایه API در Workflow شماره `50664112544` و `50664218511` موفق بود؛ E2E واقعی Redis/PostgreSQL در Commit جدید به Job API اضافه شده است.
+- اجرای جامع بعد از تغییر Workflow شماره `50664764842` و اجرای API E2E شماره `50664743380` باید تا پایان بررسی شوند؛ تا پیش از موفقیت اجرای نهایی، آزمون سرتاسری جدید را سبز تلقی نکنید.
+
+### نصب و اجرا
+```bash
+pip install -e ".[api,database,auth-distributed]"
+uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+متغیرهای لازم Production: `IOT_ENV=production`، `IOT_DEVICE_KEYS_JSON`، `IOT_REDIS_URL` و `IOT_POSTGRES_URL`. راهنمای کامل در `docs/AUTHENTICATED_INGESTION_API_FA.md` آمده است.
+
+### مرزهای باز
+- TLS termination و certificate lifecycle.
+- Rate Limiting توزیع‌شده و Gateway/WAF.
+- KMS/Vault/HSM، چرخش و ابطال کلید، Secret Provider عملیاتی.
+- MQTT/MQTTS، QoS و Device mutual TLS.
+- OIDC/JWT، Session و RBAC کاربران انسانی.
+- Redis Failover، ACL/TLS، persistence و observability.
+- PostgreSQL migration/least privilege/backup/restore/load؛ TimescaleDB/Hypertable.
+- آزمون Gateway سخت‌افزاری و پذیرش میدانی.
+
+**مرز علمی/امنیتی:** HMAC اثبات می‌کند درخواست از دارنده کلید آمده و بدنه در مسیر تغییر نکرده است؛ درست‌بودن فیزیکی مقدار سنسور را تضمین نمی‌کند. داده با امضای معتبر همچنان نیازمند Validation زمانی/فیزیکی و Detectorهای مستقل است.
