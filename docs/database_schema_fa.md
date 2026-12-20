@@ -6,7 +6,7 @@
 
 **SQLite:** مسیر مقدماتی و قابل حمل برای آموزش و آزمایش محلی. فایل Schema رسمی در `src/iot_sensor_integrity/database/schema.sql` نگهداری می‌شود.
 
-**PostgreSQL و TimescaleDB:** مسیر توسعه‌یافته برای چندکاربره‌شدن، هم‌زمانی بیشتر، نگهداری و تحلیل داده زمانی. در نسخه آغازین، مسیر PostgreSQL مستندات معماری دارد اما هنوز اتصال و تست یکپارچه آن تکمیل نشده است.
+**PostgreSQL:** آداپتور اختیاری `PostgresStore` با SQLAlchemy و psycopg در `src/iot_sensor_integrity/database/postgres_store.py` اضافه شده است. Schema مستقل `schema_postgres.sql` دارد و ثبت دستگاه، حسگر، سناریو، رخداد و اندازه‌گیری را در یک تراکنش انجام می‌دهد. Integration Test با PostgreSQL 16 در CI اجرا می‌شود. **TimescaleDB** و Hypertable هنوز فعال یا benchmark نشده‌اند.
 
 ## ۲. جداول اصلی
 
@@ -36,6 +36,55 @@
 - شناسه رکورد منشأ برای تحلیل Replay حفظ شود.
 - در آزمایش Replay، رکورد بازپخش‌شده باید قابل ثبت بماند؛ تکرار source_record_id به‌تنهایی نباید مانع ثبت رخداد بازپخش شود.
 
+## راه‌اندازی PostgreSQL (آداپتور اختیاری)
+
+نصب وابستگی‌ها:
+
+```bash
+pip install -e ".[database]"
+```
+
+متغیر اتصال را در محیط اجرا تنظیم کنید؛ رمز واقعی را در Git یا فایل نمونه ننویسید.
+
+**Linux/macOS:**
+```bash
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity'
+```
+
+**Windows PowerShell:**
+```powershell
+$env:IOT_POSTGRES_URL = "postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity"
+```
+
+نمونه راه‌اندازی:
+
+```python
+from iot_sensor_integrity.database import PostgresStore
+
+store = PostgresStore()
+store.initialize()
+print(store.health_check())
+```
+
+ثبت DataFrame از همان قرارداد اصلی SQLite استفاده می‌کند:
+
+```python
+from iot_sensor_integrity.database import PostgresStore
+from iot_sensor_integrity.simulation import build_synthetic_dataset
+
+data, metadata = build_synthetic_dataset(seed=42, level=1)
+store = PostgresStore()
+store.initialize()
+stored_rows = store.store_dataframe(data, generator_version="0.1.0", random_seed=42)
+print({"stored_rows": stored_rows, "count": store.measurement_count()})
+store.close()
+```
+
+`PostgresStore.store_dataframe` داده را کپی می‌کند، زمان‌ها را UTC می‌سازد، مقادیر نامعتبر را پیش از نوشتن رد می‌کند و Metadata/Measurementها را در یک تراکنش ذخیره می‌کند. قید تکراری‌بودن Source ID یا Sequence عمداً ایجاد نشده تا شواهد Replay حذف نشوند.
+
+در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
+
+**محدوده:** Schema و اتصال PostgreSQL اکنون عملیاتی/آزموده‌شده در CI هستند؛ Alembic Migration، backup/restore عملیاتی، نقش‌ها و least privilege، بار/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
 ## ۴. راه‌اندازی SQLite
 
 ```bash
@@ -64,6 +113,6 @@ print(backup_path)
 - این Schema نسخه آموزشی و پایه است.
 - Migration versioned هنوز اضافه نشده است.
 - تست عملکرد و Query Plan روی داده حجیم انجام نشده است.
-- PostgreSQL/TimescaleDB هنوز نیازمند پیاده‌سازی و آزمون پذیرش مستقل است.
+- PostgreSQL adapter و آزمون integration روی PostgreSQL 16 در CI وجود دارند؛ Migration، backup/restore، load benchmark و TimescaleDB هنوز باقی‌اند.
 
 </div>
