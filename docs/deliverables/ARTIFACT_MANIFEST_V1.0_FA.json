@@ -1,0 +1,27 @@
+{
+  "release": "v1.0",
+  "generated_at": "2026-12-20",
+  "language": "fa-IR",
+  "text_direction": "RTL for Persian prose; LTR for code and Latin technical identifiers",
+  "counts": {
+    "pdf": 28,
+    "docx": 26,
+    "pptx": 2,
+    "png": 2,
+    "markdown": 2,
+    "zip_members": 60
+  },
+  "archive": {
+    "filename": "IoT_Sensor_Integrity_Deliverables_FA_v1.0.zip",
+    "bytes": 5520455,
+    "sha256": "60a04d132933b98e3d170dc1f0df116b3dd36234b00c5786cb0d1b9f72835954"
+  },
+  "folder_layout": [
+    "attack_guides/pdf/",
+    "attack_guides/docx/",
+    "19_modules/pdf/",
+    "19_modules/docx/",
+    "19_modules/"
+  ],
+  "binary_upload_to_main": "pending"
+}
