@@ -1,0 +1,78 @@
+<div dir="rtl" align="right">
+
+# معیار پذیرش نهایی و وضعیت شواهد — نسخه ۱٫۶
+**پروژه:** IoT Sensor Integrity Mentor Kit  
+**تاریخ ثبت:** ۲۰ دسامبر ۲۰۲۶
+
+وضعیت تفصیلی الزامات در [ماتریس پوشش ۱۷۱ الزام](MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md) نگهداری می‌شود. وجود سند یا تست به‌تنهایی معادل تکمیل قابلیت Production نیست.
+
+## ۱. معیار آموزشی
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| EDU-01 | پوشش ۱۹ ماژول | Partial | ۱۹ جزوه و Deck مستقل موجود؛ عمق برخی بخش‌ها نیاز به بازبینی دارد |
+| EDU-02 | شش راهنمای حمله | Partial | شش راهنما وجود دارند؛ تکمیل تمام کد/آزمایش/محدودیت هر حمله باز است |
+| EDU-03 | متن تدریس منتور | Partial | Notes و Speaker Script موجود؛ متن گفتاری هر زیربخش کامل تأیید نشده |
+| EDU-04 | تمرین و پاسخ‌نامه | Partial | نمونه‌ها موجود؛ پوشش تمام جلسات باید ردیابی شود |
+| EDU-05 | منابع معتبر | Partial | فایل Bib و راهنما موجود؛ تطبیق DOI/مجوز/نسخه تمام منابع لازم است |
+| EDU-06 | کیفیت PDF و راست‌چین | Partial / در بازتولید | QA نسخه قبلی RTL را کامل گزارش کرده؛ نسخه جدید فونت باید بازتولید و بررسی بصری شود |
+| EDU-07 | نام تهیه‌کننده | Partial | در اسناد اصلی درج شده؛ تمام فایل‌های جداگانه باید کنترل شوند |
+
+## ۲. معیار نرم‌افزاری
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| SW-01 | ساختار ماژولار و قابل نصب | Implemented baseline | pyproject.toml و src/ |
+| SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
+| SW-03 | اجرای Detectorها | Partial | Baselineهای آماری و مدل‌های تکمیلی موجود؛ Benchmark کامل باز است |
+| SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
+| SW-05 | تست واحد/یکپارچه | Partial | CI Python، API، Redis و PostgreSQL؛ پذیرش مستقل میزکار کاربر باز است |
+| SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
+
+## ۳. معیار دیتاست
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| DATA-01 | داده سالم و شش حمله | Implemented synthetic | Dataset Builder و Metadata |
+| DATA-02 | برچسب نقطه‌ای و رخدادی | Implemented synthetic | label، attack_type و attack_event_id |
+| DATA-03 | Seed و Metadata/Hash | Partial | Metadata و SHA در پروژه مرجع؛ Registry نسخه immutable سراسری لازم است |
+| DATA-04 | داده واقعی مجاز | Blocked تا بررسی مجوز | هر Dataset عمومی باید از نظر دسترسی/License/Label بررسی شود |
+| DATA-05 | کیفیت و تعمیم داده | Partial | سه Level مصنوعی؛ کالیبراسیون Plant و Cross-Domain واقعی موجود نیست |
+
+## ۴. معیار پایگاه داده
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| DB-01 | SQLite | Implemented baseline | Store، Schema و تست ذخیره‌سازی |
+| DB-02 | PostgreSQL | Implemented baseline | PostgresStore و Integration در CI با PostgreSQL 16 |
+| DB-03 | Schema و Referential Integrity | Partial | Schema موجود؛ Migration/CRUD/Benchmark کامل‌تر نیاز است |
+| DB-04 | Backup/Restore | Partial | Backup محلی SQLite؛ Disaster Recovery عملیاتی باید جدا اعتبارسنجی شود |
+| DB-05 | امنیت دیتابیس | Partial | Query پارامتری و Audit محلی؛ Role عملیاتی، encryption و SIEM باز است |
+
+## ۵. معیار پژوهشی و ارزیابی
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| RES-01 | روش‌ها توجیه علمی دارند | Partial | اسناد روش‌شناسی موجود؛ مرور نظام‌مند تمام روش‌ها لازم است |
+| RES-02 | Baseline وجود دارد | Implemented baseline | Robust Z-score و روش‌های آماری |
+| RES-03 | جلوگیری از Leakage | Partial | Split و Reference Calibration موجود؛ آزمون‌های چندسناریویی بیشتر لازم است |
+| RES-04 | Point/Event metrics | Implemented baseline | point_metrics و event_metrics؛ Benchmark کامل نشده |
+| RES-05 | تفکیک نتایج واقعی و فرضی | Partial | خروجی Synthetic صریحاً برچسب خورده؛ نتایج میدانی وجود ندارد |
+| RES-06 | محدودیت‌ها مستندند | Partial | در راهنماها و پروژه مرجع؛ گزارش چندSeed لازم است |
+
+## ۶. معیار GitHub و عرضه
+
+| شناسه | معیار | وضعیت | شاهد یا مانع |
+|---|---|---|---|
+| GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
+| GH-02 | محرمانگی | Partial | env.example و کنترل دستی؛ Secret Scan خودکار باید تثبیت شود |
+| GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
+| GH-04 | GitHub Actions | Implemented baseline | Python CI و Workflowهای Release/Validation |
+| GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
+| GH-06 | پذیرش روی Windows و Ubuntu تمیز | Pending | سناریو تعریف شده؛ Log مستقل هنوز ثبت نشده |
+
+## ۷. قاعده بستن معیار
+
+هر معیار تنها با مسیر فایل، Commit SHA، دستور اجرا، نسخه ابزار، خروجی تست، Dataset ID/Hash در صورت ارتباط، نتیجه و محدودیت به Done تبدیل می‌شود. در غیر این صورت Partial، Pending یا Blocked می‌ماند.
+
+</div>
