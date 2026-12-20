@@ -2,10 +2,26 @@ from __future__ import annotations
 
 import hashlib
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 
 import pytest
 
 from iot_sensor_integrity.registry import ModelArtifactRegistry
+
+
+def _register_from_independent_process(args: tuple[str, str, int]) -> str:
+    root, source_path, index = args
+    registry = ModelArtifactRegistry(root, lock_timeout_seconds=20)
+    record = registry.register(
+        source_path,
+        model_name=f"parallel-model-{index}",
+        version="1.0.0",
+        algorithm="isolation-forest",
+        framework="scikit-learn",
+        parameters={"worker": index},
+    )
+    return record["model_name"]
 
 
 def test_register_get_list_and_verify_artifact(tmp_path):
@@ -173,3 +189,27 @@ def test_orphaned_content_addressed_path_is_verified_before_registration(tmp_pat
             algorithm="lstm",
             framework="pytorch",
         )
+
+
+
+def test_concurrent_process_writers_do_not_lose_registry_records(tmp_path):
+    root = tmp_path / "shared-registry"
+    sources = []
+    for index in range(6):
+        source = tmp_path / f"worker-{index}.bin"
+        source.write_bytes(f"artifact-{index}".encode("utf-8"))
+        sources.append(str(source))
+
+    arguments = [(str(root), source, index) for index, source in enumerate(sources)]
+    with ProcessPoolExecutor(
+        max_workers=len(arguments),
+        mp_context=multiprocessing.get_context("spawn"),
+    ) as executor:
+        registered_names = list(executor.map(_register_from_independent_process, arguments))
+
+    registry = ModelArtifactRegistry(root)
+    records = registry.list_models()
+    assert sorted(registered_names) == [f"parallel-model-{i}" for i in range(6)]
+    assert len(records) == 6
+    assert {record["model_name"] for record in records} == set(registered_names)
+    assert all(registry.verify(record["model_name"], record["version"]) for record in records)
