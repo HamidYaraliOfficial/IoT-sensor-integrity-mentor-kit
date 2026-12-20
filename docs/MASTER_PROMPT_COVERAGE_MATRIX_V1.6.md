@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / بهبود‌یافته در v1.6 | HMAC، validation، Redis replay adapter، پارامتری‌بودن DB و CI در Python 3.11/3.12 | SAST، secret scanning در history، dependency review و KMS lifecycle هنوز لازم است |
 | ۱۳۳ | Software Supply Chain | Pending | requirements pins | SBOM, dependency review, provenance/attestation |
-| ۱۳۴ | Access Control | Partial / Device API | HMAC-authenticated POST /api/v1/measurements با timestamp، nonce، Redis replay و validation | OIDC/JWT، Session و RBAC کاربران انسانی پیاده‌سازی نشده‌اند؛ TLS/Rate Limit در Gateway لازم است |
+| ۱۳۴ | Access Control | Partial / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion و OIDC JWT/JWKS برای `GET /api/v1/admin/models` با Role allowlist | IdP/Login/MFA، Token issuance/refresh، Audit مرکزی و TLS/Rate Limit عملیاتی باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -238,9 +238,9 @@
 | Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
 | Replay در یک پردازه | Implemented | `MemoryReplayGuard` با ظرفیت محدود | با restart پاک می‌شود و بین Workerها مشترک نیست |
 | Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
-| ورود کاربر انسانی | Pending | فقط مرز معماری OIDC/OAuth در مستندات تشریح شده | Identity Provider، Session، RBAC و Password Lifecycle وجود ندارد |
-| JWT/Access/Refresh Token | Not Implemented | مستندات صریحاً عدم صدور را ثبت می‌کنند | نباید HMAC signature به‌عنوان Bearer/JWT Token معرفی شود |
-| کنترل دسترسی API | Partial | Device HMAC روی `POST /api/v1/measurements` و Device-to-Sensor binding | Human RBAC، OIDC/JWT و scopes وجود ندارد |
+| ورود/هویت کاربر انسانی | Partial / Resource Server implemented | `OIDCVerifier` با JWKS، issuer/audience/exp/iat و `GET /api/v1/admin/models` | Identity Provider، Login، MFA، Session/Password lifecycle و Token issuance external |
+| JWT/Access/Refresh Token | Access validation implemented; issuance not implemented | OIDC JWT verifier و آزمون RSA/JWKS | Access/Refresh issuance در IdP خارجی؛ HMAC دستگاه Bearer Token نیست |
+| کنترل دسترسی API | Partial / human role gate added | HMAC برای Device Ingestion و administrator/mentor/researcher برای Model Registry read | Audit trail متمرکز، scopes per-resource و policyهای granular باقی است |
 | TLS | Deployment Requirement | Production checklist | TLS server/config در این کتابخانه پیاده‌سازی نشده است |
 
 ### تست‌های امنیتی v1.6
@@ -296,7 +296,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه از طریق HMAC در main پیاده‌سازی و در CI با Redis/PostgreSQL واقعی آزموده می‌شود؛ احراز هویت کاربران انسانی و RBAC هنوز پیاده‌سازی نشده‌اند.
+- API دریافت دستگاه با HMAC و اعتبارسنجی Access Token مبتنی بر OIDC/JWKS برای مشاهده رجیستری مدل در main پیاده‌سازی شده‌اند؛ IdP، ورود/MFA، صدور/تمدید توکن و Audit مرکزی همچنان خارجی/باز هستند.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
@@ -366,3 +366,17 @@
 | Registry initialization lock | Implemented | قفل مشترک هنگام ایجاد/خواندن اولیه Index | فایل‌سیستم محلی و قابلیت Lock آن فرض شده است |
 | Cross-process writer lock | Implemented | `FileLock` روی `.registry.lock` با timeout قابل تنظیم | قفل توزیع‌شده چندمیزبانه ارائه نشده است |
 | Lost-update concurrency test | Implemented / CI | شش Process مستقل، شش مدل متفاوت، حفظ هر شش رکورد و verify checksum | تست روی یک میزبان؛ نه Object Storage چند Region |
+
+
+## تکمیل فاز OIDC JWT و RBAC انسانی — ۲۰ دسامبر ۲۰۲۶
+
+| کنترل | وضعیت | شاهد | محدودیت/مسئولیت خارجی |
+|---|---|---|---|
+| OIDC Resource Server | Implemented | `security/oidc.py::OIDCVerifier` | Discovery/IdP operation با سرویس خارجی |
+| JWKS key resolution | Implemented | `PyJWKClient`, `kid`, signature validation | نگهداری و rotation کلیدها در IdP |
+| Issuer/Audience/Time | Implemented | `iss`, `aud`, `exp`, `iat`, optional `nbf`, leeway | هم‌ترازی clock و policy با IdP |
+| Algorithm allowlist | Implemented | فقط الگوریتم‌های امضای نامتقارن تأییدشده | انتخاب Key Type/Algorithm در IdP |
+| Role extraction | Implemented | Claim مستقیم، groups و Keycloak realm/client roles | Provisioning/role assignment در IdP |
+| Model registry access | Implemented | `GET /api/v1/admin/models` و Role allowlist | Audit/authorization per-model و scopes دقیق‌تر باقی است |
+| Login/Password/MFA | External | به IdP واگذار شده | در مخزن پیاده‌سازی نمی‌شود |
+| Token issuance/refresh/revocation | External | IdP مسئول صدور و چرخه عمر توکن است | API مدیریتی/Revocation introspection در مخزن نیست |
