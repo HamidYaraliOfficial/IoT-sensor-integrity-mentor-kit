@@ -622,3 +622,24 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] قفل توزیع‌شده چندمیزبانه، Object Storage تراکنشی و Artifact Signing/SBOM همچنان باز هستند.
 
 **مرز فنی:** FileLock هم‌زمانی Thread/Process روی فایل‌سیستم محلی یک میزبان را serialize می‌کند؛ برای نوشتن توزیع‌شده در چند میزبان، این سازوکار به‌تنهایی کافی نیست.
+
+
+---
+
+## تکمیل ممیزی دسترسی انسانی و ثبت پایدار رویداد امنیتی — ۲۰ دسامبر ۲۰۲۶
+
+این بخش وضعیت جاری `main` را ثبت می‌کند و موارد قدیمی‌تر همین فایل را در موضوع OIDC/RBAC و Audit اصلاح می‌کند.
+
+- [x] افزودن `SecurityAuditEvent` تغییرناپذیر با شناسه درخواست، زمان آگاه از منطقه زمانی، نتیجه، دلیل، شناسه کاربر/ناشر تأییدشده، Role، Scope و تعداد مدل‌های بازگشتی.
+- [x] استفاده مجدد از جدول موجود `system_logs`؛ بدون ساخت جدول تکراری یا Migration غیرضروری.
+- [x] افزودن `record_security_event` به SQLiteStore و PostgresStore با Query پارامتری و ذخیره زمان UTC.
+- [x] ثبت تصمیم‌های مجاز/ردشده/خطا در `GET /api/v1/admin/models`؛ شامل نبود Token، OIDC/Registry غیرفعال، Token نامعتبر، Role/Scope غیرمجاز، خطای Registry و موفقیت.
+- [x] الزام Scope مستقل `models:read` علاوه بر Role allowlist.
+- [x] عدم ذخیره JWT/Access Token/Refresh Token/Authorization Header/Secret و متن خام استثنا در پیام Audit.
+- [x] Fail-Closed: در صورت نبود یا خرابی Audit Store، Endpoint پاسخ 503 می‌دهد و دسترسی را موفق اعلام نمی‌کند.
+- [x] آزمون واحد ساختار Audit و SQLite؛ آزمون یکپارچه ذخیره در PostgreSQL 16؛ آزمون API برای Scope، Role، خطای Registry و خرابی Audit Store.
+- [x] مستندسازی کنترل‌ها در OIDC/RBAC و ممیزی امنیتی.
+
+**مرز فعلی:** Audit محلی و پایدار برای Endpoint خواندن Model Registry پیاده‌سازی شده است؛ این مورد را نباید به‌عنوان SIEM مرکزی، Audit سراسری همه Endpointها، WORM/tamper-evident storage یا alert routing معرفی کرد. TLS termination، rate limiting، KMS/Vault/HSM، چرخش/ابطال کلید دستگاه، مدیریت چرخه عمر حساب/توکن توسط IdP، MQTT/mTLS و آزمون Gateway واقعی هنوز بسته نشده‌اند.
+
+**کامیت‌های این فاز:** سه بخش کد/Backend، API و تست‌ها به‌صورت Commitهای جداگانه مستقیماً روی `main` ثبت شده‌اند؛ آزمون‌های GitHub Actions پس از آخرین Commit باید سبز شوند تا این فاز تأیید نهایی شود.
