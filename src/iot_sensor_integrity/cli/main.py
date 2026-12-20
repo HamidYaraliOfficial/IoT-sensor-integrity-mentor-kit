@@ -10,6 +10,7 @@ import pandas as pd
 
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.detection import detect_robust_zscore
+from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import point_metrics
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
@@ -44,6 +45,17 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--sensor-id", required=True)
     evaluate.add_argument("--threshold", type=float, default=3.5)
     evaluate.add_argument("--output", type=Path, default=Path("reports/point_metrics.json"))
+
+    reference = subparsers.add_parser(
+        "reference-project",
+        help="اجرای نمونه پروژه از تولید داده تا ارزیابی و ذخیره‌سازی",
+    )
+    reference.add_argument("--samples-per-sensor", type=int, default=1_000)
+    reference.add_argument("--calibration-samples", type=int, default=150)
+    reference.add_argument("--seed", type=int, default=42)
+    reference.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
+    reference.add_argument("--threshold", type=float, default=3.5)
+    reference.add_argument("--output-dir", type=Path, default=Path("artifacts/reference_project"))
 
     return parser
 
@@ -92,6 +104,18 @@ def main(argv: list[str] | None = None) -> int:
             "csv": str(csv_path),
             "metadata": str(metadata_path),
         }, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "reference-project":
+        report = run_reference_project(
+            args.output_dir,
+            samples_per_sensor=args.samples_per_sensor,
+            calibration_samples=args.calibration_samples,
+            seed=args.seed,
+            level=args.level,
+            threshold=args.threshold,
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "evaluate":

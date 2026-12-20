@@ -1,0 +1,74 @@
+"""Integration tests for the reproducible reference project workflow."""
+
+from __future__ import annotations
+
+import json
+
+import pandas as pd
+import pytest
+
+from iot_sensor_integrity.detection import detect_reference_zscore
+from iot_sensor_integrity.reference_project import run_reference_project
+
+
+def test_reference_zscore_uses_only_the_supplied_calibration_window() -> None:
+    reference = pd.Series([10.0, 10.1, 9.9, 10.0, 10.2, 9.8])
+    observed = pd.Series([10.0, 25.0])
+    result = detect_reference_zscore(observed, reference, threshold=3.5)
+
+    assert result.loc[0, "is_anomaly"] == 0
+    assert result.loc[1, "is_anomaly"] == 1
+    assert result.loc[1, "anomaly_score"] > 3.5
+
+
+@pytest.mark.parametrize(
+    ("values", "reference", "threshold"),
+    [
+        ([], [1.0], 3.5),
+        ([1.0], [], 3.5),
+        ([float("nan")], [1.0], 3.5),
+        ([1.0], [1.0], 0.0),
+    ],
+)
+def test_reference_zscore_rejects_invalid_input(values, reference, threshold) -> None:
+    with pytest.raises(ValueError):
+        detect_reference_zscore(values, reference, threshold=threshold)
+
+
+def test_reference_project_runs_from_generation_to_evaluation_and_sqlite(
+    tmp_path,
+) -> None:
+    report = run_reference_project(
+        tmp_path,
+        samples_per_sensor=1_000,
+        calibration_samples=150,
+        seed=42,
+        level=1,
+        threshold=3.5,
+    )
+
+    assert report["status"] == "completed"
+    assert report["data_origin"].startswith("synthetic")
+    assert report["sensor_count"] == 5
+    assert report["dataset_rows"] == 5_000
+    assert report["database"]["stored_rows_returned"] == 5_000
+    assert report["database"]["stored_measurements"] == 5_000
+    assert report["database"]["health"]["status"] == "ok"
+
+    expected = {
+        "synthetic_sensor_dataset.csv",
+        "dataset_metadata.json",
+        "detector_predictions.csv",
+        "evaluation_report.json",
+        "reference_project.sqlite3",
+    }
+    assert expected.issubset({path.name for path in tmp_path.iterdir()})
+
+    metadata = json.loads((tmp_path / "dataset_metadata.json").read_text())
+    assert metadata["dataset_sha256"] == report["dataset_sha256"]
+    assert metadata["label_usage"].startswith("ground truth used only")
+
+    predictions = pd.read_csv(tmp_path / "detector_predictions.csv")
+    assert len(predictions) == 5 * (1_000 - 150)
+    assert "anomaly_score" in predictions
+    assert "is_anomaly" in predictions
