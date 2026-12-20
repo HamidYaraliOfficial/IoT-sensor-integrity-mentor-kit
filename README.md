@@ -200,3 +200,14 @@ python experiments/scripts/run_synthetic_attack_classification.py --seeds 42 43 
 - residualهای هم‌زمان بین حسگرها فقط به‌عنوان زمینه آماری استفاده می‌شوند، نه قانون فیزیکی/علیت.
 - پس‌پردازش رخداد با حداقل طول Run از فهرست ثابت، فقط روی Validation انتخاب می‌شود؛ Test با همین مقدار freeze شده ارزیابی می‌شود.
 - نتایج v0.2 به‌عنوان baseline نگهداری می‌شوند؛ نتایج v0.3 فایل‌های جداگانه دارند.
+
+
+## نسخهٔ آزمایش v0.4 — ترتیب دریافت پیام و Replay
+
+در نسخهٔ v0.4، سری زمانی در صورت وجود `received_at` بر اساس زمان دریافت مرتب می‌شود، نه event_time داخل پیام. این تغییر برای Replay لازم است: پیام قدیمی در زمان جدید دریافت می‌شود. ویژگی‌های sequence gap، source record duplicate، device timestamp age و receive/event lag به مدل داده می‌شوند. ارزیابی رخداد نیز بر اساس زمان دریافت انجام می‌شود و زمان رخداد داخل دستگاه جداگانه حفظ می‌گردد.
+
+خروجی آزمایش:
+- `experiments/results/synthetic_attack_type_experiment_v0.4.json`
+- `experiments/results/synthetic_attack_type_predictions_v0.4.csv`
+
+این همچنان benchmark مصنوعی آموزشی است؛ برای ادعای عملکرد واقعی به دیتاست مجاز، مدل فرایندی، آزمون بین‌دستگاهی و ارزیابی میدانی نیاز است.

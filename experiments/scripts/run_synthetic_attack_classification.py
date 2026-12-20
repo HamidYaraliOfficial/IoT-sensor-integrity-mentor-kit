@@ -36,7 +36,10 @@ def _evaluate_events(
     merge_gap_seconds: float = 0.0,
 ) -> dict[str, object]:
     reports: list[dict[str, object]] = []
-    for _, scenario_rows in data.groupby("scenario_id", sort=True):
+    observed = data.copy(deep=True).reset_index(drop=True)
+    observed["device_event_time"] = observed["event_time"]
+    observed["event_time"] = pd.to_datetime(observed["received_at"], utc=True)
+    for _, scenario_rows in observed.groupby("scenario_id", sort=True):
         positions = scenario_rows.index.to_numpy()
         types = predicted_types[positions]
         report = event_metrics(
@@ -156,7 +159,7 @@ def run_experiment(
 
     model, encoder = fit_attack_type_classifier(
         features.iloc[train_idx], labels.iloc[train_idx],
-        seed=random_state, n_estimators=200,
+        seed=random_state, n_estimators=300,
     )
     validation_predictions = predict_attack_types(model, encoder, features.iloc[validation_idx])
     test_predictions = predict_attack_types(model, encoder, features.iloc[test_idx])
@@ -197,16 +200,18 @@ def run_experiment(
     test_smoothed_metrics = multiclass_metrics(
         labels.iloc[test_idx], test_smoothed
     )
+    event_report_raw = _evaluate_events(test_rows, test_predictions.to_numpy())
     event_report = _evaluate_events(test_rows, test_smoothed)
 
     result: dict[str, object] = {
-        "experiment_id": f"synthetic-attack-type-level{level}-seed{random_state}-v0.3",
+        "experiment_id": f"synthetic-attack-type-level{level}-seed{random_state}-v0.4",
         "data_origin": "synthetic educational scenarios only; no physical plant or public dataset",
         "generator_version": "0.2.0",
-        "feature_pipeline": "causal past-window statistics, peer residuals, receive lag and sequence continuity",
+        "feature_pipeline": "receive-order causal past windows, sequence continuity, source replay flags, receive/event lag, peer residuals",
+        "event_clock": "received_at; stale device event_time retained for replay evidence",
         "model": "RandomForestClassifier",
         "model_configuration": {
-            "n_estimators": 200,
+            "n_estimators": 300,
             "class_weight": "balanced_subsample",
             "random_state": random_state,
         },
@@ -239,6 +244,7 @@ def run_experiment(
         "validation_metrics_raw": validation_metrics,
         "test_metrics_raw": test_metrics,
         "test_metrics_after_postprocessing": test_smoothed_metrics,
+        "test_event_metrics_raw": event_report_raw,
         "test_event_metrics": event_report,
         "interpretation": [
             "All scores describe only this synthetic generator and configuration.",
@@ -253,17 +259,18 @@ def run_experiment(
 
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    (output / "synthetic_attack_type_experiment_v0.3.json").write_text(
+    (output / "synthetic_attack_type_experiment_v0.4.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
     )
     prediction_frame = test_rows[[
-        "scenario_id", "sensor_id", "event_time", "attack_event_id", "attack_type"
+        "scenario_id", "sensor_id", "received_at", "timestamp",
+        "event_time", "attack_event_id", "attack_type"
     ]].copy()
     prediction_frame["predicted_attack_type_raw"] = test_predictions.to_numpy()
     prediction_frame["predicted_attack_type_smoothed"] = test_smoothed
     prediction_frame["predicted_anomaly_smoothed"] = (test_smoothed != "normal").astype(int)
     prediction_frame.to_csv(
-        output / "synthetic_attack_type_predictions_v0.3.csv", index=False
+        output / "synthetic_attack_type_predictions_v0.4.csv", index=False
     )
     return result
 
@@ -284,6 +291,7 @@ def main() -> int:
         "experiment_id": result["experiment_id"],
         "test_macro_f1_raw": result["test_metrics_raw"]["macro_f1"],
         "test_macro_f1_smoothed": result["test_metrics_after_postprocessing"]["macro_f1"],
+        "raw_event_f1": result["test_event_metrics_raw"]["event_f1"],
         "selected_min_run": result["event_postprocessing"]["selected_min_run"],
         "test_event_recall": result["test_event_metrics"]["event_recall"],
         "test_event_precision": result["test_event_metrics"]["event_precision"],

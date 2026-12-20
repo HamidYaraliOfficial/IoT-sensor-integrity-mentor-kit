@@ -207,3 +207,10 @@ SHA-256 آرشیو:
 - ویژگی‌های causal past-window، median/MAD/robust-z، second difference، sequence gap، receive/event lag، duplicate source و peer residual هم‌زمان اضافه شده‌اند.
 - post-processing حداقل طول run به‌صورت مستقل و فقط روی Validation انتخاب می‌شود.
 - آزمایش جدید در فایل‌های v0.3 ثبت می‌شود؛ گزارش v0.2 حذف یا بازنویسی نمی‌شود تا امکان مقایسه/ممیزی باقی بماند.
+
+
+### نسخهٔ آزمایش v0.4 — زمان دریافت و Replay
+- ترتیب پنجره‌های زمانی به received_at تغییر یافت؛ event_time قدیمی داخل پیام به‌عنوان ویژگی/شاهد حفظ می‌شود.
+- ویژگی‌های sequence_non_increasing، source_record_duplicate (فقط تکرارهای پس از اولین دریافت)، received_event_lag و device_timestamp_age اضافه شدند.
+- Event-Level delay بر اساس زمان دریافت محاسبه می‌شود؛ زمان مبدأ دستگاه در device_event_time حفظ می‌شود.
+- نتیجهٔ v0.3 و نسخه‌های قبل حذف نمی‌شوند؛ خروجی v0.4 در JSON/CSV مستقل commit می‌شود.

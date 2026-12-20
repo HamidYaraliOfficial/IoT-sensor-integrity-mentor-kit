@@ -39,3 +39,21 @@ def test_temporal_rolling_state_resets_between_scenarios():
     for _, group in features.groupby(["sensor_id", "scenario_id"]):
         assert pd.isna(group.iloc[0]["rolling_mean"])
         assert pd.isna(group.iloc[0]["value_diff_1"])
+
+
+def test_replay_is_ordered_by_received_at_not_stale_event_time():
+    from iot_sensor_integrity.attacks import apply_attack
+    from iot_sensor_integrity.features.temporal import extract_temporal_features
+    from iot_sensor_integrity.simulation.sensor_simulator import generate_sensor_data
+
+    data = generate_sensor_data(samples=100, seed=7, sensors=["temperature"])
+    replayed = apply_attack(
+        data, "replay", sensor_id="temperature-01",
+        start=60, duration=12, intensity=1.0, event_id="replay-test",
+    )
+    features = extract_temporal_features(replayed, window=8)
+    affected = features.loc[features["attack_event_id"] == "replay-test"]
+    assert len(affected) == 12
+    assert affected["received_event_lag_seconds"].median() >= 10 * 60
+    assert affected["source_record_duplicate"].eq(1.0).all()
+    assert affected["sequence_non_increasing"].eq(1.0).all()
