@@ -5,7 +5,6 @@ Install optional dependencies with: pip install -e ".[dashboard]".
 """
 from __future__ import annotations
 
-import io
 
 import pandas as pd
 import streamlit as st
@@ -63,12 +62,19 @@ def _detector_output(
         scores = pd.Series(result["score"], index=values.index, dtype="float64")
     elif method == "CUSUM":
         result = cusum_detector(values, threshold=threshold, drift=0.5)
-        alarms = result["alarm"].astype(bool)
-        scores = pd.Series(result["score"], index=values.index, dtype="float64")
+        alarms = pd.Series(result["alarm"], index=values.index).astype(bool)
+        positive = pd.Series(result["positive"], index=values.index, dtype="float64")
+        negative = pd.Series(result["negative"], index=values.index, dtype="float64")
+        scores = pd.concat([positive, negative.abs()], axis=1).max(axis=1)
     elif method == "IQR":
-        result = iqr_detector(values, factor=threshold)
-        alarms = result["alarm"].astype(bool)
-        scores = pd.Series(result["score"], index=values.index, dtype="float64")
+        result = iqr_detector(values, multiplier=threshold)
+        alarms = pd.Series(result["alarm"], index=values.index).astype(bool)
+        numeric_values = values.astype(float)
+        lower = float(result["lower_bound"])
+        upper = float(result["upper_bound"])
+        scores = (lower - numeric_values).clip(lower=0) + (
+            numeric_values - upper
+        ).clip(lower=0)
     else:
         alarms = stuck_at_detector(
             values, window=max(3, window), min_run=max(3, window // 2)

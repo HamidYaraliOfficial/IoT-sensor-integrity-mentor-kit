@@ -39,3 +39,7 @@ jobs:
         run: |
           python -m py_compile dashboard/app.py
           ruff check dashboard src tests
+
+      - name: Run dashboard helper smoke tests
+        run: |
+          pytest -q tests/test_dashboard_smoke.py
