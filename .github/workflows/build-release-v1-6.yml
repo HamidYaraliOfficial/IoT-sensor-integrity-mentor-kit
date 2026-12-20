@@ -100,5 +100,16 @@ jobs:
             echo 'No generated changes to commit.'
           else
             git commit -m "انتشار بسته آموزشی و پژوهشی نسخه ۱٫۶"
-            git push origin HEAD:main
+            # The build may take several minutes while main continues to move.
+            # Rebase the generated-only commit onto the latest main before push.
+            for attempt in 1 2 3; do
+              git fetch --no-tags origin main
+              git rebase FETCH_HEAD
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              echo "Push attempt $attempt failed; refreshing main and retrying."
+            done
+            echo "Could not publish release binaries after three fast-forward attempts."
+            exit 1
           fi
