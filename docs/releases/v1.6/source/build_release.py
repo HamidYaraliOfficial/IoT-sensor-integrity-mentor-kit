@@ -1431,7 +1431,10 @@ def qa_and_manifest(out, preview_report=None):
             rect=page.rect
             # Pixel-based body QA is reliable for selectable text, vector art
             # and rasterized pages alike. Header/footer margins are cropped out.
-            body_rect=fitz.Rect(0,34,rect.width,rect.height-34)
+            # The rendered running header occupies y≈50–69 pt and the
+            # footer starts near y≈787 pt on A4. Exclude both completely;
+            # otherwise their text makes a truly empty page look populated.
+            body_rect=fitz.Rect(0,72,rect.width,rect.height-72)
             pix=page.get_pixmap(
                 matrix=fitz.Matrix(1,1),
                 clip=body_rect,
