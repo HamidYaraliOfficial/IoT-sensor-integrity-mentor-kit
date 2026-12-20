@@ -1,0 +1,82 @@
+name: Software supply chain audit (SBOM + vulnerabilities)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom-and-audit:
+    name: Generate CycloneDX SBOM and audit runtime dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Create isolated runtime environment
+        run: |
+          python -m venv .venv-audit
+          .venv-audit/bin/python -m pip install --upgrade pip
+          .venv-audit/bin/python -m pip install -e ".[api,database,auth-user,auth-distributed,ml,dashboard]"
+          .venv-audit/bin/python -m pip check
+
+      - name: Install pinned SBOM and vulnerability audit tools
+        run: |
+          python -m pip install cyclonedx-bom==9.0.2 pip-audit==2.10.1
+
+      - name: Generate CycloneDX 1.6 SBOM from the installed runtime environment
+        run: |
+          mkdir -p artifacts/supply-chain
+          cyclonedx-py environment .venv-audit --pyproject pyproject.toml --spec-version 1.6 --output-format JSON --output-file artifacts/supply-chain/iot-sensor-integrity.cdx.json --output-reproducible
+
+      - name: Audit installed runtime dependencies against the Python Advisory Database
+        run: |
+          pip-audit --path .venv-audit/lib/python3.12/site-packages --strict --format json --output artifacts/supply-chain/pip-audit.json
+
+      - name: Validate generated SBOM and audit report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          sbom_path = Path("artifacts/supply-chain/iot-sensor-integrity.cdx.json")
+          audit_path = Path("artifacts/supply-chain/pip-audit.json")
+          sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+          audit = json.loads(audit_path.read_text(encoding="utf-8"))
+          assert sbom.get("bomFormat") == "CycloneDX"
+          assert sbom.get("specVersion") == "1.6"
+          assert sbom.get("components"), "SBOM contains no dependency components"
+          assert isinstance(audit, list), "pip-audit JSON output is not a list"
+          print(f"SBOM components: {len(sbom['components'])}")
+          print(f"Vulnerability records: {len(audit)}")
+          PY
+
+      - name: Upload SBOM and vulnerability report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: software-supply-chain-${{ github.sha }}
+          path: artifacts/supply-chain/
+          if-no-files-found: warn
+          retention-days: 30
