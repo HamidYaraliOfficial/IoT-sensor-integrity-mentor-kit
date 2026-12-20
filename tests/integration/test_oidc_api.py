@@ -39,7 +39,12 @@ class FakeOIDCVerifier:
 
 
 class FakeRegistry:
+    def __init__(self, *, fail: bool = False) -> None:
+        self.fail = fail
+
     def list_models(self):
+        if self.fail:
+            raise RuntimeError("private registry failure detail")
         return [
             {
                 "model_name": "sensor-detector",
@@ -64,14 +69,19 @@ class FakeMeasurementStore:
         return len(self.audit_events)
 
 
-def build_client(*, verifier=None, registry=None):
+class FailingAuditStore(FakeMeasurementStore):
+    def record_security_event(self, event):
+        raise RuntimeError("private database failure detail")
+
+
+def build_client(*, verifier=None, registry=None, store=None):
     key_store = DeviceKeyStore(
         {"device-test": {"key-v1": "a-long-test-secret-with-at-least-32-bytes"}}
     )
     app = create_app(
         key_store=key_store,
         replay_guard=MemoryReplayGuard(),
-        store=FakeMeasurementStore(),
+        store=store or FakeMeasurementStore(),
         settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
         oidc_verifier=verifier,
         model_registry=registry,
@@ -193,3 +203,33 @@ def test_human_model_registry_endpoint_requires_registry() -> None:
         )
 
     assert response.status_code == 503
+
+
+
+def test_human_model_registry_endpoint_audits_registry_failures() -> None:
+    with build_client(
+        verifier=FakeOIDCVerifier(),
+        registry=FakeRegistry(fail=True),
+    ) as client:
+        response = client.get(
+            "/api/v1/admin/models",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 503
+    event = client.audit_store.audit_events[0]
+    assert event.outcome == "error"
+    assert event.reason == "registry_read_failed"
+    assert "private registry failure detail" not in event.to_message()
+
+
+def test_human_model_registry_endpoint_fails_closed_when_audit_store_is_down() -> None:
+    with build_client(
+        verifier=FakeOIDCVerifier(),
+        registry=FakeRegistry(),
+        store=FailingAuditStore(),
+    ) as client:
+        response = client.get("/api/v1/admin/models")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Security audit storage is unavailable"
