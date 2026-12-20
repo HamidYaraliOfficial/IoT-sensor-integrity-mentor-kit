@@ -427,7 +427,7 @@ SHA-256 آرشیو:
 ### شواهد و وضعیت CI
 - CI روی Python 3.11 و 3.12 به‌علاوه Jobهای Redis 7، PostgreSQL 16 و API اجرا می‌شود.
 - اجرای پایه API در Workflow شماره `50664112544` و `50664218511` موفق بود؛ E2E واقعی Redis/PostgreSQL در Commit جدید به Job API اضافه شده است.
-- اجرای جامع بعد از تغییر Workflow شماره `50664764842` و اجرای API E2E شماره `50664743380` باید تا پایان بررسی شوند؛ تا پیش از موفقیت اجرای نهایی، آزمون سرتاسری جدید را سبز تلقی نکنید.
+- Workflow شماره `50664764842` با پنج Job موفق تمام شد: Python 3.11، Python 3.12، Redis 7، PostgreSQL 16 و API Integration. Job API شامل ۱۱ تست (از جمله E2E واقعی FastAPI→Redis→PostgreSQL)، Job PostgreSQL شامل ۸ تست و Job Redis شامل آزمون Claim رقابتی است.
 
 ### نصب و اجرا
 ```bash
@@ -448,3 +448,12 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - آزمون Gateway سخت‌افزاری و پذیرش میدانی.
 
 **مرز علمی/امنیتی:** HMAC اثبات می‌کند درخواست از دارنده کلید آمده و بدنه در مسیر تغییر نکرده است؛ درست‌بودن فیزیکی مقدار سنسور را تضمین نمی‌کند. داده با امضای معتبر همچنان نیازمند Validation زمانی/فیزیکی و Detectorهای مستقل است.
+
+
+### شواهد قطعی CI برای API — Workflow 50664764842
+- پنج Job سبز: Python 3.11، Python 3.12، Redis 7، PostgreSQL 16 و API Integration.
+- API/E2E: ۱۱ تست موفق؛ پاسخ اول ۲۰۱ و درخواست دوم با همان Nonce پاسخ ۴۰۱؛ فقط یک Measurement ذخیره شد.
+- PostgreSQL: ۸ تست موفق شامل transaction rollback، ownership و immutable sensor metadata.
+- Redis: تست واقعی Claim رقابتی چند Worker موفق.
+- Ruff در Jobهای مربوطه سبز است.
+- Link: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50664764842
