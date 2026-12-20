@@ -245,7 +245,7 @@
 
 ### تست‌های امنیتی v1.6
 
-CI روی Python 3.11 و 3.12 و Jobهای مستقل Redis، PostgreSQL و HTTP API اجرا می‌شود. تست API مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، Ground Truth، Timestamp نامعتبر، Query String، بدنه بزرگ و سیاست Production را پوشش می‌دهد. E2E نیز FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. اجرای آخرین commit باید پیش از اعلام بسته‌شدن این ردیف سبز باشد.
+در Workflow شماره `50664764842` هر پنج Job (Python 3.11، Python 3.12، Redis، PostgreSQL و API) موفق شدند. Job API یازده تست را، PostgreSQL هشت تست را و Redis آزمون Race را اجرا کرد. تست API مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، Ground Truth، Timestamp نامعتبر، Query String، بدنه بزرگ و سیاست Production را پوشش می‌دهد. E2E نیز FastAPI→Redis 7→PostgreSQL 16 را به‌صورت واقعی آزموده است.
 
 **قید علمی:** Redis 7 با Claim رقابتی ۱۶ Worker و PostgreSQL 16 با درج/rollback واقعی در CI آزموده می‌شوند. API E2E مسیر پایه دستگاه تا Database را پوشش می‌دهد، اما Gateway سخت‌افزاری، TLS termination، rate limiting توزیع‌شده، Failover، persistence، ACL/TLS، latency و بار Production همچنان باز هستند.
 
@@ -286,3 +286,6 @@ CI روی Python 3.11 و 3.12 و Jobهای مستقل Redis، PostgreSQL و HTTP
 | MQTT و هویت انسانی | خارج از پیاده‌سازی جاری | در اسناد به‌عنوان کار باز مشخص شده | MQTT security/QoS، OIDC/JWT، RBAC، Session |
 
 **مرز فنی:** API دستگاه را نباید به‌عنوان API ورود کاربر یا Gateway Production کامل معرفی کرد. امضای HMAC اصالت کلید و تمامیت درخواست را کنترل می‌کند، نه صحت فیزیکی مقدار سنسور.
+
+
+**شاهد پذیرش CI:** [Workflow 50664764842](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50664764842) — پنج Job موفق؛ تست API/E2E برابر ۱۱، تست PostgreSQL برابر ۸ و تست Redis رقابتی موفق. این شاهد، آزمون آزمایشگاهی CI است و به معنی آزمون Gateway سخت‌افزاری یا آماده‌بودن Production نیست.
