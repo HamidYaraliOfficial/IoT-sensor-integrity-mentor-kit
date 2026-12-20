@@ -33,6 +33,8 @@ print(registry.verify("sensor-integrity-detector", "1.0.0"))
 - Artifact با نام محتوی SHA-256 در ساختار پوشه‌ای امن کپی می‌شود.
 - مسیرهای شناسه و مسیر نهایی با root رجیستری محدود می‌شوند.
 - Index با نوشتن موقت و atomic replace به‌روزرسانی می‌شود.
+- فایل `.registry.lock` با کتابخانه `filelock` ایجاد می‌شود تا دو Process هم‌زمان نتوانند Index را روی هم overwrite کنند.
+- Initialization رجیستری نیز زیر همان Lock انجام می‌شود تا نوشتن دیرهنگام Index خالی، رکورد تازه را از بین نبرد.
 - Metadata باید JSON-compatible باشد و Metricها فقط مقادیر عددی متناهی می‌پذیرند.
 - متد verify اندازه فایل و checksum را دوباره بررسی می‌کند.
 - این کد هیچ pickle، joblib، TorchScript یا فایل ناشناس دیگری را deserialize یا execute نمی‌کند.
@@ -50,7 +52,7 @@ model-registry/
 
 ## محدوده و الزامات استقرار
 
-این نسخه local metadata registry با یک writer process است. برای چند writer باید قفل یا datastore تراکنشی اضافه شود. کنترل دسترسی رجیستری، artifact signing با کلید مستقل، SBOM، امضای provenance، promotion/rollback، deployment orchestration و retention policy در این نسخه پیاده نشده‌اند. برای Production پوشه باید دسترسی محدود، backup، audit و کنترل تغییر داشته باشد.
+این نسخه local metadata registry با قفل فایل cross-platform است؛ چند Thread/Process روی یک پوشه محلی به‌ترتیب ثبت می‌کنند و به‌روزرسانی `registry.json` با یک Lock مشترک انجام می‌شود. زمان انتظار قفل به‌صورت پیش‌فرض ۳۰ ثانیه است و در Constructor قابل تنظیم است. کنترل دسترسی رجیستری، artifact signing با کلید مستقل، SBOM، امضای provenance، promotion/rollback، deployment orchestration و retention policy در این نسخه پیاده نشده‌اند. این قفل برای Processهای روی یک میزبان و فایل‌سیستم محلی طراحی شده است؛ برای چند میزبان/چند Region به Object Storage و سرویس قفل/Metadata تراکنشی نیاز دارید. برای Production پوشه باید دسترسی محدود، backup، audit و کنترل تغییر داشته باشد.
 
 ## آزمون
 
@@ -58,6 +60,6 @@ model-registry/
 pytest -q tests/test_model_registry.py
 ```
 
-آزمون‌ها ثبت/بازیابی، idempotency، immutable version، tamper detection، ورودی نامعتبر، metric غیرمتناهی و schema ناسازگار Index را بررسی می‌کنند.
+آزمون‌ها ثبت/بازیابی، idempotency، immutable version، tamper detection، ورودی نامعتبر، metric غیرمتناهی، schema ناسازگار Index و ثبت هم‌زمان شش Process مستقل بدون Lost Update را بررسی می‌کنند.
 
 </div>
