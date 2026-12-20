@@ -117,3 +117,85 @@ def test_postgres_store_rejects_bad_data_before_writing(
     with pytest.raises(ValueError, match="non-finite"):
         postgres_store.store_dataframe(frame)
     assert postgres_store.measurement_count() == before
+
+
+
+def test_postgres_store_rolls_back_metadata_when_measurement_insert_fails(
+    postgres_store: PostgresStore,
+) -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-rollback-sensor-{suffix}"
+    device_id = f"pg-rollback-device-{suffix}"
+    scenario_id = f"pg-rollback-scenario-{suffix}"
+    frame = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": device_id,
+                "sensor_type": "temperature",
+                "value": 20.0,
+                "unit": "C",
+                "sequence_number": 1,
+                "scenario_id": scenario_id,
+                "label": 2,  # Violates the database CHECK (0, 1, NULL).
+            }
+        ]
+    )
+
+    with pytest.raises(IntegrityError):
+        postgres_store.store_dataframe(frame)
+
+    # Device, sensor and scenario metadata are written in the same transaction
+    # as measurements. A constraint failure must roll all of them back.
+    with postgres_store._engine.connect() as connection:
+        counts = connection.execute(
+            postgres_store._text(
+                """
+                SELECT
+                    (SELECT COUNT(*) FROM devices WHERE device_id = :device_id) AS devices,
+                    (SELECT COUNT(*) FROM sensors WHERE sensor_id = :sensor_id) AS sensors,
+                    (SELECT COUNT(*) FROM scenarios WHERE scenario_id = :scenario_id) AS scenarios
+                """
+            ),
+            {
+                "device_id": device_id,
+                "sensor_id": sensor_id,
+                "scenario_id": scenario_id,
+            },
+        ).mappings().one()
+    assert counts["devices"] == 0
+    assert counts["sensors"] == 0
+    assert counts["scenarios"] == 0
+
+
+def test_postgres_store_normalizes_missing_scenario_to_unspecified(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-unspecified-sensor-{suffix}"
+    frame = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-unspecified-device-{suffix}",
+                "sensor_type": "temperature",
+                "value": 19.8,
+                "unit": "C",
+                "sequence_number": 1,
+                "scenario_id": None,
+            }
+        ]
+    )
+    before = postgres_store.measurement_count(sensor_id)
+    assert postgres_store.store_dataframe(frame) == 1
+    assert postgres_store.measurement_count(sensor_id) == before + 1
