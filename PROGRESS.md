@@ -185,3 +185,10 @@ SHA-256 آرشیو:
 - deep_learning.py: MLP، CNN1D، LSTM، GRU و Sequence Autoencoder؛ early stopping و training فقط با Train/Validation.
 - آزمون محلی PyTorch CPU: ۲۴ تست موفق؛ این تست‌ها صحت API/معماری/رفتار پایه را نشان می‌دهند و benchmark عملکرد واقعی نیستند.
 - محدودیت‌های باز: calibration، class weighting، XAI/uncertainty، event pipeline integration، benchmark چنددیتاستی و performance profiling.
+
+
+### تکمیل ارزیابی رخداد
+- event_metrics.py از تطبیق ساده «وجود یک هشدار در بازه» به ساخت alarm episode و one-to-one interval matching توسعه یافته است.
+- معیارهای Event Precision/Recall/F1، Missed Events، False Alarm Events، Delay و False Alarms per Hour اضافه شده‌اند.
+- Attack-Type Accuracy و Sensor-ID Accuracy فقط با آرایه‌های خروجی مستقل مدل قابل محاسبه‌اند؛ برچسب Ground Truth جای prediction را نمی‌گیرد.
+- آزمون‌های tolerance، ادغام Episode، هشدار کاذب و تطبیق یک‌به‌یک اضافه شده‌اند.

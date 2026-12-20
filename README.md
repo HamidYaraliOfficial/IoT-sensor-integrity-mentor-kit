@@ -174,3 +174,8 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 - نصب اختیاری مدل‌های عمیق: pip install .[deep-learning]
 - آزمون محلی این افزوده‌ها با PyTorch CPU: ۲۴ تست موفق در محیط توسعه.
 - این نتیجه آزمون واحد است؛ تا زمان benchmark روی دیتاست مجاز و split مستقل، هیچ ادعای Accuracy/F1 یا برتری علمی منتشر نمی‌شود.
+
+
+## ارزیابی رخداد در نسخه ۱٫۴
+
+ماژول event_metrics.py هشدارهای نقطه‌ای را به Episode تبدیل و با رخدادهای برچسب‌خورده به‌صورت one-to-one تطبیق می‌دهد. Event Precision/Recall/F1، تعداد هشدار کاذب رخدادی، Detection Delay و False Alarms per Hour را محاسبه می‌کند. دقت تشخیص نوع حمله و حسگر تنها وقتی گزارش می‌شود که آرایه‌های پیش‌بینی مستقل مدل به تابع داده شوند؛ Metadata شبیه‌ساز به‌عنوان پیش‌بینی مدل استفاده نمی‌شود.
