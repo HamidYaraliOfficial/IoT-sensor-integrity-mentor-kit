@@ -75,7 +75,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجرا می‌کند. همچنین Job مستقل `redis-integration` با سرویس Redis 7-alpine، دو اتصال مستقل Redis را برای یک Nonce مشترک آزمایش می‌کند. اجرای Commit `5bc48c75` در Workflow شماره `50657786393` موفق بود. این شاهد، Claim اتمیک بین دو اتصال را تأیید می‌کند؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS و ظرفیت Production هنوز آزموده نشده‌اند.
+GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجرا می‌کند. Job مستقل `redis-integration` با Redis 7-alpine دو اتصال مستقل Redis را می‌سازد و ۱۶ تلاش هم‌زمان برای Claim یک Nonce مشترک می‌فرستد؛ دقیقاً یک Claim باید موفق شود. در Workflow شماره `50660058256` هر سه Job (Python 3.11، Python 3.12 و Redis Integration) موفق شدند. این شاهد، اتمیک بودن Claim در رقابت پایه را تأیید می‌کند؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
