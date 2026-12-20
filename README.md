@@ -301,6 +301,8 @@ streamlit run dashboard/app.py
 
 
 ### مستندات امنیتی و ماتریس v1.6
+- [Benchmark تکرارپذیر چندSeed و چندLevel](docs/SYNTHETIC_BENCHMARK_GUIDE_FA.md) — شش Detector، Point/Event metrics و Artifactهای CSV/JSON.
+- [Workflow اجرای کامل Benchmark مصنوعی](.github/workflows/synthetic-benchmark.yml) — ۳ Seed × ۳ Level × ۶ روش.
 - [ممیزی زنجیره تأمین، SBOM و آسیب‌پذیری وابستگی‌ها](docs/SOFTWARE_SUPPLY_CHAIN_AUDIT_FA.md)
 - [اسکن خودکار Secretها با Gitleaks](.github/workflows/secret-scan.yml) — اجرا در Push، Pull Request و برنامه هفتگی؛ بدون نوشتن Comment روی PR.
 - [ماتریس به‌روزشده ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
