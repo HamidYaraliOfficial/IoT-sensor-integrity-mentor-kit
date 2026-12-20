@@ -85,6 +85,8 @@ flowchart RL
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
 - [شروع سریع](QUICKSTART_FA.md)
 - [نقشه پیشرفت و اقلام باقی‌مانده](PROGRESS.md)
+- [گزارش کنترل کیفیت راست‌چین نسخه ۱٫۰](docs/RTL_QA_REPORT_FA.md)
+- [فهرست خروجی‌های نسخه ۱٫۰](docs/deliverables/DELIVERABLES_V1.0_FA.md)
 
 ## احراز هویت و مدیریت کلید
 
