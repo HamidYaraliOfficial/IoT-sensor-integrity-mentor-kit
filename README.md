@@ -323,3 +323,9 @@ streamlit run dashboard/app.py
 - [پیاده‌سازی API](src/iot_sensor_integrity/api/app.py)
 - [تست‌های API و Redis/PostgreSQL واقعی](tests/integration/test_ingestion_api.py)
 - قالب‌های مشارکت: [Bug](.github/ISSUE_TEMPLATE/bug_report.yml)، [Dataset](.github/ISSUE_TEMPLATE/dataset_request.yml)، [Experiment](.github/ISSUE_TEMPLATE/experiment_proposal.yml)، [Documentation](.github/ISSUE_TEMPLATE/documentation.yml).
+
+
+## توضیح‌پذیری مدل
+
+- [راهنمای فارسی Permutation Feature Importance](docs/EXPLAINABILITY_FA.md)
+- [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)

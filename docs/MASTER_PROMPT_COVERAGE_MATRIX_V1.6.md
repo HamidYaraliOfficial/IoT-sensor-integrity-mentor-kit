@@ -132,7 +132,7 @@
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
-| ۱۱۳ | Explainable AI | Pending | مفهوم در نقشه پژوهش | SHAP/feature attribution evaluation |
+| ۱۱۳ | Explainable AI | Partial / permutation attribution | explainability/permutation.py؛ Permutation Feature Importance model-agnostic با حالت global و within-sensor، تکرار seedدار و گزارش پراکندگی | SHAP، local explanation، counterfactual و benchmark وفاداری توضیح باز هستند |
 | ۱۱۴ | Concept Drift/Model Drift | Partial / بهبود‌یافته در فاز جریانی | detection/drift.py، PageHinkleyDriftDetector و MultiSensorDriftMonitor؛ آزمون تغییر مثبت/منفی، Stream پایدار، داده مفقود، baseline ثابت و جداسازی حسگر | پایش Level/Mean Shift عملیاتی با baseline سالم ثابت؛ تغییر واریانس/هم‌بستگی و Concept Drift شرطی، کالیبراسیون Validation و Benchmark میدانی باز است |
 | ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
 | ۱۱۶ | Uncertainty Estimation | Pending | در محتوای advanced | calibration، abstention و tests |
@@ -298,3 +298,11 @@
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
 - API دریافت دستگاه از طریق HMAC در main پیاده‌سازی و در CI با Redis/PostgreSQL واقعی آزموده می‌شود؛ احراز هویت کاربران انسانی و RBAC هنوز پیاده‌سازی نشده‌اند.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
+
+
+## فاز نخست Explainability — ۲۰ دسامبر ۲۰۲۶
+
+- اضافه شدن permutation feature importance برای هر ستون با خروجی mean/std و صدک‌های تجربی تکرارها.
+- پشتیبانی از جابه‌جایی سراسری و جابه‌جایی محدود به گروه/حسگر برای جلوگیری از مخلوط‌شدن توزیع پایه حسگرها.
+- آزمون رتبه‌بندی ویژگی informative نسبت به noise، reproducibility، عدم mutation ورودی و اعتبارسنجی آرگومان‌ها.
+- مرز علمی: این روش وابستگی مدل به ویژگی را اندازه می‌گیرد؛ SHAP، اثر علّی یا local explanation نیست.
