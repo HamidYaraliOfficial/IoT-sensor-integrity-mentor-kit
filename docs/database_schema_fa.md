@@ -82,6 +82,21 @@ store.close()
 
 `PostgresStore.store_dataframe` داده را کپی می‌کند، زمان‌ها را UTC می‌سازد، مقادیر نامعتبر را پیش از نوشتن رد می‌کند و Metadata/Measurementها را در یک تراکنش ذخیره می‌کند. قید تکراری‌بودن Source ID یا Sequence عمداً ایجاد نشده تا شواهد Replay حذف نشوند.
 
+### ذخیره خروجی تشخیص در هر دو Backend
+
+پس از ذخیره اندازه‌گیری‌ها، خروجی مدل را جداگانه ثبت کنید:
+
+```python
+predictions = [0, 0, 1, 0]       # خروجی مستقل detector؛ هم‌تراز با ترتیب data
+scores = [0.2, 0.1, 4.8, 0.3]   # امتیاز نامنفی و متناهی
+
+store.store_dataframe(data)
+store.store_predictions(data, predictions, anomaly_scores=scores)
+print(store.detection_count())
+```
+
+متد `store_predictions` در SQLite و PostgreSQL طول آرایه، دودویی بودن پیش‌بینی، هم‌ترازی رکوردها، معتبر بودن score و وجود شناسه حسگر در داده ذخیره‌شده را کنترل می‌کند. فیلدهای `predicted_attack_type` و `attack_event_id` عمداً از برچسب‌های واقعی DataFrame پر نمی‌شوند؛ برچسب واقعی فقط برای ارزیابی و ردیابی Ground Truth است، نه خروجی مدل. اگر مدل طبقه‌بندی نوع حمله دارد، باید مسیر ثبت خروجی آن به‌صورت صریح و مستقل طراحی شود.
+
 در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
 
 **محدوده:** Schema و اتصال PostgreSQL اکنون عملیاتی/آزموده‌شده در CI هستند؛ Alembic Migration، backup/restore عملیاتی، نقش‌ها و least privilege، بار/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.

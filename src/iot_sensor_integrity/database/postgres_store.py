@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 
@@ -289,6 +290,83 @@ class PostgresStore:
             connection.execute(statements["measurements"], measurement_rows)
 
         return len(measurement_rows)
+
+    def store_predictions(
+        self,
+        data: pd.DataFrame,
+        predictions: Any,
+        *,
+        anomaly_scores: Any | None = None,
+        experiment_id: str | None = None,
+    ) -> int:
+        """Persist model outputs aligned to data rows, never ground-truth labels."""
+        required = {"sensor_id", "event_time"}
+        missing = required - set(data.columns)
+        if missing:
+            raise ValueError(f"Missing columns: {', '.join(sorted(missing))}")
+        if data.empty:
+            raise ValueError("data cannot be empty")
+        raw = np.asarray(predictions)
+        if raw.ndim != 1 or raw.size != len(data) or not np.isin(raw, [0, 1, False, True]).all():
+            raise ValueError("predictions must be a binary one-dimensional array aligned to data")
+        predicted = raw.astype(int)
+        if anomaly_scores is None:
+            scores = predicted.astype(float)
+        else:
+            scores = np.asarray(anomaly_scores, dtype=float)
+            if scores.ndim != 1 or scores.size != len(data):
+                raise ValueError("anomaly_scores must be one-dimensional and aligned to data")
+            if not np.isfinite(scores).all() or (scores < 0).any():
+                raise ValueError("anomaly_scores must contain finite non-negative values")
+
+        frame = data[["sensor_id", "event_time"]].copy()
+        if frame["sensor_id"].isna().any() or frame["sensor_id"].astype(str).str.strip().eq("").any():
+            raise ValueError("sensor_id must contain non-empty values")
+        frame["event_time"] = pd.to_datetime(frame["event_time"], utc=True, errors="raise")
+        records = [
+            {
+                "experiment_id": experiment_id,
+                "sensor_id": str(sensor_id),
+                "event_time": event_time.to_pydatetime(),
+                "anomaly_score": float(score),
+                "predicted_label": int(label),
+                "predicted_attack_type": None,
+                "attack_event_id": None,
+            }
+            for sensor_id, event_time, score, label in zip(
+                frame["sensor_id"], frame["event_time"], scores, predicted, strict=True
+            )
+        ]
+        statement = self._text(
+            """INSERT INTO detection_results
+            (experiment_id, sensor_id, event_time, anomaly_score, predicted_label,
+             predicted_attack_type, attack_event_id)
+            VALUES (:experiment_id, :sensor_id, :event_time, :anomaly_score,
+                    :predicted_label, :predicted_attack_type, :attack_event_id)"""
+        )
+        with self._engine.begin() as connection:
+            registered = set(
+                connection.execute(self._text("SELECT sensor_id FROM sensors")).scalars().all()
+            )
+            unknown = sorted(set(frame["sensor_id"].astype(str)) - registered)
+            if unknown:
+                raise ValueError(
+                    "Measurements must be stored before predictions; unknown sensors: "
+                    + ", ".join(unknown)
+                )
+            connection.execute(statement, records)
+        return len(records)
+
+    def detection_count(self, sensor_id: str | None = None) -> int:
+        """Count persisted model outputs, optionally for one sensor."""
+        query = (
+            "SELECT COUNT(*) FROM detection_results WHERE sensor_id = :sensor_id"
+            if sensor_id is not None
+            else "SELECT COUNT(*) FROM detection_results"
+        )
+        params = {"sensor_id": sensor_id} if sensor_id is not None else {}
+        with self._engine.connect() as connection:
+            return int(connection.execute(self._text(query), params).scalar_one())
 
     def measurement_count(self, sensor_id: str | None = None) -> int:
         """Count stored rows, optionally limited to one sensor."""

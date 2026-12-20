@@ -389,29 +389,15 @@ SHA-256 آرشیو:
 
 ---
 
-## تکمیل مسیر PostgreSQL — ۲۰ دسامبر ۲۰۲۶
+## فاز برابری Backendهای پایگاه داده — PostgreSQL Prediction Persistence
 
-### پیاده‌سازی انجام‌شده
-- آداپتور اختیاری `PostgresStore` با SQLAlchemy 2 و psycopg 3 اضافه شد.
-- Schema مستقل PostgreSQL با Timestampهای timezone-aware و Indexهای زمانی در `schema_postgres.sql` اضافه شد.
-- درج دسته‌ای Device/Sensor/Scenario/Attack Event/Measurement در یک Transaction انجام می‌شود.
-- رکوردهای دارای Source ID یا Sequence تکراری عمداً حذف نمی‌شوند تا شواهد Replay باقی بمانند.
-- Timestamp نامعتبر، مقدار غیرعددی/غیرمتناهی، Sensor ID خالی و Attack Event بدون نوع حمله پیش از نوشتن رد می‌شوند.
-- Scenario خالی به شناسه `unspecified` نرمال می‌شود.
-- آداپتور از متغیر محیطی `IOT_POSTGRES_URL` استفاده می‌کند و Credential داخل مخزن نگهداری نمی‌شود.
-- فایل‌های SQL در تنظیمات package-data برای توزیع wheel ثبت شدند.
+**شاخه:** feat/postgres-prediction-store
 
-### شواهد آزمون
-- PostgreSQL 16 به‌صورت سرویس واقعی GitHub Actions راه‌اندازی می‌شود.
-- در Workflow شماره `50662878229`، چهار Integration Test روی PostgreSQL واقعی موفق شد؛ شامل درج داده، حفظ رکورد تکراری، رد مقدار نامعتبر، Rollback کامل Metadata در شکست Constraint و نرمال‌سازی Scenario خالی.
-- Ruff در همان Job موفق شد.
-- Workflow جدید شماره `50663008742` پیش از افزودن کنترل wheel اجرا شده بود؛ کنترل ساخت wheel و حضور هر دو Schema در بسته در Commit `543323d` به CI افزوده شده و باید در اجرای بعدی تأیید شود.
-
-### مرزهای باز
-- Alembic Migration و سیاست نسخه‌بندی/rollback schema.
-- PostgreSQL role/least-privilege، TLS، secret rotation و connection-pool/load tuning.
-- Backup/restore عملیاتی با checksum و بازیابی آزموده‌شده.
-- Benchmark اندازه‌گیری‌شده برای throughput و query latency.
-- TimescaleDB extension/Hypertable هنوز فعال نشده و نتیجه‌ای برای آن گزارش نشده است.
-- اجرای عملیاتی خارج از CI و آزمون پذیرش روی Windows/Linux کاربر نهایی هنوز انجام نشده است.
-
+- [x] افزودن PostgresStore.store_predictions برای ثبت Model Output در detection_results.
+- [x] افزودن detection_count با فیلتر اختیاری sensor_id.
+- [x] اعتبارسنجی آرایه دودویی، هم‌ترازی طول، score متناهی و نامنفی و وجود حسگر.
+- [x] عدم کپی Ground Truth به predicted_attack_type یا attack_event_id.
+- [x] تست PostgreSQL 16 برای ثبت Prediction، تطبیق شمارش و عدم نشت برچسب واقعی.
+- [x] مستند فارسی Database Guide برای قرارداد مشترک SQLite/PostgreSQL.
+- [ ] اجرای CI روی PostgreSQL 16 و Python 3.11/3.12 و تأیید merge.
+- [ ] TimescaleDB، Migration، backup/restore عملیاتی و benchmark همچنان باز هستند.
