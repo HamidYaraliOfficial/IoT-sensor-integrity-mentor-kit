@@ -108,6 +108,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,database]"
+      - name: Verify database SQL schemas are included in the distributable wheel
+        run: |
+          python -m build --wheel --outdir /tmp/iot-wheel
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheel = next(Path("/tmp/iot-wheel").glob("*.whl"))
+          expected = {
+              "iot_sensor_integrity/database/schema.sql",
+              "iot_sensor_integrity/database/schema_postgres.sql",
+          }
+          with ZipFile(wheel) as package:
+              included = set(package.namelist())
+          missing = expected - included
+          assert not missing, f"Wheel is missing SQL schema files: {sorted(missing)}"
+          print(f"Verified package data in {wheel.name}: {sorted(expected)}")
+          PY
       - name: Run PostgreSQL schema and ingestion integration tests
         run: pytest -q tests/integration/test_postgres_store.py
       - name: Lint
