@@ -32,6 +32,20 @@ def test_all_ten_small_projects_run_and_emit_evidence(tmp_path) -> None:
     for relative_path in required_outputs:
         assert (tmp_path / "all" / relative_path).is_file()
 
+    contract_report = json.loads(
+        (tmp_path / "all" / "project_01" / "schema_report.json").read_text()
+    )
+    assert contract_report["negative_schema_test_rejected"] is True
+    assert contract_report["raw_input_preserved"] is True
+
+    sqlite_report = json.loads(
+        (tmp_path / "all" / "project_10" / "sqlite_evidence_report.json").read_text()
+    )
+    assert sqlite_report["stored_measurements"] == sqlite_report["restored_measurements"]
+    assert sqlite_report["stored_predictions"] == sqlite_report["restored_predictions"]
+    assert sqlite_report["experiment_rows"] == 1
+    assert sqlite_report["restored_experiments"] == 1
+
 
 def test_single_small_project_is_selectable_and_reproducible(tmp_path) -> None:
     first = run_project("08", tmp_path / "single-a", seed=17)
