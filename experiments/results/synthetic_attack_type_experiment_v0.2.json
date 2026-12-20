@@ -1,0 +1,404 @@
+{
+  "experiment_id": "synthetic-attack-type-level2-seed2026",
+  "data_origin": "synthetic educational scenarios only; no physical plant or public dataset",
+  "generator_version": "0.2.0",
+  "model": "RandomForestClassifier",
+  "model_configuration": {
+    "n_estimators": 200,
+    "class_weight": "balanced_subsample",
+    "random_state": 2026
+  },
+  "dataset": {
+    "scenario_count": 10,
+    "scenario_ids": [
+      "level-2-seed42",
+      "level-2-seed43",
+      "level-2-seed44",
+      "level-2-seed45",
+      "level-2-seed46",
+      "level-2-seed47",
+      "level-2-seed48",
+      "level-2-seed49",
+      "level-2-seed50",
+      "level-2-seed51"
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "level": 2,
+    "samples_per_sensor": 1000,
+    "row_count": 50000,
+    "sha256_csv_representation": "fd9d8c1bb584c2dfc722b3bf20d950d4f8951967a06637769f15e30c862dbb42",
+    "class_distribution": {
+      "cross_sensor_inconsistency": 600,
+      "false_data_injection": 600,
+      "gradual_drift": 600,
+      "normal": 46950,
+      "replay": 600,
+      "sensor_freezing": 600,
+      "spike_injection": 50
+    }
+  },
+  "split": {
+    "train": {
+      "row_count": 30000,
+      "scenario_ids": [
+        "level-2-seed42",
+        "level-2-seed43",
+        "level-2-seed46",
+        "level-2-seed47",
+        "level-2-seed48",
+        "level-2-seed50"
+      ]
+    },
+    "validation": {
+      "row_count": 10000,
+      "scenario_ids": [
+        "level-2-seed44",
+        "level-2-seed51"
+      ]
+    },
+    "test": {
+      "row_count": 10000,
+      "scenario_ids": [
+        "level-2-seed45",
+        "level-2-seed49"
+      ]
+    }
+  },
+  "validation_metrics": {
+    "accuracy": 0.9766,
+    "macro_precision": 0.6613618651440353,
+    "macro_recall": 0.5916514529134337,
+    "macro_f1": 0.6126764724391103,
+    "weighted_f1": 0.9697601391522834,
+    "classes": [
+      "cross_sensor_inconsistency",
+      "false_data_injection",
+      "gradual_drift",
+      "normal",
+      "replay",
+      "sensor_freezing",
+      "spike_injection"
+    ],
+    "confusion_matrix": [
+      [
+        60,
+        0,
+        0,
+        59,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        49,
+        69,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        99,
+        21,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        9389,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        120,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        22,
+        0,
+        98,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        6,
+        0,
+        0,
+        0
+      ]
+    ],
+    "per_class": {
+      "cross_sensor_inconsistency": {
+        "precision": 0.9836065573770492,
+        "recall": 0.5,
+        "f1": 0.6629834254143646,
+        "support": 120
+      },
+      "false_data_injection": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 120
+      },
+      "gradual_drift": {
+        "precision": 0.6644295302013423,
+        "recall": 0.825,
+        "f1": 0.7360594795539034,
+        "support": 120
+      },
+      "normal": {
+        "precision": 0.9814969684298558,
+        "recall": 0.9998935037273695,
+        "f1": 0.9906098332981642,
+        "support": 9390
+      },
+      "replay": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 120
+      },
+      "sensor_freezing": {
+        "precision": 1.0,
+        "recall": 0.8166666666666667,
+        "f1": 0.8990825688073394,
+        "support": 120
+      },
+      "spike_injection": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 10
+      }
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.958,
+    "macro_precision": 0.5653523343241825,
+    "macro_recall": 0.3987638825498251,
+    "macro_f1": 0.43641528466301915,
+    "weighted_f1": 0.9397077533500598,
+    "classes": [
+      "cross_sensor_inconsistency",
+      "false_data_injection",
+      "gradual_drift",
+      "normal",
+      "replay",
+      "sensor_freezing",
+      "spike_injection"
+    ],
+    "confusion_matrix": [
+      [
+        0,
+        0,
+        0,
+        120,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        120,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        120,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3,
+        9387,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        120,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        49,
+        0,
+        71,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        8,
+        0,
+        0,
+        2
+      ]
+    ],
+    "per_class": {
+      "cross_sensor_inconsistency": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 120
+      },
+      "false_data_injection": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 120
+      },
+      "gradual_drift": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 120
+      },
+      "normal": {
+        "precision": 0.9574663402692778,
+        "recall": 0.9996805111821087,
+        "f1": 0.9781181619256017,
+        "support": 9390
+      },
+      "replay": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 120
+      },
+      "sensor_freezing": {
+        "precision": 1.0,
+        "recall": 0.5916666666666667,
+        "f1": 0.743455497382199,
+        "support": 120
+      },
+      "spike_injection": {
+        "precision": 1.0,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "support": 10
+      }
+    }
+  },
+  "test_event_metrics": {
+    "event_count": 12,
+    "predicted_event_count": 113,
+    "detected_events": 5,
+    "missed_events": 7,
+    "false_alarm_events": 108,
+    "event_precision": 0.04424778761061947,
+    "event_recall": 0.4166666666666667,
+    "event_f1": 0.07999999999999999,
+    "mean_detection_delay_seconds": 588.0,
+    "median_detection_delay_seconds": 0.0,
+    "normal_observation_hours": 154.75,
+    "false_alarms_per_hour": 0.6978998384491115,
+    "event_attack_type_accuracy": 1.0,
+    "event_matches": [
+      {
+        "event_id": "evt-replay-L2-seed45",
+        "sensor_id": "pressure-01",
+        "predicted_sensor_id": null,
+        "actual_attack_type": "replay",
+        "predicted_attack_type": "replay",
+        "attack_type_correct": true,
+        "sensor_id_correct": null,
+        "detection_delay_seconds": 0.0
+      },
+      {
+        "event_id": "evt-sensor_freezing-L2-seed45",
+        "sensor_id": "temperature-01",
+        "predicted_sensor_id": null,
+        "actual_attack_type": "sensor_freezing",
+        "predicted_attack_type": "sensor_freezing",
+        "attack_type_correct": true,
+        "sensor_id_correct": null,
+        "detection_delay_seconds": 2400.0
+      },
+      {
+        "event_id": "evt-spike_injection-L2-seed49",
+        "sensor_id": "liquid_level-01",
+        "predicted_sensor_id": null,
+        "actual_attack_type": "spike_injection",
+        "predicted_attack_type": "spike_injection",
+        "attack_type_correct": true,
+        "sensor_id_correct": null,
+        "detection_delay_seconds": 0.0
+      },
+      {
+        "event_id": "evt-replay-L2-seed49",
+        "sensor_id": "pressure-01",
+        "predicted_sensor_id": null,
+        "actual_attack_type": "replay",
+        "predicted_attack_type": "replay",
+        "attack_type_correct": true,
+        "sensor_id_correct": null,
+        "detection_delay_seconds": 0.0
+      },
+      {
+        "event_id": "evt-sensor_freezing-L2-seed49",
+        "sensor_id": "temperature-01",
+        "predicted_sensor_id": null,
+        "actual_attack_type": "sensor_freezing",
+        "predicted_attack_type": "sensor_freezing",
+        "attack_type_correct": true,
+        "sensor_id_correct": null,
+        "detection_delay_seconds": 540.0
+      }
+    ],
+    "aggregation": "per-scenario; inter-scenario time gaps are excluded from exposure"
+  },
+  "interpretation": [
+    "All scores describe only this synthetic generator and configuration.",
+    "Scenario groups are mutually exclusive across train, validation and test.",
+    "Imputation medians are fitted on train features only.",
+    "Attack-type predictions are model outputs; attack metadata is used only as ground truth.",
+    "Sensor attribution is the source sensor stream and is not an independent multiclass model.",
+    "These results are not an industrial benchmark and do not establish field performance."
+  ]
+}
