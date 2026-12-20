@@ -234,7 +234,7 @@ def create_app(
 
     @app.get("/api/v1/admin/models", tags=["human-admin"])
     async def list_registered_models(
-        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),  # noqa: B008
     ) -> dict[str, Any]:
         if credentials is None or credentials.scheme.lower() != "bearer":
             raise HTTPException(
