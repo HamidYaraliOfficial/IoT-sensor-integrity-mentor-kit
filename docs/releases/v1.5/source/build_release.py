@@ -285,7 +285,7 @@ def cover(d, title, subtitle, kind):
     p=d.add_paragraph(); p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before=Pt(0); p.paragraph_format.space_after=Pt(0)
     if cover_img.exists(): p.add_run().add_picture(str(cover_img), width=Cm(17.2))
-    t=d.add_table(rows=1,cols=1); t.alignment=WD_TABLE_ALIGNMENT.CENTER; t.autofit=False; t.columns[0].width=Cm(17.2)
+    t=d.add_table(rows=1,cols=1); t.alignment=WD_TABLE_ALIGNMENT.CENTER; t.autofit=False; t.columns[0].width=Cm(17.2); set_table_direction(t)
     c=t.cell(0,0); set_cell_shading(c,NAVY); set_cell_border(c,NAVY,"14")
     p=c.paragraphs[0]; set_rtl_paragraph(p); p.paragraph_format.space_before=Pt(12); p.paragraph_format.space_after=Pt(8)
     r=p.add_run(kind); set_run_font(r,10,True,"72E4D7")
