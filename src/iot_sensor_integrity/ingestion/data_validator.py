@@ -93,7 +93,6 @@ def validate_measurements(data: pd.DataFrame) -> ValidationReport:
     try:
         event_times = pd.to_datetime(data["event_time"], utc=True, errors="raise")
         ordered = pd.DataFrame({"sensor_id": data["sensor_id"], "event_time": event_times})
-        ordered = ordered.sort_index()
         ordered["previous"] = ordered.groupby("sensor_id")["event_time"].shift()
         report.non_monotonic_time_count = int(
             (ordered["event_time"] < ordered["previous"]).fillna(False).sum()
@@ -104,8 +103,7 @@ def validate_measurements(data: pd.DataFrame) -> ValidationReport:
         pass
 
     if "sensor_type" in data.columns and "value" in data.columns:
-        ranges = data["sensor_type"].map(SENSOR_SPECS)
-        known = ranges.notna()
+        known = data["sensor_type"].isin(SENSOR_SPECS)
         low = pd.Series(
             [SENSOR_SPECS[t]["minimum"] if t in SENSOR_SPECS else np.nan for t in data["sensor_type"]],
             index=data.index,
