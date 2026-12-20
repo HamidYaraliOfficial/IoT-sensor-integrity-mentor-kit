@@ -8,7 +8,7 @@
 - Schema شامل دستگاه‌ها، حسگرها، اندازه‌گیری‌ها، سناریو/دیتاست، رخداد حمله و نتایج مرتبط است.
 - کلید خارجی فعال و SQL پارامتری استفاده می‌شود.
 - داده خام، برچسب رخداد و نتیجه تشخیص باید مستقل باقی بمانند.
-- آداپتور `PostgresStore` با SQLAlchemy/psycopg، Schema مستقل و Integration Test روی PostgreSQL 16 اضافه شده است؛ migration و عملیات Production هنوز تکمیل نیستند.
+- آداپتور `PostgresStore` با SQLAlchemy/psycopg، Schema مستقل و Integration Test روی PostgreSQL 16 اضافه شده است. Baseline Alembic برای SQLite/PostgreSQL با تست اجرای دوباره در CI نیز افزوده شده؛ Revisionهای افزایشی، policy downgrade و عملیات Production هنوز تکمیل نیستند.
 
 ## کنترل‌های انجام‌شده/قابل مشاهده
 
@@ -22,7 +22,7 @@
 | Backup/Restore | کد/راهنمای اولیه موجود؛ آزمون پذیرش کامل باید تکمیل شود |
 | PostgreSQL connector | Implemented; PostgreSQL 16 CI integration and transaction tests |
 | TimescaleDB hypertables | Incomplete |
-| Alembic migrations | Incomplete |
+| Alembic migrations | Baseline implemented; incremental revisions pending |
 | Sensor ownership / immutable metadata | Tested in SQLite and PostgreSQL integration tests |
 | HTTP → Redis → PostgreSQL persistence | Tested in E2E CI; duplicate Nonce is rejected |
 | Concurrent ingestion/load benchmark | Incomplete |
@@ -37,4 +37,4 @@
 5. queryهای زمان‌محور روی sensor_id/event_time با حجم افزایشی benchmark شوند.
 6. Retention، least privilege، credential rotation و audit ثبت شوند.
 
-**نتیجه ممیزی:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر پایهٔ HTTP ingestion→Redis Replay Guard→PostgreSQL نیز E2E آزموده شده است. Alembic، backup/restore، role security، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+**نتیجه ممیزی:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر پایهٔ HTTP ingestion→Redis Replay Guard→PostgreSQL نیز E2E آزموده شده است. Revisionهای incremental/downgrade کنترل‌شده، backup/restore، role security، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
