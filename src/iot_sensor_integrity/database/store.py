@@ -83,10 +83,22 @@ class SQLiteStore:
                 [(str(row.device_id), str(row.device_id), now) for row in devices.itertuples()],
             )
 
+            sensor_owners = frame[["sensor_id", "device_id"]].drop_duplicates()
+            if sensor_owners.groupby("sensor_id")["device_id"].nunique().gt(1).any():
+                raise ValueError("A sensor_id cannot be assigned to multiple devices in one batch")
             sensors = frame[
                 ["sensor_id", "device_id", "sensor_type", "unit"]
             ].drop_duplicates()
             sensor_values = []
+            for row in sensor_owners.itertuples(index=False):
+                existing = connection.execute(
+                    "SELECT device_id FROM sensors WHERE sensor_id = ?",
+                    (str(row.sensor_id),),
+                ).fetchone()
+                if existing is not None and str(existing["device_id"]) != str(row.device_id):
+                    raise ValueError(
+                        f"Sensor {row.sensor_id!r} belongs to another device"
+                    )
             for row in sensors.itertuples(index=False):
                 spec = SENSOR_SPECS.get(str(row.sensor_type), {})
                 sensor_values.append((
