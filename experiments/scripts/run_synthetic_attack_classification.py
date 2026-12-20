@@ -37,8 +37,8 @@ def _evaluate_events(
 ) -> dict[str, object]:
     reports: list[dict[str, object]] = []
     observed = data.copy(deep=True).reset_index(drop=True)
-    observed["device_event_time"] = observed["event_time"]
-    observed["event_time"] = pd.to_datetime(observed["received_at"], utc=True)
+    # Keep the device event_time intact. event_metrics selects received_at as
+    # the operational clock while preserving the original payload timestamp.
     for _, scenario_rows in observed.groupby("scenario_id", sort=True):
         positions = scenario_rows.index.to_numpy()
         types = predicted_types[positions]

@@ -237,3 +237,5 @@ SHA-256 آرشیو:
 - `dashboard/app.py` برای نمایش داده CSV/مصنوعی و اجرای detectorهای Robust Z-score، EWMA، CUSUM، IQR و Stuck-at افزوده شد.
 - وابستگی Streamlit در extra اختیاری `dashboard` قرار گرفت.
 - Workflow smoke test فایل را compile و Ruff را اجرا می‌کند؛ آزمون UI تعاملی مرورگر هنوز انجام نشده است.
+
+- خطای گزارش دستگاه/درگاه در اسکریپت v0.4 اصلاح شد: event_time در دادهٔ گزارش overwrite نمی‌شود؛ evaluator ساعت received_at را مستقل انتخاب می‌کند و زمان قدیمی دستگاه را نگه می‌دارد.
