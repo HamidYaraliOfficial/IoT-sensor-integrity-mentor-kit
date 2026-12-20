@@ -486,7 +486,8 @@ def build_handbook(out):
       ("مدل DL","اختیاری/ماژولی","PyTorch MLP، CNN1D، LSTM، GRU و Autoencoder؛ Benchmark جامع هنوز باز است"),
       ("داشبورد","موجود آفلاین","Streamlit برای CSV/داده نمونه و اجرای detectorهای پایه؛ بدون اتصال زنده"),
       ("ذخیره‌سازی","پیاده‌سازی شده","SQLite + PostgresStore؛ PostgreSQL 16 Integration CI"),
-      ("API/MQTT زنده","تکمیل نشده","API امن، telemetry زنده و اتصال MQTT نیازمند طراحی و آزمون پذیرش")], [3.8,3.6,9.8],8.9)
+      ("HTTP API دریافت داده","پیاده‌سازی پایه","FastAPI اختیاری؛ HMAC، Replay Guard، Validation و اتصال به Store"),
+      ("MQTT / OIDC انسانی","تکمیل نشده","MQTT امن، ورود انسانی، JWT/OIDC و RBAC نیازمند طراحی و آزمون پذیرش")], [3.8,3.6,9.8],8.9)
     add_callout(d,"قاعده انتشار علمی","نتایج دیتاست، Metadata و Label نباید با Prediction اشتباه گرفته شوند. فقط خروجی اجرای مدل با پروتکل مستند را به‌عنوان نتیجه عملکرد گزارش کنید.",PALE_RED,RED)
 
     add_heading(d,"۱۴. نقشه تدریس ۱۹ ماژولی",1)
@@ -742,7 +743,7 @@ def make_main_deck(out):
     for i,(a,b,c) in enumerate(db):
         x=.65+i*2.55; add_rect(s,x,2.4,2.15,1.55,WHITE,"D8E2ED",True,.8); add_rect(s,x,2.4,2.15,.1,c,c,False,0); add_text(s,a,x+.1,2.78,1.95,.42,13,c,True,PP_ALIGN.CENTER,FONT_LATIN); add_text(s,b,x+.1,3.35,1.95,.32,11,SLATE,False,PP_ALIGN.CENTER)
         if i<4: add_text(s,"↔",x+2.16,2.94,.35,.3,16,CYAN,True,PP_ALIGN.CENTER)
-    add_text(s,"وضعیت فعلی: SQLite و PostgresStore پایه عملیاتی | PostgreSQL 16 CI سبز | داشبورد Streamlit آفلاین | API زنده، OIDC انسانی و MQTT زنده تکمیل نشده.",1.0,5.25,11.2,.65,12.5,RED,True,PP_ALIGN.CENTER)
+    add_text(s,"وضعیت فعلی: HTTP API با HMAC دستگاه، SQLite/PostgresStore و داشبورد Streamlit موجود | PostgreSQL 16 CI | OIDC انسانی و MQTT امن هنوز تکمیل نشده.",1.0,5.25,11.2,.65,12.5,RED,True,PP_ALIGN.CENTER)
     footer(s,13)
     # 14 no leakage
     s=setup_slide(p); slide_title(s,"ارزیابی منصفانه به Split بدون نشت نیاز دارد","واحد جداسازی باید با سناریوی تعمیم مورد انتظار سازگار باشد.")
@@ -770,8 +771,8 @@ def make_main_deck(out):
     footer(s,16)
     # 17 current status
     s=setup_slide(p); slide_title(s,"آنچه اکنون وجود دارد را از نقشه توسعه جدا کنید","شفافیت فنی، بخشی از کیفیت علمی و اعتبار ارائه است.")
-    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC و Replay Guard حافظه‌ای/Redis Adapter","Baseline آماری: Robust Z، EWMA، CUSUM، IQR و Stuck-at","ماژول‌های اختیاری ML و PyTorch DL","داشبورد آفلاین Streamlit برای CSV و داده نمونه","ارزیابی Point/Event و ذخیره‌سازی SQLite"],GREEN,PALE_CYAN)
-    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Redis 7 Integration و Race Test انجام شده؛ Failover/ACL/TLS/persistence و چرخش کلید باز","API ingestion زنده، OIDC/JWT انسانی و MQTT امن","PostgreSQL Store پایه در CI؛ Migration/role security/backup/restore/TimescaleDB باز","Benchmark جامع چنددیتاستی و Ablation","آزمون پذیرش صنعتی/HIL و تعمیم مستقل"],AMBER,PALE_AMBER)
+    add_bullet_panel(s,.85,2.0,5.55,3.65,"پیاده‌سازی موجود",["شبیه‌ساز پنج حسگر و شش حمله آفلاین","HMAC دستگاه و Redis Replay Guard با Race Test","REST API اختیاری: امضا پیش از JSON parsing، Validation و ذخیره‌سازی","PostgresStore پایه و SQLite با مالکیت ثابت Sensor ID","Baseline آماری، ماژول‌های ML/DL و داشبورد آفلاین","ارزیابی Point/Event و ثبت داده قابل ممیزی"],GREEN,PALE_CYAN)
+    add_bullet_panel(s,6.85,2.0,5.55,3.65,"نیازمند توسعه/آزمون",["Redis 7 Integration و Race Test انجام شده؛ Failover/ACL/TLS/persistence و چرخش کلید باز","OIDC/JWT و RBAC انسانی، Password Reset و MQTT امن","PostgreSQL: Migration/role security/backup/restore/TimescaleDB باز","TLS termination، KMS/Vault/HSM و Rate Limiting عملیاتی","Benchmark چنددیتاستی/Ablation و آزمون صنعتی/HIL"],AMBER,PALE_AMBER)
     add_text(s,"هر قابلیت را با وضعیت، شاهد کد، تست و محدودیت مستند کنید.",1.0,6.05,11.5,.35,13,NAVY,True,PP_ALIGN.CENTER)
     corr_img=Path(__file__).resolve().parent/"visuals"/"synthetic_sensor_correlation.png"
     if corr_img.exists(): s.shapes.add_picture(str(corr_img),PInches(8.55),PInches(2.35),width=PInches(3.35),height=PInches(3.45))
@@ -920,7 +921,7 @@ SPEAKER = [
  ("قرارداد داده","۰:۵۵","برای تحلیل درست، علاوه بر مقدار باید شناسه حسگر، واحد، event_time، received_at، Sequence و منشأ داده داشته باشیم. به‌ویژه در Replay، تفاوت زمان رخداد و زمان دریافت سرنخ مهمی است.","اگر دو زمان را یکی کنیم چه چیزی را از دست می‌دهیم؟"),
  ("شش خانواده حمله","۱:۱۵","شش خانواده اصلی شامل تزریق داده جعلی، بازپخش، انجماد، رانش تدریجی، جهش و ناسازگاری چندحسگری هستند. باید برای هرکدام سناریو و معیار مستقل تعریف شود، زیرا الگوی مشاهده و زمان تشخیص متفاوت است.","کدام حمله ممکن است مقدار معقول اما قدیمی داشته باشد؟"),
  ("نشانه‌های زمانی","۱:۰۰","برخی حملات در یک نقطه مشخص می‌شوند، برخی در پنجره زمانی و برخی فقط در رابطه بین حسگرها. نمودار این اسلاید شماتیک آموزشی است و نتیجه واقعی مدل نیست؛ در ارزیابی باید داده و برچسب مستند باشد.","چرا تحلیل پنجره‌ای برای Freeze مفید است؟"),
- ("جزئیات Replay","۱:۰۰","برای Replay دو کنترل مکمل لازم است: Timestamp و Nonce یا Sequence. بازپخش می‌تواند با event_time قدیمی و received_at جدید دیده شود. ذخیره‌ساز حافظه‌ای فقط برای نمونه تک‌پردازه‌ای است و در معماری توزیع‌شده کفایت نمی‌کند.","تفاوت Retry مشروع با Replay مخرب چیست؟"),
+ ("جزئیات Replay","۱:۰۰","در API دریافت، بدنه خام با HMAC-SHA256 امضا می‌شود و سرور پیش از JSON parsing، Timestamp و امضا را بررسی و Nonce را Claim می‌کند. در چند Worker، Redis با SET NX EX مانع Claim هم‌زمان می‌شود. همچنین event_time قدیمی و received_at جدید می‌تواند Replay زمانی را آشکار کند؛ امضا به‌تنهایی حقیقت فیزیکی مقدار را اثبات نمی‌کند.","تفاوت Retry مشروع با Replay مخرب چیست؟"),
  ("مهندسی ویژگی","۱:۱۰","اختلاف نمونه، نرخ تغییر، میانگین و انحراف پنجره‌ای و residual بین حسگرها ویژگی‌های پایه‌اند. نکته حیاتی جلوگیری از نشت برچسب است؛ ستون‌هایی مانند label و attack_type نباید ورودی مدل باشند.","چرا Scaling باید فقط روی Train Fit شود؟"),
  ("انتخاب Detector","۱:۱۵","در کتابخانه، Baselineهای Robust Z-score، Rate of Change، EWMA، CUSUM، IQR و Stuck-at موجودند. ماژول‌های اختیاری scikit-learn و PyTorch نیز مدل‌های ML و MLP/CNN1D/LSTM/GRU/Autoencoder را فراهم می‌کنند؛ اما وجود ماژول با داشتن Benchmark جامع و برتری تجربی یکی نیست.","چه زمانی پیچیدگی مدل ارزش هزینه را دارد؟"),
  ("همجوشی چندحسگری","۰:۵۵","ناسازگاری ممکن است فقط وقتی آشکار شود که چند اندازه‌گیری کنار هم دیده شوند. اما همبستگی آماری الزاماً قید فیزیکی نیست؛ باید رابطه و تأخیرها بر اساس فرایند تعریف شوند.","یک رابطه معتبر بین دو حسگر را چگونه مستند می‌کنیم؟"),
@@ -1175,23 +1176,28 @@ def build_python_code_guide(out):
       ("evaluation/","Point/Event metrics","metrics JSON/report"),
       ("security/","HMAC و جلوگیری از replay","auth result + audit"),
       ("database/","SQLite و PostgreSQL transactional persistence","stored records + atomic batch inserts"),
+      ("api/","FastAPI HMAC device ingestion","authenticated telemetry + validation"),
       ("cli/","فرمان‌های کاربری","dataset/generate/evaluate"),("dashboard/","داشبورد آفلاین Streamlit","CSV و اجرای detectorهای پایه")],[3.1,7.2,6.7],9)
     add_heading(d,"۲. نصب محیط توسعه",1)
     add_code(d,"python -m venv .venv\n# Windows PowerShell\n.venv\\Scripts\\Activate.ps1\n# Linux/macOS\nsource .venv/bin/activate\npython -m pip install --upgrade pip\npip install -e \".[dev]\"\npytest -q\nruff check src tests")
     add_heading(d,"۳. نصب اختیاری PostgreSQL",1)
     add_code(d,"pip install -e \".[database]\"")
     add_code(d,"# Set IOT_POSTGRES_URL in the environment; never commit credentials.\nfrom iot_sensor_integrity.database import PostgresStore\n\nstore = PostgresStore()\nstore.initialize()\nprint(store.health_check())\n# store_dataframe writes device/sensor/scenario/event/measurements in one transaction\nstore.close()")
-    add_heading(d,"۴. فرمان‌های CLI نمونه",1)
+    add_heading(d,"۴. نصب و راه‌اندازی API دستگاه",1)
+    add_code(d,"pip install -e \".[api,database,auth-distributed]\"\\n# Production requires IOT_DEVICE_KEYS_JSON, IOT_REDIS_URL and IOT_POSTGRES_URL.")
+    add_code(d,"uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 8000")
+    add_callout(d,"ترتیب امنیتی","در POST /api/v1/measurements، بدنه خام قبل از JSON parsing با HMAC تأیید می‌شود؛ Nonce در Redis Claim می‌شود؛ سپس Schema Validate و در Store ذخیره می‌شود. Label و Ground Truth از دستگاه پذیرفته نمی‌شود.",PALE_BLUE,BLUE)
+    add_heading(d,"۵. فرمان‌های CLI نمونه",1)
     add_code(d,"iot-integrity dataset --samples-per-sensor 1000 --seed 42 --level 1\niot-integrity generate --samples 1000 --seed 42 --attack none\niot-integrity generate --samples 1000 --seed 42 \\\n  --attack false_data_injection --sensor-id temperature-01 \\\n  --start 300 --duration 60 --intensity 5\niot-integrity evaluate data/generated/sensor_data.csv \\\n  --sensor-id temperature-01 --threshold 3.5")
-    add_heading(d,"۵. قراردادهای فنی مهم",1)
+    add_heading(d,"۶. قراردادهای فنی مهم",1)
     add_bullets(d,["داده خام هرگز درجا overwrite نشود؛ transform روی کپی مستقل اجرا شود.","تمام زمان‌ها UTC و event_time از received_at جدا باشد.","Ground Truth مانند label، attack_type، attack_event_id و original_value وارد Feature Model نشود.","Random seed در هر Generator و Model ثبت شود.","هر Detector باید score و decision را از label حقیقت مبنا جدا نگه دارد.","Queryها پارامتری باشند و Secret در متغیر محیطی/Secret Manager ذخیره شود."])
-    add_heading(d,"۶. نمونه امضای HMAC",1)
+    add_heading(d,"۷. نمونه امضای HMAC",1)
     add_code(d,"import hmac, hashlib\n\ndef sign(key: bytes, body: bytes) -> str:\n    return hmac.new(key, body, hashlib.sha256).hexdigest()\n\ndef verify(key: bytes, body: bytes, signature: str) -> bool:\n    return hmac.compare_digest(sign(key, body), signature)")
     add_callout(d,"محدودیت امنیتی","HMAC اعتبار کلید و تمامیت بدنه درخواست را کنترل می‌کند، نه حقیقت فیزیکی مقدار را. RedisReplayGuard پایه چند Worker را با Store مشترک پوشش می‌دهد؛ Failover، ACL/TLS، persistence و مدیریت چرخه کلید Production هنوز باید آزموده شوند.",PALE_AMBER,AMBER)
-    add_heading(d,"۷. تست و کیفیت کد",1)
+    add_heading(d,"۸. تست و کیفیت کد",1)
     add_bullets(d,["Unit tests برای هر تبدیل حمله، boundary و validation لازم است.","Integration test باید زنجیره generator→attack→features→detector→evaluation→database را پوشش دهد.","برای ورودی خالی، NaN، Timestamp نامعتبر و شناسه ناشناخته آزمون منفی تعریف شود.","Performance test زمان/حافظه و inference latency را با حجم‌های متفاوت بسنجند."])
-    add_heading(d,"۸. مرز وضعیت فعلی",1)
-    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL","PostgresStore و Integration Test واقعی PostgreSQL 16 موجود؛ Migration/benchmark باز"),("TimescaleDB","Hypertable فعال نشده و benchmark نشده"),("API امن و MQTT زنده","پیاده‌سازی نشده")],[7.8,9.2],8.8)
+    add_heading(d,"۹. مرز وضعیت فعلی",1)
+    add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL","PostgresStore و Integration Test واقعی PostgreSQL 16 موجود؛ Migration/benchmark باز"),("TimescaleDB","Hypertable فعال نشده و benchmark نشده"),("HTTP API دستگاه","FastAPI اختیاری؛ HMAC و Redis/SQLite/PostgreSQL؛ Integration CI"),("MQTT / OIDC انسانی","پیاده‌سازی نشده")],[7.8,9.2],8.8)
     p=out/"IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.docx"; d.save(p); return p
 
 def build_dataset_engineering_guide(out):
