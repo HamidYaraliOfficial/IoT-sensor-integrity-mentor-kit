@@ -73,7 +73,7 @@ jobs:
           assert len(list((root / 'module_decks').glob('*.pptx'))) == 19
           assert len(list((root / 'module_decks').glob('*.pdf'))) == 19
           qa = json.loads((root / 'QA_REPORT_FA_v1.6.json').read_text(encoding='utf-8'))
-          assert qa['font_family'] == 'Noto Naskh Arabic'
+          assert qa['font_family'] == 'Noto Sans Arabic'
           assert qa['personal_photo_files'] == []
           assert qa['rtl_docx_ratio'] >= 0.99
           assert qa['rtl_persian_run_ratio'] >= 0.98
