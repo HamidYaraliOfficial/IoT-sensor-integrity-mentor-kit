@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
+from iot_sensor_integrity.simulation.environment import EnvironmentalProfile
 from iot_sensor_integrity.simulation.sensor_simulator import generate_sensor_data
 
 
@@ -25,6 +26,7 @@ def build_synthetic_dataset(
     seed: int = 42,
     level: int = 1,
     start_time: str = "2025-01-01T00:00:00Z",
+    environment: EnvironmentalProfile | None = None,
 ) -> tuple[pd.DataFrame, dict[str, object]]:
     """Create one deterministic scenario with six attacks at randomized locations.
 
@@ -42,6 +44,7 @@ def build_synthetic_dataset(
         seed=seed,
         scenario_id=scenario_id,
         start_time=start_time,
+        environment=environment,
     )
     sensor_ids = sorted(data["sensor_id"].unique())
     start_base = max(120, samples_per_sensor // 5)
@@ -88,6 +91,7 @@ def build_synthetic_dataset(
         "start_time": start_time,
         "level": level,
         "level_description": settings["description"],
+        "environment_profile": (environment or EnvironmentalProfile()).to_dict(),
         "samples_per_sensor": samples_per_sensor,
         "sensor_count": int(data["sensor_id"].nunique()),
         "row_count": int(len(data)),
@@ -113,12 +117,14 @@ def write_dataset(
     samples_per_sensor: int = 1_000,
     seed: int = 42,
     level: int = 1,
+    environment: EnvironmentalProfile | None = None,
 ) -> tuple[Path, Path]:
     """Write CSV and JSON metadata to the chosen local output directory."""
     target = Path(output_dir)
     target.mkdir(parents=True, exist_ok=True)
     data, metadata = build_synthetic_dataset(
-        samples_per_sensor=samples_per_sensor, seed=seed, level=level
+        samples_per_sensor=samples_per_sensor, seed=seed, level=level,
+        environment=environment,
     )
     csv_path = target / f"iot_sensor_integrity_L{level}_seed{seed}.csv"
     metadata_path = target / f"iot_sensor_integrity_L{level}_seed{seed}.metadata.json"
