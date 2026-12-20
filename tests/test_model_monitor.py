@@ -90,7 +90,7 @@ def test_missingness_anomaly_rate_and_latency_alerts_are_separate() -> None:
 def test_labelled_quality_is_optional_and_not_required_for_monitoring() -> None:
     reference = reference_frame(samples=40)
     monitor = ModelMonitor("detector", "v1").fit_reference(reference)
-    predictions = np.array([0, 0, 1, 1], dtype=int)
+    predictions = np.array([0, 1, 1, 1], dtype=int)
     features = reference.iloc[:4].copy()
 
     unlabeled = monitor.evaluate(features, predictions, [1.0, 2.0, 3.0, 4.0])
