@@ -95,7 +95,7 @@
     "level": 2,
     "samples_per_sensor": 1000,
     "row_count": 50000,
-    "sha256_csv_representation": "fd9d8c1bb584c2dfc722b3bf20d950d4f8951967a06637769f15e30c862dbb42",
+    "sha256_csv_representation": "8c411085996f8ebf12c55fb020a91f0a457ca459b77845481d0d4978fa6c2cbf",
     "class_distribution": {
       "cross_sensor_inconsistency": 600,
       "false_data_injection": 600,
@@ -134,11 +134,11 @@
     }
   },
   "validation_metrics_raw": {
-    "accuracy": 0.9771,
-    "macro_precision": 0.772768619971559,
-    "macro_recall": 0.6023048836147878,
-    "macro_f1": 0.6476082756602766,
-    "weighted_f1": 0.9722547685215023,
+    "accuracy": 0.977,
+    "macro_precision": 0.7706220284321638,
+    "macro_recall": 0.6011144074243117,
+    "macro_f1": 0.6454601311875237,
+    "weighted_f1": 0.9720743243857909,
     "classes": [
       "cross_sensor_inconsistency",
       "false_data_injection",
@@ -160,8 +160,8 @@
       ],
       [
         4,
-        19,
-        33,
+        18,
+        34,
         63,
         0,
         0,
@@ -221,15 +221,15 @@
         "support": 120
       },
       "false_data_injection": {
-        "precision": 0.7916666666666666,
-        "recall": 0.15833333333333333,
-        "f1": 0.2638888888888889,
+        "precision": 0.782608695652174,
+        "recall": 0.15,
+        "f1": 0.2517482517482517,
         "support": 120
       },
       "gradual_drift": {
-        "precision": 0.6982758620689655,
+        "precision": 0.6923076923076923,
         "recall": 0.675,
-        "f1": 0.6864406779661018,
+        "f1": 0.6835443037974683,
         "support": 120
       },
       "normal": {
@@ -526,72 +526,93 @@
       {
         "event_id": "evt-cross_sensor_inconsistency-L2-seed45",
         "sensor_id": "liquid_level-01",
+        "scenario_id": "level-2-seed45",
         "predicted_sensor_id": null,
         "actual_attack_type": "cross_sensor_inconsistency",
         "predicted_attack_type": "cross_sensor_inconsistency",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-04T11:40:05+00:00",
+        "device_event_start": "2025-01-04T11:40:05+00:00"
       },
       {
         "event_id": "evt-replay-L2-seed45",
         "sensor_id": "pressure-01",
+        "scenario_id": "level-2-seed45",
         "predicted_sensor_id": null,
         "actual_attack_type": "replay",
         "predicted_attack_type": "replay",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-04T07:30:02+00:00",
+        "device_event_start": "2025-01-04T07:30:02+00:00"
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed45",
         "sensor_id": "temperature-01",
+        "scenario_id": "level-2-seed45",
         "predicted_sensor_id": null,
         "actual_attack_type": "sensor_freezing",
         "predicted_attack_type": "sensor_freezing",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 120.0
+        "detection_delay_seconds": 120.0,
+        "receive_event_start": "2025-01-04T03:20:01+00:00",
+        "device_event_start": "2025-01-04T03:20:01+00:00"
       },
       {
         "event_id": "evt-cross_sensor_inconsistency-L2-seed49",
         "sensor_id": "flow_rate-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "cross_sensor_inconsistency",
         "predicted_attack_type": "false_data_injection",
         "attack_type_correct": false,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-08T03:20:04+00:00",
+        "device_event_start": "2025-01-08T03:20:04+00:00"
       },
       {
         "event_id": "evt-spike_injection-L2-seed49",
         "sensor_id": "liquid_level-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "spike_injection",
         "predicted_attack_type": "spike_injection",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-08T05:25:05+00:00",
+        "device_event_start": "2025-01-08T05:25:05+00:00"
       },
       {
         "event_id": "evt-replay-L2-seed49",
         "sensor_id": "pressure-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "replay",
         "predicted_attack_type": "replay",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-08T07:30:02+00:00",
+        "device_event_start": "2025-01-08T07:30:02+00:00"
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed49",
         "sensor_id": "temperature-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "sensor_freezing",
         "predicted_attack_type": "sensor_freezing",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 420.0
+        "detection_delay_seconds": 420.0,
+        "receive_event_start": "2025-01-08T09:35:01+00:00",
+        "device_event_start": "2025-01-08T09:35:01+00:00"
       }
     ],
     "aggregation": "per-scenario; inter-scenario time gaps are excluded from exposure"
@@ -614,42 +635,54 @@
       {
         "event_id": "evt-replay-L2-seed45",
         "sensor_id": "pressure-01",
+        "scenario_id": "level-2-seed45",
         "predicted_sensor_id": null,
         "actual_attack_type": "replay",
         "predicted_attack_type": "replay",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-04T07:30:02+00:00",
+        "device_event_start": "2025-01-04T07:30:02+00:00"
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed45",
         "sensor_id": "temperature-01",
+        "scenario_id": "level-2-seed45",
         "predicted_sensor_id": null,
         "actual_attack_type": "sensor_freezing",
         "predicted_attack_type": "sensor_freezing",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 120.0
+        "detection_delay_seconds": 120.0,
+        "receive_event_start": "2025-01-04T03:20:01+00:00",
+        "device_event_start": "2025-01-04T03:20:01+00:00"
       },
       {
         "event_id": "evt-replay-L2-seed49",
         "sensor_id": "pressure-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "replay",
         "predicted_attack_type": "replay",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 0.0
+        "detection_delay_seconds": 0.0,
+        "receive_event_start": "2025-01-08T07:30:02+00:00",
+        "device_event_start": "2025-01-08T07:30:02+00:00"
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed49",
         "sensor_id": "temperature-01",
+        "scenario_id": "level-2-seed49",
         "predicted_sensor_id": null,
         "actual_attack_type": "sensor_freezing",
         "predicted_attack_type": "sensor_freezing",
         "attack_type_correct": true,
         "sensor_id_correct": null,
-        "detection_delay_seconds": 420.0
+        "detection_delay_seconds": 420.0,
+        "receive_event_start": "2025-01-08T09:35:01+00:00",
+        "device_event_start": "2025-01-08T09:35:01+00:00"
       }
     ],
     "aggregation": "per-scenario; inter-scenario time gaps are excluded from exposure"
