@@ -137,7 +137,7 @@ authenticated_device = verify_request(
 # Continue with schema, unit and physical validation only after this point.
 ```
 
-این نمونه یک فراخوانی کتابخانه‌ای است؛ در مخزن فعلی متغیرهای `request_headers` و `raw_request_body` از یک HTTP framework دریافت نمی‌شوند، چون endpoint عملیاتی هنوز ایجاد نشده است.
+در مسیر فعلی این منطق در `src/iot_sensor_integrity/api/app.py` اجرا می‌شود: FastAPI بایت‌های خام را با محدودیت حجم می‌خواند، `verify_device_request` همان Method/Path/Headers/Body را به `verify_request` می‌دهد و فقط پس از اعتبارسنجی HMAC و Claim موفق Nonce، JSON Parse می‌شود.
 
 ## ۳. جریان درخواست از دستگاه تا ذخیره‌سازی
 
@@ -145,7 +145,7 @@ authenticated_device = verify_request(
 sequenceDiagram
     autonumber
     participant D as Sensor / Gateway
-    participant API as Ingestion Adapter (future integration)
+    participant API as FastAPI Ingestion API
     participant K as DeviceKeyStore
     participant H as HMAC Verifier
     participant R as Replay Guard
@@ -154,7 +154,7 @@ sequenceDiagram
 
     D->>D: Serialize exact request bytes
     D->>D: Timestamp + Nonce + HMAC-SHA256
-    D->>API: HTTPS + 5 auth headers + body
+    D->>API: HTTP behind TLS proxy + 5 auth headers + body
     API->>K: Resolve device_id + key_id
     K-->>H: Device secret
     API->>H: method + path + headers + raw body
@@ -167,11 +167,11 @@ sequenceDiagram
     V->>DB: Store raw record + audit outcome
     DB-->>D: Accept / reject
 
-    Note over API,H: Adapter is an integration point; no HTTP endpoint is currently shipped.
+    Note over API,H: FastAPI endpoint is implemented; TLS termination remains an external deployment responsibility.
     Note over H,R: HMAC signature is request-bound, not a Bearer or JWT token.
 ```
 
-نکته معماری: `API` در شکل، Adapter آینده برای FastAPI یا چارچوب مشابه است؛ این شکل به معنی وجود چنین endpointای در نسخه فعلی نیست.
+نکته پیاده‌سازی: این مسیر در `POST /api/v1/measurements` پیاده‌سازی شده است. HTTPS باید در Reverse Proxy یا Load Balancer معتبر خاتمه یابد؛ خود FastAPI endpoint گواهی و TLS termination مدیریت نمی‌کند.
 
 ## ۴. Replay Guard: تفاوت حافظه و Redis
 
@@ -264,7 +264,7 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 - Redis Guard Claim اتمیک و مهلت انقضا را درخواست می‌کند.
 - در صورت قطعی Redis، درخواست رد می‌شود و به پذیرش ناامن fallback نمی‌کند.
 
-علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ دو Redis Client مستقل برای یک Nonce مشترک فقط یک Claim موفق دارند. این تست در Workflow شماره `50657786393` موفق شد. این آزمون، ادعای مقاومت در برابر Replay پایه را تقویت می‌کند، اما آزمون Failover، persistence، TLS/ACL، ازدحام، latency و بار Production نیست.
+علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
 ## ۱۰. چک‌لیست Production Readiness
 
@@ -273,12 +273,12 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 - Redis مشترک با احراز هویت، TLS، ACL و مانیتورینگ.
 - تنظیم NTP و Clock Skew متناسب با Gatewayها.
 - چرخش و ابطال کلید دارای Runbook و Audit.
-- Rate Limiting و محدودیت اندازه بدنه در لایه API.
+- محدودیت اندازه بدنه (۱ MB) و تعداد رکورد (۵۰۰۰) در API پیاده‌سازی شده؛ Rate Limiting توزیع‌شده در Gateway/Proxy هنوز لازم است.
 - عدم ثبت کلید، امضا، توکن یا داده حساس در Log.
 - جداسازی احراز هویت دستگاه از ورود کاربران انسانی.
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
-**جمع‌بندی:** نسخه حاضر ابزارهای هویت دستگاه، تمامیت پیام و کنترل Replay را در سطح کتابخانه فراهم می‌کند؛ برای Production باید Adapter وب، TLS، Secret Manager، Replay Store توزیع‌شده و سازوکارهای عملیاتی به آن متصل شوند.
+**جمع‌بندی:** نسخه فعلی ابزار هویت دستگاه و کنترل Replay را به یک HTTP ingestion endpoint متصل می‌کند؛ برای Production هنوز TLS termination، Secret Manager/KMS، چرخش و ابطال کلید، Rate Limiting، Redis Failover و مانیتورینگ و آزمون بار لازم است. این API، JWT/OIDC یا ورود کاربران انسانی ارائه نمی‌دهد.
 
 </div>
