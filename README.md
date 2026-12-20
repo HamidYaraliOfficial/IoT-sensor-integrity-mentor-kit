@@ -192,3 +192,11 @@ python experiments/scripts/run_synthetic_attack_classification.py --seeds 42 43 
 ```
 
 خروجی‌های ماشین‌خوان در `experiments/results/` ذخیره می‌شوند. هر نتیجه صراحتاً synthetic است و معیار صنعتی یا عملکرد روی داده واقعی محسوب نمی‌شود.
+
+
+## بهبودهای نسخهٔ آزمایش ۰٫۳
+
+- ویژگی‌های گذشته‌نگر (Past Median/MAD/Robust Z)، تغییرات مرتبه دوم، Sequence Gap، Receive/Event Lag و Source Duplicate افزوده شده‌اند.
+- residualهای هم‌زمان بین حسگرها فقط به‌عنوان زمینه آماری استفاده می‌شوند، نه قانون فیزیکی/علیت.
+- پس‌پردازش رخداد با حداقل طول Run از فهرست ثابت، فقط روی Validation انتخاب می‌شود؛ Test با همین مقدار freeze شده ارزیابی می‌شود.
+- نتایج v0.2 به‌عنوان baseline نگهداری می‌شوند؛ نتایج v0.3 فایل‌های جداگانه دارند.

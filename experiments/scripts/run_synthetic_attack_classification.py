@@ -1,4 +1,4 @@
-"""Reproducible multi-scenario synthetic attack-type classification experiment.
+"""Reproducible multi-scenario synthetic attack classification experiment.
 
 This is a software/pipeline demonstration on synthetic data, not an industrial
 benchmark. Scenarios are held out from each other before model fitting.
@@ -17,6 +17,7 @@ from iot_sensor_integrity.detection.classical_ml import (
     fit_attack_type_classifier,
     predict_attack_types,
 )
+from iot_sensor_integrity.detection.event_postprocessing import smooth_attack_predictions
 from iot_sensor_integrity.evaluation.event_metrics import event_metrics
 from iot_sensor_integrity.evaluation.metrics import multiclass_metrics
 from iot_sensor_integrity.evaluation.splitting import grouped_train_validation_test_indices
@@ -28,8 +29,24 @@ def _sha256_frame(data: pd.DataFrame) -> str:
     return hashlib.sha256(data.to_csv(index=False).encode("utf-8")).hexdigest()
 
 
-def _aggregate_event_reports(reports: list[dict[str, object]]) -> dict[str, object]:
-    """Aggregate per-scenario event reports without counting gaps as exposure."""
+def _evaluate_events(
+    data: pd.DataFrame,
+    predicted_types: np.ndarray,
+    *,
+    merge_gap_seconds: float = 0.0,
+) -> dict[str, object]:
+    reports: list[dict[str, object]] = []
+    for _, scenario_rows in data.groupby("scenario_id", sort=True):
+        positions = scenario_rows.index.to_numpy()
+        types = predicted_types[positions]
+        report = event_metrics(
+            scenario_rows.reset_index(drop=True),
+            (types != "normal").astype(int),
+            merge_gap_seconds=merge_gap_seconds,
+            tolerance_seconds=0.0,
+            predicted_attack_types=types.tolist(),
+        )
+        reports.append(report)
     event_count = sum(int(item["event_count"]) for item in reports)
     predicted_count = sum(int(item["predicted_event_count"]) for item in reports)
     detected = sum(int(item["detected_events"]) for item in reports)
@@ -63,6 +80,20 @@ def _aggregate_event_reports(reports: list[dict[str, object]]) -> dict[str, obje
     }
 
 
+def _smooth(
+    predictions: pd.Series,
+    rows: pd.DataFrame,
+    *,
+    min_run: int,
+) -> np.ndarray:
+    return smooth_attack_predictions(
+        predictions.tolist(),
+        rows["sensor_id"].astype(str).tolist(),
+        rows["scenario_id"].astype(str).tolist(),
+        min_run=min_run,
+    )
+
+
 def run_experiment(
     output_dir: str | Path,
     *,
@@ -76,8 +107,9 @@ def run_experiment(
         raise ValueError("at least five distinct scenario seeds are recommended")
     frames: list[pd.DataFrame] = []
     scenario_metadata: list[dict[str, object]] = []
+    base_day = pd.Timestamp("2025-01-01T00:00:00Z")
     for offset, seed in enumerate(seeds):
-        start_time = f"2025-01-{offset + 1:02d}T00:00:00Z"
+        start_time = (base_day + pd.Timedelta(days=offset)).isoformat()
         data, metadata = build_synthetic_dataset(
             samples_per_sensor=samples_per_sensor,
             seed=seed,
@@ -128,34 +160,62 @@ def run_experiment(
     )
     validation_predictions = predict_attack_types(model, encoder, features.iloc[validation_idx])
     test_predictions = predict_attack_types(model, encoder, features.iloc[test_idx])
-    validation_metrics = multiclass_metrics(labels.iloc[validation_idx], validation_predictions)
+
+    validation_metrics = multiclass_metrics(
+        labels.iloc[validation_idx], validation_predictions
+    )
     test_metrics = multiclass_metrics(labels.iloc[test_idx], test_predictions)
 
-    test_data = aligned.iloc[test_idx].reset_index(drop=True)
-    test_binary = test_predictions.ne("normal").astype(int).to_numpy()
-    per_scenario_events: list[dict[str, object]] = []
-    for _, scenario_rows in test_data.groupby("scenario_id", sort=True):
-        positions = scenario_rows.index.to_numpy()
-        predictions_for_scenario = test_predictions.iloc[positions]
-        report = event_metrics(
-            scenario_rows.reset_index(drop=True),
-            predictions_for_scenario.ne("normal").astype(int).to_numpy(),
-            merge_gap_seconds=0.0,
-            tolerance_seconds=0.0,
-            predicted_attack_types=predictions_for_scenario.tolist(),
+    validation_rows = aligned.iloc[validation_idx].reset_index(drop=True)
+    validation_predictions_array = validation_predictions.to_numpy()
+    candidate_results: list[dict[str, object]] = []
+    for min_run in (1, 2, 3, 5, 8, 12):
+        smoothed_validation = _smooth(
+            validation_predictions,
+            validation_rows,
+            min_run=min_run,
         )
-        per_scenario_events.append(report)
-    event_report = _aggregate_event_reports(per_scenario_events)
+        report = _evaluate_events(validation_rows, smoothed_validation)
+        candidate_results.append({
+            "min_run": min_run,
+            "event_precision": report["event_precision"],
+            "event_recall": report["event_recall"],
+            "event_f1": report["event_f1"],
+            "false_alarm_events": report["false_alarm_events"],
+        })
+    selected = max(
+        candidate_results,
+        key=lambda item: (
+            float(item["event_f1"]),
+            float(item["event_precision"]),
+            -int(item["min_run"]),
+        ),
+    )
+    selected_min_run = int(selected["min_run"])
+
+    test_rows = aligned.iloc[test_idx].reset_index(drop=True)
+    test_smoothed = _smooth(test_predictions, test_rows, min_run=selected_min_run)
+    test_smoothed_metrics = multiclass_metrics(
+        labels.iloc[test_idx], test_smoothed
+    )
+    event_report = _evaluate_events(test_rows, test_smoothed)
 
     result: dict[str, object] = {
-        "experiment_id": f"synthetic-attack-type-level{level}-seed{random_state}",
+        "experiment_id": f"synthetic-attack-type-level{level}-seed{random_state}-v0.3",
         "data_origin": "synthetic educational scenarios only; no physical plant or public dataset",
         "generator_version": "0.2.0",
+        "feature_pipeline": "causal past-window statistics, peer residuals, receive lag and sequence continuity",
         "model": "RandomForestClassifier",
         "model_configuration": {
             "n_estimators": 200,
             "class_weight": "balanced_subsample",
             "random_state": random_state,
+        },
+        "event_postprocessing": {
+            "method": "minimum consecutive predicted attack run; majority type per run",
+            "candidate_min_runs": [1, 2, 3, 5, 8, 12],
+            "validation_selection": candidate_results,
+            "selected_min_run": selected_min_run,
         },
         "dataset": {
             "scenario_count": len(scenario_metadata),
@@ -177,13 +237,15 @@ def run_experiment(
             }
             for name, indices in splits.items()
         },
-        "validation_metrics": validation_metrics,
-        "test_metrics": test_metrics,
+        "validation_metrics_raw": validation_metrics,
+        "test_metrics_raw": test_metrics,
+        "test_metrics_after_postprocessing": test_smoothed_metrics,
         "test_event_metrics": event_report,
         "interpretation": [
             "All scores describe only this synthetic generator and configuration.",
             "Scenario groups are mutually exclusive across train, validation and test.",
             "Imputation medians are fitted on train features only.",
+            "Post-processing min_run is selected on validation only and frozen on test.",
             "Attack-type predictions are model outputs; attack metadata is used only as ground truth.",
             "Sensor attribution is the source sensor stream and is not an independent multiclass model.",
             "These results are not an industrial benchmark and do not establish field performance.",
@@ -192,16 +254,17 @@ def run_experiment(
 
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    (output / "synthetic_attack_type_experiment_v0.2.json").write_text(
+    (output / "synthetic_attack_type_experiment_v0.3.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
     )
-    prediction_frame = test_data[[
+    prediction_frame = test_rows[[
         "scenario_id", "sensor_id", "event_time", "attack_event_id", "attack_type"
     ]].copy()
-    prediction_frame["predicted_attack_type"] = test_predictions.to_numpy()
-    prediction_frame["predicted_anomaly"] = test_binary
+    prediction_frame["predicted_attack_type_raw"] = test_predictions.to_numpy()
+    prediction_frame["predicted_attack_type_smoothed"] = test_smoothed
+    prediction_frame["predicted_anomaly_smoothed"] = (test_smoothed != "normal").astype(int)
     prediction_frame.to_csv(
-        output / "synthetic_attack_type_predictions_v0.2.csv", index=False
+        output / "synthetic_attack_type_predictions_v0.3.csv", index=False
     )
     return result
 
@@ -220,9 +283,11 @@ def main() -> int:
     )
     print(json.dumps({
         "experiment_id": result["experiment_id"],
-        "validation_macro_f1": result["validation_metrics"]["macro_f1"],
-        "test_macro_f1": result["test_metrics"]["macro_f1"],
+        "test_macro_f1_raw": result["test_metrics_raw"]["macro_f1"],
+        "test_macro_f1_smoothed": result["test_metrics_after_postprocessing"]["macro_f1"],
+        "selected_min_run": result["event_postprocessing"]["selected_min_run"],
         "test_event_recall": result["test_event_metrics"]["event_recall"],
+        "test_event_precision": result["test_event_metrics"]["event_precision"],
         "result_dir": str(args.output_dir),
     }, ensure_ascii=False, indent=2, default=str))
     return 0

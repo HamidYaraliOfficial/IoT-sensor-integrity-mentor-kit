@@ -53,3 +53,10 @@ SWaT، WADI، BATADAL، HAI، Tennessee Eastman، TON_IoT و Edge-IIoTset فقط
 - Feature extraction rolling windows را در مرز scenario_id reset می‌کند.
 - اسکریپت آزمایش Macro-F1، Weighted-F1، per-class precision/recall/F1، confusion matrix و Event-Level metrics را خروجی می‌دهد.
 - این آزمایش روی synthetic generator انجام می‌شود و به‌تنهایی اعتبار صنعتی یا تعمیم به داده میدانی را اثبات نمی‌کند.
+
+
+## بهبودهای پس از baseline v0.2
+- ویژگی‌های گذشته‌نگر برای جلوگیری از self-contamination در baseline پنجره‌ای اضافه شده‌اند.
+- ویژگی‌های هم‌زمان بین حسگرها با residual استانداردشده ارائه شده‌اند؛ این‌ها روابط آماری‌اند و جایگزین مدل فرایندی فیزیکی نیستند.
+- پس‌پردازش رخداد با min-run روی Validation انتخاب می‌شود تا هشدارهای منفرد کاهش یابند؛ انتخاب پارامتر روی Test ممنوع است.
+- نتایج v0.2 و v0.3 باید جداگانه گزارش و به‌عنوان نتایج synthetic تفسیر شوند.

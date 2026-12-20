@@ -201,3 +201,9 @@ SHA-256 آرشیو:
 - GroupShuffleSplit، Train/Validation/Test را بر مبنای scenario_id جدا می‌کند؛ overlap گروه‌ها ممنوع است.
 - اسکریپت آزمایش ۱۰ Seed مستقل، Macro-F1، confusion matrix و Event-Level metrics را تولید می‌کند. نتایج فقط برای داده مصنوعی‌اند.
 - Workflow اختیاری ML باید آزمایش را اجرا کند و JSON/CSV نتایج مصنوعی را پس از موفقیت commit نماید.
+
+
+### آزمایش و ویژگی‌سازی نسخه ۰٫۳
+- ویژگی‌های causal past-window، median/MAD/robust-z، second difference، sequence gap، receive/event lag، duplicate source و peer residual هم‌زمان اضافه شده‌اند.
+- post-processing حداقل طول run به‌صورت مستقل و فقط روی Validation انتخاب می‌شود.
+- آزمایش جدید در فایل‌های v0.3 ثبت می‌شود؛ گزارش v0.2 حذف یا بازنویسی نمی‌شود تا امکان مقایسه/ممیزی باقی بماند.

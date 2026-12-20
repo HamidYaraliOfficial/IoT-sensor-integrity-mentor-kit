@@ -7,6 +7,7 @@ on:
       - 'src/iot_sensor_integrity/evaluation/splitting.py'
       - 'src/iot_sensor_integrity/evaluation/metrics.py'
       - 'src/iot_sensor_integrity/simulation/dataset_builder.py'
+      - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
       - 'src/iot_sensor_integrity/features/temporal.py'
       - 'tests/test_ml_attack_classification.py'
       - 'tests/test_grouped_splitting.py'
@@ -53,10 +54,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add experiments/results/synthetic_attack_type_experiment_v0.2.json experiments/results/synthetic_attack_type_predictions_v0.2.csv
+          git add experiments/results/synthetic_attack_type_experiment_v0.3.json experiments/results/synthetic_attack_type_predictions_v0.3.csv
           if git diff --cached --quiet; then
             echo 'No experiment result changes to commit.'
           else
-            git commit -m "ثبت نتایج بازتولیدپذیر آزمایش مصنوعی طبقه‌بندی حمله"
+            git commit -m "ثبت نتایج نسخه ۰٫۳ طبقه‌بندی حمله و پس‌پردازش رخداد"
             git push origin HEAD:main
           fi
