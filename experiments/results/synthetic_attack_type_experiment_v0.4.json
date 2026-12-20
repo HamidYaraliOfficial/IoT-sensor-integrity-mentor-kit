@@ -134,11 +134,11 @@
     }
   },
   "validation_metrics_raw": {
-    "accuracy": 0.977,
-    "macro_precision": 0.7706220284321638,
-    "macro_recall": 0.6011144074243117,
-    "macro_f1": 0.6454601311875237,
-    "weighted_f1": 0.9720743243857909,
+    "accuracy": 0.9771,
+    "macro_precision": 0.772768619971559,
+    "macro_recall": 0.6023048836147878,
+    "macro_f1": 0.6476082756602766,
+    "weighted_f1": 0.9722547685215023,
     "classes": [
       "cross_sensor_inconsistency",
       "false_data_injection",
@@ -160,8 +160,8 @@
       ],
       [
         4,
-        18,
-        34,
+        19,
+        33,
         63,
         0,
         0,
@@ -221,15 +221,15 @@
         "support": 120
       },
       "false_data_injection": {
-        "precision": 0.782608695652174,
-        "recall": 0.15,
-        "f1": 0.2517482517482517,
+        "precision": 0.7916666666666666,
+        "recall": 0.15833333333333333,
+        "f1": 0.2638888888888889,
         "support": 120
       },
       "gradual_drift": {
-        "precision": 0.6923076923076923,
+        "precision": 0.6982758620689655,
         "recall": 0.675,
-        "f1": 0.6835443037974683,
+        "f1": 0.6864406779661018,
         "support": 120
       },
       "normal": {
@@ -519,6 +519,9 @@
     "event_f1": 0.5599999999999999,
     "mean_detection_delay_seconds": 77.14285714285714,
     "median_detection_delay_seconds": 0.0,
+    "normal_observation_sensor_hours": 154.75,
+    "false_alarms_per_sensor_hour": 0.03877221324717286,
+    "exposure_unit": "sensor-hour; summed across sensor/scenario streams",
     "normal_observation_hours": 154.75,
     "false_alarms_per_hour": 0.03877221324717286,
     "event_attack_type_accuracy": 0.8571428571428571,
@@ -628,6 +631,9 @@
     "event_f1": 0.5,
     "mean_detection_delay_seconds": 135.0,
     "median_detection_delay_seconds": 60.0,
+    "normal_observation_sensor_hours": 154.75,
+    "false_alarms_per_sensor_hour": 0.0,
+    "exposure_unit": "sensor-hour; summed across sensor/scenario streams",
     "normal_observation_hours": 154.75,
     "false_alarms_per_hour": 0.0,
     "event_attack_type_accuracy": 1.0,
