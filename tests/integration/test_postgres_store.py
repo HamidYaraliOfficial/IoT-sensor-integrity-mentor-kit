@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -15,6 +16,7 @@ pytest.importorskip("psycopg")
 
 from iot_sensor_integrity.database import PostgresStore  # noqa: E402
 from iot_sensor_integrity.monitoring import ModelMonitor  # noqa: E402
+from iot_sensor_integrity.security.audit import SecurityAuditEvent  # noqa: E402
 
 
 @pytest.fixture
@@ -448,3 +450,38 @@ def test_postgres_store_rejects_invalid_monitoring_report_atomically(
     with pytest.raises(ValueError, match="anomaly_rate"):
         postgres_store.store_monitoring_report(report)
     assert postgres_store.monitoring_count() == before
+
+
+
+def test_postgres_store_persists_security_authorization_audit(
+    postgres_store: PostgresStore,
+) -> None:
+    event = SecurityAuditEvent(
+        request_id=f"request-{uuid.uuid4().hex}",
+        occurred_at=datetime.now(timezone.utc),
+        outcome="allowed",
+        reason="access_granted",
+        actor_sub="mentor-postgres-test",
+        actor_issuer="https://identity.example.test/",
+        roles=("mentor",),
+        scopes=("models:read",),
+        models_returned=2,
+    )
+
+    log_id = postgres_store.record_security_event(event)
+    with postgres_store._engine.connect() as connection:
+        row = connection.execute(
+            postgres_store._text(
+                "SELECT level, event_type, request_id, message "
+                "FROM system_logs WHERE log_id = :log_id"
+            ),
+            {"log_id": log_id},
+        ).mappings().one()
+
+    payload = json.loads(row["message"])
+    assert row["level"] == "INFO"
+    assert row["event_type"] == "security.authorization"
+    assert row["request_id"] == event.request_id
+    assert payload["outcome"] == "allowed"
+    assert payload["models_returned"] == 2
+    assert "Bearer " not in row["message"]
