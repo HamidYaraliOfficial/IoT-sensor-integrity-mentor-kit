@@ -305,11 +305,11 @@ SHA-256 آرشیو:
 |---|---|---|
 | سخت‌سازی سیاست Timestamp/Nonce | Implemented | TTL باید کل پنجره ±Clock Skew را پوشش دهد |
 | محدودسازی Replay Guard حافظه‌ای | Implemented | ظرفیت محدود؛ برای تک‌پردازه و آموزش |
-| Redis Replay Guard | Implemented | آداپتور SET NX EX؛ تست Fake Redis، نه تست Integration با Redis واقعی |
+| Redis Replay Guard | Implemented | آداپتور SET NX EX؛ Fake Redis tests و Integration Test با Redis 7، دو Client مستقل — CI موفق |
 | مستند کدبه‌کد احراز هویت | Implemented | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` |
 | جداسازی Device Auth از User Auth | Documented | JWT/OIDC و ورود کاربر هنوز پیاده‌سازی نشده‌اند |
 | مسیر تولید نسخه ۱٫۶ | Draft | `docs/releases/v1.6/source/` و Workflow؛ انتشار فایل‌های باینری پس از اجرای CI/Workflow |
 | اصلاح خروجی بصری | Draft | فونت Noto Naskh Arabic، حذف page break اجباری، کنترل صفحه خالی در بدنه |
 | حذف تصویر شخصی | Verified for v1.5 package | گزارش QA نسخه ۱٫۵ مقدار `personal_photo_files=[]` دارد؛ هیچ پرتره‌ای در پیش‌نمایش‌های بازبینی‌شده مشاهده نشد |
 
-هیچ تستی از این تغییرات تا زمان اجرای GitHub Actions روی شاخه/PR موفق تلقی نمی‌شود. تست Redis واقعی، ورود انسانی OIDC، API عملیاتی، PostgreSQL عملیاتی، و بازبینی چشمی تمام صفحات نسخه ۱٫۶ همچنان در صورت عدم اجرای شاهد مربوطه، ناتمام باقی می‌مانند.
+هیچ تستی از این تغییرات تا زمان اجرای GitHub Actions روی شاخه/PR موفق تلقی نمی‌شود. تست پایه Redis واقعی با دو Client مستقل در CI موفق شده است؛ Failover/ACL/TLS/پایداری/بار Production، ورود انسانی OIDC، API عملیاتی، PostgreSQL عملیاتی و بازبینی چشمی همه صفحات نسخه ۱٫۶ همچنان ناتمام‌اند.

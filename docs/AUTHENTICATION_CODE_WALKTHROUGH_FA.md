@@ -264,7 +264,7 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 - Redis Guard Claim اتمیک و مهلت انقضا را درخواست می‌کند.
 - در صورت قطعی Redis، درخواست رد می‌شود و به پذیرش ناامن fallback نمی‌کند.
 
-تست Fake Redis جایگزین آزمون Integration با Redis واقعی در محیط استقرار نیست.
+علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ دو Redis Client مستقل برای یک Nonce مشترک فقط یک Claim موفق دارند. این تست در Workflow شماره `50657786393` موفق شد. این آزمون، ادعای مقاومت در برابر Replay پایه را تقویت می‌کند، اما آزمون Failover، persistence، TLS/ACL، ازدحام، latency و بار Production نیست.
 
 ## ۱۰. چک‌لیست Production Readiness
 

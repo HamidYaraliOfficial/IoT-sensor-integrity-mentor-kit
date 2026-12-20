@@ -67,7 +67,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 
 ## ۷. شواهد تست
 
-تست‌های جدید به `tests/test_auth.py` افزوده شده‌اند:
+تست‌های جدید به `tests/test_auth.py` و `tests/integration/test_redis_replay_guard.py` افزوده شده‌اند:
 
 - TTL کوتاه‌تر از دو برابر Clock Skew رد می‌شود.
 - Memory Guard در ظرفیت کامل Fail-Closed می‌شود و پس از انقضای Nonce ظرفیت را بازیابی می‌کند.
@@ -75,7 +75,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجرا می‌کند. این تست‌ها Integration Test با Redis واقعی نیستند.
+GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجرا می‌کند. همچنین Job مستقل `redis-integration` با سرویس Redis 7-alpine، دو اتصال مستقل Redis را برای یک Nonce مشترک آزمایش می‌کند. اجرای Commit `5bc48c75` در Workflow شماره `50657786393` موفق بود. این شاهد، Claim اتمیک بین دو اتصال را تأیید می‌کند؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS و ظرفیت Production هنوز آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
@@ -83,8 +83,8 @@ GitHub Actions روی Python 3.11 و 3.12، نصب، Pytest و Ruff را اجر�
 |---|---|
 | FastAPI/HTTP ingestion endpoint | Pending |
 | TLS termination و certificate policy | Deployment Pending |
-| Redis integration + concurrency/failover tests | Pending |
-| Redis ACL, TLS, persistence, monitoring | Pending |
+| Redis integration (two independent clients) | Tested / CI success |
+| Redis failover, ACL, TLS, persistence, monitoring | Pending |
 | KMS/Vault/HSM adapter | Pending |
 | Key rotation/revocation/runbook | Pending |
 | User Identity Provider / OIDC | Pending |

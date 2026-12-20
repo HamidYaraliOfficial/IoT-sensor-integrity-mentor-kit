@@ -237,7 +237,7 @@
 | بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
 | Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
 | Replay در یک پردازه | Implemented | `MemoryReplayGuard` با ظرفیت محدود | با restart پاک می‌شود و بین Workerها مشترک نیست |
-| Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis واقعی هنوز انجام نشده است |
+| Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ failover/ACL/TLS/persistence باقی است |
 | ورود کاربر انسانی | Pending | فقط مرز معماری OIDC/OAuth در مستندات تشریح شده | Identity Provider، Session، RBAC و Password Lifecycle وجود ندارد |
 | JWT/Access/Refresh Token | Not Implemented | مستندات صریحاً عدم صدور را ثبت می‌کنند | نباید HMAC signature به‌عنوان Bearer/JWT Token معرفی شود |
 | کنترل دسترسی API | Pending | نقشه نقش‌های پیشنهادی در Master Prompt | API و RBAC اجرایی وجود ندارد |
@@ -247,5 +247,5 @@
 
 CI روی Python 3.11 و 3.12 برای Commitهای شاخه اجرا شده است؛ آخرین نتیجهٔ معتبر باید از Actions مربوط به آخرین Commit همین Branch خوانده شود. تست‌ها شامل پذیرش درخواست معتبر، رد Nonce تکراری، رد بدنه دستکاری‌شده، رد Timestamp خارج از پنجره، اعمال TTL، کنترل حداقل TTL، محدودیت ظرفیت حافظه، Claim اتمیک Redis با Fake Redis و Fail-Closed در خطای Store هستند.
 
-**قید علمی:** Fake Redis فقط قرارداد فراخوانی `SET NX EX` را کنترل می‌کند. رفتار واقعی شبکه، persistence، failover، ACL/TLS و concurrency بین چند پردازه تا اجرای Integration Test با Redis واقعی اثبات‌شده نیست.
+**قید علمی:** Fake Redis قرارداد خطا و عدم افشای Nonce را کنترل می‌کند؛ یک Integration Test واقعی با Redis 7 در GitHub Actions نیز دو Client مستقل را برای Claim یک Nonce مشترک آزمود و موفق شد. Failover، persistence، ACL/TLS، latency و آزمون بار چندپردازه‌ای در مقیاس Production همچنان باز هستند.
 

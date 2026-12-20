@@ -1411,6 +1411,7 @@ def create_preview_sheets(out):
 
 def qa_and_manifest(out, preview_report=None):
     import fitz
+    from PIL import Image
     from pptx import Presentation as _Presentation
     from docx import Document as _Document
     from docx.oxml.ns import qn as _qn
@@ -1420,48 +1421,26 @@ def qa_and_manifest(out, preview_report=None):
         doc=fitz.open(f); report['pdf_pages']+=len(doc); bad=[]
         for i,page in enumerate(doc):
             text=page.get_text()
-            if not text.strip(): bad.append(f"blank page {i+1}")
-            if "\ufffd" in text: bad.append(f"replacement glyph page {i+1}")
+            if "\\ufffd" in text: bad.append(f"replacement glyph page {i+1}")
             rect=page.rect
-            # Ignore running headers/footers when looking for empty printable pages.
-            body_text=[]
-            body_images=0
-            for body_block in page.get_text("dict").get("blocks", []):
-                bbox=body_block.get("bbox")
-                if not bbox:
-                    continue
-                x0b,y0b,x1b,y1b=bbox
-                block_type = body_block.get("type")
-                if block_type == 0:
-                    # Text blocks can cross the header/footer boundary; count
-                    # them whenever they intersect the printable body region.
-                    if y1b <= 34 or y0b >= rect.height - 34:
-                        continue
-                    # PyMuPDF "dict" stores text in lines -> spans -> text.
-                    span_text = " ".join(
-                        span.get("text", "")
-                        for line in body_block.get("lines", [])
-                        for span in line.get("spans", [])
-                    )
-                    body_text.append(span_text)
-                elif block_type == 1:
-                    # Full-page rasterized pages extend into the margins. They
-                    # still count as content when overlapping the body region.
-                    if y1b >= 34 and y0b <= rect.height - 34:
-                        body_images += 1
-            # Also retain vector-only illustrations and slide artwork.
-            body_drawings = 0
-            for drawing in page.get_drawings():
-                draw_rect = drawing.get("rect")
-                if draw_rect is not None:
-                    if draw_rect.y1 >= 34 and draw_rect.y0 <= rect.height - 34:
-                        body_drawings += 1
-            if (
-                not "".join(body_text).strip()
-                and body_images == 0
-                and body_drawings == 0
-            ):
-                bad.append(f"blank body page {i+1}")
+            # Pixel-based body QA is reliable for selectable text, vector art
+            # and rasterized pages alike. Header/footer margins are cropped out.
+            body_rect=fitz.Rect(0,34,rect.width,rect.height-34)
+            pix=page.get_pixmap(
+                matrix=fitz.Matrix(1,1),
+                clip=body_rect,
+                colorspace=fitz.csRGB,
+                alpha=False,
+            )
+            gray=Image.frombytes("RGB",(pix.width,pix.height),pix.samples).convert("L")
+            histogram=gray.histogram()
+            nonwhite_pixels=sum(histogram[:246])
+            min_content_pixels=max(20,int(gray.width*gray.height*0.00002))
+            if nonwhite_pixels < min_content_pixels:
+                bad.append(
+                    f"blank body page {i+1} "
+                    f"(non-white pixels={nonwhite_pixels}, threshold={min_content_pixels})"
+                )
             for block in page.get_text("dict").get("blocks", []):
                 if "bbox" in block:
                     x0,y0,x1,y1=block["bbox"]
