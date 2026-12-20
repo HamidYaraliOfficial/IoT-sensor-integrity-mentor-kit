@@ -13,6 +13,12 @@ from iot_sensor_integrity.security.auth import (
 SECRET = b"0123456789abcdef0123456789abcdef"
 
 
+def _key_lookup(device_id: str, key_id: str) -> bytes:
+    assert device_id in {"sensor-01", "device-01"}
+    assert key_id in {"key-v1", "key-1"}
+    return SECRET
+
+
 def test_valid_request_is_accepted_once() -> None:
     body = b'{"sensor_id":"sensor-01","value":21.5}'
     headers = sign_request(
@@ -21,11 +27,9 @@ def test_valid_request_is_accepted_once() -> None:
         timestamp=1_700_000_000, nonce="nonce-unique-001",
     )
     guard = MemoryReplayGuard(ttl_seconds=600)
-    key_lookup = lambda device_id, key_id: SECRET
-
     device_id = verify_request(
         headers, "POST", "/api/v1/measurements", body,
-        key_lookup, guard, now=1_700_000_000,
+        _key_lookup, guard, now=1_700_000_000,
     )
     assert device_id == "sensor-01"
 
@@ -37,15 +41,13 @@ def test_replayed_nonce_is_rejected() -> None:
         body, timestamp=1_700_000_000, nonce="repeat-me",
     )
     guard = MemoryReplayGuard()
-    lookup = lambda device_id, key_id: SECRET
-
     verify_request(
-        headers, "POST", "/measurements", body, lookup, guard,
+        headers, "POST", "/measurements", body, _key_lookup, guard,
         now=1_700_000_000,
     )
     with pytest.raises(AuthenticationError, match="Replay"):
         verify_request(
-            headers, "POST", "/measurements", body, lookup, guard,
+            headers, "POST", "/measurements", body, _key_lookup, guard,
             now=1_700_000_001,
         )
 
@@ -59,8 +61,7 @@ def test_tampered_body_is_rejected() -> None:
     with pytest.raises(AuthenticationError, match="signature"):
         verify_request(
             headers, "POST", "/measurements", b'{"value":999}',
-            lambda _device, _key: SECRET, MemoryReplayGuard(),
-            now=1_700_000_000,
+            _key_lookup, MemoryReplayGuard(), now=1_700_000_000,
         )
 
 
@@ -73,6 +74,5 @@ def test_timestamp_outside_window_is_rejected() -> None:
     with pytest.raises(AuthenticationError, match="timestamp"):
         verify_request(
             headers, "POST", "/", body,
-            lambda _device, _key: SECRET, MemoryReplayGuard(),
-            now=1_700_001_000,
+            _key_lookup, MemoryReplayGuard(), now=1_700_001_000,
         )
