@@ -55,9 +55,11 @@ CREATE TABLE IF NOT EXISTS sensor_measurements (
     scenario_id TEXT REFERENCES scenarios(scenario_id),
     point_label INTEGER CHECK(point_label IN (0, 1) OR point_label IS NULL),
     attack_type TEXT,
-    attack_event_id TEXT,
-    UNIQUE(sensor_id, source_record_id, sequence_number)
+    attack_event_id TEXT
 );
+
+-- Do not impose uniqueness on the source sequence here: replayed packets must
+-- remain storable as evidence. Their duplicate identity is itself analyzable.
 
 CREATE TABLE IF NOT EXISTS attack_events (
     attack_event_id TEXT PRIMARY KEY,
@@ -144,6 +146,8 @@ CREATE INDEX IF NOT EXISTS idx_measurements_sensor_event_time
     ON sensor_measurements(sensor_id, event_time);
 CREATE INDEX IF NOT EXISTS idx_measurements_received_at
     ON sensor_measurements(received_at);
+CREATE INDEX IF NOT EXISTS idx_measurements_source_record
+    ON sensor_measurements(sensor_id, source_record_id, sequence_number);
 CREATE INDEX IF NOT EXISTS idx_measurements_attack_event
     ON sensor_measurements(attack_event_id);
 CREATE INDEX IF NOT EXISTS idx_detections_experiment_time
