@@ -1184,7 +1184,7 @@ def build_python_code_guide(out):
     add_code(d,"pip install -e \".[database]\"")
     add_code(d,"# Set IOT_POSTGRES_URL in the environment; never commit credentials.\nfrom iot_sensor_integrity.database import PostgresStore\n\nstore = PostgresStore()\nstore.initialize()\nprint(store.health_check())\n# store_dataframe writes device/sensor/scenario/event/measurements in one transaction\nstore.close()")
     add_heading(d,"۴. نصب و راه‌اندازی API دستگاه",1)
-    add_code(d,"pip install -e \".[api,database,auth-distributed]\"\\n# Production requires IOT_DEVICE_KEYS_JSON, IOT_REDIS_URL and IOT_POSTGRES_URL.")
+    add_code(d,"pip install -e \".[api,database,auth-distributed]\"\n# Production requires IOT_DEVICE_KEYS_JSON, IOT_REDIS_URL and IOT_POSTGRES_URL.")
     add_code(d,"uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 8000")
     add_callout(d,"ترتیب امنیتی","در POST /api/v1/measurements، بدنه خام قبل از JSON parsing با HMAC تأیید می‌شود؛ Nonce در Redis Claim می‌شود؛ سپس Schema Validate و در Store ذخیره می‌شود. Label و Ground Truth از دستگاه پذیرفته نمی‌شود.",PALE_BLUE,BLUE)
     add_heading(d,"۵. فرمان‌های CLI نمونه",1)
