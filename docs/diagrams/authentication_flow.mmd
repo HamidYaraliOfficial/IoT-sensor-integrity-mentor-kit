@@ -1,19 +1,21 @@
 sequenceDiagram
-    participant D as Device/Gateway
-    participant G as Ingestion API
-    participant K as Device Key Provider
-    participant R as Replay Guard
-    participant V as Schema Validator
-    participant DB as Storage
-    D->>D: Build canonical request
-    D->>D: HMAC-SHA256(body hash + headers)
-    D->>G: HTTPS request + signature headers
-    G->>K: Resolve device_id + key_id
-    K-->>G: Device secret
-    G->>G: Validate timestamp and signature
-    G->>R: Atomic nonce registration
-    R-->>G: Fresh nonce
-    G->>V: Validate payload schema
-    V-->>G: Valid / invalid
-    G->>DB: Store raw record + audit event
-    DB-->>D: Acceptance response
+    autonumber
+    participant D as دستگاه / درگاه
+    participant G as درگاه دریافت داده
+    participant K as سرویس کلید دستگاه
+    participant R as کنترل بازپخش
+    participant V as اعتبارسنج ساختار
+    participant DB as پایگاه داده
+
+    D->>D: ساخت درخواست استاندارد
+    D->>D: محاسبه HMAC-SHA256
+    D->>G: درخواست HTTPS و سرآیند امضا
+    G->>K: بازیابی کلید با شناسه دستگاه و کلید
+    K-->>G: کلید محرمانه دستگاه
+    G->>G: کنترل زمان و اعتبار امضا
+    G->>R: ثبت اتمیک مقدار Nonce
+    R-->>G: Nonce تکراری نیست
+    G->>V: اعتبارسنجی ساختار Payload
+    V-->>G: معتبر / نامعتبر
+    G->>DB: ثبت رکورد خام و رخداد ممیزی
+    DB-->>D: پاسخ پذیرش یا رد
