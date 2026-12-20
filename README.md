@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** سخت‌سازی احراز هویت دستگاه، آداپتور اختیاری PostgreSQL و API دریافت HTTP امضاشده به شاخه `main` افزوده شده‌اند. تست‌های مستقل Python/Redis/PostgreSQL/API در CI اجرا می‌شوند؛ وضعیت نهایی انتشار باینری‌های v1.6 فقط پس از تکمیل Workflow ساخت و مشاهده فایل‌ها در مخزن قطعی تلقی می‌شود. اقلام باز در [PROGRESS.md](PROGRESS.md) ثبت می‌شوند.
+> **وضعیت توسعه:** نسخه فارسی v1.6 روی `main` منتشر شده و شامل ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX است. Python CI پنج‌Job و Workflow ساخت انتشار موفق‌اند. جزئیات قابلیت‌ها و کارهای باقی‌مانده در [PROGRESS.md](PROGRESS.md) ثبت می‌شوند.
 
 ## شروع سریع
 
@@ -335,3 +335,11 @@ streamlit run dashboard/app.py
 
 - [Split Conformal Classification — راهنمای فارسی](docs/CONFORMAL_UNCERTAINTY_FA.md)
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/evaluation/conformal.py)
+
+
+### API و انتشار v1.6
+- [راهنمای API دستگاه با HMAC](docs/AUTHENTICATED_INGESTION_API_FA.md)
+- [گزارش پیشرفت و اقلام باز](PROGRESS.md)
+- [بسته منتشرشده v1.6](docs/releases/v1.6/files/)
+- [Python CI پنج‌Job](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50668026688)
+- [Workflow انتشار v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50666795316)
