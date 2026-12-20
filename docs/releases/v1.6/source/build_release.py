@@ -273,9 +273,23 @@ def add_bullets(d, items):
         r=p.add_run('•  '+item); set_run_font(r,11.2,False,INK)
 
 def add_code(d, text):
+    """Render code as a true left-to-right monospace block inside the RTL document."""
     t=d.add_table(rows=1,cols=1); set_table_direction(t); c=t.cell(0,0); set_cell_margins(c,top=120,start=140,bottom=120,end=140); set_cell_shading(c,"EEF2F7"); set_cell_border(c,"CFD8E3","5")
     p=c.paragraphs[0]; p.alignment=WD_ALIGN_PARAGRAPH.LEFT; p.paragraph_format.space_after=Pt(1); p.paragraph_format.line_spacing=1.0
-    r=p.add_run(text); set_run_font(r,9.3,False,NAVY,FONT_LATIN)
+    pPr = p._p.get_or_add_pPr()
+    bidi = pPr.find(qn("w:bidi"))
+    if bidi is None:
+        bidi = OxmlElement("w:bidi")
+        pPr.append(bidi)
+    bidi.set(qn("w:val"), "0")
+    p.paragraph_format.keep_together = True
+    r=p.add_run(text); set_run_font(r,9.3,False,NAVY,"DejaVu Sans Mono")
+    rPr = r._element.get_or_add_rPr()
+    rtl = rPr.find(qn("w:rtl"))
+    if rtl is None:
+        rtl = OxmlElement("w:rtl")
+        rPr.append(rtl)
+    rtl.set(qn("w:val"), "0")
     d.add_paragraph().paragraph_format.space_after=Pt(1)
 
 def add_figure(d, image_path, caption, width_cm=16.8):
