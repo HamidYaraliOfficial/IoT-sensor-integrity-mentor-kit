@@ -307,6 +307,24 @@ class PostgresStore:
                 connection.execute(statements["devices"], device_rows)
             if sensor_rows:
                 connection.execute(statements["sensors"], sensor_rows)
+                # Re-read after ON CONFLICT to close the concurrent first-writer
+                # race: a competing device may have registered this sensor ID.
+                for sensor_row in sensor_rows:
+                    persisted_sensor = connection.execute(
+                        self._text(
+                            "SELECT device_id, sensor_type, unit FROM sensors "
+                            "WHERE sensor_id = :sensor_id"
+                        ),
+                        {"sensor_id": sensor_row["sensor_id"]},
+                    ).mappings().one()
+                    if (
+                        str(persisted_sensor["device_id"]) != sensor_row["device_id"]
+                        or str(persisted_sensor["sensor_type"]) != sensor_row["sensor_type"]
+                        or str(persisted_sensor["unit"]) != sensor_row["unit"]
+                    ):
+                        raise ValueError(
+                            f"Sensor {sensor_row['sensor_id']!r} identity conflicts with registered metadata"
+                        )
             if scenario_rows:
                 connection.execute(statements["scenarios"], scenario_rows)
             if event_rows:
