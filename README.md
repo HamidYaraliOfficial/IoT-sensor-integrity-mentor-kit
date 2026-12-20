@@ -163,7 +163,7 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 - برنامه اجرایی نسخهٔ نهایی: docs/PROJECT_PLAN_V1.4.md
 
 ### وضعیت علمی و فنی
-شبیه‌ساز فعلی، پنج نوع حسگر مصنوعی و شش تبدیل آفلاین دستکاری را پوشش می‌دهد. مسیر اجرایی ذخیره‌سازی فعلی SQLite است؛ PostgreSQL هنوز به اتصال و آزمون یکپارچه نیاز دارد. ادغام کدهای DL، benchmark واقعی، API/داشبورد، XAI/uncertainty و آزمون مستقل Windows/Ubuntu در ماتریس به‌عنوان کار باز ثبت می‌شود. هیچ دادهٔ مصنوعی به‌عنوان اندازه‌گیری صنعتی یا نتیجهٔ تجربی مدل معرفی نمی‌شود.
+شبیه‌ساز فعلی، پنج نوع حسگر مصنوعی و شش تبدیل آفلاین دستکاری را پوشش می‌دهد. SQLite مسیر پیش‌فرض محلی و `PostgresStore` مسیر اختیاری PostgreSQL است؛ درج داده روی PostgreSQL 16 در CI آزمایش می‌شود. TimescaleDB/Hypertable، Migration، backup/restore عملیاتی و benchmark پایگاه‌داده هنوز باز هستند. داشبورد Streamlit آفلاین و ماژول‌های اختیاری ML/DL موجودند؛ API زنده، OIDC انسانی، XAI/uncertainty و آزمون مستقل Windows/Ubuntu همچنان در ماتریس به‌عنوان کار باز ثبت می‌شوند. هیچ دادهٔ مصنوعی به‌عنوان اندازه‌گیری صنعتی یا نتیجهٔ تجربی مدل معرفی نمی‌شود.
 
 **وضعیت باینری‌ها:** تنها پس از موفقیت اجرای Workflow انتشار نسخهٔ ۱٫۴ و مشاهدهٔ فایل‌ها در مسیر بالا، نسخهٔ ۱٫۴ منتشرشده تلقی می‌شود.
 
@@ -307,3 +307,8 @@ streamlit run dashboard/app.py
 **خروجی کنترل‌شده CI:** ۵۹ PDF (۴۲۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Naskh Arabic؛ تصویر شخصی صفر. Workflow انتشار، پس از ادغام PR به `main`، باینری‌ها و Manifest/Checksum را در `docs/releases/v1.6/files/` commit می‌کند.
 
 **مرز فنی:** HMAC-SHA256 و کنترل Replay دستگاه پیاده‌سازی شده‌اند؛ JWT/OIDC انسانی، API عملیاتی، TLS termination و اتصال Production به KMS/Vault/HSM در این مرحله ادعا نمی‌شوند.
+
+
+### PostgreSQL اختیاری
+
+برای نصب مسیر PostgreSQL: `pip install -e ".[database]"` و سپس تنظیم `IOT_POSTGRES_URL` را در محیط اجرا انجام دهید. راهنمای کامل در [راهنمای پایگاه داده](docs/database_schema_fa.md) آمده است. آزمون واقعی PostgreSQL 16 در workflow CI اجرا می‌شود؛ این قابلیت به معنای فعال‌سازی TimescaleDB یا آماده بودن زیرساخت Production نیست.
