@@ -85,3 +85,34 @@ def test_sqlite_initialization_store_and_backup(tmp_path: Path) -> None:
     backup = SQLiteStore(backup_path)
     assert backup.health_check()["status"] == "ok"
     assert backup.measurement_count() == len(data)
+
+
+
+def test_sqlite_store_binds_sensor_id_to_device_and_metadata(tmp_path: Path) -> None:
+    data = generate_sensor_data(samples=30, sensors=["temperature"], seed=99).iloc[[0]].copy()
+    database = SQLiteStore(tmp_path / "sensor-owner.sqlite3")
+    database.initialize()
+    database.store_dataframe(data)
+
+    forged_owner = data.copy(deep=True)
+    forged_owner["device_id"] = "different-device"
+    forged_owner["sequence_number"] = 31
+    forged_owner["source_record_id"] = "forged-owner-record"
+    try:
+        database.store_dataframe(forged_owner)
+    except ValueError as exc:
+        assert "another device" in str(exc)
+    else:
+        raise AssertionError("SQLite accepted a sensor ID claimed by another device")
+
+    changed_metadata = data.copy(deep=True)
+    changed_metadata["sensor_type"] = "pressure"
+    changed_metadata["unit"] = "kPa"
+    changed_metadata["sequence_number"] = 32
+    changed_metadata["source_record_id"] = "changed-metadata-record"
+    try:
+        database.store_dataframe(changed_metadata)
+    except ValueError as exc:
+        assert "metadata cannot be changed" in str(exc)
+    else:
+        raise AssertionError("SQLite accepted a mutation to registered sensor metadata")
