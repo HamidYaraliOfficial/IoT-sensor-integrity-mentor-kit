@@ -1434,10 +1434,28 @@ def qa_and_manifest(out, preview_report=None):
                 if y0b < 34 or y1b > rect.height-34:
                     continue
                 if body_block.get("type") == 0:
-                    body_text.append(body_block.get("text", ""))
+                    # PyMuPDF "dict" text blocks store content in
+                    # lines -> spans -> text, not block["text"].
+                    span_text = " ".join(
+                        span.get("text", "")
+                        for line in body_block.get("lines", [])
+                        for span in line.get("spans", [])
+                    )
+                    body_text.append(span_text)
                 elif body_block.get("type") == 1:
                     body_images += 1
-            if not "".join(body_text).strip() and body_images == 0:
+            # Also retain vector-only illustrations and slide artwork.
+            body_drawings = 0
+            for drawing in page.get_drawings():
+                draw_rect = drawing.get("rect")
+                if draw_rect is not None:
+                    if draw_rect.y1 >= 34 and draw_rect.y0 <= rect.height - 34:
+                        body_drawings += 1
+            if (
+                not "".join(body_text).strip()
+                and body_images == 0
+                and body_drawings == 0
+            ):
                 bad.append(f"blank body page {i+1}")
             for block in page.get_text("dict").get("blocks", []):
                 if "bbox" in block:
