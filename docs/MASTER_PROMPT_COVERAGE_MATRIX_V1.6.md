@@ -196,7 +196,7 @@
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** پیاده‌سازی و benchmark کامل Deep Learning، توسعه چند الگوریتم پیشرفته، PostgreSQL/Timescale integration، API/داشبورد در صورت حفظ دامنه، اجرای end-to-end با نتایج واقعی، ۱۰ پروژه مستقل با کد و داده، glossary کامل، TOC و بازبینی دیداری تک‌تک صفحات/اسلایدها و آزمون پذیرش مستقل.
+**باقی‌مانده‌های اصلی:** benchmark علمی کامل Deep Learning، توسعه چند الگوریتم پیشرفته، TimescaleDB/Hypertable و Migration/backup/restore عملیاتی، MQTT، ورود انسانی OIDC/JWT و RBAC، KMS/Vault/HSM، آزمون بار و پذیرش میدانی، ۱۰ پروژه مستقل با کد و داده، glossary کامل، TOC و بازبینی دیداری تک‌تک صفحات/اسلایدها و آزمون پذیرش مستقل. REST API دستگاه با HMAC و مسیر پایه HTTP→Redis→PostgreSQL افزوده شده است.
 
 ## ۴. سیاست اعلام نسخه نهایی
 
@@ -231,7 +231,7 @@
 
 | موضوع | وضعیت v1.6 | شاهد | محدودیت/اقدام باز |
 |---|---|---|---|
-| امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` | HTTP endpoint و API Gateway در مخزن موجود نیست |
+| امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` و `api/app.py` | KMS/Vault/HSM و چرخه کلید Production باقی است |
 | اعتبارنامه دستگاه | Implemented | `DeviceKeyStore` و `IOT_DEVICE_KEYS_JSON` | Secret Manager/KMS/Vault و Rotation/Revocation عملیاتی نیست |
 | HMAC-SHA256 | Implemented | امضای وابسته به method/path/device/key/timestamp/nonce/body digest | HMAC درستی فیزیکی داده را اثبات نمی‌کند |
 | بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
@@ -240,14 +240,14 @@
 | Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
 | ورود کاربر انسانی | Pending | فقط مرز معماری OIDC/OAuth در مستندات تشریح شده | Identity Provider، Session، RBAC و Password Lifecycle وجود ندارد |
 | JWT/Access/Refresh Token | Not Implemented | مستندات صریحاً عدم صدور را ثبت می‌کنند | نباید HMAC signature به‌عنوان Bearer/JWT Token معرفی شود |
-| کنترل دسترسی API | Pending | نقشه نقش‌های پیشنهادی در Master Prompt | API و RBAC اجرایی وجود ندارد |
+| کنترل دسترسی API | Partial | Device HMAC روی `POST /api/v1/measurements` و Device-to-Sensor binding | Human RBAC، OIDC/JWT و scopes وجود ندارد |
 | TLS | Deployment Requirement | Production checklist | TLS server/config در این کتابخانه پیاده‌سازی نشده است |
 
 ### تست‌های امنیتی v1.6
 
-CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` موفق شد؛ پس از افزودن Race Test باید اجرای بعدی همین شاخه نیز سبز بماند. تست‌ها شامل پذیرش درخواست معتبر، رد Nonce تکراری، رد بدنه دستکاری‌شده، رد Timestamp خارج از پنجره، اعمال TTL، کنترل حداقل TTL، محدودیت ظرفیت حافظه، Claim اتمیک Redis با Fake Redis و Fail-Closed در خطای Store هستند.
+CI روی Python 3.11 و 3.12 و Jobهای مستقل Redis، PostgreSQL و HTTP API اجرا می‌شود. تست API مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، Ground Truth، Timestamp نامعتبر، Query String، بدنه بزرگ و سیاست Production را پوشش می‌دهد. E2E نیز FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. اجرای آخرین commit باید پیش از اعلام بسته‌شدن این ردیف سبز باشد.
 
-**قید علمی:** Fake Redis قرارداد خطا و عدم افشای Nonce را کنترل می‌کند؛ یک Integration Test واقعی با Redis 7 در GitHub Actions نیز دو Client مستقل را برای Claim یک Nonce مشترک آزمود و موفق شد. Failover، persistence، ACL/TLS، latency و آزمون بار چندپردازه‌ای در مقیاس Production همچنان باز هستند.
+**قید علمی:** Redis 7 با Claim رقابتی ۱۶ Worker و PostgreSQL 16 با درج/rollback واقعی در CI آزموده می‌شوند. API E2E مسیر پایه دستگاه تا Database را پوشش می‌دهد، اما Gateway سخت‌افزاری، TLS termination، rate limiting توزیع‌شده، Failover، persistence، ACL/TLS، latency و بار Production همچنان باز هستند.
 
 
 
@@ -271,3 +271,18 @@ CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` م�
 ## توسعه تکمیلی PostgreSQL — ذخیره خروجی تشخیص
 
 در شاخه feat/postgres-prediction-store متدهای PostgresStore.store_predictions و detection_count اضافه شده‌اند. متد جدید همان کنترل‌های قرارداد SQLite را دارد: هم‌ترازی آرایه، binary label، score متناهی/نامنفی و وجود حسگر ثبت‌شده. Test Integration خروجی Prediction را در PostgreSQL 16 ذخیره و تأیید می‌کند که label/attack_event_id واقعی به فیلد پیش‌بینی کپی نشده‌اند. تا تکمیل CI و ادغام PR، این تغییر را merged محسوب نکنید.
+
+
+## تکمیل فاز HTTP Ingestion با HMAC — ۲۰ دسامبر ۲۰۲۶
+
+| شناسه/دامنه | وضعیت | شاهد کد و آزمون | اقلام باقی‌مانده |
+|---|---|---|---|
+| Device HTTP API | پیاده‌سازی پایه | `src/iot_sensor_integrity/api/app.py`؛ `POST /api/v1/measurements` و `GET /healthz` | TLS termination، نرخ‌محدودسازی توزیع‌شده و استقرار Production |
+| HMAC قبل از Parse | پیاده‌سازی‌شده | امضای بایت‌های خام قبل از JSON parsing | کلید و کد دستگاه باید در محیط امن نگهداری شوند |
+| اندازه/Batch Limit | پیاده‌سازی‌شده | حداکثر ۱ MB و ۵۰۰۰ رکورد؛ کنترل در حین stream | WAF و rate limit در Gateway |
+| عدم پذیرش Ground Truth | پیاده‌سازی‌شده | رد label، attack_type، original_value و فیلدهای مدل | Audit مستقل پذیرش/رد برای Production |
+| Device-to-Sensor Binding | پیاده‌سازی‌شده | SQLite/PostgresStore؛ Sensor ID به Device ID/type/unit متصل است | بازبینی race در محیط پرترافیک و سیاست تغییر مالکیت |
+| HTTP→Redis→PostgreSQL | Integration E2E افزوده | `tests/integration/test_api_postgres_redis_e2e.py` | منتظر اجرای نهایی CI همین commit و افزودن Gateway واقعی |
+| MQTT و هویت انسانی | خارج از پیاده‌سازی جاری | در اسناد به‌عنوان کار باز مشخص شده | MQTT security/QoS، OIDC/JWT، RBAC، Session |
+
+**مرز فنی:** API دستگاه را نباید به‌عنوان API ورود کاربر یا Gateway Production کامل معرفی کرد. امضای HMAC اصالت کلید و تمامیت درخواست را کنترل می‌کند، نه صحت فیزیکی مقدار سنسور.
