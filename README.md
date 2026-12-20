@@ -329,3 +329,9 @@ streamlit run dashboard/app.py
 
 - [راهنمای فارسی Permutation Feature Importance](docs/EXPLAINABILITY_FA.md)
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)
+
+
+## عدم‌قطعیت پیش‌بینی
+
+- [Split Conformal Classification — راهنمای فارسی](docs/CONFORMAL_UNCERTAINTY_FA.md)
+- [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/evaluation/conformal.py)
