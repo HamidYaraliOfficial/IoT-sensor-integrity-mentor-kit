@@ -92,9 +92,19 @@ class MemoryReplayGuard:
         self._seen: dict[tuple[str, str], float] = {}
         self._lock = threading.Lock()
 
-    def claim(self, device_id: str, nonce: str, now: float | None = None) -> bool:
+    def claim(
+        self,
+        device_id: str,
+        nonce: str,
+        now: float | None = None,
+        *,
+        ttl_seconds: int | None = None,
+    ) -> bool:
         """Atomically claim a nonce; return False when it was already used."""
         current = time.time() if now is None else float(now)
+        ttl = self.ttl_seconds if ttl_seconds is None else int(ttl_seconds)
+        if ttl <= 0:
+            raise ValueError("ttl_seconds must be positive")
         key = (device_id, nonce)
         with self._lock:
             expired = [item for item, expiry in self._seen.items() if expiry <= current]
@@ -102,7 +112,7 @@ class MemoryReplayGuard:
                 del self._seen[item]
             if key in self._seen:
                 return False
-            self._seen[key] = current + self.ttl_seconds
+            self._seen[key] = current + ttl
             return True
 
 
@@ -179,9 +189,12 @@ def verify_request(
     """Verify signature, clock window, and nonce; return authenticated device ID.
 
     Header names are case-insensitive. A nonce is claimed only after a valid
-    signature and timestamp have been established.
+    signature and timestamp have been established. The policy's nonce TTL is
+    passed to the replay guard for this request.
     """
     policy = settings or AuthSettings(nonce_ttl_seconds=replay_guard.ttl_seconds)
+    if policy.max_clock_skew_seconds < 0 or policy.nonce_ttl_seconds <= 0:
+        raise AuthenticationError("Clock-skew and nonce TTL settings must be positive")
     values = {str(key).lower(): str(value).strip() for key, value in headers.items()}
     required = (
         "x-device-id",
@@ -196,6 +209,8 @@ def verify_request(
     device_id = values["x-device-id"]
     key_id = values["x-key-id"]
     nonce = values["x-nonce"]
+    if len(nonce) > 256 or "\n" in nonce or "\r" in nonce:
+        raise AuthenticationError("X-Nonce has an invalid format")
     try:
         sent_at = int(values["x-timestamp"])
     except ValueError as exc:
@@ -213,6 +228,8 @@ def verify_request(
     if not hmac.compare_digest(expected, values["x-signature"].lower()):
         raise AuthenticationError("Invalid request signature")
 
-    if not replay_guard.claim(device_id, nonce, now=current):
+    if not replay_guard.claim(
+        device_id, nonce, now=current, ttl_seconds=policy.nonce_ttl_seconds
+    ):
         raise AuthenticationError("Replay detected: nonce was already used")
     return device_id
