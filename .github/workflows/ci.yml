@@ -173,8 +173,8 @@ jobs:
       - name: Install API and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,api,database,auth-distributed]"
+          pip install -e ".[dev,api,database,auth-distributed,auth-user]"
       - name: Run authenticated HTTP tests and real Redis/PostgreSQL end-to-end ingestion test
-        run: pytest -q tests/integration/test_ingestion_api.py tests/integration/test_api_postgres_redis_e2e.py
+        run: pytest -q tests/integration/test_ingestion_api.py tests/integration/test_api_postgres_redis_e2e.py tests/integration/test_oidc_api.py tests/test_oidc_auth.py
       - name: Lint
         run: ruff check src tests
