@@ -24,6 +24,8 @@ from iot_sensor_integrity.security.auth import (
     DeviceKeyStore,
     MemoryReplayGuard,
     RedisReplayGuard,
+)
+from iot_sensor_integrity.security.oidc import (
     OIDCAuthenticationError,
     OIDCSettings,
     OIDCVerifier,
