@@ -342,5 +342,5 @@
 | Inference latency | Implemented | p50 و p95 milliseconds | instrumentation واقعی باید در لایه inference فراخوانی شود |
 | Labelled quality | Optional | Point metrics فقط با y_true مستقل | وابسته به Ground Truth معتبر و بدون leakage |
 | Artifact integrity | Optional | Registry checksum در هر evaluate مجدداً verify می‌شود | Artifact signing و trusted storage باقی‌اند |
-| Alerting/History | Pending | گزارش JSON هر Batch | daemon/scheduler، DB history، Prometheus/OpenTelemetry و routing باقی‌اند |
+| Monitoring History | Implemented | `model_monitoring_snapshots` در SQLite/PostgreSQL؛ store_monitoring_report و monitoring_count | daemon/scheduler، Prometheus/OpenTelemetry و routing باقی‌اند |
 
