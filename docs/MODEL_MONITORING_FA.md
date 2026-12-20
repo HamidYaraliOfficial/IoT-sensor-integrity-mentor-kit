@@ -90,7 +90,38 @@ report = monitor.evaluate(current_features, predictions, latency_ms)
 
 درصد پیش‌بینی مثبت به‌تنهایی معیاری برای Precision یا Recall نیست. تغییر نرخ هشدار می‌تواند ناشی از تغییر واقعی محیط، خرابی حسگر، تغییر جمعیت داده یا رفتار مدل باشد.
 
-## ۶. تست و محدودیت‌ها
+## ۶. ذخیره گزارش‌های پایش
+
+خروجی `ModelMonitor.evaluate` را می‌توان بدون نگهداری در حافظه، در جدول `model_monitoring_snapshots` ذخیره کرد. هر سطر به نام و نسخه مدل، زمان UTC، تعداد نمونه، نرخ خروجی مثبت، تأخیر p50/p95، نرخ Missing هر ویژگی، PSI هر ویژگی، فهرست هشدارها و معیارهای برچسب‌دار اختیاری متصل است.
+
+**SQLite (محلی):**
+
+```python
+from iot_sensor_integrity.database import SQLiteStore
+
+store = SQLiteStore("data/iot_integrity.sqlite3")
+store.initialize()
+monitoring_id = store.store_monitoring_report(report)
+history_count = store.monitoring_count("sensor-detector", "1.0.0")
+print({"monitoring_id": monitoring_id, "history_count": history_count})
+```
+
+**PostgreSQL:**
+
+```python
+from iot_sensor_integrity.database import PostgresStore
+
+store = PostgresStore()  # uses IOT_POSTGRES_URL
+store.initialize()
+monitoring_id = store.store_monitoring_report(report)
+history_count = store.monitoring_count("sensor-detector", "1.0.0")
+print({"monitoring_id": monitoring_id, "history_count": history_count})
+store.close()
+```
+
+اعتبارسنجی پیش از Insert اجرا می‌شود: Timestamp باید timezone-aware باشد، نرخ‌ها و تأخیرها باید finite و در محدوده باشند و JSON فیلدهای ویژگی/هشدار نباید مقدار نامعتبر داشته باشد. ثبت در هر دو Backend با Query پارامتری و یک تراکنش انجام می‌شود.
+
+## ۷. تست و محدودیت‌ها
 
 `tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد.
 
