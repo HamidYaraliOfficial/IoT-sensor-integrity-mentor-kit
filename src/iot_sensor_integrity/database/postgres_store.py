@@ -79,6 +79,27 @@ class PostgresStore:
             ).scalar_one()
         return {"status": "ok", "postgres_version": str(version)}
 
+    def record_security_event(self, event: Any) -> int:
+        """Persist a structured authorization decision without storing credentials."""
+        statement = self._text(
+            """INSERT INTO system_logs
+            (occurred_at, level, event_type, device_id, request_id, message)
+            VALUES (:occurred_at, :level, :event_type, NULL, :request_id, :message)
+            RETURNING log_id"""
+        )
+        with self._engine.begin() as connection:
+            log_id = connection.execute(
+                statement,
+                {
+                    "occurred_at": event.occurred_at_utc(),
+                    "level": event.level,
+                    "event_type": "security.authorization",
+                    "request_id": event.request_id,
+                    "message": event.to_message(),
+                },
+            ).scalar_one()
+        return int(log_id)
+
     @staticmethod
     def _timestamp(value: Any, column: str) -> datetime:
         parsed = pd.to_datetime(value, utc=True, errors="raise")
