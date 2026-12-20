@@ -35,7 +35,7 @@ jobs:
           fi
           git checkout -B validation FETCH_HEAD
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -54,7 +54,7 @@ jobs:
           python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Build all Persian educational assets
         run: |
-          fc-match 'Noto Naskh Arabic' | head -1
+          fc-match 'Noto Sans Arabic' | head -1
           python docs/releases/v1.6/source/build_release.py --out docs/releases/v1.6/files
       - name: Verify artifact counts, visual QA, RTL and checksums
         run: |
@@ -139,7 +139,7 @@ jobs:
           PY
       - name: Upload QA preview sheets even when validation fails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: v1.6-visual-qa
           path: |
