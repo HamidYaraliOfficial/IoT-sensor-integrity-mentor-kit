@@ -1361,14 +1361,17 @@ def build_database_guide(out):
     add_code(d,"from iot_sensor_integrity.database import PostgresStore  # یا SQLiteStore\n\nstore = PostgresStore()\nstore.initialize()\nmonitoring_id = store.store_monitoring_report(report)\nhistory_count = store.monitoring_count(\"sensor-detector\", \"1.0.0\")\nprint(monitoring_id, history_count)\nstore.close()")
     add_p(d,"گزارش هر پنجره پایش در model_monitoring_snapshots ذخیره می‌شود: نام/نسخه مدل، زمان UTC، sample count، anomaly rate، p50/p95 latency، نرخ Missing، PSI هر Feature، alerts و معیارهای برچسب‌دار اختیاری.")
     add_callout(d,"مرز عملیات","ثبت و شمارش تاریخچه در SQLite و PostgreSQL پیاده شده است؛ Scheduler، retention policy، تجمیع بازه‌ای، Alert Routing و اتصال Prometheus/OpenTelemetry هنوز باز هستند.",PALE_AMBER,AMBER)
-    add_heading(d,"۶. Backup و Restore",1)
+    add_heading(d,"۶. Migration نسخه‌بندی‌شده با Alembic",1)
+    add_code(d,"pip install -e \".[database]\"\nalembic upgrade head\nalembic current")
+    add_callout(d,"Baseline غیرمخرب","Revision اولیه با CREATE TABLE/INDEX IF NOT EXISTS روی SQLite/PostgreSQL اجرا می‌شود و داده‌های فعلی را حذف نمی‌کند. Downgrade این Baseline عمداً ممنوع است؛ Revisionهای بعدی باید افزایشی و همراه rollback کنترل‌شده باشند.",PALE_BLUE,BLUE)
+    add_heading(d,"۷. Backup و Restore",1)
     add_bullets(d,["قبل از Backup، فرایندهای write را کنترل و Snapshot سازگار تهیه کنید.","Backup باید به مسیر جداگانه، با timestamp و checksum ذخیره شود.","Restore را روی دیتابیس آزمایشی انجام دهید و health check و row count را مقایسه کنید.","فایل‌های دیتابیس واقعی و backup حساس نباید وارد Git عمومی شوند."])
-    add_heading(d,"۷. طراحی Query و Index",1)
+    add_heading(d,"۸. طراحی Query و Index",1)
     add_bullets(d,["Index ترکیبی روی sensor_id و event_time برای پرس‌وجوهای زمانی بررسی شود.","از SELECT * روی جدول‌های پرحجم خودداری کنید.","Query پارامتری استفاده کنید؛ SQL string formatting برای مقدار کاربر ممنوع است.","Timestamp به UTC و format ثابت ذخیره شود."])
-    add_heading(d,"۸. وضعیت PostgreSQL/TimescaleDB",1)
-    add_callout(d,"وضعیت فعلی","PostgresStore و Schema مستقل PostgreSQL وجود دارند؛ CI روی PostgreSQL 16 چهار تست Integration را اجرا می‌کند. Alembic Migration، backup/restore Production، role security، performance benchmark و TimescaleDB/Hypertable باقی‌اند.",PALE_BLUE,BLUE)
-    add_heading(d,"۹. پذیرش و آزمون",1)
-    add_table(d,["آزمون","معیار پذیرش"],[("Initialize","ساخت idempotent جداول و Indexهای SQLite/PG"),("PostgreSQL Integration","ثبت دسته‌ای روی PostgreSQL 16؛ چهار تست CI"),("Transaction rollback","رد measurement نامعتبر و rollback دستگاه/حسگر/سناریو"),("Replay evidence","حفظ Source ID و Sequence تکراری"),("Monitoring history","ثبت و شمارش Snapshot در SQLite/PostgreSQL؛ اعتبارسنجی JSON/metrics"),("CRUD/Backup","CRUD کامل، backup/restore و checksum هنوز باز"),("Load test","latency/throughput benchmark هنوز باز")],[4.2,12.8],9.2)
+    add_heading(d,"۹. وضعیت PostgreSQL/TimescaleDB",1)
+    add_callout(d,"وضعیت فعلی","PostgresStore، Schema مستقل PostgreSQL و Baseline نسخه‌بندی‌شده Alembic وجود دارند؛ CI روی PostgreSQL 16، Migration دوباره‌پذیر و Store را تست می‌کند. Revisionهای incremental، backup/restore Production، role security، performance benchmark و TimescaleDB/Hypertable باقی‌اند.",PALE_BLUE,BLUE)
+    add_heading(d,"۱۰. پذیرش و آزمون",1)
+    add_table(d,["آزمون","معیار پذیرش"],[("Initialize","ساخت idempotent جداول و Indexهای SQLite/PG"),("PostgreSQL Integration","ثبت دسته‌ای روی PostgreSQL 16؛ Integration CI"),("Alembic baseline","دو بار Upgrade روی SQLite و PostgreSQL 16 بدون حذف داده موجود"),("Transaction rollback","رد measurement نامعتبر و rollback دستگاه/حسگر/سناریو"),("Replay evidence","حفظ Source ID و Sequence تکراری"),("Monitoring history","ثبت و شمارش Snapshot در SQLite/PostgreSQL؛ اعتبارسنجی JSON/metrics"),("CRUD/Backup","CRUD کامل، backup/restore و checksum هنوز باز"),("Load test","latency/throughput benchmark هنوز باز")],[4.2,12.8],9.2)
     p=out/"IoT_Sensor_Integrity_Database_Administration_Guide_FA_v1.6.docx"; d.save(p); return p
 
 def build_troubleshooting_guide(out):
