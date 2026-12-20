@@ -30,7 +30,7 @@
 | ۸ | استاندارد ساختار محتوای هر جلسه | Partial | ۱۹ جزوه و ۱۹ deck شش‌اسلایدی | افزودن منابع دقیق، کد قابل اجرا، داده و rubric عددی |
 | ۹ | ماژول صفر: معرفی مسابقه و مسیر پروژه | Partial | Module_00 | افزودن سخنرانی کامل، تمرین، داده و پاسخ‌نامه جامع |
 | ۱۰ | ماژول یک: مبانی IoT | Partial | Module_01 | تکمیل پروتکل‌ها، sensor data contract و کارگاه عملی |
-| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، `auth.py`، `RedisReplayGuard`، راهنمای کدبه‌کد و CI | آزمون Redis واقعی، KMS/Vault، چرخش/ابطال کلید و ورود انسانی مستقل هنوز لازم است |
+| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، `auth.py`، `RedisReplayGuard`، راهنمای کدبه‌کد و CI | تست Redis 7 واقعی با دو Client مستقل در CI موفق است؛ KMS/Vault، چرخش/ابطال کلید و ورود انسانی مستقل هنوز لازم‌اند |
 | ۱۲ | ماژول سه: مدل تهدید و طبقه‌بندی حملات | Partial | Module_03، attack matrix | توسعه threat scenario و ارزیابی پوشش تهدید |
 | ۱۳ | ماژول چهار: Time-Series Analysis | Partial | Module_04، نمودارها | آزمایش seasonality، lag، missingness و drift طبیعی |
 | ۱۴ | ماژول پنج: پردازش و آماده‌سازی داده | Partial | Module_05، data dictionary | Pipeline اجرایی با testهای schema/units/time |
@@ -59,7 +59,7 @@
 | ۳۷ | قابلیت تنظیم simulator | Partial | seed/level و پارامترهای حمله | پیکربندی یکپارچه، validation و tests برای مرزهای پارامتر |
 | ۳۸ | اصول Attack Simulation و حفظ baseline | Partial | attacks + dataset builder | آزمون مرزی/ترکیبی و audit تغییرات برای همه سناریوها |
 | ۳۹ | FDI | Partial | Attack_01 و simulator | سناریوهای ثابت/مقیاس‌دار/وابسته به فرایند و تست |
-| ۴۰ | Replay | Partial / بهبود‌یافته در v1.6 | `MemoryReplayGuard` محدود، `RedisReplayGuard` با `SET NX EX`، تست Fake Redis و TTL policy | Integration Test با Redis واقعی، retry/idempotency policy و آزمون توزیع‌شده باقی است |
+| ۴۰ | Replay | Partial / بهبود‌یافته در v1.6 | `MemoryReplayGuard` محدود، `RedisReplayGuard` با `SET NX EX`، تست Fake Redis و TTL policy | تست Integration با Redis 7 واقعی و ۱۶ تلاش هم‌زمان از دو Client مستقل در CI موفق است؛ Failover، ACL/TLS، persistence و retry/idempotency عملیاتی باقی‌اند |
 | ۴۱ | Sensor Freezing | Partial | Attack_03 | تشخیص زمینه‌مند و آزمون حالت پایدار واقعی |
 | ۴۲ | Gradual Drift | Partial | Attack_04 | Drift طبیعی در برابر حمله و CUSUM/EWMA |
 | ۴۳ | Spike | Partial | Attack_05 | single/multi-point burst و ارزیابی تأخیر |
@@ -237,7 +237,7 @@
 | بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
 | Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
 | Replay در یک پردازه | Implemented | `MemoryReplayGuard` با ظرفیت محدود | با restart پاک می‌شود و بین Workerها مشترک نیست |
-| Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ failover/ACL/TLS/persistence باقی است |
+| Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
 | ورود کاربر انسانی | Pending | فقط مرز معماری OIDC/OAuth در مستندات تشریح شده | Identity Provider، Session، RBAC و Password Lifecycle وجود ندارد |
 | JWT/Access/Refresh Token | Not Implemented | مستندات صریحاً عدم صدور را ثبت می‌کنند | نباید HMAC signature به‌عنوان Bearer/JWT Token معرفی شود |
 | کنترل دسترسی API | Pending | نقشه نقش‌های پیشنهادی در Master Prompt | API و RBAC اجرایی وجود ندارد |
@@ -245,7 +245,7 @@
 
 ### تست‌های امنیتی v1.6
 
-CI روی Python 3.11 و 3.12 برای Commitهای شاخه اجرا شده است؛ آخرین نتیجهٔ معتبر باید از Actions مربوط به آخرین Commit همین Branch خوانده شود. تست‌ها شامل پذیرش درخواست معتبر، رد Nonce تکراری، رد بدنه دستکاری‌شده، رد Timestamp خارج از پنجره، اعمال TTL، کنترل حداقل TTL، محدودیت ظرفیت حافظه، Claim اتمیک Redis با Fake Redis و Fail-Closed در خطای Store هستند.
+CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` موفق شد؛ پس از افزودن Race Test باید اجرای بعدی همین شاخه نیز سبز بماند. تست‌ها شامل پذیرش درخواست معتبر، رد Nonce تکراری، رد بدنه دستکاری‌شده، رد Timestamp خارج از پنجره، اعمال TTL، کنترل حداقل TTL، محدودیت ظرفیت حافظه، Claim اتمیک Redis با Fake Redis و Fail-Closed در خطای Store هستند.
 
 **قید علمی:** Fake Redis قرارداد خطا و عدم افشای Nonce را کنترل می‌کند؛ یک Integration Test واقعی با Redis 7 در GitHub Actions نیز دو Client مستقل را برای Claim یک Nonce مشترک آزمود و موفق شد. Failover، persistence، ACL/TLS، latency و آزمون بار چندپردازه‌ای در مقیاس Production همچنان باز هستند.
 
