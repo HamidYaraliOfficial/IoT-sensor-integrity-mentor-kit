@@ -1,0 +1,110 @@
+"""Build reproducible synthetic datasets with six labelled attack families."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
+from iot_sensor_integrity.simulation.sensor_simulator import generate_sensor_data
+
+
+LEVELS = {
+    1: {"duration": 40, "intensity": 14.0, "description": "حملات آشکار برای آموزش پایه"},
+    2: {"duration": 60, "intensity": 6.0, "description": "تغییرات ظریف همراه نویز طبیعی"},
+    3: {"duration": 80, "intensity": 3.0, "description": "تغییرات کم‌شدت و چندحسگری"},
+}
+
+
+def build_synthetic_dataset(
+    *,
+    samples_per_sensor: int = 1_000,
+    seed: int = 42,
+    level: int = 1,
+) -> tuple[pd.DataFrame, dict[str, object]]:
+    """Create one deterministic baseline with one event per attack family."""
+    if level not in LEVELS:
+        raise ValueError("level must be 1, 2, or 3")
+    settings = LEVELS[level]
+    data = generate_sensor_data(samples=samples_per_sensor, seed=seed, scenario_id=f"level-{level}")
+    sensor_ids = sorted(data["sensor_id"].unique())
+    start_base = max(120, samples_per_sensor // 5)
+    stride = max(settings["duration"] + 20, samples_per_sensor // 8)
+
+    attack_records = []
+    for index, attack_type in enumerate(ATTACK_TYPES):
+        sensor_id = sensor_ids[index % len(sensor_ids)]
+        start = start_base + index * stride
+        if start + settings["duration"] >= samples_per_sensor:
+            raise ValueError(
+                "samples_per_sensor is too small for six separated scenarios; use at least 1000"
+            )
+        event_id = f"evt-{attack_type}-L{level}-seed{seed}"
+        data = apply_attack(
+            data,
+            attack_type,
+            sensor_id=sensor_id,
+            start=start,
+            duration=settings["duration"],
+            intensity=settings["intensity"],
+            seed=seed + index,
+            event_id=event_id,
+        )
+        affected = data.loc[data["attack_event_id"] == event_id]
+        attack_records.append({
+            "attack_event_id": event_id,
+            "attack_type": attack_type,
+            "sensor_id": sensor_id,
+            "start_time": pd.to_datetime(affected["event_time"], utc=True).min().isoformat(),
+            "end_time": pd.to_datetime(affected["event_time"], utc=True).max().isoformat(),
+            "point_count": int(len(affected)),
+        })
+
+    metadata: dict[str, object] = {
+        "dataset_id": f"iot-sensor-integrity-synthetic-L{level}",
+        "dataset_version": "0.1.0",
+        "generator_version": "0.1.0",
+        "seed": seed,
+        "level": level,
+        "level_description": settings["description"],
+        "samples_per_sensor": samples_per_sensor,
+        "sensor_count": int(data["sensor_id"].nunique()),
+        "row_count": int(len(data)),
+        "class_distribution": {
+            str(key): int(value)
+            for key, value in data["attack_type"].value_counts(dropna=False).items()
+        },
+        "point_label_distribution": {
+            str(key): int(value)
+            for key, value in data["label"].value_counts(dropna=False).items()
+        },
+        "attacks": attack_records,
+        "ground_truth_columns": ["label", "attack_type", "attack_event_id", "original_value"],
+        "timestamp_standard": "UTC",
+        "data_origin": "synthetic educational data; not a physical plant measurement",
+    }
+    return data, metadata
+
+
+def write_dataset(
+    output_dir: str | Path,
+    *,
+    samples_per_sensor: int = 1_000,
+    seed: int = 42,
+    level: int = 1,
+) -> tuple[Path, Path]:
+    """Write CSV and JSON metadata to the chosen local output directory."""
+    target = Path(output_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    data, metadata = build_synthetic_dataset(
+        samples_per_sensor=samples_per_sensor, seed=seed, level=level
+    )
+    csv_path = target / f"iot_sensor_integrity_L{level}_seed{seed}.csv"
+    metadata_path = target / f"iot_sensor_integrity_L{level}_seed{seed}.metadata.json"
+    data.to_csv(csv_path, index=False)
+    metadata_path.write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return csv_path, metadata_path
