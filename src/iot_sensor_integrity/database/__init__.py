@@ -1,4 +1,6 @@
-"""SQLite persistence helpers for training and reproducible experiments."""
-from .store import SQLiteStore
+"""SQLite and optional PostgreSQL persistence adapters."""
 
-__all__ = ["SQLiteStore"]
+from .store import SQLiteStore
+from .postgres_store import PostgresStore
+
+__all__ = ["SQLiteStore", "PostgresStore"]
