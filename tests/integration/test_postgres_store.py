@@ -199,3 +199,102 @@ def test_postgres_store_normalizes_missing_scenario_to_unspecified(
     before = postgres_store.measurement_count(sensor_id)
     assert postgres_store.store_dataframe(frame) == 1
     assert postgres_store.measurement_count(sensor_id) == before + 1
+
+
+
+def test_postgres_store_persists_model_predictions_without_ground_truth_leakage(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    later = now + timedelta(seconds=1)
+    sensor_id = f"pg-prediction-sensor-{suffix}"
+    frame = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-prediction-device-{suffix}",
+                "sensor_type": "temperature",
+                "value": 20.0,
+                "unit": "C",
+                "sequence_number": 1,
+                "scenario_id": f"pg-prediction-scenario-{suffix}",
+                "label": 0,
+                "attack_type": "normal",
+                "attack_event_id": None,
+            },
+            {
+                "timestamp": later,
+                "received_at": later,
+                "event_time": later,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-prediction-device-{suffix}",
+                "sensor_type": "temperature",
+                "value": 95.0,
+                "unit": "C",
+                "sequence_number": 2,
+                "scenario_id": f"pg-prediction-scenario-{suffix}",
+                "label": 1,
+                "attack_type": "false_data_injection",
+                "attack_event_id": f"pg-ground-truth-event-{suffix}",
+            },
+        ]
+    )
+    with pytest.raises(ValueError, match="stored before predictions"):
+        postgres_store.store_predictions(frame, [0, 1])
+
+    postgres_store.store_dataframe(frame, generator_version="integration-test")
+    assert postgres_store.store_predictions(
+        frame,
+        [0, 1],
+        anomaly_scores=[0.1, 4.2],
+    ) == 2
+    assert postgres_store.detection_count(sensor_id) == 2
+
+    with postgres_store._engine.connect() as connection:
+        rows = connection.execute(
+            postgres_store._text(
+                """SELECT predicted_label, anomaly_score, predicted_attack_type, attack_event_id
+                   FROM detection_results WHERE sensor_id = :sensor_id
+                   ORDER BY event_time"""
+            ),
+            {"sensor_id": sensor_id},
+        ).mappings().all()
+    assert [row["predicted_label"] for row in rows] == [0, 1]
+    assert [row["anomaly_score"] for row in rows] == pytest.approx([0.1, 4.2])
+    assert all(row["predicted_attack_type"] is None for row in rows)
+    assert all(row["attack_event_id"] is None for row in rows)
+
+
+def test_postgres_store_rejects_misaligned_or_nonfinite_predictions(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-invalid-prediction-sensor-{suffix}"
+    frame = pd.DataFrame(
+        [
+            {
+                "timestamp": now,
+                "received_at": now,
+                "event_time": now,
+                "sensor_id": sensor_id,
+                "device_id": f"pg-invalid-prediction-device-{suffix}",
+                "sensor_type": "temperature",
+                "value": 20.0,
+                "unit": "C",
+                "sequence_number": 1,
+                "scenario_id": f"pg-invalid-prediction-scenario-{suffix}",
+            }
+        ]
+    )
+    postgres_store.store_dataframe(frame)
+    before = postgres_store.detection_count(sensor_id)
+    with pytest.raises(ValueError, match="binary"):
+        postgres_store.store_predictions(frame, [2])
+    with pytest.raises(ValueError, match="finite non-negative"):
+        postgres_store.store_predictions(frame, [1], anomaly_scores=[float("nan")])
+    assert postgres_store.detection_count(sensor_id) == before

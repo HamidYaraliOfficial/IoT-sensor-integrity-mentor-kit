@@ -117,7 +117,7 @@
 | ۹۵ | ایجاد/مدیریت مخزن | Done | مخزن موجود | branch policy و ownership |
 | ۹۶ | انتشار فایل‌ها | Partial | v1.3 binaries committed؛ v1.4 workflow | بررسی commit نهایی و شمار فایل‌های v1.4 |
 | ۹۷ | تست کد | Partial | pytest/ruff CI | پوشش کامل و branch coverage |
-| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره اندازه‌گیری/پیش‌بینی در SQLite | اجرای CI و گزارش پذیرش مصنوعی؛ API/MQTT زنده، PostgreSQL و آزمون بار هنوز باز هستند |
+| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته و CI سبز | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره Measurement/Prediction در SQLite؛ اجرای CI روی Python 3.11/3.12 و سرویس‌های Redis/PostgreSQL موفق | API/MQTT زنده، دیتاست واقعی مجاز و آزمون بار/میدانی هنوز باز هستند |
 | ۹۹ | تست عملکرد | Pending | هنوز benchmark جامع نیست | latency, throughput, memory, scale tests |
 | ۱۰۰ | تست مستندات | Partial | PDF QA scripts | text, links, fonts, RTL, visual regression |
 | ۱۰۱ | گزارش QA | Partial | QA_REPORT v1.4 | تجمیع Software/Educational/Research/DB/Repo QA |
@@ -128,7 +128,7 @@
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
 | ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
-| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته در v1.6 | SQLite و PostgreSQL adapter با تست CI | TimescaleDB، Migration، backup/restore و performance |
+| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite و PostgresStore؛ ذخیره Measurement و Prediction در دو Backend، تست PostgreSQL 16 در CI | TimescaleDB/Hypertable، Migration، backup/restore عملیاتی، least privilege و performance benchmark |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
@@ -180,7 +180,7 @@
 | ۱۵۸ | Educational Coverage Matrix | Partial | this 171-ID matrix | close all items or declare blocked with owner/evidence |
 | ۱۵۹ | Software Quality Audit | Partial | audit document | test full code coverage and acceptance suite |
 | ۱۶۰ | AI/Dataset Quality Audit | Partial | research and dataset audit | run measured benchmarks and verify every dataset license |
-| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته در v1.6 | ممیزی DB و Integration Test PostgreSQL 16 | load/restore، migration، least privilege و Timescale benchmarks |
+| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite و PostgreSQL 16؛ تست ذخیره‌سازی Measurement و DetectionResult، حفظ Replay Evidence و Rollback تراکنش | load/restore، migration، least privilege و Timescale benchmarks |
 | ۱۶۲ | Repository Quality Audit | Partial | GitHub audit | security scan and v1.4 tree verification |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
@@ -266,3 +266,8 @@ CI روی Python 3.11 و 3.12 و Redis Integration برای Commit `d608419` م�
 - متد store_predictions برابری طول، binary labels، finite/non-negative scores، شناسه حسگر و وجود اندازه‌گیری قبلی را کنترل می‌کند.
 - تست یکپارچه: generator → ingestion validation → per-sensor IQR baseline → point/event metrics → SQLite measurements + predictions.
 - معیارهای این تست فقط شواهد اتصال نرم‌افزار روی داده مصنوعی هستند؛ هیچ claim پژوهشی یا عملکرد صنعتی از آن استخراج نمی‌شود.
+
+
+## توسعه تکمیلی PostgreSQL — ذخیره خروجی تشخیص
+
+در شاخه feat/postgres-prediction-store متدهای PostgresStore.store_predictions و detection_count اضافه شده‌اند. متد جدید همان کنترل‌های قرارداد SQLite را دارد: هم‌ترازی آرایه، binary label، score متناهی/نامنفی و وجود حسگر ثبت‌شده. Test Integration خروجی Prediction را در PostgreSQL 16 ذخیره و تأیید می‌کند که label/attack_event_id واقعی به فیلد پیش‌بینی کپی نشده‌اند. تا تکمیل CI و ادغام PR، این تغییر را merged محسوب نکنید.
