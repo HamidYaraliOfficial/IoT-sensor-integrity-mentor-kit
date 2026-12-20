@@ -4,7 +4,7 @@
 
 ## ۱. وضعیت فعلی و مرزبندی
 
-در کد اولیه مخزن، API وب، سامانه ورود کاربر، OAuth یا JWT وجود نداشت. این سند قرارداد امنیتی نسخه مرجع را تعریف می‌کند و بخش احراز هویت دستگاه با HMAC-SHA256 به‌صورت ماژول Python پیاده‌سازی می‌شود.
+در وضعیت فعلی مخزن، احراز هویت درخواست دستگاه با HMAC-SHA256 و API اختیاری FastAPI برای دریافت HTTP پیاده‌سازی شده‌اند. مسیر `POST /api/v1/measurements` بایت‌های خام را پیش از JSON parsing امضا‌سنجی می‌کند، Nonce را کنترل و داده را به Store ارسال می‌کند. سامانه ورود کاربران انسانی، OAuth/OIDC و JWT همچنان در این نسخه پیاده‌سازی نشده‌اند.
 
 سه مفهوم را با هم اشتباه نگیرید:
 
@@ -23,8 +23,8 @@
 | HMAC-SHA256 Signer | تولید امضای درخواست | پیاده‌سازی |
 | Signature Verifier | مقایسه امن امضا با مقدار مورد انتظار | پیاده‌سازی |
 | Timestamp Validator | رد درخواست خارج از پنجره زمانی | پیاده‌سازی |
-| Replay Guard | جلوگیری از استفاده مجدد از nonce | نسخه درون‌حافظه‌ای |
-| TLS Transport | رمزنگاری کانال ارتباط | الزام لایه استقرار؛ نه سرور پیاده‌سازی‌شده |
+| Replay Guard | جلوگیری از استفاده مجدد از nonce | Memory محدود + Redis اتمیک و fail-closed؛ Redis 7 در CI تست می‌شود |
+| HTTP Ingestion | دریافت داده امضاشده | FastAPI؛ raw-body HMAC، validation، ۱ MB و ۵۰۰۰ رکورد limit |
 | Secret Manager | نگهداری امن کلیدهای بلندمدت | Environment برای نمونه؛ KMS/Vault برای تولید |
 | User Identity / RBAC | احراز هویت کاربران و نقش‌ها | هنوز پیاده‌سازی نشده |
 | JWT/OIDC Token Service | صدور/تمدید توکن کاربر | هنوز پیاده‌سازی نشده |
@@ -64,21 +64,21 @@ SHA256(BODY)
 ```mermaid
 sequenceDiagram
  participant D as دستگاه / Gateway
- participant G as API Gateway
+ participant G as FastAPI Ingestion API
  participant K as Key Provider
  participant R as Replay Guard
  participant V as Validation
  participant S as Storage
  D->>D: ساخت Payload و Nonce
  D->>D: محاسبه HMAC-SHA256
- D->>G: HTTPS + Headers + Body
+ D->>G: HTTP پشت TLS Proxy + Headers + Body
  G->>K: بازیابی کلید با Device ID و Key ID
  K-->>G: کلید دستگاه
- G->>G: کنترل Timestamp و محاسبه مجدد امضا
- G->>G: مقایسه constant-time
+ G->>G: تأیید Timestamp و HMAC روی بایت‌های خام
+ G->>G: JSON parsing فقط پس از احراز هویت
  G->>R: ثبت اتمیک Nonce با TTL
  R-->>G: Nonce جدید است
- G->>V: اعتبارسنجی Schema و واحدها
+ G->>V: اعتبارسنجی Schema، Device ID و مالکیت Sensor ID
  V-->>G: نتیجه اعتبارسنجی
  G->>S: ثبت داده خام و Audit
  S-->>D: پاسخ پذیرش
@@ -111,7 +111,7 @@ IOT_AUTH_NONCE_TTL_SECONDS=600
 
 نسخه توسعه‌یافته یک کلاس اختیاری `RedisReplayGuard` ارائه می‌کند. این کلاس از عملیات اتمیک `SET key value NX EX ttl` استفاده می‌کند تا چند Worker نتوانند یک Nonce یکسان را هم‌زمان قبول کنند. کلید ذخیره‌سازی، Hash ترکیب Device ID و Nonce است؛ بنابراین مقدار خام Nonce در نام کلید Redis قرار نمی‌گیرد.
 
-نصب وابستگی اختیاری: `pip install -e ".[auth-distributed]"`. در صورت قطع Redis، درخواست رد می‌شود (Fail-Closed) و نباید به حافظه محلی fallback ناامن انجام شود. تست واحد از Fake Redis استفاده می‌کند؛ آزمون Integration با Redis واقعی همچنان باید در محیط استقرار اجرا شود.
+نصب وابستگی اختیاری: `pip install -e ".[auth-distributed]"`. در صورت قطع Redis، درخواست رد می‌شود (Fail-Closed) و نباید به حافظه محلی fallback ناامن انجام شود. آزمون Integration روی Redis 7 با دو Client و ۱۶ تلاش هم‌زمان در GitHub Actions موفق شده است؛ Failover، ACL/TLS و persistence عملیاتی هنوز نیازمند آزمون‌اند.
 
 `MemoryReplayGuard` برای نمونه تک‌پردازه باقی مانده، اما ظرفیت محدود دارد و هنگام پرشدن، درخواست را رد می‌کند؛ Nonce معتبر را برای آزادسازی ظرفیت حذف نمی‌کند.
 
@@ -129,7 +129,7 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 4. ثبت nonce باید اتمیک باشد تا دو درخواست هم‌زمان هر دو پذیرفته نشوند.
 5. TTL باید از پنجره زمانی و حداکثر تأخیر بیشتر باشد.
 
-**محدودیت نسخه:** Replay Guard درون‌حافظه‌ای فقط برای یک پردازه و نمونه آزمایش مناسب است؛ با Restart خالی می‌شود و بین چند Worker مشترک نیست. استقرار چندنمونه‌ای باید از Redis یا دیتابیس با عملیات یکتایی/اتمیک و TTL استفاده کند.
+**محدودیت نسخه:** MemoryReplayGuard فقط برای توسعه محلی/تک‌پردازه است و در حالت Production رد می‌شود. در Production، Redis و PostgreSQL باید تنظیم شوند؛ Startup بدون `IOT_REDIS_URL` یا `IOT_POSTGRES_URL` شکست می‌خورد و fallback به حافظه/SQLite انجام نمی‌شود.
 
 ## ۸. توکن‌ها (Tokens)
 
@@ -177,7 +177,7 @@ Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، ن
 
 ## ۱۲. مرز پیاده‌سازی و مسیر کد
 
-این مخزن در وضعیت فعلی یک ماژول احراز هویت درخواست دستگاه فراهم می‌کند، نه یک REST API یا API Gateway عملیاتی. اجزای قابل مشاهده در کد:
+این مخزن علاوه بر ماژول احراز هویت درخواست دستگاه، REST endpoint اختیاری FastAPI برای دریافت و ذخیره اندازه‌گیری دارد. اجزای قابل مشاهده در کد:
 
 - `DeviceKeyStore`: دریافت کلید دستگاه از Environment.
 - `canonical_request`: ساخت ورودی بایت‌محور HMAC.
@@ -186,5 +186,7 @@ Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، ن
 - `MemoryReplayGuard`: کنترل Replay تک‌پردازه‌ای و محدود.
 - `RedisReplayGuard`: آداپتور اختیاری برای کنترل اتمیک مشترک.
 - `AuthSettings`: کنترل Clock Skew و حداقل TTL امن.
+- `create_app`: endpointهای `POST /api/v1/measurements` و `GET /healthz`.
+- `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
 برای توضیح خط‌به‌خط و مثال‌های کدنویسی به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` مراجعه کنید. ورود کاربران انسانی، Password Login، RBAC عملیاتی و صدور/تمدید JWT/OIDC Token در نسخه فعلی پیاده‌سازی نشده‌اند.
