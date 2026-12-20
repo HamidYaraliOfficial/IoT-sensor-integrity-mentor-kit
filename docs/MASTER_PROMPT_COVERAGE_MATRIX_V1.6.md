@@ -306,3 +306,11 @@
 - پشتیبانی از جابه‌جایی سراسری و جابه‌جایی محدود به گروه/حسگر برای جلوگیری از مخلوط‌شدن توزیع پایه حسگرها.
 - آزمون رتبه‌بندی ویژگی informative نسبت به noise، reproducibility، عدم mutation ورودی و اعتبارسنجی آرگومان‌ها.
 - مرز علمی: این روش وابستگی مدل به ویژگی را اندازه می‌گیرد؛ SHAP، اثر علّی یا local explanation نیست.
+
+
+## فاز نخست برآورد عدم‌قطعیت — Split Conformal Classification
+
+- آستانه nonconformity از مجموعه Calibration مستقل و با order statistic محافظه‌کارانه محاسبه می‌شود.
+- به‌جای برچسب قطعی، مجموعه کلاس‌های سازگار برای هر نمونه بازگردانده می‌شود.
+- سنجه‌ها: empirical coverage، average set size، singleton rate و empty-set rate.
+- ادعای پوشش فقط تحت فرض exchangeability و به‌صورت marginal است؛ ضمانت class-conditional یا مقاوم به dataset shift ادعا نمی‌شود.

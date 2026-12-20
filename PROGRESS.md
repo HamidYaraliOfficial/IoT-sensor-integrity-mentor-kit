@@ -476,3 +476,22 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] SHAP/local explanation، counterfactual و benchmark وفاداری توضیح همچنان باز هستند.
 
 **قید علمی:** permutation importance رابطه پیش‌بینی مدل با ویژگی را نشان می‌دهد، نه علیت یا توضیح محلی هر نمونه؛ ویژگی‌های هم‌بسته ممکن است اهمیت هم را پنهان کنند.
+
+
+---
+
+## فاز نخست Uncertainty Estimation — Split Conformal Classification
+
+**شاخه:** feat/split-conformal-uncertainty
+
+- [x] افزودن SplitConformalThreshold و fit_split_conformal_classifier.
+- [x] محاسبه nonconformity برابر 1 - p(class واقعی) و انتخاب finite-sample order statistic.
+- [x] تولید prediction sets چندکلاسه با predict_conformal_sets.
+- [x] گزارش empirical coverage، average set size، singleton rate و empty-set rate.
+- [x] کنترل احتمال‌های متناهی/نرمال‌شده، برچسب کلاس، alpha و هم‌ترازی داده.
+- [x] تست شبیه‌سازی exchangeable، alpha monotonicity، finite-sample fallback و خطاهای ورودی.
+- [x] راهنمای فارسی فرض‌ها و مرزهای علمی.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید نهایی.
+- [ ] regression/class-conditional conformal و evaluation تحت drift/shift همچنان باز هستند.
+
+**قید علمی:** تضمین split conformal حاشیه‌ای و مشروط به exchangeability است؛ تحت distribution shift یا برای هر کلاس به‌صورت جداگانه ادعای پوشش تضمین‌شده وجود ندارد.
