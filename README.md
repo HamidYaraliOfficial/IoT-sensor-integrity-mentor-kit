@@ -312,3 +312,14 @@ streamlit run dashboard/app.py
 ### PostgreSQL اختیاری
 
 برای نصب مسیر PostgreSQL: `pip install -e ".[database]"` و سپس تنظیم `IOT_POSTGRES_URL` را در محیط اجرا انجام دهید. راهنمای کامل در [راهنمای پایگاه داده](docs/database_schema_fa.md) آمده است. آزمون واقعی PostgreSQL 16 در workflow CI اجرا می‌شود؛ این قابلیت به معنای فعال‌سازی TimescaleDB یا آماده بودن زیرساخت Production نیست.
+
+
+---
+
+
+## تکمیل مسیر مشارکت و دریافت داده
+
+- [راهنمای API دریافت داده دستگاه با HMAC](docs/AUTHENTICATED_INGESTION_API_FA.md)
+- [پیاده‌سازی API](src/iot_sensor_integrity/api/app.py)
+- [تست‌های API و Redis/PostgreSQL واقعی](tests/integration/test_ingestion_api.py)
+- قالب‌های مشارکت: [Bug](.github/ISSUE_TEMPLATE/bug_report.yml)، [Dataset](.github/ISSUE_TEMPLATE/dataset_request.yml)، [Experiment](.github/ISSUE_TEMPLATE/experiment_proposal.yml)، [Documentation](.github/ISSUE_TEMPLATE/documentation.yml).
