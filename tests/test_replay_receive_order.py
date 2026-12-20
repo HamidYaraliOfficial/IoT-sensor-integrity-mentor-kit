@@ -46,8 +46,9 @@ def test_replay_features_use_receive_order_and_flag_old_sequence():
         start=50, duration=10, event_id="replay-features",
     )
     features = extract_temporal_features(attacked, window=8)
-    replayed = features.loc[features["attack_event_id"] == "replay-features"]
+    replayed = features.loc[features["sample_index"].between(50, 59)]
     assert len(replayed) == 10
+    assert "attack_event_id" not in features.columns
     assert replayed["received_event_lag_seconds"].gt(0).all()
     assert replayed["sequence_non_increasing"].eq(1.0).all()
     assert replayed["source_record_duplicate"].eq(1.0).all()
