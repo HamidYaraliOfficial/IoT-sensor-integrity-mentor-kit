@@ -4,6 +4,7 @@ import pytest
 
 from iot_sensor_integrity.security.auth import (
     AuthenticationError,
+    AuthSettings,
     MemoryReplayGuard,
     sign_request,
     verify_request,
@@ -50,6 +51,23 @@ def test_replayed_nonce_is_rejected() -> None:
             headers, "POST", "/measurements", body, _key_lookup, guard,
             now=1_700_000_001,
         )
+
+
+def test_auth_settings_control_nonce_ttl() -> None:
+    body = b"{}"
+    now = 1_700_000_000
+    nonce = "policy-ttl-nonce"
+    headers = sign_request(
+        SECRET, "POST", "/measurements", "device-01", "key-1",
+        body, timestamp=now, nonce=nonce,
+    )
+    guard = MemoryReplayGuard(ttl_seconds=10)
+    policy = AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=900)
+    verify_request(
+        headers, "POST", "/measurements", body, _key_lookup, guard,
+        settings=policy, now=now,
+    )
+    assert guard._seen[("device-01", nonce)] == now + 900
 
 
 def test_tampered_body_is_rejected() -> None:
