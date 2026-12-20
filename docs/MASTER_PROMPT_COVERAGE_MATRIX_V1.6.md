@@ -185,11 +185,11 @@
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
 | ۱۶۴ | New-user acceptance test | Pending | criteria defined | independent clean-machine test with recorded evidence |
 | ۱۶۵ | Quick Start | Partial | QUICKSTART_FA.md | update v1.4 files and execute on Windows/Linux fresh env |
-| ۱۶۶ | Full laboratory execution guide | Partial | Practical Lab Manual | commands, sample data, expected outputs and screenshots per lab |
-| ۱۶۷ | Complete demonstration project | Partial / بهبود‌یافته | tests/integration/test_pipeline_end_to_end.py و docs/END_TO_END_PIPELINE_FA.md | اجرای پذیرش سرتاسری Synthetic/SQLite؛ نسخه Submission-ready با دیتاست مجاز واقعی و گزارش میدانی هنوز باز است |
-| ۱۶۸ | Mentor question bank | Partial | exercises and speaker Q&A | structured bank by module/difficulty with full answers |
-| ۱۶۹ | Bilingual technical glossary | Pending | terminology across docs | full Persian/English glossary with consistent definitions |
-| ۱۷۰ | Concept relationship map | Partial | pipeline, dependency graph concept | complete curriculum prerequisite graph/visual map |
+| ۱۶۶ | Full laboratory execution guide | Implemented baseline | FULL_LAB_WORKBOOK_FA.md شامل ۱۴ آزمایش، فرمان، کنترل، شواهد و محدودیت‌ها | اجرای مستقل همه آزمایش‌ها و ثبت artifactهای هر اجرا |
+| ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md | Baseline تک‌متغیره و داده مصنوعی؛ classifier عملیاتی و اعتبارسنجی میدانی باز است |
+| ۱۶۸ | Mentor question bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ مقدماتی، متوسط و پیشرفته | توسعه پاسخ‌های اختصاصی برای تمام زیربخش‌های ۱۹ ماژول |
+| ۱۶۹ | Bilingual technical glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات با بازبینی منتور و کنترل یکسانی واژگان |
+| ۱۷۰ | Concept relationship map | Implemented baseline / جزئی | docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md و Mermaid prerequisite map | افزودن نگاشت تصویری کامل‌تر و کنترل پیش‌نیاز همه زیربخش‌ها |
 | ۱۷۱ | Final Acceptance Criteria | Partial / بهبود‌یافته | docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md و QUALITY_ASSURANCE_REPORT.md | اجرای همه معیارهای OS/HIL/Production و ضمیمه‌کردن شواهد نهایی |
 
 ## ۳. جمع‌بندی نسخه ۱٫۴
@@ -208,7 +208,7 @@
 |---|---|---|---|
 | ۱۵–۱۶ | تشخیص آماری و مدل‌های ML | Partial | advanced_detectors.py و تست‌های EWMA/CUSUM/IQR/Stuck-at؛ اتصال کامل و benchmark باز است |
 | ۱۸–۱۹ | یادگیری عمیق | Partial | deep_learning.py شامل MLP/CNN1D/LSTM/GRU/Autoencoder؛ آزمون CPU ۲۴ تست در کل افزوده‌ها، benchmark باز |
-| ۱۱۹ | Sensor Trust Scoring | Partial | trust_score.py با hard veto احراز اصالت؛ شاخص heuristic و calibration باز |
+| Sensor Trust Scoring | Partial | trust_score.py با hard veto احراز اصالت؛ شاخص heuristic و calibration باز |
 | ۱۲۶–۱۳۰ | Model Lifecycle / Model Card | Partial | قالب Model Card در بسته هست؛ registry و monitoring عملیاتی باز |
 | ۱۲۱–۱۲۵ | Benchmark / Ablation / Robustness | Pending | آزمون واحد به معنی benchmark پژوهشی نیست |
 
@@ -217,9 +217,9 @@
 
 | شناسه الزام | شرح | وضعیت | شاهد | محدودیت |
 |---|---|---|---|---|
-| ۱۲ | استخراج ویژگی سری زمانی | Partial/بهبود‌یافته | features/temporal.py | rolling state اکنون به scenario_id محدود است؛ ویژگی‌های دامنه‌ای هنوز نیاز به توسعه دارند |
-| ۱۷ | تشخیص نوع حمله | Partial/پیاده‌سازی پایه | detection/classical_ml.py، experiments/scripts/run_synthetic_attack_classification.py | فقط baseline مصنوعی؛ نه benchmark میدانی |
-| ۶۳ | جلوگیری از Data Leakage | Partial/تقویت‌شده | evaluation/splitting.py | گروه‌بندی سناریویی فعال؛ ارزیابی بین‌دستگاهی/بین‌دامنه‌ای هنوز باز است |
+| استخراج ویژگی سری زمانی | Partial/بهبود‌یافته | features/temporal.py | rolling state اکنون به scenario_id محدود است؛ ویژگی‌های دامنه‌ای هنوز نیاز به توسعه دارند |
+| تشخیص نوع حمله | Partial/پیاده‌سازی پایه | detection/classical_ml.py، experiments/scripts/run_synthetic_attack_classification.py | فقط baseline مصنوعی؛ نه benchmark میدانی |
+| جلوگیری از Data Leakage | Partial/تقویت‌شده | evaluation/splitting.py | گروه‌بندی سناریویی فعال؛ ارزیابی بین‌دستگاهی/بین‌دامنه‌ای هنوز باز است |
 | ۶۴–۶۵ | ارزیابی Point/Event | Partial | evaluation/metrics.py و event_metrics.py | نوع حمله به‌صورت multiclass؛ Attribution حسگر از stream؛ زمان رخداد از Episode matching |
 
 
