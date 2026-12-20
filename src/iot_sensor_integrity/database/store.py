@@ -40,23 +40,28 @@ class SQLiteStore:
             row = connection.execute("SELECT sqlite_version() AS version").fetchone()
         return {"status": "ok", "sqlite_version": str(row["version"])}
 
+    @staticmethod
+    def _insert_security_event(connection: sqlite3.Connection, event: Any) -> int:
+        """Insert an audit event on an existing transaction connection."""
+        cursor = connection.execute(
+            """INSERT INTO system_logs
+            (occurred_at, level, event_type, device_id, request_id, message)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                event.occurred_at_utc().isoformat(),
+                event.level,
+                event.event_type,
+                event.actor_device_id,
+                event.request_id,
+                event.to_message(),
+            ),
+        )
+        return int(cursor.lastrowid)
+
     def record_security_event(self, event: Any) -> int:
         """Persist a structured authorization decision without storing credentials."""
-        message = event.to_message()
         with self.connect() as connection:
-            cursor = connection.execute(
-                """INSERT INTO system_logs
-                (occurred_at, level, event_type, device_id, request_id, message)
-                VALUES (?, ?, ?, NULL, ?, ?)""",
-                (
-                    event.occurred_at_utc().isoformat(),
-                    event.level,
-                    "security.authorization",
-                    event.request_id,
-                    message,
-                ),
-            )
-            return int(cursor.lastrowid)
+            return self._insert_security_event(connection, event)
 
     def store_dataframe(
         self,
@@ -64,8 +69,12 @@ class SQLiteStore:
         *,
         generator_version: str = "0.1.0",
         random_seed: int = 42,
+        security_event: Any | None = None,
     ) -> int:
         """Persist a validated sensor dataset and its known attack events.
+
+        When supplied, security_event is committed in the same transaction as
+        the measurement rows so the API never acknowledges an unaudited batch.
 
         Raw source identity duplicates are retained because replay evidence must
         be storable. All SQL values are bound parameters, not string formatting.
@@ -223,6 +232,8 @@ class SQLiteStore:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 records,
             )
+            if security_event is not None:
+                self._insert_security_event(connection, security_event)
         return len(frame)
 
     def store_predictions(

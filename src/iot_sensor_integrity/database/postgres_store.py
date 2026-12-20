@@ -79,26 +79,31 @@ class PostgresStore:
             ).scalar_one()
         return {"status": "ok", "postgres_version": str(version)}
 
-    def record_security_event(self, event: Any) -> int:
-        """Persist a structured authorization decision without storing credentials."""
+    def _insert_security_event(self, connection: Any, event: Any) -> int:
+        """Insert an audit event on an existing database transaction."""
         statement = self._text(
             """INSERT INTO system_logs
             (occurred_at, level, event_type, device_id, request_id, message)
-            VALUES (:occurred_at, :level, :event_type, NULL, :request_id, :message)
+            VALUES (:occurred_at, :level, :event_type, :device_id, :request_id, :message)
             RETURNING log_id"""
         )
-        with self._engine.begin() as connection:
-            log_id = connection.execute(
-                statement,
-                {
-                    "occurred_at": event.occurred_at_utc(),
-                    "level": event.level,
-                    "event_type": "security.authorization",
-                    "request_id": event.request_id,
-                    "message": event.to_message(),
-                },
-            ).scalar_one()
+        log_id = connection.execute(
+            statement,
+            {
+                "occurred_at": event.occurred_at_utc(),
+                "level": event.level,
+                "event_type": event.event_type,
+                "device_id": event.actor_device_id,
+                "request_id": event.request_id,
+                "message": event.to_message(),
+            },
+        ).scalar_one()
         return int(log_id)
+
+    def record_security_event(self, event: Any) -> int:
+        """Persist a structured authorization decision without storing credentials."""
+        with self._engine.begin() as connection:
+            return self._insert_security_event(connection, event)
 
     @staticmethod
     def _timestamp(value: Any, column: str) -> datetime:
@@ -113,8 +118,12 @@ class PostgresStore:
         *,
         generator_version: str = "0.1.0",
         random_seed: int = 42,
+        security_event: Any | None = None,
     ) -> int:
         """Persist measurements and optional synthetic attack-event metadata.
+
+        When supplied, the security audit event is committed atomically with
+        the measurement batch in the same PostgreSQL transaction.
 
         All rows are inserted in one database transaction. Source identity and
         sequence duplicates are deliberately retained to preserve replay
@@ -355,6 +364,8 @@ class PostgresStore:
             if event_sensor_rows:
                 connection.execute(statements["event_sensors"], event_sensor_rows)
             connection.execute(statements["measurements"], measurement_rows)
+            if security_event is not None:
+                self._insert_security_event(connection, security_event)
 
         return len(measurement_rows)
 

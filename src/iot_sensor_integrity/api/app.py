@@ -15,6 +15,7 @@ from typing import Any, Protocol
 
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from iot_sensor_integrity.database import SQLiteStore
@@ -67,8 +68,9 @@ class MeasurementStore(Protocol):
         *,
         generator_version: str = "0.1.0",
         random_seed: int = 42,
+        security_event: SecurityAuditEvent | None = None,
     ) -> int:
-        """Persist a batch of measurement rows."""
+        """Persist a batch and, when supplied, its audit event atomically."""
 
     def health_check(self) -> dict[str, Any]:
         """Return a database connectivity status."""
@@ -252,6 +254,79 @@ def create_app(
     app.state.model_registry = model_registry
 
     bearer_scheme = HTTPBearer(auto_error=False)
+
+    @app.middleware("http")
+    async def audit_device_ingestion(request: Request, call_next):
+        """Audit every device-ingestion decision without trusting unverified IDs."""
+        if request.url.path != MEASUREMENTS_PATH or request.method.upper() != "POST":
+            return await call_next(request)
+
+        request_id = uuid4().hex
+        request.state.security_request_id = request_id
+        try:
+            response = await call_next(request)
+        except Exception as exc:  # noqa: BLE001 - record unexpected endpoint failures
+            LOGGER.error(
+                "Device ingestion failed request_id=%s error_type=%s",
+                request_id,
+                type(exc).__name__,
+            )
+            response = JSONResponse(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                content={"detail": "Measurement ingestion failed"},
+            )
+
+        if 200 <= response.status_code < 300:
+            if not getattr(request.state, "security_audit_persisted", False):
+                LOGGER.error(
+                    "Device ingestion success lacks atomic audit request_id=%s",
+                    request_id,
+                )
+                response = JSONResponse(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    content={
+                        "detail": "Security audit storage is unavailable",
+                        "request_id": request_id,
+                    },
+                )
+        else:
+            is_server_error = response.status_code >= 500
+            event = SecurityAuditEvent(
+                request_id=request_id,
+                occurred_at=datetime.now(timezone.utc),
+                outcome="error" if is_server_error else "denied",
+                reason=(
+                    "measurement_request_error"
+                    if is_server_error
+                    else "measurement_request_rejected"
+                ),
+                action="ingest",
+                resource="measurements",
+                actor_device_id=getattr(request.state, "audit_device_id", None),
+                http_status=response.status_code,
+                records_received=getattr(request.state, "audit_records_received", None),
+            )
+            recorder = getattr(store, "record_security_event", None)
+            try:
+                if not callable(recorder):
+                    raise RuntimeError("Security audit sink is unavailable")
+                recorder(event)
+            except Exception as exc:  # noqa: BLE001 - an unaudited rejection is not accepted
+                LOGGER.error(
+                    "Device ingestion audit failed request_id=%s error_type=%s",
+                    request_id,
+                    type(exc).__name__,
+                )
+                response = JSONResponse(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    content={
+                        "detail": "Security audit storage is unavailable",
+                        "request_id": request_id,
+                    },
+                )
+
+        response.headers["X-Request-ID"] = request_id
+        return response
 
     def write_model_registry_audit(
         *,
@@ -501,6 +576,8 @@ def create_app(
                 headers={"WWW-Authenticate": "HMAC"},
             ) from exc
 
+        request.state.audit_device_id = device_id
+
         try:
             payload = json.loads(raw_body.decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
@@ -509,6 +586,8 @@ def create_app(
                 detail="Request body is not valid UTF-8 JSON",
             ) from exc
 
+        if isinstance(payload, list):
+            request.state.audit_records_received = len(payload)
         if not isinstance(payload, list) or not payload:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -630,12 +709,27 @@ def create_app(
                 },
             )
 
+        request_id = request.state.security_request_id
+        ingestion_audit = SecurityAuditEvent(
+            request_id=request_id,
+            occurred_at=datetime.now(timezone.utc),
+            outcome="allowed",
+            reason="measurement_batch_accepted",
+            action="ingest",
+            resource="measurements",
+            actor_device_id=device_id,
+            http_status=status.HTTP_201_CREATED,
+            records_received=len(frame),
+            records_accepted=len(frame),
+        )
         try:
             accepted = store.store_dataframe(
                 frame,
                 generator_version="device-api-v1",
                 random_seed=0,
+                security_event=ingestion_audit,
             )
+            request.state.security_audit_persisted = True
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -657,6 +751,7 @@ def create_app(
             "device_id": device_id,
             "accepted_records": accepted,
             "warnings": report.warnings,
+            "request_id": request_id,
         }
 
     if owns_store or owns_replay_client:
