@@ -231,3 +231,9 @@ SHA-256 آرشیو:
 
 - نرخ هشدار کاذب با واحد صریح sensor-hour گزارش می‌شود؛ فیلدهای legacy برای سازگاری حفظ شده‌اند.
 - warningهای ساخت Timedelta در simulator و evaluator به API صریح unit="s" منتقل شده‌اند.
+
+
+### داشبورد آفلاین
+- `dashboard/app.py` برای نمایش داده CSV/مصنوعی و اجرای detectorهای Robust Z-score، EWMA، CUSUM، IQR و Stuck-at افزوده شد.
+- وابستگی Streamlit در extra اختیاری `dashboard` قرار گرفت.
+- Workflow smoke test فایل را compile و Ruff را اجرا می‌کند؛ آزمون UI تعاملی مرورگر هنوز انجام نشده است.

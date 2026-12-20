@@ -1,0 +1,41 @@
+name: Offline Streamlit dashboard smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard/**'
+      - 'pyproject.toml'
+      - '.github/workflows/dashboard-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main using SHA-256 Git object format
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin https://github.com/${{ github.repository }}.git
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $AUTH_HEADER"
+          git fetch --no-tags --depth=1 origin main
+          git checkout -B main FETCH_HEAD
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dashboard extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dashboard,dev]"
+      - name: Compile dashboard and lint
+        run: |
+          python -m py_compile dashboard/app.py
+          ruff check dashboard src tests
