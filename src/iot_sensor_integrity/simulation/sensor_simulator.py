@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Iterable
 
 import numpy as np
@@ -25,11 +24,13 @@ def generate_sensor_data(
     frequency: str = "1min",
     sensors: Iterable[str] | None = None,
     scenario_id: str = "synthetic-baseline",
+    start_time: str | pd.Timestamp = "2025-01-01T00:00:00Z",
 ) -> pd.DataFrame:
-    """Generate an approximate industrial telemetry stream.
+    """Generate an approximate, deterministic industrial telemetry stream.
 
     The physical relations are pedagogical approximations, not calibrated
-    engineering models. A fixed seed and configuration reproduce the output.
+    engineering models. A fixed seed, start time, and configuration reproduce
+    the complete output including timestamps.
     """
     if samples < 20:
         raise ValueError("samples must be at least 20")
@@ -41,8 +42,12 @@ def generate_sensor_data(
         raise ValueError("At least one sensor must be selected")
 
     rng = np.random.default_rng(seed)
-    end = pd.Timestamp(datetime.now(timezone.utc)).floor("min")
-    times = pd.date_range(end=end, periods=samples, freq=frequency, tz="UTC")
+    start = pd.Timestamp(start_time)
+    if start.tzinfo is None:
+        start = start.tz_localize("UTC")
+    else:
+        start = start.tz_convert("UTC")
+    times = pd.date_range(start=start, periods=samples, freq=frequency)
     t = np.arange(samples, dtype=float)
     load = 0.55 + 0.18 * np.sin(2 * np.pi * t / max(samples, 24)) + 0.05 * np.sin(
         2 * np.pi * t / 90
