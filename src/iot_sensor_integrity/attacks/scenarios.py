@@ -51,15 +51,19 @@ def apply_attack(
     duration: int = 60,
     intensity: float = 8.0,
     seed: int = 42,
+    event_id: str | None = None,
 ) -> pd.DataFrame:
     """Return a modified copy; never mutate the original dataframe.
 
     Only synthetic or otherwise authorized offline data should be passed here.
+    Pass event_id explicitly when fully reproducible identifiers are required.
     """
     if attack_type not in ATTACK_TYPES:
         raise ValueError(f"Unsupported attack type: {attack_type}")
     if not math.isfinite(intensity):
         raise ValueError("intensity must be finite")
+    if event_id is not None and (not event_id.strip() or len(event_id) > 128):
+        raise ValueError("event_id must contain 1 to 128 characters")
     required = {
         "sensor_id", "sensor_type", "value", "label", "attack_type",
         "attack_event_id", "event_time", "received_at", "sequence_number",
@@ -71,7 +75,7 @@ def apply_attack(
     frame, selected = _select_window(data, sensor_id, start, duration)
     if len(selected) == 0:
         raise ValueError("No samples selected")
-    event_id = f"evt-{attack_type}-{uuid4().hex[:12]}"
+    resolved_event_id = event_id or f"evt-{attack_type}-{uuid4().hex[:12]}"
     rng = np.random.default_rng(seed)
     target_sensor = frame.loc[selected[0], "sensor_id"]
     sensor_rows = frame.index[frame["sensor_id"] == target_sensor]
@@ -119,6 +123,6 @@ def apply_attack(
             frame.loc[selected, "value"].to_numpy(dtype=float) + intensity * 1.5
         )
 
-    _mark(frame, selected, attack_type, event_id)
+    _mark(frame, selected, attack_type, resolved_event_id)
     frame["attack_event_id"] = frame["attack_event_id"].astype("object")
     return frame.sort_values(["timestamp", "sensor_id"]).reset_index(drop=True)
