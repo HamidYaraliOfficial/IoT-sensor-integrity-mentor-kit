@@ -1,5 +1,4 @@
 """Reproducible, offline attack transformations for synthetic data."""
-
 from __future__ import annotations
 
 import math
@@ -19,6 +18,13 @@ ATTACK_TYPES = (
 )
 
 
+def _ordered_sensor_indices(frame: pd.DataFrame, sensor_id: str | None) -> pd.Index:
+    candidates = frame.index if sensor_id is None else frame.index[frame["sensor_id"] == sensor_id]
+    if "sample_index" in frame.columns:
+        candidates = frame.loc[candidates].sort_values("sample_index", kind="stable").index
+    return pd.Index(candidates)
+
+
 def _select_window(
     frame: pd.DataFrame, sensor_id: str | None, start: int, duration: int
 ) -> tuple[pd.DataFrame, pd.Index]:
@@ -27,13 +33,10 @@ def _select_window(
     if duration < 1:
         raise ValueError("duration must be positive")
     working = frame.copy(deep=True)
-    candidates = working.index
-    if sensor_id is not None:
-        candidates = working.index[working["sensor_id"] == sensor_id]
+    candidates = _ordered_sensor_indices(working, sensor_id)
     if len(candidates) < start + duration:
         raise ValueError("Selected sensor does not have enough samples for this window")
-    selected = candidates[start : start + duration]
-    return working, selected
+    return working, candidates[start : start + duration]
 
 
 def _mark(frame: pd.DataFrame, selected: pd.Index, attack_type: str, event_id: str) -> None:
@@ -55,8 +58,8 @@ def apply_attack(
 ) -> pd.DataFrame:
     """Return a modified copy; never mutate the original dataframe.
 
-    Only synthetic or otherwise authorized offline data should be passed here.
-    Pass event_id explicitly when fully reproducible identifiers are required.
+    start refers to stable sample_index order when present. Sorting by
+    received_at after a replay therefore cannot shift a later attack window.
     """
     if attack_type not in ATTACK_TYPES:
         raise ValueError(f"Unsupported attack type: {attack_type}")
@@ -78,12 +81,11 @@ def apply_attack(
     resolved_event_id = event_id or f"evt-{attack_type}-{uuid4().hex[:12]}"
     rng = np.random.default_rng(seed)
     target_sensor = frame.loc[selected[0], "sensor_id"]
-    sensor_rows = frame.index[frame["sensor_id"] == target_sensor]
+    sensor_rows = _ordered_sensor_indices(frame, str(target_sensor))
     position_map = {index: position for position, index in enumerate(sensor_rows)}
     positions = [position_map[index] for index in selected]
 
     if attack_type == "false_data_injection":
-        # A constant offset can remain inside a configured physical range.
         frame.loc[selected, "value"] = frame.loc[selected, "value"].astype(float) + intensity
 
     elif attack_type == "replay":
@@ -94,10 +96,11 @@ def apply_attack(
         source_positions = np.arange(source_end, source_end + duration)
         source_rows = sensor_rows[source_positions]
         target_rows = list(selected)
-        for column in ("value", "timestamp", "event_time", "sequence_number", "source_record_id"):
+        for column in (
+            "value", "timestamp", "event_time", "sequence_number", "source_record_id"
+        ):
             frame.loc[target_rows, column] = frame.loc[source_rows, column].to_numpy()
-        # received_at remains the actual arrival time to expose the replay delay.
-        frame.loc[selected, "received_at"] = data.loc[selected, "received_at"].to_numpy()
+        # received_at and sample_index intentionally remain the target arrival slot.
 
     elif attack_type == "sensor_freezing":
         frozen_value = float(frame.loc[selected[0], "value"])
@@ -105,7 +108,9 @@ def apply_attack(
 
     elif attack_type == "gradual_drift":
         ramp = np.linspace(0.0, intensity, len(selected), dtype=float)
-        frame.loc[selected, "value"] = frame.loc[selected, "value"].to_numpy(dtype=float) + ramp
+        frame.loc[selected, "value"] = (
+            frame.loc[selected, "value"].to_numpy(dtype=float) + ramp
+        )
 
     elif attack_type == "spike_injection":
         spike_count = max(1, min(5, len(selected) // 10))
@@ -118,11 +123,13 @@ def apply_attack(
         selected = pd.Index(spike_rows)
 
     elif attack_type == "cross_sensor_inconsistency":
-        # This is a pedagogical perturbation, not a universal process equation.
         frame.loc[selected, "value"] = (
             frame.loc[selected, "value"].to_numpy(dtype=float) + intensity * 1.5
         )
 
     _mark(frame, selected, attack_type, resolved_event_id)
     frame["attack_event_id"] = frame["attack_event_id"].astype("object")
-    return frame.sort_values(["timestamp", "sensor_id"]).reset_index(drop=True)
+    sort_columns = ["received_at", "sensor_id"]
+    if "sample_index" in frame.columns:
+        sort_columns.append("sample_index")
+    return frame.sort_values(sort_columns, kind="stable").reset_index(drop=True)

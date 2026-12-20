@@ -1,10 +1,4 @@
-"""Event-level evaluation with interval matching and false-alarm exposure.
-
-The evaluator separates point alarms from predicted alarm episodes. It matches
-predicted episodes to labelled events one-to-one, per sensor, using a fixed
-time tolerance. It does not infer predicted attack types or sensors from
-ground-truth metadata.
-"""
+"""Event-level evaluation on gateway receive time with one-to-one interval matching."""
 from __future__ import annotations
 
 from collections import Counter
@@ -43,34 +37,49 @@ def _merge_intervals(intervals: list[tuple[pd.Timestamp, pd.Timestamp]]) -> floa
 def _prediction_episodes(
     frame: pd.DataFrame,
     *,
+    timeline_column: str,
     merge_gap_seconds: float,
+    group_columns: list[str],
 ) -> list[dict[str, Any]]:
     episodes: list[dict[str, Any]] = []
-    for sensor_id, sensor_frame in frame.groupby("sensor_id", sort=True):
-        sensor_frame = sensor_frame.sort_values("event_time").reset_index(drop=True)
-        alarm_positions = np.flatnonzero(sensor_frame["prediction"].to_numpy(dtype=bool))
+    grouping = group_columns[0] if len(group_columns) == 1 else group_columns
+    for group_key, stream in frame.groupby(grouping, sort=True, dropna=False):
+        if not isinstance(group_key, tuple):
+            group_key = (group_key,)
+        stream = stream.sort_values(timeline_column, kind="stable").reset_index(drop=True)
+        alarm_positions = np.flatnonzero(stream["prediction"].to_numpy(dtype=bool))
         if alarm_positions.size == 0:
             continue
-        groups: list[list[int]] = [[int(alarm_positions[0])]]
-        times = sensor_frame["event_time"].tolist()
+        alarm_groups: list[list[int]] = [[int(alarm_positions[0])]]
+        times = stream[timeline_column].tolist()
         for raw_position in alarm_positions[1:]:
             position = int(raw_position)
-            previous = groups[-1][-1]
+            previous = alarm_groups[-1][-1]
             adjacent_rows = position == previous + 1
             gap = (times[position] - times[previous]).total_seconds()
-            if adjacent_rows or gap <= merge_gap_seconds:
-                groups[-1].append(position)
+            if adjacent_rows or 0 <= gap <= merge_gap_seconds:
+                alarm_groups[-1].append(position)
             else:
-                groups.append([position])
-        for positions in groups:
-            selected = sensor_frame.iloc[positions]
-            episodes.append({
-                "sensor_id": sensor_id,
-                "start": selected["event_time"].min(),
-                "end": selected["event_time"].max(),
+                alarm_groups.append([position])
+        for positions in alarm_groups:
+            selected = stream.iloc[positions]
+            record = {
+                column: value for column, value in zip(group_columns, group_key, strict=True)
+            }
+            record.update({
+                "start": selected[timeline_column].min(),
+                "end": selected[timeline_column].max(),
                 "source_positions": selected["_source_position"].astype(int).tolist(),
             })
-    return sorted(episodes, key=lambda item: (str(item["sensor_id"]), item["start"]))
+            episodes.append(record)
+    return sorted(
+        episodes,
+        key=lambda item: (
+            str(item.get("scenario_id", "")),
+            str(item["sensor_id"]),
+            item["start"],
+        ),
+    )
 
 
 def event_metrics(
@@ -81,34 +90,17 @@ def event_metrics(
     merge_gap_seconds: float = 0.0,
     predicted_attack_types: Sequence[str] | pd.Series | None = None,
     predicted_sensor_ids: Sequence[str] | pd.Series | None = None,
+    timeline_column: str | None = None,
 ) -> dict[str, Any]:
-    """Evaluate point alarms and one-to-one event matches.
+    """Evaluate point alarms and one-to-one event matches using receive time.
 
-    Parameters
-    ----------
-    data:
-        Labelled observations with sensor_id, event_time, attack_event_id and
-        binary label. attack_type is used only as event ground truth.
-    predictions:
-        Binary point-level predictions aligned positionally with data.
-    tolerance_seconds:
-        Symmetric matching tolerance around each labelled event interval.
-    merge_gap_seconds:
-        Merge alarm runs on the same sensor when the interval between alarms
-        is no larger than this value. Adjacent rows are always one run.
-    predicted_attack_types:
-        Optional model outputs aligned to data. Majority prediction in a matched
-        alarm episode is compared with the labelled attack_type.
-    predicted_sensor_ids:
-        Optional model outputs for affected-sensor identification. This is
-        evaluated independently from the source sensor stream.
+    received_at is the default event clock whenever present; otherwise event_time
+    is used. This is deliberate for replay: stale device timestamps remain
+    evidence but cannot move a packet back into the past at the gateway.
 
-    Notes
-    -----
-    A predicted type or sensor is never copied from attack_type or sensor_id.
-    False alarms per hour use the observed stream duration after subtracting
-    the union of labelled attack intervals. The result is a simple exposure
-    rate; irregular sampling and censoring should be reported separately.
+    Predictions and optional type/sensor outputs must be independent model
+    outputs aligned positionally with data. Ground-truth fields are not used
+    as predictions.
     """
     required = {"sensor_id", "event_time", "attack_event_id", "label"}
     missing = required - set(data.columns)
@@ -123,14 +115,20 @@ def event_metrics(
     if not np.isfinite(merge_gap_seconds) or merge_gap_seconds < 0:
         raise ValueError("merge_gap_seconds must be finite and non-negative")
 
+    clock = timeline_column or ("received_at" if "received_at" in data.columns else "event_time")
+    if clock not in data.columns:
+        raise ValueError(f"timeline_column '{clock}' is not present in data")
     prediction_array = np.asarray(predictions)
-    if prediction_array.ndim != 1 or not np.isin(prediction_array, [0, 1, False, True]).all():
+    if prediction_array.ndim != 1 or not np.isin(
+        prediction_array, [0, 1, False, True]
+    ).all():
         raise ValueError("predictions must be a one-dimensional binary sequence")
 
     frame = data.copy(deep=True).reset_index(drop=True)
     frame["_source_position"] = np.arange(len(frame), dtype=int)
     frame["prediction"] = prediction_array.astype(bool)
     frame["event_time"] = pd.to_datetime(frame["event_time"], utc=True, errors="raise")
+    frame["_timeline"] = pd.to_datetime(frame[clock], utc=True, errors="raise")
     frame["label"] = pd.to_numeric(frame["label"], errors="raise").astype(int)
     if not frame["label"].isin([0, 1]).all():
         raise ValueError("label must contain only 0 or 1")
@@ -144,23 +142,45 @@ def event_metrics(
             raise ValueError("predicted_sensor_ids length must match data")
         frame["_predicted_sensor_id"] = list(predicted_sensor_ids)
 
+    has_scenario = "scenario_id" in frame.columns
+    group_columns = ["sensor_id"] + (["scenario_id"] if has_scenario else [])
+    event_group_columns = ["attack_event_id", *group_columns]
     attack_rows = frame.loc[
         frame["label"].eq(1) & frame["attack_event_id"].notna()
     ].copy()
     ground_truth: list[dict[str, Any]] = []
-    group_columns = ["attack_event_id", "sensor_id"]
-    for (event_id, sensor_id), event in attack_rows.groupby(group_columns, sort=True):
-        actual_type = _mode_or_none(event["attack_type"].tolist()) if "attack_type" in event else None
+    for key, event in attack_rows.groupby(event_group_columns, sort=True, dropna=False):
+        if not isinstance(key, tuple):
+            key = (key,)
+        event_id = key[0]
+        group_values = dict(zip(group_columns, key[1:], strict=True))
+        actual_type = (
+            _mode_or_none(event["attack_type"].tolist())
+            if "attack_type" in event else None
+        )
         ground_truth.append({
             "event_id": str(event_id),
-            "sensor_id": sensor_id,
-            "start": event["event_time"].min(),
-            "end": event["event_time"].max(),
+            **group_values,
+            "start": event["_timeline"].min(),
+            "end": event["_timeline"].max(),
+            "device_event_start": event["event_time"].min(),
+            "device_event_end": event["event_time"].max(),
             "actual_attack_type": actual_type,
         })
-    ground_truth.sort(key=lambda item: (str(item["sensor_id"]), item["start"]))
+    ground_truth.sort(
+        key=lambda item: (
+            str(item.get("scenario_id", "")),
+            str(item["sensor_id"]),
+            item["start"],
+        )
+    )
 
-    predicted_events = _prediction_episodes(frame, merge_gap_seconds=merge_gap_seconds)
+    predicted_events = _prediction_episodes(
+        frame,
+        timeline_column="_timeline",
+        merge_gap_seconds=float(merge_gap_seconds),
+        group_columns=group_columns,
+    )
     used_predictions: set[int] = set()
     matches: list[dict[str, Any]] = []
     tolerance = pd.Timedelta(seconds=float(tolerance_seconds))
@@ -171,6 +191,7 @@ def event_metrics(
             for index, episode in enumerate(predicted_events)
             if index not in used_predictions
             and episode["sensor_id"] == gt["sensor_id"]
+            and episode.get("scenario_id") == gt.get("scenario_id")
             and episode["start"] <= gt["end"] + tolerance
             and episode["end"] >= gt["start"] - tolerance
         ]
@@ -181,16 +202,13 @@ def event_metrics(
             key=lambda item: abs((item[1]["start"] - gt["start"]).total_seconds()),
         )
         used_predictions.add(pred_index)
-        source_positions = episode["source_positions"]
-        episode_rows = frame.iloc[source_positions]
+        episode_rows = frame.iloc[episode["source_positions"]]
         in_event = episode_rows.loc[
-            episode_rows["event_time"].between(gt["start"], gt["end"])
+            episode_rows["_timeline"].between(gt["start"], gt["end"])
         ]
-        if in_event.empty:
-            # A tolerance-only match is detectable, but its delay is zero by convention.
-            detection_time = gt["start"]
-        else:
-            detection_time = in_event["event_time"].min()
+        detection_time = (
+            in_event["_timeline"].min() if not in_event.empty else gt["start"]
+        )
         delay = max(0.0, (detection_time - gt["start"]).total_seconds())
 
         predicted_type = None
@@ -207,17 +225,22 @@ def event_metrics(
         sensor_correct = None
         if predicted_sensor_ids is not None:
             predicted_sensor = _mode_or_none(episode_rows["_predicted_sensor_id"].tolist())
-            sensor_correct = bool(predicted_sensor is not None and predicted_sensor == gt["sensor_id"])
+            sensor_correct = bool(
+                predicted_sensor is not None and predicted_sensor == gt["sensor_id"]
+            )
 
         matches.append({
             "event_id": gt["event_id"],
             "sensor_id": str(gt["sensor_id"]),
+            "scenario_id": gt.get("scenario_id"),
             "predicted_sensor_id": predicted_sensor,
             "actual_attack_type": gt["actual_attack_type"],
             "predicted_attack_type": predicted_type,
             "attack_type_correct": type_correct,
             "sensor_id_correct": sensor_correct,
             "detection_delay_seconds": delay,
+            "receive_event_start": gt["start"].isoformat(),
+            "device_event_start": gt["device_event_start"].isoformat(),
         })
 
     event_count = len(ground_truth)
@@ -231,24 +254,35 @@ def event_metrics(
         if event_precision + event_recall else 0.0
     )
     delays = [float(item["detection_delay_seconds"]) for item in matches]
-
     normal_points = int(frame["label"].eq(0).sum())
     false_alarm_points = int((frame["prediction"] & frame["label"].eq(0)).sum())
 
     total_duration_seconds = 0.0
     attack_duration_seconds = 0.0
-    for sensor_id, stream in frame.groupby("sensor_id", sort=True):
+    grouping = group_columns[0] if len(group_columns) == 1 else group_columns
+    for group_key, stream in frame.groupby(grouping, sort=True, dropna=False):
+        if not isinstance(group_key, tuple):
+            group_key = (group_key,)
+        if len(group_key) == 1:
+            sensor_key = group_key[0]
+            scenario_key = None
+        else:
+            sensor_key, scenario_key = group_key
         total_duration_seconds += max(
-            0.0, (stream["event_time"].max() - stream["event_time"].min()).total_seconds()
+            0.0,
+            (stream["_timeline"].max() - stream["_timeline"].min()).total_seconds(),
         )
         sensor_events = [
             (event["start"], event["end"])
-            for event in ground_truth if event["sensor_id"] == sensor_id
+            for event in ground_truth
+            if event["sensor_id"] == sensor_key
+            and event.get("scenario_id") == scenario_key
         ]
         attack_duration_seconds += _merge_intervals(sensor_events)
-    normal_hours = max(0.0, total_duration_seconds - attack_duration_seconds) / 3600.0
 
+    normal_hours = max(0.0, total_duration_seconds - attack_duration_seconds) / 3600.0
     result: dict[str, Any] = {
+        "event_clock": clock,
         "event_count": event_count,
         "predicted_event_count": predicted_event_count,
         "detected_events": detected_events,
@@ -264,7 +298,9 @@ def event_metrics(
             false_alarm_points / normal_points if normal_points else 0.0
         ),
         "normal_observation_hours": normal_hours,
-        "false_alarms_per_hour": false_alarm_events / normal_hours if normal_hours > 0 else 0.0,
+        "false_alarms_per_hour": (
+            false_alarm_events / normal_hours if normal_hours > 0 else 0.0
+        ),
         "event_matches": matches,
     }
     if predicted_attack_types is not None:

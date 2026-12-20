@@ -1,5 +1,4 @@
 """Deterministic, approximate multi-sensor process simulator."""
-
 from __future__ import annotations
 
 from typing import Iterable
@@ -28,9 +27,10 @@ def generate_sensor_data(
 ) -> pd.DataFrame:
     """Generate an approximate, deterministic industrial telemetry stream.
 
-    The physical relations are pedagogical approximations, not calibrated
-    engineering models. A fixed seed, start time, and configuration reproduce
-    the complete output including timestamps.
+    Physical relations are pedagogical approximations, not calibrated models.
+    sample_index records stable acquisition order while received_at represents
+    gateway ingress order. Replay can therefore retain old payload timestamps
+    without changing the order in which the gateway received the messages.
     """
     if samples < 20:
         raise ValueError("samples must be at least 20")
@@ -48,7 +48,8 @@ def generate_sensor_data(
     else:
         start = start.tz_convert("UTC")
     times = pd.date_range(start=start, periods=samples, freq=frequency)
-    t = np.arange(samples, dtype=float)
+    sample_index = np.arange(samples, dtype=int)
+    t = sample_index.astype(float)
     load = 0.55 + 0.18 * np.sin(2 * np.pi * t / max(samples, 24)) + 0.05 * np.sin(
         2 * np.pi * t / 90
     )
@@ -75,30 +76,29 @@ def generate_sensor_data(
         values = np.clip(signals[sensor_type], spec["minimum"], spec["maximum"])
         sensor_id = f"{sensor_type}-01"
         device_id = f"device-{sensor_type}-01"
-        frame = pd.DataFrame(
-            {
-                "timestamp": times,
-                "received_at": times + pd.Timedelta(seconds=1 + sensor_index),
-                "event_time": times,
-                "sensor_id": sensor_id,
-                "device_id": device_id,
-                "sensor_type": sensor_type,
-                "value": values.astype(float),
-                "unit": spec["unit"],
-                "label": np.zeros(samples, dtype=int),
-                "attack_type": "normal",
-                "attack_event_id": None,
-                "scenario_id": scenario_id,
-                "operating_mode": np.where(load > 0.72, "high_load", "normal"),
-                "sequence_number": np.arange(samples, dtype=int),
-                "source_record_id": [f"{sensor_id}:{i}" for i in range(samples)],
-                "original_value": values.astype(float),
-            }
-        )
+        frame = pd.DataFrame({
+            "timestamp": times,
+            "received_at": times + pd.Timedelta(seconds=1 + sensor_index),
+            "event_time": times,
+            "sample_index": sample_index,
+            "sensor_id": sensor_id,
+            "device_id": device_id,
+            "sensor_type": sensor_type,
+            "value": values.astype(float),
+            "unit": spec["unit"],
+            "label": np.zeros(samples, dtype=int),
+            "attack_type": "normal",
+            "attack_event_id": None,
+            "scenario_id": scenario_id,
+            "operating_mode": np.where(load > 0.72, "high_load", "normal"),
+            "sequence_number": sample_index.copy(),
+            "source_record_id": [f"{sensor_id}:{i}" for i in sample_index],
+            "original_value": values.astype(float),
+        })
         records.append(frame)
 
     return (
         pd.concat(records, ignore_index=True)
-        .sort_values(["timestamp", "sensor_id"])
+        .sort_values(["received_at", "sensor_id", "sample_index"], kind="stable")
         .reset_index(drop=True)
     )

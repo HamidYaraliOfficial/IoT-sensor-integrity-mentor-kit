@@ -211,3 +211,10 @@ python experiments/scripts/run_synthetic_attack_classification.py --seeds 42 43 
 - `experiments/results/synthetic_attack_type_predictions_v0.4.csv`
 
 این همچنان benchmark مصنوعی آموزشی است؛ برای ادعای عملکرد واقعی به دیتاست مجاز، مدل فرایندی، آزمون بین‌دستگاهی و ارزیابی میدانی نیاز است.
+
+
+## Replay timeline integrity — دریافت در Gateway
+
+در نسخهٔ جاری، sample_index ترتیب ثابت نمونه‌های اولیه را نگه می‌دارد. انتخاب پنجرهٔ حمله و بلوک منبع Replay بر مبنای همین index انجام می‌شود، نه ترتیب تصادفی پس از تغییر timestamp. خروجی شبیه‌ساز و پردازش مدل بر اساس received_at مرتب می‌شود؛ زمان داخل payload (event_time و sequence_number) در Replay قدیمی می‌ماند تا شواهد Replay از بین نرود.
+
+Event-Level به‌صورت پیش‌فرض received_at را ساعت رخداد می‌گیرد و event_time دستگاه را نیز در نتیجه نگه می‌دارد. برای مقایسهٔ صریح، می‌توان timeline_column="event_time" تعیین کرد. این تفکیک برای گزارش Detection Delay و False Alarms per Hour ضروری است.

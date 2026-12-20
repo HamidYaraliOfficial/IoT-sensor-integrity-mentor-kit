@@ -214,3 +214,11 @@ SHA-256 آرشیو:
 - ویژگی‌های sequence_non_increasing، source_record_duplicate (فقط تکرارهای پس از اولین دریافت)، received_event_lag و device_timestamp_age اضافه شدند.
 - Event-Level delay بر اساس زمان دریافت محاسبه می‌شود؛ زمان مبدأ دستگاه در device_event_time حفظ می‌شود.
 - نتیجهٔ v0.3 و نسخه‌های قبل حذف نمی‌شوند؛ خروجی v0.4 در JSON/CSV مستقل commit می‌شود.
+
+
+### اصلاح بنیادی Replay و خط زمانی دریافت
+- sample_index پایدار به هر نمونهٔ حسگر افزوده شد؛ انتخاب پنجرهٔ حمله و بلوک اصلی Replay مستقل از مرتب‌سازی timestamp است.
+- داده در خروجی attack transformation با received_at مرتب می‌شود؛ event_time/sequence_number/source_record_id قدیمی در payload بازپخش‌شده حفظ می‌گردند.
+- ویژگی‌سازی و تشخیص sequence rollback بر مبنای ترتیب دریافت انجام می‌شود.
+- event_metrics در صورت وجود received_at آن را به‌عنوان event clock پیش‌فرض برمی‌گزیند؛ زمان دستگاه جداگانه در event_matches ذخیره می‌شود.
+- تست‌های اختصاصی ترتیب Replay، حملهٔ متوالی بعد از Replay، duplicate source و Detection Delay بر مبنای receive time افزوده شده‌اند.
