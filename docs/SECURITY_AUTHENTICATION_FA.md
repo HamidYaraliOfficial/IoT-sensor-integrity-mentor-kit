@@ -151,7 +151,7 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 
 ## ۹. لاگ و Audit
 
-Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، نتیجه احراز هویت، علت رد و شناسه درخواست را ثبت کند؛ اما نباید کلید، امضاهای قابل بازپخش، Token یا بدنه حساس را بی‌محافظ ذخیره کند. برای جلوگیری از نشت، مقدارهای ورودی طولانی و کاراکترهای کنترلی باید پاک‌سازی شوند.
+Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با Request ID ثبت می‌کند. Device ID تنها پس از HMAC معتبر به رویداد افزوده می‌شود؛ شناسه ادعایی از درخواست ردشده هرگز به‌عنوان هویت تأییدشده ذخیره نمی‌شود. در Batch موفق، Measurement و Audit متناظر در یک Transaction ثبت می‌شوند. پیام Audit فقط Metadata محدود (نوع منبع، نتیجه، HTTP status و تعداد رکوردها) را نگه می‌دارد و شامل Body، Secret، Signature یا Nonce نیست. Audit انسانی Model Registry نیز با هویت/Role/Scope تأییدشده ثبت می‌شود. انتقال مرکزی SIEM، WORM/tamper-evident storage و Retention عملیاتی همچنان لازم‌اند.
 
 ## ۱۰. تهدیدها و محدودیت‌ها
 
@@ -181,7 +181,7 @@ Log باید رویداد، زمان UTC، شناسه دستگاه، Key ID، ن
 
 این مخزن علاوه بر ماژول احراز هویت درخواست دستگاه، REST endpoint اختیاری FastAPI برای دریافت و ذخیره اندازه‌گیری دارد. اجزای قابل مشاهده در کد:
 
-- `DeviceKeyStore`: دریافت کلید دستگاه از Environment.
+- `DeviceKeyStore`: دریافت کلید دستگاه از Environment یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE`.
 - `canonical_request`: ساخت ورودی بایت‌محور HMAC.
 - `sign_request`: ساخت Headerهای امضاشده در سمت Sensor/Gateway.
 - `verify_request`: کنترل Header، Timestamp، امضا و Nonce در سمت دریافت.

@@ -42,7 +42,7 @@
 10. Nonce در Replay Guard به‌صورت اتمیک Claim می‌شود.
 11. فقط پس از موفقیت احراز هویت، بدنه JSON Parse می‌شود؛ سپس Schema/نوع داده Validate و Device ID فقط از هدر احرازشده اخذ می‌شود.
 12. Sensor ID به Device ID، نوع و واحد ثبت‌شده مقید است؛ Claim حسگر متعلق به دستگاه دیگر یا تغییر Metadata رد می‌شود.
-13. برای ممیزی کامل مسیر دستگاه، رخدادهای پذیرش/رد ingestion باید در Audit امن ثبت شوند؛ این پوشش برای تمام درخواست‌های دستگاه در نسخه فعلی کامل نشده است.
+13. تمام نتیجه‌های رد/خطای HTTP ingestion با Request ID ثبت می‌شوند؛ Device ID فقط پس از HMAC معتبر به Audit نسبت داده می‌شود.
 
 ## ۴. سیاست Credential
 
@@ -59,6 +59,8 @@
 برای `GET /api/v1/admin/models`، تمام تصمیم‌های احراز هویت/مجوزدهی با شناسه درخواست مستقل ثبت می‌شوند: نبود Bearer، OIDC غیرفعال، رجیستری غیرفعال، JWT نامعتبر، رد Role، رد Scope، خواندن موفق و خطای رجیستری. کنترل دسترسی به Scope الزامی `models:read` علاوه بر allowlist نقش‌ها نیاز دارد.
 
 پیاده‌سازی در `security/audit.py::SecurityAuditEvent`، `SQLiteStore.record_security_event` و `PostgresStore.record_security_event` از جدول موجود `system_logs` استفاده می‌کند و Migration تازه‌ای لازم ندارد. پیام ثبت‌شده فقط Metadata تصمیم و هویت تأییدشده را نگه می‌دارد؛ هیچ Token، Authorization Header، Secret یا متن خام استثنا ذخیره نمی‌شود. عدم دسترسی به Audit Store باعث پاسخ 503 و جلوگیری از ادامه Endpoint می‌شود.
+
+برای `POST /api/v1/measurements`، نتیجه‌های رد/خطا در Middleware با شناسه درخواست ثبت می‌شوند. Device ID فقط پس از عبور موفق HMAC و Replay Guard در Audit ظاهر می‌شود. در پاسخ موفق، Measurement و رویداد Audit در همان Transaction SQLite/PostgreSQL نوشته می‌شوند؛ بنابراین خطای درج Audit کل Batch را Rollback می‌کند و سرور پاسخ پذیرش نمی‌دهد.
 
 این کنترل، ثبت پایدار محلی در دیتابیس را فراهم می‌کند؛ ارسال مرکزی به SIEM، retention/archival، tamper-evident storage و alert routing همچنان کار استقرار و عملیات Production است.
 
@@ -105,7 +107,7 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | Request body / batch limits | Implemented: 1 MB / 5,000 records |
 | Redis readiness probe | Implemented in `/healthz`; unhealthy replay storage returns 503 |
 | File-mounted device-key secret | Implemented through `IOT_DEVICE_KEYS_JSON_FILE`; production secret delivery remains deployment-owned |
-| Device-ingestion accept/reject security audit | Partial; human model-registry authorization is audited, but complete device-ingestion decision audit is pending |
+| Device-ingestion accept/reject security audit | Implemented: every HTTP outcome audited; authenticated device identity only after HMAC; successful batch and audit committed atomically |
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
 
 ### شواهد احراز هویت انسانی (OIDC)

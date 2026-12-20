@@ -47,7 +47,7 @@
 | DB-02 | PostgreSQL | Implemented baseline | PostgresStore و Integration در CI با PostgreSQL 16 |
 | DB-03 | Schema و Referential Integrity | Partial | Schema موجود؛ Migration/CRUD/Benchmark کامل‌تر نیاز است |
 | DB-04 | Backup/Restore | Partial / آزمون محلی CI | پروژه کوچک ۱۰ بقای Measurement، Prediction و Experiment را در Backup/Restore SQLite بررسی می‌کند؛ Disaster Recovery عملیاتی همچنان باز است |
-| DB-05 | امنیت دیتابیس | Partial | Query پارامتری و Audit محلی؛ Role عملیاتی، encryption و SIEM باز است |
+| DB-05 | امنیت دیتابیس | Partial | Query پارامتری، Audit انسانی/دستگاهی و Transaction اتمیک؛ Role عملیاتی، encryption و SIEM مرکزی باز است |
 
 ## ۵. معیار پژوهشی و ارزیابی
 

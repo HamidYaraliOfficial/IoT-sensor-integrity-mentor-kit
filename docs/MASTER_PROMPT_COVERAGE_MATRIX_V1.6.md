@@ -75,7 +75,7 @@
 | ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
 | ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ تست واقعی PostgreSQL 16 در CI | پوشش CRUD کامل، Migration و تست‌های backup/restore/load |
 | ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها و راهنمای اتصال | Revisionهای incremental، seed نسخه‌بندی‌شده و admin/backup scripts |
-| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، محافظت از Secret و ثبت پایدار Authorization در system_logs برای Model Registry در SQLite/PostgreSQL؛ Fail-Closed در API | least privilege عملیاتی، rotation، backup encryption، SIEM مرکزی و retention |
+| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، محافظت از Secret، Audit انسانی/دستگاهی در system_logs و Commit اتمیک Measurement+Audit در SQLite/PostgreSQL | least privilege عملیاتی، rotation، backup encryption، SIEM مرکزی و retention |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
 | ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |

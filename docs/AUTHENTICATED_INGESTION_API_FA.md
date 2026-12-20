@@ -26,7 +26,7 @@ export IOT_AUTH_NONCE_TTL=600
 ```
 
 - کلید HMAC باید برای هر Device/Key ID مجزا، حداقل ۳۲ بایت تصادفی باشد.
-- `IOT_DEVICE_KEYS_JSON` در این نسخه یک Key Provider محیطی است؛ اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production بهتر است کلیدها از Secret Manager به Process تزریق شوند و هیچ‌گاه در Git یا Log قرار نگیرند.
+- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود.
 - `IOT_AUTH_NONCE_TTL` باید حداقل دو برابر `IOT_AUTH_MAX_CLOCK_SKEW` باشد.
 - محیط Production در نبود Redis یا PostgreSQL به حافظه/SQLite fallback نمی‌کند و در Startup شکست می‌خورد.
 
@@ -133,7 +133,8 @@ Headerهای امنیتی عبارت‌اند از:
   "status": "accepted",
   "device_id": "device-plant-01",
   "accepted_records": 1,
-  "warnings": []
+  "warnings": [],
+  "request_id": "returned-request-id"
 }
 ```
 
@@ -146,9 +147,11 @@ Headerهای امنیتی عبارت‌اند از:
 | 413 | بدنه بزرگ‌تر از ۱ مگابایت یا بیش از ۵۰۰۰ رکورد |
 | 415 | Content-Type باید application/json باشد |
 | 422 | Schema، نوع داده یا فیلدهای سرور-مالک معتبر نیست |
-| 503 | ذخیره‌سازی در دسترس نیست |
+| 503 | ذخیره‌سازی، Replay protection یا Audit Store در دسترس نیست؛ Batch تأییدنشده Commit نمی‌شود |
 
-مسیر `GET /healthz` سلامت Storage را به شکل حداقلی بررسی می‌کند.
+تمام پاسخ‌های مسیر ingestion شامل Header `X-Request-ID` هستند؛ همین شناسه در پاسخ موفق نیز با فیلد `request_id` بازگردانده می‌شود و در `system_logs` قابل جست‌وجو است. درخواست‌های ردشده/خطا نیز Audit می‌شوند؛ Device ID تنها پس از تأیید HMAC به رخداد نسبت داده می‌شود. در درخواست موفق، Measurement و Audit در یک Transaction مشترک Commit می‌شوند. اگر درج Audit شکست بخورد، Batch ذخیره نمی‌شود و پاسخ 503 برمی‌گردد.
+
+مسیر `GET /healthz` سلامت Storage و در صورت پشتیبانی Replay Guard، دسترس‌پذیری Redis را بررسی می‌کند. خرابی Replay protection پاسخ 503 دارد.
 
 ## ۷. محدودیت‌های صریح
 
@@ -161,4 +164,4 @@ Headerهای امنیتی عبارت‌اند از:
 
 ## ۸. آزمون
 
-`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر و Content-Type/Query String را پوشش می‌دهد. Job مستقل `api-integration` در GitHub Actions تست‌ها و Ruff را اجرا می‌کند. آزمون‌های PostgreSQL 16 نیز مالکیت Sensor ID و ثابت‌ماندن Metadata را بررسی می‌کنند.
+`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر، Content-Type/Query String، Audit شناسه جعلی/معتبر، شکست Audit و Rollback اتمیک SQLite را پوشش می‌دهد. Integration test PostgreSQL 16 نیز Commit اتمیک Measurement و Audit را بررسی می‌کند.

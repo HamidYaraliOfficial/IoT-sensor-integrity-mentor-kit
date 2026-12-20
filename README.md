@@ -107,7 +107,7 @@ flowchart RL
 
 در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. API اختیاری HTTP در مسیر `POST /api/v1/measurements` امضای بایت‌های خام را پیش از JSON parsing بررسی می‌کند، Nonce را Claim می‌کند، شناسه دستگاه را از Header می‌گیرد و سپس رکوردها را Validate و ذخیره می‌کند. برای چند Worker، Redis مبتنی بر `SET NX EX` استفاده می‌شود؛ `MemoryReplayGuard` فقط برای توسعه محلی است.
 
-این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی برای `GET /api/v1/admin/models` پیاده‌سازی شده است. نقش‌های مجاز پیش‌فرض administrator، mentor و researcher هستند و Scope برابر `models:read` نیز اجباری است. تصمیم‌های مجاز/ردشده/خطا در `system_logs` ثبت می‌شوند؛ در صورت خرابی Audit Store، Endpoint با Fail-Closed پاسخ 503 می‌دهد. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md).
+این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی برای `GET /api/v1/admin/models` پیاده‌سازی شده است. نقش‌های مجاز پیش‌فرض administrator، mentor و researcher هستند و Scope برابر `models:read` نیز اجباری است. تصمیم‌های دسترسی انسانی و رخدادهای رد/خطای ingestion در `system_logs` ثبت می‌شوند؛ Device ID تنها پس از HMAC معتبر به Audit افزوده می‌شود و Batch موفق به‌صورت اتمیک همراه Audit ذخیره می‌شود. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند؛ TLS termination، KMS/Vault/HSM، چرخش و ابطال کلید و سخت‌سازی عملیاتی به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md).
 
 ## اصول داده و ارزیابی
 
@@ -297,7 +297,7 @@ streamlit run dashboard/app.py
 - [شاخه توسعه نسخه ۱٫۶](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/tree/feat/auth-hardening-docs-v1.6)
 - [منبع سازنده اسناد نسخه ۱٫۶](docs/releases/v1.6/source/build_release.py)
 
-نسخه ۱٫۶ فونت Noto Naskh Arabic را برای متن فارسی، صفحه‌بندی طبیعی‌تر و کنترل مستقل صفحات خالی در ناحیه بدنه PDF به‌کار می‌گیرد. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ فقط پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشرشده تلقی می‌شوند. اعتبارسنجی JWT/OIDC و کنترل نقش برای Endpoint مشاهده رجیستری به بسته افزوده شده‌اند؛ صدور توکن، صفحه ورود و مدیریت حساب به Identity Provider خارجی واگذار شده‌اند. Redis و PostgreSQL integration test واقعی نیز در CI اجرا می‌شوند.
+نسخه ۱٫۶ با فونت Noto Sans Arabic برای متن فارسی، صفحه‌بندی کنترل‌شده و بررسی مستقل صفحات خالی تولید شده است. فایل‌های PDF/DOCX/PPTX نسخه ۱٫۶ پس از موفقیت Workflow و ثبت باینری‌ها در مخزن منتشر شدند: ۵۹ PDF و ۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX. اعتبارسنجی JWT/OIDC و کنترل نقش برای Endpoint مشاهده رجیستری پیاده‌سازی شده‌اند؛ صدور توکن، صفحه ورود و مدیریت حساب به Identity Provider خارجی واگذار شده‌اند. آزمون‌های Redis و PostgreSQL واقعی نیز در CI اجرا می‌شوند.
 
 
 ### مستندات امنیتی و ماتریس v1.6
@@ -318,7 +318,7 @@ streamlit run dashboard/app.py
 - ممیزی امنیت و احراز هویت: [FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
 - راهنمای کدبه‌کد احراز هویت: [AUTHENTICATION_CODE_WALKTHROUGH_FA.md](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
 
-**خروجی کنترل‌شده CI:** ۵۹ PDF (۴۲۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Naskh Arabic؛ تصویر شخصی صفر. Workflow انتشار، پس از ادغام PR به `main`، باینری‌ها و Manifest/Checksum را در `docs/releases/v1.6/files/` commit می‌کند.
+**خروجی نهایی QA:** ۵۹ PDF (۴۶۹ صفحه)، ۳۸ DOCX و ۲۱ PPTX؛ نسبت RTL پاراگراف‌ها/Runهای فارسی/جدول‌های DOCX و پاراگراف‌های فارسی PPTX برابر ۱۰۰٪؛ فونت خروجی Noto Sans Arabic؛ تصویر شخصی صفر و ۳۷ Preview Sheet. باینری‌ها، Manifest و Checksum در `docs/releases/v1.6/files/` ثبت شده‌اند.
 
 **مرز فنی:** HMAC-SHA256، Redis Replay Guard، HTTP ingestion، اعتبارسنجی OIDC/JWT Access Token و Role-based model read پیاده‌سازی شده‌اند؛ صدور توکن و مدیریت حساب، MQTT، TLS termination و اتصال Production به KMS/Vault/HSM همچنان بر عهده استقرار/IdP خارجی هستند.
 

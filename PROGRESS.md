@@ -522,12 +522,12 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - PostgreSQL 16 و Redis 7 در Integration CI واقعی اجرا می‌شوند؛ E2E API→Redis→PostgreSQL نیز افزوده شده است.
 - آخرین Python CI پنج Job روی Python 3.11/3.12، Redis، PostgreSQL و API را با موفقیت گذرانده است.
 
-### اقلام باز بعدی
-1. OIDC/JWT و RBAC کاربران انسانی؛ مستقل از HMAC دستگاه.
+### اقلام باز پس از تکمیل فازهای بعدی
+1. چرخه عمر حساب انسانی، Login/MFA، صدور و Refresh Token در IdP خارجی؛ اعتبارسنجی OIDC/JWT و RBAC خواندن رجیستری در مخزن پیاده‌سازی شده است.
 2. MQTT امن، mutual TLS دستگاه و سیاست QoS.
 3. TLS termination، Rate Limiting توزیع‌شده، KMS/Vault/HSM و Rotation/Revocation کلید.
-4. Alembic Migration، PostgreSQL least privilege، backup/restore، TimescaleDB/Hypertable و benchmark.
-5. مدل‌رجیستری/نسخه‌بندی Artifact، توضیح‌پذیری، کالیبراسیون uncertainty و آزمون robust روی داده مجاز واقعی.
+4. Alembic baseline و آزمون PostgreSQL پیاده‌سازی شده‌اند؛ Migrationهای افزایشی آینده، Least Privilege عملیاتی، Backup/Restore/DR، TimescaleDB/Hypertable و Benchmark باقی‌اند.
+5. Scheduler/Alert Routing پایش مدل، Artifact Signing/SBOM، کالیبراسیون و آزمون Robust روی داده مجاز واقعی.
 6. پذیرش مستقل روی Windows/Linux و آزمون Gateway سخت‌افزاری.
 
 **محدودیت ادعا:** سبز بودن CI به معنی آماده بودن سرویس برای اینترنت عمومی یا اثبات عملکرد صنعتی/میدانی نیست. `MemoryReplayGuard` فقط برای توسعه محلی است؛ در Production باید Redis، PostgreSQL، TLS و مدیریت Secret عملیاتی به‌درستی پیکربندی شوند.
@@ -692,3 +692,16 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 **شاهدهای قطعی:** [Python CI #50681472165](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681472165)، [Build #50681240101](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240101)، [Validate #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145).
 
 **مرز فنی:** نمونه‌ها و Detector مرجع بر داده مصنوعی و Baselineهای آموزشی متکی‌اند. این موفقیت‌ها به معنای پذیرش مستقل سیستم‌عامل تمیز، عملکرد میدانی، HIL یا Production readiness نیستند.
+
+
+## ثبت Audit سراسری مسیر دستگاه — ۲۰ دسامبر ۲۰۲۶
+
+- [x] نتیجه تمام درخواست‌های `POST /api/v1/measurements` با Request ID مستقل ممیزی می‌شود.
+- [x] Device ID در Audit تنها پس از HMAC و Replay Guard معتبر درج می‌شود؛ Header جعلیِ درخواست ردشده ثبت نمی‌شود.
+- [x] Batch موفق و رویداد `security.ingestion` در یک تراکنش SQLite/PostgreSQL ثبت می‌شوند.
+- [x] شکست درج Audit در مسیر موفق باعث Rollback Measurement و جلوگیری از پاسخ 201 می‌شود.
+- [x] خطاهای 4xx/5xx به‌صورت رخدادهای رد/خطا ثبت می‌شوند؛ Body، Signature، Secret و Nonce وارد Audit نمی‌شوند.
+- [x] پاسخ API شامل `X-Request-ID` و در موفقیت، فیلد `request_id` است.
+- [x] تست‌های SQLite rollback، PostgreSQL atomic commit و API برای هویت تأییدشده/تأییدنشده اضافه شدند.
+
+**موارد خارج از محدوده تکمیل‌شده:** SIEM مرکزی، WORM/tamper evidence، retention/archival، Alert Routing، Failover و آزمون بار در Production.
