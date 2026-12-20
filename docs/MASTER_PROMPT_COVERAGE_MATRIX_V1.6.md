@@ -55,7 +55,7 @@
 | ۳۳ | کدهای الزامی تولید/حمله/پردازش/تشخیص/ارزیابی/DB | Partial | ماژول‌های موجود | تکمیل روش‌های مفقود و acceptance tests سرتاسری |
 | ۳۴ | استاندارد کدها | Partial | Ruff و CI | افزودن type checking، security lint و coverage gate |
 | ۳۵ | مدل رفتاری پنج حسگر | Partial | `sensor_simulator.py` | کالیبراسیون/مدل فیزیکی و operating modes واقع‌گرایانه‌تر |
-| ۳۶ | سناریوهای محیطی | Pending | سطح دشواری generator | دما/رطوبت/بار/تغییر رژیم/خرابی حسگر و نویز قابل تنظیم |
+| ۳۶ | سناریوهای محیطی | Partial / پیاده‌سازی قابل‌تنظیم | simulation/environment.py و sensor_simulator.py؛ offset دما/رطوبت، بار، تغییر رژیم، نویز و خرابی dropout/stuck/bias/drift؛ tests/test_environment_profiles.py | چندحسگره fault concurrency، مدل فیزیکی کالیبره و مقایسه robustness چند seed/مقیاس باز هستند |
 | ۳۷ | قابلیت تنظیم simulator | Partial | seed/level و پارامترهای حمله | پیکربندی یکپارچه، validation و tests برای مرزهای پارامتر |
 | ۳۸ | اصول Attack Simulation و حفظ baseline | Partial | attacks + dataset builder | آزمون مرزی/ترکیبی و audit تغییرات برای همه سناریوها |
 | ۳۹ | FDI | Partial | Attack_01 و simulator | سناریوهای ثابت/مقیاس‌دار/وابسته به فرایند و تست |
@@ -306,3 +306,12 @@
 - پشتیبانی از جابه‌جایی سراسری و جابه‌جایی محدود به گروه/حسگر برای جلوگیری از مخلوط‌شدن توزیع پایه حسگرها.
 - آزمون رتبه‌بندی ویژگی informative نسبت به noise، reproducibility، عدم mutation ورودی و اعتبارسنجی آرگومان‌ها.
 - مرز علمی: این روش وابستگی مدل به ویژگی را اندازه می‌گیرد؛ SHAP، اثر علّی یا local explanation نیست.
+
+
+## فاز سناریوساز محیطی — ۲۰ دسامبر ۲۰۲۶
+
+- EnvironmentalProfile با پارامترهای offset دما/رطوبت، مقیاس بار فرایندی، مقیاس نویز و تغییر رژیم.
+- چهار خرابی عملیاتی حسگر: dropout، stuck-at، bias و drift در پنجره مشخص.
+- همه تغییرات محیطی/خرابی‌ها برچسب حمله نمی‌گیرند و metadata پروفایل ثبت می‌شود.
+- Seed ثابت و تست‌های تکرارپذیری، سنجش اثر هر پارامتر، اعتبارسنجی پنجره/حسگر و Ground Truth separation.
+- محدودیت: مولد فیزیکی تقریبی و آموزشی است؛ خرابی هم‌زمان چند حسگر و مدل plant کالیبره باز است.

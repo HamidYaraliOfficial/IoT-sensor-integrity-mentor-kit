@@ -476,3 +476,22 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] SHAP/local explanation، counterfactual و benchmark وفاداری توضیح همچنان باز هستند.
 
 **قید علمی:** permutation importance رابطه پیش‌بینی مدل با ویژگی را نشان می‌دهد، نه علیت یا توضیح محلی هر نمونه؛ ویژگی‌های هم‌بسته ممکن است اهمیت هم را پنهان کنند.
+
+
+---
+
+## فاز سناریوساز محیطی — EnvironmentalProfile
+
+**شاخه:** feat/environmental-scenario-generator
+
+- [x] اضافه شدن EnvironmentalProfile برای offset دما و رطوبت.
+- [x] کنترل مقیاس بار فرایندی و ضریب نویز.
+- [x] تغییر رژیم در اندیس مشخص و درج operating_mode=regime_shift.
+- [x] خرابی‌های dropout، stuck-at، bias و drift با پنجره زمانی قابل تنظیم.
+- [x] ثبت پروفایل محیطی در metadata دیتاست.
+- [x] حفظ جداسازی Ground Truth: تغییر محیط و خرابی sensor به‌تنهایی attack label ایجاد نمی‌کند.
+- [x] تست تکرارپذیری، اثر offset، regime, noise، fault window و اعتبارسنجی ورودی.
+- [ ] اجرای CI روی Python 3.11/3.12 و تأیید نهایی.
+- [ ] خرابی چند حسگر به‌طور هم‌زمان، مدل‌های فیزیکی کالیبره، و Benchmark robustness با چند Seed/سطح دشواری باز هستند.
+
+**قید علمی:** داده‌های این مولد synthetic و آموزشی‌اند؛ شواهد اندازه‌گیری plant واقعی یا مدل کالیبره تجهیزات نیستند.

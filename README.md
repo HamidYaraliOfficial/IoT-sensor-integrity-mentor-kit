@@ -329,3 +329,9 @@ streamlit run dashboard/app.py
 
 - [راهنمای فارسی Permutation Feature Importance](docs/EXPLAINABILITY_FA.md)
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)
+
+
+## سناریوهای محیطی و خرابی حسگر
+
+- [راهنمای فارسی سناریوساز محیطی](docs/ENVIRONMENTAL_SCENARIOS_FA.md)
+- [پروفایل محیطی قابل‌تنظیم](src/iot_sensor_integrity/simulation/environment.py)
