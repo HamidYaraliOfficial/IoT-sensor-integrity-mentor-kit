@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
+from .monitoring_records import normalize_monitoring_report
 
 
 class SQLiteStore:
@@ -277,6 +278,54 @@ class SQLiteStore:
             row = connection.execute(
                 "SELECT COUNT(*) AS count FROM sensor_measurements"
             ).fetchone()
+        return int(row["count"])
+
+    def store_monitoring_report(self, report: Any) -> int:
+        """Persist one validated model-monitoring window and return its row ID."""
+        record = normalize_monitoring_report(report)
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """INSERT INTO model_monitoring_snapshots
+                (model_name, model_version, observed_at, sample_count, anomaly_rate,
+                 latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
+                 alerts_json, labelled_metrics_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    record["model_name"],
+                    record["model_version"],
+                    record["observed_at"].isoformat(),
+                    record["sample_count"],
+                    record["anomaly_rate"],
+                    record["latency_p50_ms"],
+                    record["latency_p95_ms"],
+                    record["missing_rates_json"],
+                    record["psi_by_feature_json"],
+                    record["alerts_json"],
+                    record["labelled_metrics_json"],
+                    record["created_at"].isoformat(),
+                ),
+            )
+            return int(cursor.lastrowid)
+
+    def monitoring_count(
+        self,
+        model_name: str | None = None,
+        model_version: str | None = None,
+    ) -> int:
+        """Count monitoring snapshots globally or for one model version."""
+        if (model_name is None) != (model_version is None):
+            raise ValueError("model_name and model_version must be supplied together")
+        if model_name is None:
+            query = "SELECT COUNT(*) AS count FROM model_monitoring_snapshots"
+            params: tuple[str, ...] = ()
+        else:
+            query = (
+                "SELECT COUNT(*) AS count FROM model_monitoring_snapshots "
+                "WHERE model_name = ? AND model_version = ?"
+            )
+            params = (model_name, model_version)
+        with self.connect() as connection:
+            row = connection.execute(query, params).fetchone()
         return int(row["count"])
 
     def backup(self, destination: str | Path) -> Path:
