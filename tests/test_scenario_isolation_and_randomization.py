@@ -51,8 +51,12 @@ def test_replay_is_ordered_by_received_at_not_stale_event_time():
         data, "replay", sensor_id="temperature-01",
         start=60, duration=12, intensity=1.0, event_id="replay-test",
     )
+    replayed["_row_id"] = range(len(replayed))
+    affected_row_ids = set(
+        replayed.loc[replayed["attack_event_id"] == "replay-test", "_row_id"]
+    )
     features = extract_temporal_features(replayed, window=8)
-    affected = features.loc[features["attack_event_id"] == "replay-test"]
+    affected = features.loc[features["_row_id"].isin(affected_row_ids)]
     assert len(affected) == 12
     assert affected["received_event_lag_seconds"].median() >= 10 * 60
     assert affected["source_record_duplicate"].eq(1.0).all()
