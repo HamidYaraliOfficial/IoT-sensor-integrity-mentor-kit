@@ -321,6 +321,7 @@ streamlit run dashboard/app.py
 
 - [راهنمای API دریافت داده دستگاه با HMAC](docs/AUTHENTICATED_INGESTION_API_FA.md)
 - [رجیستری نسخه و یکپارچگی Artifact مدل](docs/MODEL_REGISTRY_FA.md)
+- [پایش Drift و کیفیت عملیاتی مدل](docs/MODEL_MONITORING_FA.md)
 - [سناریوهای محیطی و خرابی حسگر](docs/ENVIRONMENTAL_SCENARIOS_FA.md)
 - [پیاده‌سازی API](src/iot_sensor_integrity/api/app.py)
 - [تست‌های API و Redis/PostgreSQL واقعی](tests/integration/test_ingestion_api.py)
