@@ -1174,20 +1174,23 @@ def build_python_code_guide(out):
       ("detection/","آمار مقاوم و ML کلاسیک","score/prediction"),
       ("evaluation/","Point/Event metrics","metrics JSON/report"),
       ("security/","HMAC و جلوگیری از replay","auth result + audit"),
-      ("database/","SQLite schema و persistence","stored records"),
+      ("database/","SQLite و PostgreSQL transactional persistence","stored records + atomic batch inserts"),
       ("cli/","فرمان‌های کاربری","dataset/generate/evaluate"),("dashboard/","داشبورد آفلاین Streamlit","CSV و اجرای detectorهای پایه")],[3.1,7.2,6.7],9)
     add_heading(d,"۲. نصب محیط توسعه",1)
     add_code(d,"python -m venv .venv\n# Windows PowerShell\n.venv\\Scripts\\Activate.ps1\n# Linux/macOS\nsource .venv/bin/activate\npython -m pip install --upgrade pip\npip install -e \".[dev]\"\npytest -q\nruff check src tests")
-    add_heading(d,"۳. فرمان‌های CLI نمونه",1)
+    add_heading(d,"۳. نصب اختیاری PostgreSQL",1)
+    add_code(d,"pip install -e \".[database]\"")
+    add_code(d,"# Set IOT_POSTGRES_URL in the environment; never commit credentials.\\nfrom iot_sensor_integrity.database import PostgresStore\\n\\nstore = PostgresStore()\\nstore.initialize()\\nprint(store.health_check())\\n# store_dataframe writes device/sensor/scenario/event/measurements in one transaction\\nstore.close()")
+    add_heading(d,"۴. فرمان‌های CLI نمونه",1)
     add_code(d,"iot-integrity dataset --samples-per-sensor 1000 --seed 42 --level 1\niot-integrity generate --samples 1000 --seed 42 --attack none\niot-integrity generate --samples 1000 --seed 42 \\\n  --attack false_data_injection --sensor-id temperature-01 \\\n  --start 300 --duration 60 --intensity 5\niot-integrity evaluate data/generated/sensor_data.csv \\\n  --sensor-id temperature-01 --threshold 3.5")
-    add_heading(d,"۴. قراردادهای فنی مهم",1)
+    add_heading(d,"۵. قراردادهای فنی مهم",1)
     add_bullets(d,["داده خام هرگز درجا overwrite نشود؛ transform روی کپی مستقل اجرا شود.","تمام زمان‌ها UTC و event_time از received_at جدا باشد.","Ground Truth مانند label، attack_type، attack_event_id و original_value وارد Feature Model نشود.","Random seed در هر Generator و Model ثبت شود.","هر Detector باید score و decision را از label حقیقت مبنا جدا نگه دارد.","Queryها پارامتری باشند و Secret در متغیر محیطی/Secret Manager ذخیره شود."])
-    add_heading(d,"۵. نمونه امضای HMAC",1)
+    add_heading(d,"۶. نمونه امضای HMAC",1)
     add_code(d,"import hmac, hashlib\n\ndef sign(key: bytes, body: bytes) -> str:\n    return hmac.new(key, body, hashlib.sha256).hexdigest()\n\ndef verify(key: bytes, body: bytes, signature: str) -> bool:\n    return hmac.compare_digest(sign(key, body), signature)")
-    add_callout(d,"محدودیت امنیتی","HMAC اعتبار کلید و تمامیت پیام را کنترل می‌کند؛ حقیقت فیزیکی مقدار را اثبات نمی‌کند. Replay Guard حافظه‌ای برای multi-worker کافی نیست.",PALE_AMBER,AMBER)
-    add_heading(d,"۶. تست و کیفیت کد",1)
+    add_callout(d,"محدودیت امنیتی","HMAC اعتبار کلید و تمامیت بدنه درخواست را کنترل می‌کند، نه حقیقت فیزیکی مقدار را. RedisReplayGuard پایه چند Worker را با Store مشترک پوشش می‌دهد؛ Failover، ACL/TLS، persistence و مدیریت چرخه کلید Production هنوز باید آزموده شوند.",PALE_AMBER,AMBER)
+    add_heading(d,"۷. تست و کیفیت کد",1)
     add_bullets(d,["Unit tests برای هر تبدیل حمله، boundary و validation لازم است.","Integration test باید زنجیره generator→attack→features→detector→evaluation→database را پوشش دهد.","برای ورودی خالی، NaN، Timestamp نامعتبر و شناسه ناشناخته آزمون منفی تعریف شود.","Performance test زمان/حافظه و inference latency را با حجم‌های متفاوت بسنجند."])
-    add_heading(d,"۷. مرز وضعیت فعلی",1)
+    add_heading(d,"۸. مرز وضعیت فعلی",1)
     add_table(d,["قابلیت","وضعیت"],[("شبیه‌ساز پنج حسگر و شش حمله آفلاین","موجود"),("Baseline آماری: Robust Z، Rate of Change، EWMA، CUSUM، IQR، Stuck-at","موجود در کتابخانه و داشبورد آفلاین"),("Isolation Forest و Random Forest","ماژول اختیاری scikit-learn"),("Attack-type classifier","ماژول اختیاری scikit-learn"),("PyTorch: MLP، CNN1D، LSTM، GRU و Autoencoder","ماژول اختیاری؛ CPU validation؛ Benchmark جامع باز"),("داشبورد Streamlit آفلاین","موجود؛ بارگذاری CSV/داده نمونه؛ بدون اتصال زنده"),("SQLite","موجود"),("PostgreSQL","PostgresStore و Integration Test واقعی PostgreSQL 16 موجود؛ Migration/benchmark باز"),("TimescaleDB","Hypertable فعال نشده و benchmark نشده"),("API امن و MQTT زنده","پیاده‌سازی نشده")],[7.8,9.2],8.8)
     p=out/"IoT_Sensor_Integrity_Python_Code_Guide_FA_v1.6.docx"; d.save(p); return p
 
@@ -1318,7 +1321,7 @@ def build_competition_presentation_guide(out):
 
 def build_database_guide(out):
     d=init_doc("راهنمای مدیریت پایگاه داده")
-    cover(d,"راهنمای مدیریت پایگاه داده","SQLite اجرایی، قراردادهای ذخیره‌سازی و مسیر توسعه PostgreSQL","Database administration guide")
+    cover(d,"راهنمای مدیریت پایگاه داده","SQLite و PostgreSQL اختیاری، تراکنش، Schema و مسیر توسعه TimescaleDB","Database administration guide")
     add_heading(d,"۱. مدل داده",1)
     add_figure(d,Path(__file__).resolve().parent/"visuals"/"iot_data_model_er.png","مدل مفهومی موجودیت‌ها؛ شکل به معنای پیاده‌سازی همه جدول‌ها نیست.")
     add_table(d,["جدول/موجودیت","مسئولیت"],[("devices / sensors","هویت دستگاه و نوع/واحد حسگر"),("sensor_measurements","رکورد خام اندازه‌گیری"),("scenarios / datasets","تنظیمات Seed، نسخه و منشأ"),("attack_events / attack_event_sensors","رخداد و حسگرهای متأثر"),("detection_results / alerts","Prediction نقطه‌ای و رخداد تجمیع‌شده"),("model_versions / experiments","نسخه مدل و پیکربندی آزمایش"),("system_logs / sensor_health","ردیابی سامانه و سلامت حسگر")],[5.3,11.7],9.4)
@@ -1326,14 +1329,18 @@ def build_database_guide(out):
     add_code(d,"python -c \"from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(); s.initialize(); print(s.health_check())\"")
     add_heading(d,"۳. ذخیره داده و کنترل تراکنش",1)
     add_code(d,"from iot_sensor_integrity.database import SQLiteStore\nfrom iot_sensor_integrity.simulation import build_synthetic_dataset\n\ndata, metadata = build_synthetic_dataset(seed=42, level=1)\nstore = SQLiteStore('data/iot_integrity.sqlite3')\nstore.initialize()\nrows = store.store_dataframe(data, random_seed=42)\nprint(rows)")
-    add_heading(d,"۴. Backup و Restore",1)
+    add_heading(d,"۴. راه‌اندازی PostgreSQL",1)
+    add_code(d,"pip install -e \".[database]\"\\n# Set IOT_POSTGRES_URL in the environment; never commit credentials.")
+    add_code(d,"from iot_sensor_integrity.database import PostgresStore\\nfrom iot_sensor_integrity.simulation import build_synthetic_dataset\\n\\ndata, metadata = build_synthetic_dataset(seed=42, level=1)\\nstore = PostgresStore()\\nstore.initialize()\\nrows = store.store_dataframe(data, generator_version=\\"0.1.0\\", random_seed=42)\\nprint(rows, store.measurement_count())\\nstore.close()")
+    add_callout(d,"مرز دامنه","PostgreSQL 16 در CI برای schema، درج تراکنشی، حفظ شواهد Replay و rollback تست می‌شود. Alembic Migration، backup/restore عملیاتی، role security و TimescaleDB/Hypertable هنوز تکمیل نشده‌اند.",PALE_AMBER,AMBER)
+    add_heading(d,"۵. Backup و Restore",1)
     add_bullets(d,["قبل از Backup، فرایندهای write را کنترل و Snapshot سازگار تهیه کنید.","Backup باید به مسیر جداگانه، با timestamp و checksum ذخیره شود.","Restore را روی دیتابیس آزمایشی انجام دهید و health check و row count را مقایسه کنید.","فایل‌های دیتابیس واقعی و backup حساس نباید وارد Git عمومی شوند."])
-    add_heading(d,"۵. طراحی Query و Index",1)
+    add_heading(d,"۶. طراحی Query و Index",1)
     add_bullets(d,["Index ترکیبی روی sensor_id و event_time برای پرس‌وجوهای زمانی بررسی شود.","از SELECT * روی جدول‌های پرحجم خودداری کنید.","Query پارامتری استفاده کنید؛ SQL string formatting برای مقدار کاربر ممنوع است.","Timestamp به UTC و format ثابت ذخیره شود."])
-    add_heading(d,"۶. وضعیت PostgreSQL/TimescaleDB",1)
-    add_callout(d,"وضعیت فعلی","مستندات و Schema اولیه وجود دارند، اما connector، migration، integration test، role-based access و benchmark PostgreSQL/Timescale هنوز تکمیل نشده‌اند.",PALE_AMBER,AMBER)
-    add_heading(d,"۷. پذیرش و آزمون",1)
-    add_table(d,["آزمون","معیار پذیرش"],[("Initialize","ساخت تمام جداول/Indexها بدون خطا"),("CRUD","ثبت، خواندن، به‌روزرسانی و بازیابی"),("FK/Constraint","رد رکورد نامعتبر"),("Backup/Restore","برابری checksum/row count در سناریوی تست"),("Replay evidence","ثبت رکورد بازپخش بدون حذف اثر منشأ"),("Load test","گزارش latency و throughput با حجم مشخص")],[4.2,12.8],9.2)
+    add_heading(d,"۷. وضعیت PostgreSQL/TimescaleDB",1)
+    add_callout(d,"وضعیت فعلی","PostgresStore و Schema مستقل PostgreSQL وجود دارند؛ CI روی PostgreSQL 16 چهار تست Integration را اجرا می‌کند. Alembic Migration، backup/restore Production، role security، performance benchmark و TimescaleDB/Hypertable باقی‌اند.",PALE_BLUE,BLUE)
+    add_heading(d,"۸. پذیرش و آزمون",1)
+    add_table(d,["آزمون","معیار پذیرش"],[("Initialize","ساخت idempotent جداول و Indexهای SQLite/PG"),("PostgreSQL Integration","ثبت دسته‌ای روی PostgreSQL 16؛ چهار تست CI"),("Transaction rollback","رد measurement نامعتبر و rollback دستگاه/حسگر/سناریو"),("Replay evidence","حفظ Source ID و Sequence تکراری"),("CRUD/Backup","CRUD کامل، backup/restore و checksum هنوز باز"),("Load test","latency/throughput benchmark هنوز باز")],[4.2,12.8],9.2)
     p=out/"IoT_Sensor_Integrity_Database_Administration_Guide_FA_v1.6.docx"; d.save(p); return p
 
 def build_troubleshooting_guide(out):
