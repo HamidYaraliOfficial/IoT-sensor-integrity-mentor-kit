@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant D as Device/Gateway
+    participant G as Ingestion API
+    participant K as Device Key Provider
+    participant R as Replay Guard
+    participant V as Schema Validator
+    participant DB as Storage
+    D->>D: Build canonical request
+    D->>D: HMAC-SHA256(body hash + headers)
+    D->>G: HTTPS request + signature headers
+    G->>K: Resolve device_id + key_id
+    K-->>G: Device secret
+    G->>G: Validate timestamp and signature
+    G->>R: Atomic nonce registration
+    R-->>G: Fresh nonce
+    G->>V: Validate payload schema
+    V-->>G: Valid / invalid
+    G->>DB: Store raw record + audit event
+    DB-->>D: Acceptance response
