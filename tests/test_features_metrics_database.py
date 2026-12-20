@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
+
 from iot_sensor_integrity.database import SQLiteStore
-from iot_sensor_integrity.evaluation import point_metrics
+from iot_sensor_integrity.evaluation import event_metrics, point_metrics
 from iot_sensor_integrity.features import extract_temporal_features
-from iot_sensor_integrity.simulation import generate_sensor_data
+from iot_sensor_integrity.ingestion import validate_measurements
+from iot_sensor_integrity.simulation import build_synthetic_dataset, generate_sensor_data
 
 
 def test_features_exclude_ground_truth() -> None:
@@ -26,12 +29,59 @@ def test_binary_metrics() -> None:
     assert result["f1"] == 0.8
 
 
-def test_sqlite_initialization_and_backup(tmp_path: Path) -> None:
+def test_dataset_builder_is_fully_reproducible() -> None:
+    first, first_metadata = build_synthetic_dataset(samples_per_sensor=1_000, seed=123, level=1)
+    second, second_metadata = build_synthetic_dataset(samples_per_sensor=1_000, seed=123, level=1)
+    pd.testing.assert_frame_equal(first, second)
+    assert first_metadata == second_metadata
+    assert set(first.loc[first["label"] == 1, "attack_type"]) == {
+        "false_data_injection",
+        "replay",
+        "sensor_freezing",
+        "gradual_drift",
+        "spike_injection",
+        "cross_sensor_inconsistency",
+    }
+
+
+def test_validation_keeps_suspicious_rows_and_reports_them() -> None:
+    data, _ = build_synthetic_dataset(samples_per_sensor=1_000, seed=123, level=1)
+    report = validate_measurements(data)
+    assert report.is_valid
+    assert report.row_count == len(data)
+    assert report.duplicate_identity_count > 0
+    assert any("sequence" in warning.lower() for warning in report.warnings)
+
+
+def test_event_level_metrics_count_attack_events() -> None:
+    data, _ = build_synthetic_dataset(samples_per_sensor=1_000, seed=124, level=1)
+    report = event_metrics(data, data["label"].astype(bool))
+    assert report["event_count"] == 6
+    assert report["detected_events"] == 6
+    assert report["event_recall"] == 1.0
+    assert report["mean_detection_delay_seconds"] == 0.0
+
+
+def test_sqlite_initialization_store_and_backup(tmp_path: Path) -> None:
+    data, metadata = build_synthetic_dataset(samples_per_sensor=1_000, seed=125, level=1)
     database = SQLiteStore(tmp_path / "main.sqlite3")
     database.initialize()
     assert database.health_check()["status"] == "ok"
+
+    inserted = database.store_dataframe(data, random_seed=int(metadata["seed"]))
+    assert inserted == len(data)
+    assert database.measurement_count() == len(data)
+
+    with database.connect() as connection:
+        event_count = connection.execute("SELECT COUNT(*) FROM attack_events").fetchone()[0]
+        replay_rows = connection.execute(
+            "SELECT COUNT(*) FROM sensor_measurements WHERE attack_type = 'replay'"
+        ).fetchone()[0]
+    assert event_count == 6
+    assert replay_rows > 0
 
     backup_path = database.backup(tmp_path / "backup" / "copy.sqlite3")
     assert backup_path.exists()
     backup = SQLiteStore(backup_path)
     assert backup.health_check()["status"] == "ok"
+    assert backup.measurement_count() == len(data)
