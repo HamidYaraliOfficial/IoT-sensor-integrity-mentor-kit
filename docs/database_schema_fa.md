@@ -129,7 +129,28 @@ python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(
 
 این فرمان فایل محلی دیتابیس را در مسیر پیش‌فرض `data/iot_integrity.sqlite3` می‌سازد. این فایل در Git نادیده گرفته می‌شود.
 
-## ۶. پشتیبان‌گیری
+## ۶. Migration نسخه‌بندی‌شده با Alembic
+
+نصب وابستگی‌های پایگاه داده شامل Alembic است:
+
+```bash
+pip install -e ".[database]"
+```
+
+از ریشه مخزن، برای ایجاد/ارتقای Schema:
+
+```bash
+alembic upgrade head
+alembic current
+```
+
+این نسخه یک Baseline idempotent دارد: فایل `schema.sql` برای SQLite و `schema_postgres.sql` برای PostgreSQL اجرا می‌شود؛ هر دو از `CREATE TABLE/INDEX IF NOT EXISTS` استفاده می‌کنند. بنابراین اجرای آن روی دیتابیس خالی جداول را می‌سازد و روی دیتابیسی که قبلاً با `SQLiteStore.initialize()` یا `PostgresStore.initialize()` ساخته شده، داده‌های موجود را حذف نمی‌کند و Revision را ثبت می‌کند.
+
+**نکته مهم:** Baseline نخستین عمداً downgrade مخرب ندارد، چون ممکن است روی دیتابیسی با داده قبلی اجرا شود. برای تست پاک‌سازی کامل، دیتابیس آزمایشی مستقل بسازید و آن را حذف کنید؛ روی دیتابیس عملیاتی `alembic downgrade base` اجرا نکنید. تغییرات Schema آینده باید با Revisionهای افزایشی و downgradeهای کنترل‌شده نوشته شوند.
+
+CI، Migration را روی SQLite و یک Schema ایزوله در PostgreSQL 16 دو بار اجرا می‌کند و انتظار دارد اجرای دوم idempotent باشد و جدول `model_monitoring_snapshots` نیز حاضر بماند.
+
+## ۷. پشتیبان‌گیری
 
 ```python
 from iot_sensor_integrity.database import SQLiteStore
@@ -140,15 +161,15 @@ backup_path = store.backup("backups/iot_integrity_backup.sqlite3")
 print(backup_path)
 ```
 
-## ۷. امنیت
+## ۸. امنیت
 
 از Query پارامتری استفاده کنید؛ Secret و رمز دیتابیس را در متغیر محیطی یا Secret Manager قرار دهید. حساب برنامه در پایگاه داده عملیاتی نباید دسترسی مدیر داشته باشد. Backup حساس باید رمزنگاری و سیاست نگهداری/حذف مشخص داشته باشد.
 
-## ۸. محدودیت‌ها
+## ۹. محدودیت‌ها
 
 - این Schema نسخه آموزشی و پایه است.
-- Migration versioned هنوز اضافه نشده است.
+- Baseline نسخه‌بندی‌شده Alembic افزوده شده است؛ Revisionهای incremental آینده، schema diff و downgrade کنترل‌شده همچنان نیازمند توسعه‌اند.
 - تست عملکرد و Query Plan روی داده حجیم انجام نشده است.
-- PostgreSQL adapter و آزمون integration روی PostgreSQL 16 در CI وجود دارند؛ Migration، backup/restore، load benchmark و TimescaleDB هنوز باقی‌اند.
+- PostgreSQL adapter و Integration/Migration CI روی PostgreSQL 16 وجود دارند؛ backup/restore، load benchmark و TimescaleDB هنوز باقی‌اند.
 
 </div>
