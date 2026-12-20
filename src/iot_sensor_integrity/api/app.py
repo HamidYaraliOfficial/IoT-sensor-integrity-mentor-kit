@@ -78,42 +78,44 @@ def _environment_settings() -> AuthSettings:
         raise RuntimeError("Invalid IOT_AUTH_MAX_CLOCK_SKEW/IOT_AUTH_NONCE_TTL") from exc
 
 
-def _runtime_dependencies() -> tuple[DeviceKeyStore, Any, MeasurementStore, AuthSettings, bool]:
-    """Build local or production dependencies without unsafe production fallbacks."""
+def _create_replay_guard() -> tuple[Any, Any | None]:
+    """Create Redis replay storage, or a local in-memory guard outside production."""
     environment = os.getenv("IOT_ENV", "development").strip().lower()
     production = environment in {"prod", "production"}
-    key_store = DeviceKeyStore.from_environment()
-
     redis_url = os.getenv("IOT_REDIS_URL")
-    if redis_url:
-        try:
-            import redis
-        except ImportError as exc:  # pragma: no cover - optional runtime dependency
+    if not redis_url:
+        if production:
             raise RuntimeError(
-                "Install the 'auth-distributed' extra to use IOT_REDIS_URL"
-            ) from exc
-        redis_client = redis.Redis.from_url(redis_url, decode_responses=True)
-        replay_guard = RedisReplayGuard(redis_client)
-    elif production:
-        raise RuntimeError("IOT_REDIS_URL is required in production; MemoryReplayGuard is unsafe")
-    else:
-        replay_guard = MemoryReplayGuard()
+                "IOT_REDIS_URL is required in production; MemoryReplayGuard is unsafe"
+            )
+        return MemoryReplayGuard(), None
 
+    try:
+        import redis
+    except ImportError as exc:  # pragma: no cover - optional runtime dependency
+        raise RuntimeError(
+            "Install the 'auth-distributed' extra to use IOT_REDIS_URL"
+        ) from exc
+    client = redis.Redis.from_url(redis_url, decode_responses=True)
+    return RedisReplayGuard(client), client
+
+
+def _create_store() -> MeasurementStore:
+    """Create PostgreSQL in production and SQLite only for local development."""
+    environment = os.getenv("IOT_ENV", "development").strip().lower()
+    production = environment in {"prod", "production"}
     postgres_url = os.getenv("IOT_POSTGRES_URL")
     if postgres_url:
-        try:
-            from iot_sensor_integrity.database import PostgresStore
-        except ImportError as exc:  # pragma: no cover - package import is stable
-            raise RuntimeError("PostgreSQL adapter is unavailable") from exc
-        store = PostgresStore(postgres_url)
-        store.initialize()
-    elif production:
-        raise RuntimeError("IOT_POSTGRES_URL is required in production")
-    else:
-        store = SQLiteStore(os.getenv("IOT_SQLITE_PATH", "data/iot_integrity.sqlite3"))
-        store.initialize()
+        from iot_sensor_integrity.database import PostgresStore
 
-    return key_store, replay_guard, store, _environment_settings(), True
+        postgres_store = PostgresStore(postgres_url)
+        postgres_store.initialize()
+        return postgres_store
+    if production:
+        raise RuntimeError("IOT_POSTGRES_URL is required in production")
+    sqlite_store = SQLiteStore(os.getenv("IOT_SQLITE_PATH", "data/iot_integrity.sqlite3"))
+    sqlite_store.initialize()
+    return sqlite_store
 
 
 def create_app(
@@ -136,14 +138,25 @@ def create_app(
     if max_body_bytes <= 0 or max_records <= 0:
         raise ValueError("max_body_bytes and max_records must be positive")
 
-    owns_dependencies = False
-    if key_store is None or replay_guard is None or store is None or settings is None:
-        defaults = _runtime_dependencies()
-        default_key_store, default_guard, default_store, default_settings, owns_dependencies = defaults
-        key_store = key_store or default_key_store
-        replay_guard = replay_guard or default_guard
-        store = store or default_store
-        settings = settings or default_settings
+    owns_store = store is None
+    owns_replay_client = False
+    replay_client = None
+    if key_store is None:
+        key_store = DeviceKeyStore.from_environment()
+    if replay_guard is None:
+        replay_guard, replay_client = _create_replay_guard()
+        owns_replay_client = replay_client is not None
+    if store is None:
+        store = _create_store()
+    if settings is None:
+        settings = _environment_settings()
+
+    environment = os.getenv("IOT_ENV", "development").strip().lower()
+    if environment in {"prod", "production"}:
+        if isinstance(replay_guard, MemoryReplayGuard):
+            raise RuntimeError("MemoryReplayGuard is forbidden in production")
+        if isinstance(store, SQLiteStore):
+            raise RuntimeError("SQLiteStore is forbidden in production")
 
     assert key_store is not None
     assert replay_guard is not None
@@ -208,12 +221,19 @@ def create_app(
                     detail="Request body is too large",
                 )
 
-        raw_body = await request.body()
-        if len(raw_body) > max_body_bytes:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="Request body is too large",
-            )
+        # Enforce the limit while streaming, including clients that omit
+        # Content-Length. Do not buffer an unbounded body before checking it.
+        chunks: list[bytes] = []
+        received_bytes = 0
+        async for chunk in request.stream():
+            received_bytes += len(chunk)
+            if received_bytes > max_body_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Request body is too large",
+                )
+            chunks.append(chunk)
+        raw_body = b"".join(chunks)
 
         try:
             # Authenticate exactly the bytes received, before parsing JSON.
@@ -232,7 +252,7 @@ def create_app(
             ) from exc
 
         try:
-            payload = json.loads(raw_body)
+            payload = json.loads(raw_body.decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -293,13 +313,43 @@ def create_app(
                     detail=f"Record {index} is missing required fields",
                 )
             sequence = item["sequence_number"]
-            if isinstance(sequence, bool) or not isinstance(sequence, int):
+            if (
+                isinstance(sequence, bool)
+                or not isinstance(sequence, int)
+                or sequence < 0
+                or sequence > 9_223_372_036_854_775_807
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Record {index} sequence_number must be an integer",
+                    detail=f"Record {index} sequence_number must be a non-negative 64-bit integer",
+                )
+            for field in ("timestamp", "sensor_id", "sensor_type", "unit"):
+                if not isinstance(item[field], str) or not item[field].strip():
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail=f"Record {index} field {field} must be a non-empty string",
+                    )
+            if "event_time" in item and (
+                not isinstance(item["event_time"], str) or not item["event_time"].strip()
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Record {index} field event_time must be a non-empty string",
+                )
+            if isinstance(item["value"], bool) or not isinstance(item["value"], (int, float)):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Record {index} value must be numeric",
                 )
 
             source_id = item.get("source_record_id")
+            if source_id is not None and (
+                not isinstance(source_id, str) or not source_id.strip()
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Record {index} source_record_id must be a non-empty string",
+                )
             if source_id is None:
                 source_id = f"{device_id}:{sequence}"
             event_time = item.get("event_time", item["timestamp"])
@@ -359,12 +409,17 @@ def create_app(
             "warnings": report.warnings,
         }
 
-    if owns_dependencies:
+    if owns_store or owns_replay_client:
         @app.on_event("shutdown")
         def close_owned_dependencies() -> None:
-            close = getattr(store, "close", None)
-            if callable(close):
-                close()
+            if owns_store:
+                close = getattr(store, "close", None)
+                if callable(close):
+                    close()
+            if owns_replay_client and replay_client is not None:
+                close = getattr(replay_client, "close", None)
+                if callable(close):
+                    close()
 
     return app
 
