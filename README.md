@@ -218,3 +218,7 @@ python experiments/scripts/run_synthetic_attack_classification.py --seeds 42 43 
 در نسخهٔ جاری، sample_index ترتیب ثابت نمونه‌های اولیه را نگه می‌دارد. انتخاب پنجرهٔ حمله و بلوک منبع Replay بر مبنای همین index انجام می‌شود، نه ترتیب تصادفی پس از تغییر timestamp. خروجی شبیه‌ساز و پردازش مدل بر اساس received_at مرتب می‌شود؛ زمان داخل payload (event_time و sequence_number) در Replay قدیمی می‌ماند تا شواهد Replay از بین نرود.
 
 Event-Level به‌صورت پیش‌فرض received_at را ساعت رخداد می‌گیرد و event_time دستگاه را نیز در نتیجه نگه می‌دارد. برای مقایسهٔ صریح، می‌توان timeline_column="event_time" تعیین کرد. این تفکیک برای گزارش Detection Delay و False Alarms per Hour ضروری است.
+
+
+## کنترل نشت ویژگی‌های ردیابی و ارزیابی بازپخش
+sample_index صرفاً شناسهٔ ترتیب داخلی مولد و اعمال حمله است و از ماتریس Feature مدل حذف شده است. sequence_number و شناسهٔ منشأ پیام، به‌عنوان داده‌های واقعی در لایهٔ ورودی باقی می‌مانند تا Replay قابل شناسایی باشد. نتایج v0.4 پس از اصلاح receive-clock دوباره تولید می‌شوند و فایل‌های قبلی نباید با گزارش جدید مخلوط شوند.

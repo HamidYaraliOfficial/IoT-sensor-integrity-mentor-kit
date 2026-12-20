@@ -9,6 +9,11 @@ on:
       - 'src/iot_sensor_integrity/simulation/dataset_builder.py'
       - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
       - 'src/iot_sensor_integrity/features/temporal.py'
+      - 'src/iot_sensor_integrity/attacks/scenarios.py'
+      - 'src/iot_sensor_integrity/simulation/sensor_simulator.py'
+      - 'src/iot_sensor_integrity/evaluation/event_metrics.py'
+      - 'tests/test_replay_receive_order.py'
+      - 'tests/test_event_metrics_receive_clock.py'
       - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
       - 'tests/test_ml_attack_classification.py'
       - 'tests/test_grouped_splitting.py'
@@ -47,7 +52,7 @@ jobs:
           python -m pip install -e ".[ml,dev]"
       - name: Run group-split, attack-type and simulator tests
         run: |
-          pytest -q tests/test_grouped_splitting.py tests/test_ml_attack_classification.py tests/test_scenario_isolation_and_randomization.py tests/test_simulation_attacks.py tests/test_features_metrics_database.py
+          pytest -q tests/test_grouped_splitting.py tests/test_ml_attack_classification.py tests/test_scenario_isolation_and_randomization.py tests/test_simulation_attacks.py tests/test_features_metrics_database.py tests/test_replay_receive_order.py tests/test_event_metrics_receive_clock.py tests/test_event_metrics_extended.py tests/test_event_postprocessing.py
           ruff check src tests experiments
       - name: Run reproducible synthetic attack-type experiment
         run: |

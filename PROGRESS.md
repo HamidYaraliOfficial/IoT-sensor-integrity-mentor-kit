@@ -222,3 +222,9 @@ SHA-256 آرشیو:
 - ویژگی‌سازی و تشخیص sequence rollback بر مبنای ترتیب دریافت انجام می‌شود.
 - event_metrics در صورت وجود received_at آن را به‌عنوان event clock پیش‌فرض برمی‌گزیند؛ زمان دستگاه جداگانه در event_matches ذخیره می‌شود.
 - تست‌های اختصاصی ترتیب Replay، حملهٔ متوالی بعد از Replay، duplicate source و Detection Delay بر مبنای receive time افزوده شده‌اند.
+
+
+### تکمیل کنترل نشت و ارزیابی مجدد v0.4
+- sample_index صرفاً برای ترتیب ثابت سناریو/حمله استفاده می‌شود و وارد Feature Matrix مدل نمی‌شود.
+- Workflow اختیاری ML اکنون تست‌های Replay receive-order و event clock را هم اجرا می‌کند.
+- خروجی v0.4 باید با Event-Level evaluator مبتنی بر received_at بازتولید و سپس commit شود.

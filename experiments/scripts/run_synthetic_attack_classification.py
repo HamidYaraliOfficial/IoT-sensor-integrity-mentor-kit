@@ -135,7 +135,7 @@ def run_experiment(
         feature_frame["sensor_type"], prefix="sensor_type", dtype=float
     )
     excluded = {
-        "_sample_ref", "scenario_id", "sensor_id", "device_id", "sensor_type",
+        "_sample_ref", "sample_index", "scenario_id", "sensor_id", "device_id", "sensor_type",
         "timestamp", "received_at", "event_time", "unit", "operating_mode",
     }
     numeric = feature_frame.drop(columns=list(excluded), errors="ignore").select_dtypes(

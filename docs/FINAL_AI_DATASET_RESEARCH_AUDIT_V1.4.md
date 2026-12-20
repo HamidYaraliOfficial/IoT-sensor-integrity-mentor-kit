@@ -67,3 +67,7 @@ SWaT، WADI، BATADAL، HAI، Tennessee Eastman، TON_IoT و Edge-IIoTset فقط
 - event_time و timestamp دستگاه به‌عنوان زمان مبدأ داده باقی می‌مانند؛ اختلاف received_at و event_time، sequence reset و duplicate source برای Replay استفاده می‌شوند.
 - ارزیابی تأخیر رخداد بر اساس received_at است؛ تأخیر منبعی داخل پیام به‌عنوان شاهد جداگانه ثبت می‌شود.
 - نتایج v0.4 همچنان synthetic هستند و نباید معادل benchmark صنعتی تعبیر شوند.
+
+
+### کنترل متغیرهای کمکی
+sample_index یک شناسهٔ داخلی برای ترتیب اولیهٔ نمونه‌سازی است، نه سیگنال قابل مشاهدهٔ حسگر. این ستون از ماتریس مدل حذف شده است؛ sequence_number و source_record_id در صورت وجود در پیام ورودی به‌عنوان شواهد عملیاتی Replay قابل استفاده‌اند. ارزیابی Event-Level بر ساعت دریافت Gateway انجام می‌شود.
