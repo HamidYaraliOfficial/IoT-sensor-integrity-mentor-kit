@@ -150,7 +150,8 @@ def test_device_mqtt_message_is_authenticated_and_committed_via_http_api() -> No
         )
         bridge = MQTTIngestionBridge(bridge_settings)
         bridge.start()
-        time.sleep(0.5)
+        if not bridge.wait_until_subscribed(timeout=10):
+            raise RuntimeError("MQTT bridge did not receive a successful SUBACK")
 
         connect_event = threading.Event()
         publisher = mqtt.Client(
