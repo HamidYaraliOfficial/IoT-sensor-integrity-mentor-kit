@@ -885,7 +885,8 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 ### مرزهای باقی‌مانده
 
-- [ ] Reload فعلی یک API داخلی درون‌پردازه‌ای است؛ endpoint مدیریتی HTTP، watcher خودکار و هماهنگ‌کننده Refresh چند Worker/Host وجود ندارد. در استقرار فعلی بدون Hook داخلی، از Restart چرخشی استفاده کنید.
+- [x] Endpoint مدیریتی `POST /api/v1/admin/device-keys/reload` با OIDC، Role و Scope اختصاصی و Audit intent/result افزوده شد؛ فقط پردازه دریافت‌کننده را تغییر می‌دهد.
+- [ ] watcher خودکار و fan-out هماهنگ چند Worker/Host هنوز وجود ندارد؛ در استقرار چندپردازه باید Endpoint هر Worker جداگانه فراخوانی شود یا Restart چرخشی orchestrator اجرا گردد.
 - [ ] KMS/Vault/HSM، TLS termination، Rate Limiting توزیع‌شده، Redis Failover/ACL/TLS/Persistence، SIEM/WORM و عملیات DR/Load هنوز وابسته به استقرار Production هستند.
 - [ ] پذیرش دستی Desktop، HIL/Gateway واقعی، داده میدانی مجاز و ارزیابی Cross-Domain همچنان انجام نشده‌اند.
 - [ ] کل پروژه آموزشی/پژوهشی طبق ماتریس ۱۷۱ الزام هنوز نهایی نیست؛ بخش‌های Partial/Blocked در ماتریس و سند پذیرش حفظ شده‌اند.
@@ -906,7 +907,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] رویدادهای درخواست، موفقیت و شکست با `event_type=security.credential_management` ثبت می‌شوند؛ Token، Secret و مقدار کلید در پیام Audit قرار نمی‌گیرد.
 - [x] در صورت نامعتبر بودن Secret جدید، Reload شکست می‌خورد و Mapping فعال قبلی حفظ می‌شود.
 - [x] پاسخ موفق `scope=this_api_process` را اعلام می‌کند؛ این Endpoint فقط پردازه دریافت‌کننده را تغییر می‌دهد و به سایر Workerها/Hostها fan-out نمی‌کند.
-- [x] پنج تست API برای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر و توقف عملیات در صورت خرابی Audit intent افزوده شدند.
+- [x] شش تست API برای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر، خرابی Audit قبل از Reload و شکست Audit نهایی پس از Reload افزوده و اجرا شدند.
 - [x] فایل نمونه محیط، Runbook، راهنمای کدبه‌کد، OIDC/RBAC، API guide، Security guide، README، ماتریس پوشش و سند پذیرش با Endpoint جدید همگام شدند.
 
 ### Commitهای این فاز
@@ -929,7 +930,37 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 ### محدودیت و وضعیت تست
 
 - [x] Endpoint به‌صورت per-process پیاده‌سازی شده؛ مسیر fan-out چند Worker/Host، watcher، هماهنگی orchestrator و KMS/Vault/HSM همچنان خارج از محدوده کد است.
-- [ ] CI کامل آخرین Commit این فاز هنوز در حال اجراست؛ نتیجه تست‌های جدید و تمام Workflowها پس از پایان GitHub Actions ثبت می‌شود.
+- [x] CI روی Commit کد `5f6d2f7c` کامل شد: Python CI پنج Job، Clean OS چهار Runner، Gitleaks، SBOM و Synthetic Benchmark همگی موفق شدند. جزئیات در الحاقیه بعدی آمده است.
 - [ ] تست End-to-End با Identity Provider واقعی و چند Worker واقعی هنوز انجام نشده؛ تست‌های فعلی از Fake OIDC verifier برای API و CI استفاده می‌کنند.
 
 **قید امنیتی:** یک پاسخ موفق از Load Balancer، همه Workerها را Reload نمی‌کند. اپراتور باید هر پردازه را از مسیر مدیریتی داخلی هدف بگیرد یا Restart چرخشی اجرا کند. این Endpoint را بدون TLS و محدودیت شبکه مدیریتی در معرض اینترنت عمومی قرار ندهید.
+
+## نتیجه نهایی آزمون Endpoint مدیریت کلید و سخت‌سازی CI — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`
+
+- [x] Python CI #50743134958: هر پنج Job موفق؛ Unit Test و Ruff روی Python 3.11 و 3.12، API/OIDC Integration، Redis Integration و PostgreSQL Integration.
+- [x] آزمون واحد در Python 3.11: ۱۸۰ passed، ۱۲ skipped به‌دلیل وابستگی‌های اختیاری؛ Ruff: All checks passed.
+- [x] آزمون واحد در Python 3.12: ۱۸۰ passed، ۱۲ skipped به‌دلیل وابستگی‌های اختیاری؛ Ruff: All checks passed.
+- [x] API/OIDC Integration: ۴۷ passed، ۵ warning؛ Ruff: All checks passed. شش تست مدیریت کلید شامل Role/Scope، Reload موفق، پیکربندی نامعتبر، شکست Audit پیش از عملیات و شکست Audit نهایی اجرا شدند.
+- [x] Redis Integration واقعی و Lint: موفق.
+- [x] PostgreSQL Schema/Integration، بسته‌بندی SQL در Wheel و Lint: موفق.
+- [x] Clean OS acceptance #50743134887: چهار از چهار Runner موفق؛ Windows/Ubuntu × Python 3.11/3.12.
+- [x] Synthetic benchmark #50743134863: سه Seed × سه Level × شش Detector و اعتبارسنجی Metadata موفق.
+- [x] Gitleaks #50743134994: اسکن کامل تاریخچه موفق.
+- [x] SBOM/vulnerability audit #50743134993: CycloneDX 1.6 با ۷۲ مؤلفه؛ صفر آسیب‌پذیری شناخته‌شده در مجموعه وابستگی‌های ممیزی‌شده.
+
+### اصلاح خطاهای کشف‌شده در CI
+
+- [x] یک Import بلااستفاده در تست Endpoint حذف شد؛ در غیر این صورت Ruff تمام Jobهای دارای Lint را قرمز می‌کرد.
+- [x] Header پاسخ موفق Endpoint با `X-Request-ID` همگام شد؛ JSON از قبل Request ID داشت ولی Header آن اضافه نشده بود.
+- [x] تست جداگانه شکست Audit نهایی پس از Reload اضافه شد: عملیات ممکن است انجام شده باشد، اما API با 503 وضعیت را صریحاً نامطمئن اعلام می‌کند و تست فعال‌شدن کلید جدید را تأیید می‌کند.
+- [x] Commitهای اصلاح: `8cce834e` و `5f6d2f7c`.
+
+### تغییر مستنداتی پس از اجرای آزمون کد
+
+- [x] نمودار `docs/diagrams/authentication_flow.mmd` با مسیر OIDC-protected key reload، ثبت intent، تعویض اتمیک و دو شاخه موفق/ناموفق همگام شد.
+- [x] این تغییر در Commit `b5db19d3` ثبت شد؛ کد اجرایی نسبت به Commit آزموده‌شده `5f6d2f7c` تغییر نکرده است.
+- [ ] Workflowهای خودکار که پس از Commit نمودار اجرا می‌شوند، باید روی SHA مستنداتی جدید نیز تکمیل شوند؛ PASS کد روی والد به‌عنوان نتیجه CI فایل نمودار معرفی نمی‌شود.
+
+**نتیجه این فاز:** قابلیت OIDC-protected per-process key reload، Audit و آزمون‌های آن روی Commit کد با CI کامل موفق شدند. Branch protection، KMS/Vault/HSM، TLS/Rate Limiting عملیاتی، fan-out چند Worker/Host، SIEM/WORM، IdP واقعی، Gateway/HIL و پذیرش میدانی همچنان خارج از محدوده تکمیل‌شده‌اند.
