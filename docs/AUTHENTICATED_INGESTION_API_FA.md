@@ -10,7 +10,7 @@
 pip install -e ".[api,database,auth-distributed]"
 ```
 
-برای اجرای محلی می‌توان `database` و `auth-distributed` را حذف کرد؛ در این حالت SQLite و `MemoryReplayGuard` استفاده می‌شوند. در محیط Production، استفاده از حافظه محلی برای Replay Guard مجاز نیست و `IOT_REDIS_URL` و `IOT_POSTGRES_URL` اجباری‌اند.
+برای اجرای محلی می‌توان `database` و `auth-distributed` را حذف کرد؛ در این حالت SQLite، `MemoryReplayGuard` و `MemorySlidingWindowRateLimiter` استفاده می‌شوند. در محیط Production، استفاده از حافظه محلی برای Replay Guard یا Rate Limiter مجاز نیست و `IOT_REDIS_URL` و `IOT_POSTGRES_URL` اجباری‌اند. همان Redis client برای Replay و Rate Limit با عملیات اتمیک Lua استفاده می‌شود.
 
 ## ۲. متغیرهای محیطی
 
@@ -147,11 +147,12 @@ Headerهای امنیتی عبارت‌اند از:
 | 413 | بدنه بزرگ‌تر از ۱ مگابایت یا بیش از ۵۰۰۰ رکورد |
 | 415 | Content-Type باید application/json باشد |
 | 422 | Schema، نوع داده یا فیلدهای سرور-مالک معتبر نیست |
-| 503 | ذخیره‌سازی، Replay protection یا Audit Store در دسترس نیست؛ Batch تأییدنشده Commit نمی‌شود |
+| 429 | بودجه درخواست احرازشده دستگاه در پنجره لغزان تمام شده است؛ `Retry-After` زمان انتظار را برمی‌گرداند |
+| 503 | ذخیره‌سازی، Replay protection، Rate Limiter یا Audit Store در دسترس نیست؛ Batch تأییدنشده Commit نمی‌شود |
 
 تمام پاسخ‌های مسیر ingestion شامل Header `X-Request-ID` هستند؛ همین شناسه در پاسخ موفق نیز با فیلد `request_id` بازگردانده می‌شود و در `system_logs` قابل جست‌وجو است. درخواست‌های ردشده/خطا نیز Audit می‌شوند؛ Device ID تنها پس از تأیید HMAC به رخداد نسبت داده می‌شود. در درخواست موفق، Measurement و Audit در یک Transaction مشترک Commit می‌شوند. اگر درج Audit شکست بخورد، Batch ذخیره نمی‌شود و پاسخ 503 برمی‌گردد.
 
-مسیر `GET /healthz` سلامت Storage و در صورت پشتیبانی Replay Guard، دسترس‌پذیری Redis را بررسی می‌کند. خرابی Replay protection پاسخ 503 دارد.
+مسیر `GET /healthz` سلامت Storage، Replay Guard و Device Rate Limiter را بررسی می‌کند. در Production، هر دو قابلیت امنیتی Replay و Rate Limit روی Redis مشترک اجرا می‌شوند؛ خرابی هرکدام پاسخ 503 و عدم پذیرش داده ایجاد می‌کند. محدودسازی پس از HMAC موفق و بر اساس Device ID تأییدشده اعمال می‌شود، نه Header جعلی یا ناشناس. API هدرهای `X-RateLimit-Limit` و `X-RateLimit-Remaining` را بازمی‌گرداند و برای پاسخ 429 مقدار `Retry-After` را تنظیم می‌کند.
 
 ## ۷. مدیریت OIDC و Endpoint چرخش کلید
 
@@ -175,9 +176,9 @@ Endpoint چرخش کلید ابتدا رخداد intent را با `event_type=se
 - تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
 - Endpoint دریافت دستگاه در این API از HTTP استفاده می‌کند؛ آداپتور MQTT 5 در `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` پیام‌ها را به همین Endpoint Forward می‌کند. پل برای اتصال خودش به Broker، mTLS و QoS 1 را اجباری می‌کند؛ mTLS/ACL دستگاه‌های منتشرکننده باید جداگانه در Broker تنظیم و با گواهی واقعی آزمایش شوند. Broker واقعی در CI فعلی راه‌اندازی نشده است.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
-- TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، fan-out هماهنگ چرخش/ابطال کلید به Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Endpoint Reload فقط پردازه دریافت‌کننده درخواست را به‌روزرسانی می‌کند؛ جانشین KMS، مدیریت مرکزی یا orchestrator استقرار نیست.
+- TLS termination، KMS/Vault/HSM، fan-out هماهنگ چرخش/ابطال کلید به Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Rate limiting توزیع‌شده با پنجره لغزان Lua در Redis پیاده‌سازی و در CI چندWorker آزمایش شده است؛ ظرفیت/سیاست نهایی باید با حجم ترافیک واقعی تنظیم شود. Endpoint Reload فقط پردازه دریافت‌کننده درخواست را به‌روزرسانی می‌کند؛ جانشین KMS، مدیریت مرکزی یا orchestrator استقرار نیست.
 - `MemoryReplayGuard` فقط برای توسعه محلی/تک‌پردازه است و در Production صریحاً رد می‌شود.
 
 ## ۹. آزمون
 
-`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر، Content-Type/Query String، Audit شناسه جعلی/معتبر، شکست Audit و Rollback اتمیک SQLite را پوشش می‌دهد. `tests/integration/test_oidc_api.py` مسیرهای Role/Scope، Reload موفق همان پردازه، شکست امن پیکربندی جدید و Fail-Closed در صورت خرابی Audit Store را برای Endpoint چرخش کلید می‌آزماید. Integration test PostgreSQL 16 نیز Commit اتمیک Measurement و Audit را بررسی می‌کند.
+`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر، Content-Type/Query String، Audit شناسه جعلی/معتبر، شکست Audit، محدودیت نرخ 429 و Fail-Closed در قطع Rate Limiter و Rollback اتمیک SQLite را پوشش می‌دهد. `tests/integration/test_redis_rate_limiter.py` نیز ۱۶ تلاش هم‌زمان از دو Client مستقل را برای سقف مشترک Redis 7 بررسی می‌کند. `tests/integration/test_oidc_api.py` مسیرهای Role/Scope، Reload موفق همان پردازه، شکست امن پیکربندی جدید و Fail-Closed در صورت خرابی Audit Store را برای Endpoint چرخش کلید می‌آزماید. Integration test PostgreSQL 16 نیز Commit اتمیک Measurement و Audit را بررسی می‌کند.
