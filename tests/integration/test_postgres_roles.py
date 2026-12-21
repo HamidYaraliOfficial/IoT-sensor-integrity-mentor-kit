@@ -15,6 +15,7 @@ pytest.importorskip("sqlalchemy")
 pytest.importorskip("psycopg")
 
 from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.exc import ProgrammingError  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
 from iot_sensor_integrity.database import PostgresStore  # noqa: E402
@@ -240,12 +241,15 @@ def test_postgres_runtime_role_has_dml_only_permissions() -> None:
                 ),
                 {"id": inserted_id},
             ).scalar_one() == "runtime-insert-only"
-            with pytest.raises(Exception):
+
+        with pytest.raises(ProgrammingError):
+            with runtime_engine.begin() as connection:
                 connection.exec_driver_sql(
-                    f'UPDATE public."{probe_table}" SET evidence = \\'blocked\\' '
+                    f'UPDATE public."{probe_table}" SET evidence = \'blocked\' '
                     f"WHERE id = {int(inserted_id)}"
                 )
-            with pytest.raises(Exception):
+        with pytest.raises(ProgrammingError):
+            with runtime_engine.begin() as connection:
                 connection.exec_driver_sql(
                     f'CREATE TABLE public."{probe_table}_forbidden" (id INTEGER)'
                 )
