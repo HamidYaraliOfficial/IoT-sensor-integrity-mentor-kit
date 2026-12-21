@@ -27,6 +27,10 @@ from iot_sensor_integrity.detection.advanced_detectors import (
 from iot_sensor_integrity.detection.statistical import detect_reference_zscore
 from iot_sensor_integrity.evaluation.event_metrics import event_metrics
 from iot_sensor_integrity.evaluation.metrics import point_metrics
+from iot_sensor_integrity.evaluation.statistical_analysis import (
+    bootstrap_mean_confidence_interval,
+    paired_bootstrap_comparison,
+)
 from iot_sensor_integrity.simulation import build_synthetic_dataset
 
 
@@ -187,10 +191,22 @@ def _aggregate_runs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "detector": str(detector),
             "seed_count": int(group["seed"].nunique()),
         }
-        for metric in _AGGREGATE_METRICS:
+        for metric_index, metric in enumerate(_AGGREGATE_METRICS):
             values = group[metric].to_numpy(dtype=float)
             record[f"{metric}_mean"] = float(np.mean(values))
             record[f"{metric}_std"] = float(np.std(values, ddof=1)) if values.size > 1 else 0.0
+            if values.size >= 3:
+                interval = bootstrap_mean_confidence_interval(
+                    values,
+                    confidence=0.95,
+                    n_resamples=5_000,
+                    seed=20_261_221 + int(level) * 1_000 + DETECTOR_NAMES.index(str(detector)) * 20 + metric_index,
+                )
+                record[f"{metric}_ci95_lower"] = interval["ci_lower"]
+                record[f"{metric}_ci95_upper"] = interval["ci_upper"]
+            else:
+                record[f"{metric}_ci95_lower"] = None
+                record[f"{metric}_ci95_upper"] = None
         aggregates.append(record)
     return aggregates
 
@@ -277,8 +293,100 @@ def run_synthetic_benchmark(
     run_path = output / "benchmark_runs.csv"
     aggregate_path = output / "benchmark_aggregates.csv"
     summary_path = output / "benchmark_summary.json"
+    comparisons_path = output / "benchmark_pairwise_comparisons.csv"
     run_table.to_csv(run_path, index=False)
     aggregate_table.to_csv(aggregate_path, index=False)
+
+    comparison_rows: list[dict[str, Any]] = []
+    baseline_detector = "majority_vote"
+    comparison_metrics = {
+        "f1": "higher_is_better",
+        "event_f1": "higher_is_better",
+        "false_alarms_per_sensor_hour": "lower_is_better",
+        "mean_detection_delay_seconds": "lower_is_better",
+    }
+    if len(seed_values) >= 3:
+        for level in level_values:
+            level_rows = run_table.loc[run_table["level"] == level]
+            reference_rows = level_rows.loc[
+                level_rows["detector"] == baseline_detector
+            ].sort_values("seed")
+            for detector in DETECTOR_NAMES:
+                if detector == baseline_detector:
+                    continue
+                candidate_rows = level_rows.loc[
+                    level_rows["detector"] == detector
+                ].sort_values("seed")
+                if not np.array_equal(
+                    candidate_rows["seed"].to_numpy(),
+                    reference_rows["seed"].to_numpy(),
+                ):
+                    raise ValueError(
+                        "paired statistical comparison requires aligned seeds"
+                    )
+                for metric_index, (metric, direction) in enumerate(
+                    comparison_metrics.items()
+                ):
+                    report = paired_bootstrap_comparison(
+                        reference_rows[metric].to_numpy(dtype=float),
+                        candidate_rows[metric].to_numpy(dtype=float),
+                        confidence=0.95,
+                        n_resamples=5_000,
+                        seed=30_000_000 + int(level) * 100_000
+                        + DETECTOR_NAMES.index(detector) * 100 + metric_index,
+                    )
+                    comparison_rows.append(
+                        {
+                            "level": int(level),
+                            "candidate_detector": detector,
+                            "reference_detector": baseline_detector,
+                            "metric": metric,
+                            "metric_direction": direction,
+                            **report,
+                        }
+                    )
+    comparison_table = pd.DataFrame(
+        comparison_rows,
+        columns=[
+            "level",
+            "candidate_detector",
+            "reference_detector",
+            "metric",
+            "metric_direction",
+            "n_pairs",
+            "mean_difference_candidate_minus_reference",
+            "sample_std_difference",
+            "ci_lower",
+            "ci_upper",
+            "confidence",
+            "cohens_dz",
+            "candidate_win_rate",
+            "tie_rate",
+            "n_resamples",
+            "seed",
+            "low_repeat_count",
+        ],
+    )
+    comparison_table.to_csv(comparisons_path, index=False)
+
+    statistical_analysis = {
+        "status": "bootstrap_descriptive" if len(seed_values) >= 3 else "insufficient_repeats",
+        "method": "percentile bootstrap over independent run seeds",
+        "confidence": 0.95,
+        "minimum_repeats_for_interval": 3,
+        "recommended_repeats_for_stronger_inference": 10,
+        "repeat_count": len(seed_values),
+        "pairwise_reference": baseline_detector,
+        "pairwise_metrics": comparison_metrics,
+        "pairwise_comparison_count": len(comparison_rows),
+        "interpretation": (
+            "Intervals with only three seeds are coarse and descriptive; "
+            "they are not confirmatory statistical evidence."
+            if len(seed_values) < 10
+            else "Intervals summarize variation across the supplied independent seeds; "
+            "they do not establish cross-domain generalization."
+        ),
+    }
 
     summary: dict[str, Any] = {
         "schema_version": 1,
@@ -310,9 +418,12 @@ def run_synthetic_benchmark(
         "dataset_sha256": dataset_hashes,
         "run_count": len(run_rows),
         "aggregate_count": len(aggregates),
+        "statistical_analysis": statistical_analysis,
+        "pairwise_comparisons": comparison_rows,
         "outputs": {
             "runs_csv": run_path.name,
             "aggregates_csv": aggregate_path.name,
+            "pairwise_comparisons_csv": comparisons_path.name,
             "summary_json": summary_path.name,
         },
         "aggregates": aggregates,
