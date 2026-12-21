@@ -12,7 +12,7 @@
 
 | قابلیت | پیاده‌سازی واقعی |
 |---|---|
-| کلید اختصاصی دستگاه | `DeviceKeyStore` و متغیر محیطی |
+| کلید اختصاصی دستگاه | `DeviceKeyStore` با یکی از دو منبع `IOT_DEVICE_KEYS_JSON` یا `IOT_DEVICE_KEYS_JSON_FILE` (نه هر دو) |
 | ساخت Canonical Request | `canonical_request` |
 | امضای درخواست | `sign_request` با HMAC-SHA256 |
 | بررسی امضا | `verify_request` با `hmac.compare_digest` |
@@ -21,7 +21,7 @@
 | اعتبارسنجی بدنه و واحد فیزیکی | در لایه Ingestion/Validation؛ پس از احراز هویت |
 | TLS | الزام محیط استقرار؛ در این ماژول سرور TLS وجود ندارد |
 | احراز هویت کاربر انسانی | OIDC Access Token خارجی با `OIDCVerifier` اعتبارسنجی می‌شود |
-| RBAC | نقش‌های Claim روی `GET /api/v1/admin/models` اعمال می‌شوند |
+| RBAC | Role allowlist و Scope الزامی `models:read` روی `GET /api/v1/admin/models` اعمال می‌شوند |
 | صدور JWT، Password Reset و Refresh Token | توسط IdP خارجی؛ در این مخزن صادر نمی‌شوند |
 
 بنابراین، عبارت «احراز هویت» در مستندات این ماژول به دستگاه/درخواست اشاره دارد، نه Login کاربران.
@@ -30,12 +30,15 @@
 
 ### ۲-۱. `DeviceKeyStore`
 
-این کلاس کلید یک دستگاه را با دو شناسه پیدا می‌کند: `device_id` و `key_id`. تابع `from_environment()` مقدار `IOT_DEVICE_KEYS_JSON` را می‌خواند، JSON را Parse می‌کند و وجود کلیدهای حداقل ۳۲ بایتی را کنترل می‌کند. تابع `get(device_id, key_id)` در صورت ناشناخته بودن دستگاه یا شناسه کلید، Fail-Closed عمل می‌کند.
+این کلاس کلید یک دستگاه را با دو شناسه `device_id` و `key_id` پیدا می‌کند. تابع `from_environment()` دقیقاً یکی از دو منبع را می‌پذیرد: JSON در متغیر `IOT_DEVICE_KEYS_JSON` یا مسیر فایل UTF-8 در `IOT_DEVICE_KEYS_JSON_FILE`. اگر هر دو تنظیم شوند، هیچ‌کدام انتخاب نمی‌شود و پیکربندی با خطا رد می‌شود. در هر دو حالت، JSON Parse و حداقل طول ۳۲ بایت برای هر Secret بررسی می‌شود. تابع `get(device_id, key_id)` در صورت ناشناخته بودن دستگاه/شناسه کلید یا Secret نامعتبر Fail-Closed عمل می‌کند. کلیدها هنگام راه‌اندازی در حافظه پردازه نگهداری می‌شوند؛ این کلاس KMS/Vault/HSM نیست.
 
 نمونه ساختاری `.env.example`:
 
 ```dotenv
+# Local development only; never commit a real secret.
 IOT_DEVICE_KEYS_JSON={"sensor-01":{"key-v1":"REPLACE_WITH_RANDOM_SECRET"}}
+# Production alternative: set this instead of IOT_DEVICE_KEYS_JSON.
+# IOT_DEVICE_KEYS_JSON_FILE=/run/secrets/iot_device_keys.json
 IOT_AUTH_MAX_CLOCK_SKEW_SECONDS=300
 IOT_AUTH_NONCE_TTL_SECONDS=600
 ```
@@ -256,7 +259,8 @@ Timestamp به‌صورت Unix seconds و با Clock Skew محدود بررسی 
 3. امضای رمزنگاری‌شده با کلید عمومی IdP.
 4. `iss` و `aud` دقیقاً مطابق تنظیمات.
 5. Claimهای الزامی `sub`، `exp` و `iat`؛ `nbf` نیز در صورت وجود طبق قواعد JWT بررسی می‌شود.
-6. استخراج Role از Claim مستقیم، `groups` یا مسیرهای رایج Keycloak.
+6. استخراج Role از Claim مستقیم، `groups`، `realm_access.roles` یا `resource_access[client_id].roles` در Keycloak.
+7. استخراج Scope از Claim `scope` یا `scp`؛ برای این endpoint، Scope دقیق `models:read` نیز لازم است.
 
 پیکربندی نمونه:
 
@@ -285,11 +289,17 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
   https://api.example.org/api/v1/admin/models
 ```
 
-نقش‌های مجاز پیش‌فرض برای مشاهدهٔ رجیستری `administrator`، `mentor` و `researcher` هستند. Roleهای دیگر با HTTP 403 رد می‌شوند. اگر OIDC یا رجیستری تنظیم نشده باشد، Endpoint با HTTP 503 غیرفعال می‌ماند.
+نقش‌های مجاز پیش‌فرض برای مشاهدهٔ رجیستری `administrator`، `mentor` و `researcher` هستند و از `IOT_OIDC_MODEL_READ_ROLES` قابل تنظیم‌اند. داشتن Role به‌تنهایی کافی نیست: Access Token باید Scope دقیق `models:read` را نیز داشته باشد. نبود Role یا Scope با HTTP 403 رد می‌شود؛ نبود Bearer یا Token نامعتبر HTTP 401 می‌دهد؛ و نبود پیکربندی OIDC/رجیستری یا خرابی Audit Store با HTTP 503 متوقف می‌شود. این endpoint فقط فهرست مدل‌ها را می‌خواند و در کد فعلی API مدیریت کاربر یا نوشتن رجیستری ارائه نمی‌کند.
 
 این مسیر مستقل از HMAC دستگاه است. IdP خارجی مسئول ورود، Password، MFA، صدور و تمدید توکن است؛ سرویس IoT فقط Access Token را اعتبارسنجی و دسترسی را اعمال می‌کند.
 
-## ۹. آزمون‌های امنیتی
+## ۹. ثبت رخدادهای امنیتی و Audit
+
+برای درخواست دستگاه، middleware مسیر ingestion یک `request_id` می‌سازد و آن را در Header `X-Request-ID` برمی‌گرداند. شناسه دستگاه فقط پس از موفقیت HMAC و Replay Guard به رخداد Audit نسبت داده می‌شود؛ در درخواست ردشده، `X-Device-ID` تأییدنشده به‌عنوان هویت ذخیره نمی‌شود. نتیجه‌های موفق و ناموفق ثبت می‌شوند. در Batch موفق، درج Measurement و رخداد `security.ingestion` در یک Transaction انجام می‌شود؛ شکست Audit باعث Rollback و پاسخ 503 می‌شود.
+
+در endpoint انسانی نیز تصمیم‌های نبود Bearer، Token نامعتبر، رد Role/Scope، موفقیت و خطای رجیستری در `system_logs` با `event_type=security.authorization` ذخیره می‌شوند. Access Token، Authorization Header، Secret، امضا، Nonce و بدنه خام درخواست وارد Audit یا پیام Log نمی‌شوند. اگر Audit Store در دسترس نباشد، API موفقیت دسترسی یا پذیرش داده را اعلام نمی‌کند.
+
+## ۱۰. آزمون‌های امنیتی
 
 تست‌های `tests/test_auth.py` مسیرهای زیر را بررسی می‌کنند:
 
@@ -305,9 +315,10 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 
 علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
-## ۱۰. چک‌لیست Production Readiness
+## ۱۱. چک‌لیست Production Readiness
 
-- TLS اجباری و بررسی گواهی در همه اتصال‌ها.
+- TLS اجباری و بررسی گواهی در همه اتصال‌ها؛ خود FastAPI در این مخزن TLS termination ندارد.
+- در Production، `IOT_OIDC_ISSUER` و `IOT_OIDC_JWKS_URL` باید HTTPS باشند؛ Issuer، Audience و JWKS باید هر سه با هم تنظیم شوند و Access Token باید Scope `models:read` داشته باشد.
 - انتقال کلیدها از Environment به KMS/Vault/HSM متناسب با ریسک.
 - Redis مشترک با احراز هویت، TLS، ACL و مانیتورینگ.
 - تنظیم NTP و Clock Skew متناسب با Gatewayها.
@@ -318,6 +329,6 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
-**جمع‌بندی:** نسخه فعلی HMAC/Replay دستگاه را به HTTP ingestion و OIDC/JWT خارجی را به RBAC انسانی برای مشاهده رجیستری متصل می‌کند. برای Production هنوز TLS termination، Secret Manager/KMS، چرخش/ابطال کلید، Rate Limiting، Redis Failover و مانیتورینگ/آزمون بار لازم است. صدور توکن و مدیریت حساب در IdP خارجی انجام می‌شود.
+**جمع‌بندی:** مسیر دستگاه از Credential اختصاصی و HMAC درخواست‌محور استفاده می‌کند؛ Secret می‌تواند از Environment یا فایل Secret خوانده شود، Replay با Memory یا Redis کنترل می‌شود و داده پس از احراز هویت اعتبارسنجی و با Audit ذخیره می‌شود. مسیر انسانی یک Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope `models:read` اعتبارسنجی می‌کند. API هیچ Password، Login، MFA، Access/Refresh Token یا حساب کاربری صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، Secret Manager/KMS، چرخش/ابطال کلید، Rate Limiting، Redis Failover، ACL/TLS/Persistence و مانیتورینگ/آزمون بار لازم است.
 
 </div>
