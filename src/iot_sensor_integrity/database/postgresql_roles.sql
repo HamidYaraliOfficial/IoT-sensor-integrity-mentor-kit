@@ -99,6 +99,11 @@ BEGIN
         END IF;
     END LOOP;
 
+    IF to_regclass('public.system_logs') IS NOT NULL THEN
+        -- PostgresStore uses INSERT ... RETURNING log_id for append-only audit.
+        EXECUTE 'GRANT SELECT (log_id) ON TABLE public.system_logs TO iot_integrity_app';
+    END IF;
+
     FOREACH object_name IN ARRAY ARRAY[
         'devices',
         'sensors',
