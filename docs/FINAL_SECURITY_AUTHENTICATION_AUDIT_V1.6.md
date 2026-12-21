@@ -89,7 +89,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - خطای Redis به AuthenticationError تبدیل می‌شود؛ fallback به حافظه محلی خودکار انجام نمی‌شود.
 - خطای Key Provider و Secret نامعتبر با پیام عمومی کنترل می‌شود.
 - دو آزمون مستقل چرخش/ابطال و حفظ Mapping فعال هنگام Reload نامعتبر اضافه شدند.
-- تست‌های `tests/integration/test_oidc_api.py` شش مسیر Endpoint مدیریت کلید را پوشش می‌دهند: Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست تنظیمات جدید با حفظ Mapping قبلی، خرابی Audit intent پیش از Reload و شکست Audit نهایی پس از Reload همراه با پاسخ 503 و بررسی فعال‌شدن کلید جدید.
+- تست‌های `tests/integration/test_oidc_api.py` ده مسیر Endpoint مدیریت کلید را پوشش می‌دهند: Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست تنظیمات جدید با حفظ Mapping قبلی، خرابی Audit intent پیش از Reload و شکست Audit نهایی پس از Reload همراه با پاسخ 503 و بررسی فعال‌شدن کلید جدید.
 - Reload فایل Secret ابتدا نسخه جدید را کامل اعتبارسنجی می‌کند؛ در صورت شکست، Mapping فعال قبلی حفظ می‌شود.
 - حذف Key ID از فایل فقط پس از Reload موفق در هر پردازه اثر می‌کند؛ انتشار فایل باید اتمیک باشد و Refresh تمام Workerها جزو Runbook است.
 
@@ -103,7 +103,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-روی Commit کد `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`، Python CI شماره `50743134958` با پنج Job موفق شد. Unit Test در هر دو نسخه Python برابر ۱۸۰ passed و ۱۲ skipped (به‌دلیل وابستگی‌های اختیاری) بود؛ Ruff در هر دو نسخه موفق شد. API/OIDC integration برابر ۴۷ passed با ۵ warning و Lint موفق بود؛ Redis و PostgreSQL integration نیز با Lint موفق شدند. Clean OS acceptance شماره `50743134887` در هر چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق شد. Gitleaks شماره `50743134994` و Synthetic Benchmark شماره `50743134863` نیز موفق شدند. SBOM شماره `50743134993`، CycloneDX 1.6 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده ثبت کرد. خطاهای اولیه Lint (Import بلااستفاده) و تست Header درخواست در Commitهای `8cce834e` و `5f6d2f7c` اصلاح شدند. Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production همچنان آزموده نشده‌اند.
+روی Commit کد `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`، Python CI شماره `50743134958` با پنج Job موفق شد. Unit Test در هر دو نسخه Python برابر ۱۸۰ passed و ۱۲ skipped (به‌دلیل وابستگی‌های اختیاری) بود؛ Ruff در هر دو نسخه موفق شد. API/OIDC integration برابر ۵۱ passed با ۵ warning و Lint موفق بود؛ Redis و PostgreSQL integration نیز با ۱۵ passed، ۴ warning و Lint موفق شد؛ آزمون credential-management audit را نیز پوشش می‌دهد. Clean OS acceptance شماره `50743134887` در هر چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق شد. Gitleaks شماره `50743134994` و Synthetic Benchmark شماره `50743134863` نیز موفق شدند. SBOM شماره `50743134993`، CycloneDX 1.6 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده ثبت کرد. خطاهای اولیه Lint (Import بلااستفاده) و تست Header درخواست در Commitهای `8cce834e` و `5f6d2f7c` اصلاح شدند. Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production همچنان آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
@@ -148,3 +148,12 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - `docs/diagrams/authentication_flow.mmd`
 
 </div>
+
+### تکمیل شواهد CI و Audit در PostgreSQL — ۲۱ دسامبر ۲۰۲۶
+
+روی Commit `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`:
+- Python CI #50744168296: پنج Job PASS؛ API/OIDC برابر ۵۱ passed، PostgreSQL برابر ۱۵ passed و Redis یک تست موفق.
+- Unit Test در Python 3.11/3.12: هرکدام ۱۸۰ passed و ۱۲ skipped؛ Ruff سبز.
+- Clean OS #50744168378: چهار از چهار Runner PASS.
+- Gitleaks #50744168301: PASS؛ SBOM #50744168291: ۷۲ مؤلفه CycloneDX 1.6 و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50744168275: PASS.
+- `tests/integration/test_postgres_store.py::test_postgres_store_persists_device_key_management_audit` اکنون ذخیره رخداد `security.credential_management` را در PostgreSQL واقعی تأیید می‌کند.
