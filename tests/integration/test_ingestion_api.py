@@ -23,6 +23,10 @@ from iot_sensor_integrity.security.auth import (  # noqa: E402
     MemoryReplayGuard,
     sign_request,
 )
+from iot_sensor_integrity.security.rate_limit import (
+    MemorySlidingWindowRateLimiter,
+    RateLimitUnavailable,
+)
 
 DEVICE_ID = "device-test-01"
 KEY_ID = "key-v1"
@@ -358,6 +362,60 @@ def test_production_oidc_rejects_plain_http_issuer_and_jwks(monkeypatch) -> None
 
     with pytest.raises(RuntimeError, match="must use HTTPS"):
         _create_oidc_verifier()
+
+
+def test_authenticated_device_rate_limit_returns_429_and_writes_audit() -> None:
+    store = FakeMeasurementStore()
+    limiter = MemorySlidingWindowRateLimiter(limit=1, window_seconds=60)
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        rate_limiter=limiter,
+    )
+    with TestClient(app) as client:
+        accepted = make_request(client, valid_payload(), nonce="rate-limit-accepted")
+        limited = make_request(client, valid_payload(sequence_number=18), nonce="rate-limit-denied")
+
+    assert accepted.status_code == 201
+    assert accepted.headers["x-ratelimit-limit"] == "1"
+    assert accepted.headers["x-ratelimit-remaining"] == "0"
+    assert limited.status_code == 429
+    assert int(limited.headers["retry-after"]) >= 1
+    assert limited.headers["x-ratelimit-remaining"] == "0"
+    assert len(store.batches) == 1
+    rejection = store.audit_events[-1]
+    assert rejection.actor_device_id == DEVICE_ID
+    assert rejection.reason == "measurement_request_rejected"
+    assert rejection.http_status == 429
+
+
+def test_rate_limit_backend_failure_fails_closed_after_device_authentication() -> None:
+    class UnavailableRateLimiter:
+        def check(self, identity: str):
+            raise RateLimitUnavailable("private backend error")
+
+        def health_check(self):
+            raise RateLimitUnavailable("private backend error")
+
+    store = FakeMeasurementStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        rate_limiter=UnavailableRateLimiter(),
+    )
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="rate-limit-backend-down")
+
+    assert response.status_code == 503
+    assert store.batches == []
+    event = store.audit_events[-1]
+    assert event.actor_device_id == DEVICE_ID
+    assert event.reason == "measurement_request_error"
+    assert event.http_status == 503
 
 
 def test_healthz_reports_storage_and_replay_protection(api_client) -> None:
