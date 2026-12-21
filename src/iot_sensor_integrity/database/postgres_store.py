@@ -72,12 +72,48 @@ class PostgresStore:
                 connection.exec_driver_sql(statement)
 
     def health_check(self) -> dict[str, Any]:
-        """Check connectivity and report the server version."""
+        """Check connectivity and confirm that the required schema is migrated."""
+        required_tables = (
+            "devices",
+            "sensors",
+            "scenarios",
+            "sensor_measurements",
+            "attack_events",
+            "attack_event_sensors",
+            "detection_results",
+            "system_logs",
+            "model_monitoring_snapshots",
+        )
         with self._engine.connect() as connection:
             version = connection.execute(
                 self._text("SELECT version()")
             ).scalar_one()
-        return {"status": "ok", "postgres_version": str(version)}
+            table_checks = connection.execute(
+                self._text(
+                    """
+                    SELECT
+                        to_regclass('public.devices') IS NOT NULL
+                        AND to_regclass('public.sensors') IS NOT NULL
+                        AND to_regclass('public.scenarios') IS NOT NULL
+                        AND to_regclass('public.sensor_measurements') IS NOT NULL
+                        AND to_regclass('public.attack_events') IS NOT NULL
+                        AND to_regclass('public.attack_event_sensors') IS NOT NULL
+                        AND to_regclass('public.detection_results') IS NOT NULL
+                        AND to_regclass('public.system_logs') IS NOT NULL
+                        AND to_regclass('public.model_monitoring_snapshots') IS NOT NULL
+                    """
+                )
+            ).scalar_one()
+        if not table_checks:
+            raise RuntimeError(
+                "PostgreSQL schema is incomplete; run Alembic migrations "
+                "with the schema-owner account before starting the API"
+            )
+        return {
+            "status": "ok",
+            "postgres_version": str(version),
+            "required_tables": len(required_tables),
+        }
 
     def _insert_security_event(self, connection: Any, event: Any) -> int:
         """Insert an audit event on an existing database transaction."""
