@@ -1489,3 +1489,27 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 ### محدودیت CAS
 CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eventهای دو Worker را با ترتیب زمانی Merge نمی‌کند؛ بعد از Conflict باید Snapshot جدید خوانده و Eventها طبق سیاست ترتیب/Replay در لایه Stream دوباره اعمال شوند. این Reconciliation هنوز پیاده‌سازی نشده است.
+
+
+## Cross-Domain evaluation harness و CLI — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `a04313fc0bc3bc361a9cf07f85264cec9c9c0f004c42cd6f3038a5f4e2e20716`.
+
+- [x] `run_cross_domain_online_evaluation` مرجع سالم مبدأ را به‌عنوان تنها ورودی Fit می‌گیرد؛ Measurement مقصد و Ground Truth مقصد فایل/جدول جدا دارند.
+- [x] نگاشت کامل و صریح حسگر مقصد به حسگر مرجع مبدأ اجباری است؛ IDها و Domainهای Dataset باید متفاوت باشند.
+- [x] Measurement مقصد نباید Label/Attack Event/Original Value داشته باشد؛ تابع این فیلدهای Ground Truth را در مسیر Prediction رد می‌کند.
+- [x] Predictionها قبل از Join کردن Ground Truth ساخته می‌شوند؛ تغییر Label مقصد نباید Prediction SHA-256 را تغییر دهد.
+- [x] Point و Event metrics، تعداد Scored/Unscored، نگاشت Sensor، SHA-256 داده/Prediction ثبت می‌شوند.
+- [x] CLI `iot-integrity cross-domain-evaluate` سه CSV جدا و Mapping JSON را می‌گیرد و گزارش JSON با Hash فایل‌های خام می‌سازد.
+- [x] هشت تست Cross-Domain، شامل CLI end-to-end و leakage checks، در Python CI سبز شدند.
+- [x] Python CI #50917473961: هفت از هفت Job موفق؛ Python 3.11/3.12 هرکدام ۳۳۰ passed و ۱۷ skipped؛ API ۵۳، PostgreSQL ۲۲، TimescaleDB ۱۵، MQTT ۲۳، Redis ۲ تست؛ Ruff موفق.
+- [x] Clean OS #50917473932: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50917473933 موفق.
+- [ ] هنوز Dataset مستقل خارجی با مجوز/استناد/Hash دریافت و اجرا نشده است. Fixture تست مصنوعی است و نتیجهٔ پژوهشی Cross-Domain محسوب نمی‌شود.
+
+### نیازهای لازم برای بستن واقعی Cross-Domain
+- [ ] دریافت فایل‌های نسخه‌دار از منبع رسمی، کنترل شرایط مجوز، ثبت DOI/License/Hash و تهیه Data Card.
+- [ ] تبدیل داده به قرارداد سه‌فایلی source healthy reference، target measurements و target ground truth بدون leakage.
+- [ ] تعریف و تأیید نگاشت معنایی حسگر و واحدها؛ مستندسازی preprocessing فقط روی مبدأ/Train.
+- [ ] اجرای حداقل source→target و target→source، گزارش Macro-F1، FPR، Event F1، false alarms/sensor-hour و detection delay؛ نگهداری artifact و خطاهای هر کلاس/حسگر.
+- [ ] اجرای چند dataset/device و CI مستقل یا Artifact خارج از مخزن؛ تا آن زمان ID 124 ماتریس Pending می‌ماند.

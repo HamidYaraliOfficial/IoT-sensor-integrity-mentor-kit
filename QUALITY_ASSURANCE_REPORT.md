@@ -10,6 +10,10 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #50917473961](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473961) | a04313fc | ۷ Job؛ ۳۳۰ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ Cross-Domain CLI/test؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ PostgreSQL ۲۲ تست موفق** |
+| [Clean OS #50917473932](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473932) | a04313fc | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Gitleaks #50917473933](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473933) | a04313fc | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
+| [Benchmark #50902561473](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50902561473) | fb610c85 | ۱۰ Seed؛ ۱۸۰ اجرای پایه؛ ۱۲۶۰ Robustness؛ ۱۸/۴۲ تجمیع؛ ۶۰ Pairwise | **موفق؛ همه Validatorها و Artifact upload موفق** |
 | [Python CI #50913089133](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089133) | aaffe337 | ۷ Job؛ ۳۲۱ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ PostgreSQL ۲۲ تست موفق** |
 | [Clean OS #50913089210](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089210) | aaffe337 | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Gitleaks #50913089344](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089344) | aaffe337 | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
@@ -48,7 +52,7 @@
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `aaffe337b85e184baa9b7caeda0ceeb14970559bdcd3993a6881a52f573e22c2`  
+**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `a04313fc0bc3bc361a9cf07f85264cec9c9c0f004c42cd6f3038a5f4e2e20716`  
 **Benchmark ده‌Seedی آخرین بار در Run:** `#50902561473` روی Commit `fb610c85`  
 **Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`  
 **گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
@@ -206,3 +210,12 @@
 - Clean OS #50913089210: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
 - Gitleaks #50913089344 موفق.
 - این آزمون‌ها Lost Update را می‌گیرند؛ Event streamهای مستقل را Merge/Order نمی‌کنند و جایگزین Consumer/Backpressure/Reconciliation چندWorker نیستند.
+
+
+## Snapshot پذیرش Cross-Domain harness — Commit a04313fc
+
+- Python CI #50917473961: هفت از هفت Job موفق؛ Python 3.11/3.12 هرکدام ۳۳۰ passed و ۱۷ skipped؛ Ruff موفق.
+- هشت تست Cross-Domain شامل جداسازی Fit و Ground Truth، تغییر Label بدون تغییر Prediction SHA-256، سلامت Reference مبدأ، نگاشت Sensor، انطباق Record ID، داده کافی و CLI CSV→JSON موفق شدند.
+- API ۵۳ passed، PostgreSQL ۲۲ passed، TimescaleDB ۱۵ passed، MQTT Bridge ۲۳ passed، Redis دو تست.
+- Clean OS #50917473932 چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #50917473933 موفق.
+- **مرز مهم:** تست‌ها روی Fixture مصنوعی‌اند. تا زمان دریافت و اجرای یک دیتاست مستقل دارای مجوز و Hash، هیچ نتیجهٔ empirical Cross-Domain ادعا نمی‌شود و ردیف ۱۲۴ Pending می‌ماند.

@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی در QA ماشینی. آخرین Commit کد/تست آزموده‌شده `aaffe337` است: Python CI هفت Job، پذیرش Windows/Ubuntu چهار Runner، Gitleaks و ذخیره Online Monitor در SQLite/PostgreSQL با SHA-256 و CAS همگی موفق‌اند. Unit در Python 3.11/3.12 هرکدام ۳۲۱ Passed و ۱۷ Skip داشتند؛ PostgreSQL integration شامل Migration، Role runtime و CAS هم‌زمان ۲۲ Passed بود. Benchmark ده‌Seedی آخرین بار در Run #50902561473 با ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness موفق شد؛ داده‌ها مصنوعی‌اند و عملکرد میدانی را اثبات نمی‌کنند. CAS از Lost Update جلوگیری می‌کند اما Eventهای چند Worker را Merge نمی‌کند. داده واقعی دارای مجوز، Cross-Domain، ترتیب/بازآزمایی پیام‌ها، استقرار Broker/IdP/Secrets/TLS در Production، GPU واقعی، HIL، بازبینی Microsoft Office و Branch Protection هنوز باز هستند. [گزارش فنی و پژوهشی](docs/FINAL_PROJECT_REPORT_FA_V1.6.md) و [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را ثبت می‌کنند.
+> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی در QA ماشینی. آخرین Commit کد/تست آزموده‌شده `a04313fc` است: Python CI هفت Job، پذیرش Windows/Ubuntu چهار Runner، Gitleaks و Cross-Domain evaluation harness/CLI موفق‌اند؛ Unit در Python 3.11/3.12 هرکدام ۳۳۰ Passed و ۱۷ Skip داشتند و PostgreSQL integration برابر ۲۲ Passed بود. هشت تست جدید Cross-Domain، جداسازی Ground Truth از Prediction، پایداری Hash Prediction، نگاشت حسگر و اجرای CLI را روی Fixture مصنوعی گذراندند؛ دیتاست مستقل هنوز اجرا نشده است. Benchmark ده‌Seedی آخرین بار در Run #50902561473 با ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness موفق شد؛ داده‌ها مصنوعی‌اند و عملکرد میدانی را اثبات نمی‌کنند. CAS از Lost Update جلوگیری می‌کند اما Eventهای چند Worker را Merge نمی‌کند. داده واقعی دارای مجوز، Cross-Domain empirical results، ترتیب/بازآزمایی پیام‌ها، Production services، GPU واقعی، HIL، بازبینی Office و Branch Protection هنوز باز هستند. [راهنمای Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)، [گزارش فنی و پژوهشی](docs/FINAL_PROJECT_REPORT_FA_V1.6.md) و [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را ثبت می‌کنند.
 
 ## گزارش فنی و وضعیت پذیرش
 
@@ -16,6 +16,7 @@
 - [گزارش تضمین کیفیت و شواهد CI](QUALITY_ASSURANCE_REPORT.md)
 - [ماتریس پوشش ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
 - [معیارهای پذیرش تحویل نسخه ۱٫۶](docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md)
+- [راهنمای ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
 
 ## شروع سریع
 

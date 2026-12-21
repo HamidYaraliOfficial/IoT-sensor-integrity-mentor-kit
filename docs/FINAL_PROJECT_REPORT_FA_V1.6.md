@@ -231,3 +231,12 @@ CI Commit `24885e8d`: Python CI #50911040835 هفت Job موفق؛ Unit هر د�
 برای سنجش Lost Update، دو نویسنده مستقل با یک Revision مشترک به‌صورت هم‌زمان روی SQLite و PostgreSQL نوشتند. در هر دو موتور دقیقاً یک عملیات موفق شد و عملیات دیگر `OnlineMonitorStateConflictError` گرفت؛ Revision نهایی ۲ ماند و Payload نهایی یکی از دو مقدار پذیرفته‌شده بود. این آزمایش، کنترل optimistic concurrency را تأیید می‌کند، اما Event merge، ترتیب Stream و Reconciliation را اثبات نمی‌کند.
 
 CI Commit `aaffe337`: Python CI #50913089133 هفت از هفت Job؛ Unit در Python 3.11/3.12 هرکدام ۳۲۱ passed و ۱۷ skipped؛ PostgreSQL ۲۲، Timescale ۱۵، API ۵۳، MQTT ۲۳ و Redis دو تست؛ Clean OS #50913089210 چهار Runner؛ Gitleaks #50913089344 موفق.
+
+
+## الحاقیه Cross-Domain Evaluation Runner — Commit a04313fc
+
+برای آماده‌کردن ارزیابی منبع→مقصد، `run_cross_domain_online_evaluation` و فرمان `iot-integrity cross-domain-evaluate` اضافه شدند. ابزار سه ورودی مجزا می‌گیرد: مرجع سالم مبدأ، اندازه‌گیری‌های مقصد و Ground Truth مقصد؛ نگاشت صریح حسگر به حسگر مرجع اجباری است. Fit فقط روی Reference سالم مبدأ انجام می‌شود و Ground Truth پس از پایان Prediction با `record_id` Join می‌شود. فایل‌های ورودی، جدول‌های canonical و Prediction Hash می‌شوند و Point/Event metrics به تفکیک Sensor ثبت می‌شوند.
+
+Commit `a04313fc`: Python CI #50917473961 هفت Job موفق؛ Python 3.11/3.12 هرکدام ۳۳۰ passed و ۱۷ skipped؛ PostgreSQL ۲۲، API ۵۳، Timescale ۱۵، MQTT ۲۳ و Redis دو تست؛ Clean OS #50917473932 چهار Runner؛ Gitleaks #50917473933 موفق.
+
+**این ارزیابی هنوز empirical نیست.** تست‌ها از Fixture مصنوعی استفاده می‌کنند. دیتاست مستقل دارای مجوز، DOI/Hash و Data Card هنوز دریافت و اجرا نشده؛ بنابراین ردیف ۱۲۴ ماتریس همچنان Pending است.

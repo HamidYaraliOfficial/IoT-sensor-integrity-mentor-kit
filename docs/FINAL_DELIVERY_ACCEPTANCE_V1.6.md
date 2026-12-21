@@ -181,3 +181,13 @@
 - Clean OS #50913089210: چهار از چهار Runner موفق؛ Gitleaks #50913089344 موفق.
 
 **مرز پذیرش:** CAS هم‌زمانی نوشتن State را کنترل می‌کند، نه ترتیب Eventها، Reconciliation چندWorker، Consumer، Backpressure، Production، HIL یا داده واقعی.
+
+
+| GH-17 | Cross-Domain online evaluation harness | Partial / leakage-aware harness + CLI PASS; empirical run pending | Commit `a04313fc`؛ سه ورودی جدا (source healthy / target measurements / target ground truth)، mapping حسگر اجباری، hash/metric manifest و فرمان `iot-integrity cross-domain-evaluate`؛ Python CI #50917473961 با ۸ تست مربوط موفق | هیچ دیتاست مستقل خارجی هنوز اجرا نشده؛ مجوز/DOI، Hash، Data Card، واحدها و نگاشت معنایی، چند Dataset/Device و نتایج واقعی لازم است؛ ID 124 ماتریس Pending می‌ماند |
+
+## الحاقیه پذیرش Cross-Domain harness — Commit a04313fc
+
+- Python CI #50917473961: هفت Job موفق؛ Unit در Python 3.11/3.12 هرکدام ۳۳۰ passed و ۱۷ skipped؛ PostgreSQL ۲۲، API ۵۳، Timescale ۱۵، MQTT ۲۳ و Redis دو تست موفق.
+- Clean OS #50917473932 چهار از چهار؛ Gitleaks #50917473933 موفق.
+- Cross-Domain harness دارای API برنامه‌نویسی و CLI است؛ Ground Truth مقصد بعد از Prediction متصل می‌شود و به Fit/Predict نمی‌رود. تغییر Label مقصد نباید Prediction SHA را تغییر دهد.
+- Fixture CI مصنوعی است؛ اجرای Dataset واقعی، مجوز، DOIs/Hashes، Cross-Device و Cross-Domain واقعی هنوز تأیید نشده‌اند.
