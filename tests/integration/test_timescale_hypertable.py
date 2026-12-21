@@ -124,6 +124,13 @@ def test_timescale_conversion_preserves_data_and_accepts_future_store_inserts(
         assert result["timescale_version"] >= "2.32.1"
         assert result["primary_key"] == ["measurement_id", "event_time"]
         assert result["chunk_interval"] == "1 day"
+        repeated = enable_sensor_measurements_hypertable(
+            test_url,
+            confirm_database=database_name,
+            verified_backup=artifact,
+            chunk_interval="1 day",
+        )
+        assert repeated["status"] == "already_enabled"
 
         with engine.connect() as connection:
             hypertable = connection.execute(
