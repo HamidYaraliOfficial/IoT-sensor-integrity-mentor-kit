@@ -360,7 +360,7 @@ def run_synthetic_benchmark(
             "ci_upper",
             "confidence",
             "cohens_dz",
-            "candidate_win_rate",
+            "positive_difference_rate",
             "tie_rate",
             "n_resamples",
             "seed",
