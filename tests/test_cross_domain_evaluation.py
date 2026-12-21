@@ -1,0 +1,157 @@
+"""Tests for leakage-aware source-to-target online evaluation."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from iot_sensor_integrity.detection.online import OnlineDetectorConfig
+from iot_sensor_integrity.evaluation.cross_domain import run_cross_domain_online_evaluation
+
+
+def _frames():
+    rng = np.random.default_rng(42)
+    source = pd.DataFrame({
+        "sensor_id": ["source-pressure"] * 100,
+        "value": rng.normal(100.0, 0.8, 100),
+        "label": np.zeros(100, dtype=np.int8),
+    })
+    values = rng.normal(100.0, 0.8, 80)
+    values[50:56] += 12.0
+    event_time = pd.date_range("2026-01-01", periods=80, freq="min", tz="UTC")
+    target = pd.DataFrame({
+        "record_id": [f"target-{i:04d}" for i in range(80)],
+        "sensor_id": ["target-pressure"] * 80,
+        "value": values,
+        "event_time": event_time,
+        "received_at": event_time + pd.Timedelta(seconds=1),
+        "scenario_id": ["target-run-01"] * 80,
+    })
+    truth = pd.DataFrame({
+        "record_id": target["record_id"],
+        "label": [1 if 50 <= i < 56 else 0 for i in range(80)],
+        "attack_event_id": ["target-event-01" if 50 <= i < 56 else None for i in range(80)],
+    })
+    return source, target, truth
+
+
+def _evaluate(source, target, truth):
+    return run_cross_domain_online_evaluation(
+        source,
+        target,
+        truth,
+        source_dataset_id="iot-source-v1",
+        target_dataset_id="process-target-v1",
+        source_domain="IoT sensor simulation",
+        target_domain="chemical process benchmark",
+        source_license="CC0-1.0",
+        target_license="CC0-1.0",
+        source_citation="Synthetic test fixture (not a research result)",
+        target_citation="Synthetic test fixture (not a research result)",
+        sensor_mapping={"target-pressure": "source-pressure"},
+        config=OnlineDetectorConfig(
+            min_reference_samples=30,
+            zscore_threshold=3.0,
+            ewma_threshold=3.0,
+            cusum_threshold=4.0,
+            min_votes=1,
+        ),
+    )
+
+
+def test_cross_domain_runner_uses_source_reference_and_reports_both_metric_levels():
+    source, target, truth = _frames()
+    report = _evaluate(source, target, truth)
+
+    assert report["scope"] == "source_domain_healthy_calibration_to_target_domain_holdout"
+    assert report["ground_truth_used_for_fit_or_prediction"] is False
+    assert report["source"]["dataset_id"] != report["target"]["dataset_id"]
+    assert report["source"]["canonical_frame_sha256"]
+    assert report["target"]["measurements_sha256"]
+    assert report["prediction_sha256"]
+    assert report["target"]["scored_count"] == len(target)
+    assert "f1" in report["point_metrics"]
+    assert "event_f1" in report["event_metrics"]
+    assert report["per_sensor"]["target-pressure"]["source_reference_sensor_id"] == "source-pressure"
+
+
+def test_cross_domain_predictions_do_not_change_when_target_labels_change():
+    source, target, truth = _frames()
+    first = _evaluate(source, target, truth)
+    changed_truth = truth.copy()
+    changed_truth["label"] = 0
+    changed_truth["attack_event_id"] = None
+    second = _evaluate(source, target, changed_truth)
+
+    assert first["prediction_sha256"] == second["prediction_sha256"]
+    assert first["point_metrics"] != second["point_metrics"]
+
+
+def test_cross_domain_rejects_non_healthy_source_reference():
+    source, target, truth = _frames()
+    source.loc[0, "label"] = 1
+
+    with pytest.raises(ValueError, match="healthy labels only"):
+        _evaluate(source, target, truth)
+
+
+def test_cross_domain_rejects_same_domain_or_dataset():
+    source, target, truth = _frames()
+    with pytest.raises(ValueError, match="IDs must differ"):
+        run_cross_domain_online_evaluation(
+            source,
+            target,
+            truth,
+            source_dataset_id="same",
+            target_dataset_id="same",
+            source_domain="domain-a",
+            target_domain="domain-b",
+            source_license="CC0",
+            target_license="CC0",
+            source_citation="source",
+            target_citation="target",
+            sensor_mapping={"target-pressure": "source-pressure"},
+        )
+
+
+def test_cross_domain_requires_complete_semantic_sensor_mapping():
+    source, target, truth = _frames()
+    with pytest.raises(ValueError, match="cover target sensors exactly"):
+        run_cross_domain_online_evaluation(
+            source,
+            target,
+            truth,
+            source_dataset_id="iot-source-v1",
+            target_dataset_id="process-target-v1",
+            source_domain="IoT",
+            target_domain="process control",
+            source_license="CC0",
+            target_license="CC0",
+            source_citation="source",
+            target_citation="target",
+            sensor_mapping={},
+        )
+
+
+def test_cross_domain_rejects_mismatched_target_truth_records():
+    source, target, truth = _frames()
+    truth = truth.iloc[:-1].copy()
+
+    with pytest.raises(ValueError, match="same record_id"):
+        _evaluate(source, target, truth)
+
+
+def test_cross_domain_rejects_insufficient_source_reference_samples():
+    source, target, truth = _frames()
+    source = source.iloc[:10].copy()
+
+    with pytest.raises(ValueError, match="at least 30"):
+        _evaluate(source, target, truth)
+
+
+def test_cross_domain_rejects_ground_truth_fields_in_target_measurements():
+    source, target, truth = _frames()
+    target["label"] = truth["label"]
+
+    with pytest.raises(ValueError, match="must not contain ground-truth fields"):
+        _evaluate(source, target, truth)
