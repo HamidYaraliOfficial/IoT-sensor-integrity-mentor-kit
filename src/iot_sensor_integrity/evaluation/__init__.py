@@ -7,6 +7,7 @@ from .conformal import (
 )
 from .event_metrics import event_metrics
 from .metrics import point_metrics
+from .robustness_benchmark import apply_sensor_perturbation, run_robustness_benchmark
 
 __all__ = [
     "SplitConformalThreshold",
@@ -14,5 +15,7 @@ __all__ = [
     "event_metrics",
     "fit_split_conformal_classifier",
     "point_metrics",
+    "apply_sensor_perturbation",
+    "run_robustness_benchmark",
     "predict_conformal_sets",
 ]
