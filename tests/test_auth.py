@@ -259,3 +259,76 @@ def test_redis_replay_guard_health_check_uses_ping_and_fails_closed() -> None:
 
     with pytest.raises(AuthenticationError, match="unavailable"):
         RedisReplayGuard(UnavailableRedis()).health_check()
+
+
+def test_device_key_store_rotates_and_revokes_keys_after_atomic_reload(
+    tmp_path, monkeypatch
+) -> None:
+    import json
+
+    from iot_sensor_integrity.security.auth import DeviceKeyStore
+
+    secret_file = tmp_path / "device-keys.json"
+    old_secret = "device-secret-version-one-at-least-32-bytes"
+    new_secret = "device-secret-version-two-at-least-32-bytes"
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON", raising=False)
+    monkeypatch.setenv("IOT_DEVICE_KEYS_JSON_FILE", str(secret_file))
+
+    secret_file.write_text(
+        json.dumps({"sensor-01": {"key-v1": old_secret}}),
+        encoding="utf-8",
+    )
+    store = DeviceKeyStore.from_environment()
+    assert store.get("sensor-01", "key-v1") == old_secret.encode("utf-8")
+
+    # Stage a rolling rotation: both key IDs are accepted during device rollout.
+    secret_file.write_text(
+        json.dumps(
+            {"sensor-01": {"key-v1": old_secret, "key-v2": new_secret}}
+        ),
+        encoding="utf-8",
+    )
+    store.reload_from_environment()
+    assert store.get("sensor-01", "key-v1") == old_secret.encode("utf-8")
+    assert store.get("sensor-01", "key-v2") == new_secret.encode("utf-8")
+
+    # Revoke the old key by removing it from the source and refreshing the store.
+    secret_file.write_text(
+        json.dumps({"sensor-01": {"key-v2": new_secret}}),
+        encoding="utf-8",
+    )
+    store.reload_from_environment()
+    assert store.get("sensor-01", "key-v2") == new_secret.encode("utf-8")
+    with pytest.raises(AuthenticationError, match="Unknown device or key"):
+        store.get("sensor-01", "key-v1")
+
+
+def test_device_key_store_keeps_active_keys_when_rotation_source_is_invalid(
+    tmp_path, monkeypatch
+) -> None:
+    import json
+
+    from iot_sensor_integrity.security.auth import DeviceKeyStore
+
+    secret_file = tmp_path / "device-keys.json"
+    active_secret = "device-secret-active-version-at-least-32-bytes"
+    secret_file.write_text(
+        json.dumps({"sensor-01": {"key-v1": active_secret}}),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON", raising=False)
+    monkeypatch.setenv("IOT_DEVICE_KEYS_JSON_FILE", str(secret_file))
+
+    store = DeviceKeyStore.from_environment()
+    secret_file.write_text(
+        json.dumps({"sensor-01": {"key-v2": "too-short"}}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(AuthenticationError, match="at least 32 bytes"):
+        store.reload_from_environment()
+
+    # Reload is all-or-nothing: a failed candidate never clears live credentials.
+    assert store.get("sensor-01", "key-v1") == active_secret.encode("utf-8")
+    with pytest.raises(AuthenticationError, match="Unknown device or key"):
+        store.get("sensor-01", "key-v2")
