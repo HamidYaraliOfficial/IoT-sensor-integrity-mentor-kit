@@ -134,7 +134,7 @@
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
 | ۱۱۳ | Explainable AI | Partial / permutation attribution | explainability/permutation.py؛ Permutation Feature Importance model-agnostic با حالت global و within-sensor، تکرار seedدار و گزارش پراکندگی | SHAP، local explanation، counterfactual و benchmark وفاداری توضیح باز هستند |
 | ۱۱۴ | Concept Drift/Model Drift | Partial / بهبود‌یافته در فاز جریانی | detection/drift.py، PageHinkleyDriftDetector و MultiSensorDriftMonitor؛ آزمون تغییر مثبت/منفی، Stream پایدار، داده مفقود، baseline ثابت و جداسازی حسگر | پایش Level/Mean Shift عملیاتی با baseline سالم ثابت؛ تغییر واریانس/هم‌بستگی و Concept Drift شرطی، کالیبراسیون Validation و Benchmark میدانی باز است |
-| ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
+| ۱۱۵ | Ensemble/Hybrid | Implemented / partial CI-tested | `detection/ensemble.py`؛ Score Fusion وزن‌دار با Youden J غیرمنفی، آستانه Balanced Accuracy فقط روی Calibration، Uniform Fallback آشکار و تست‌های leakage/state | نرمال‌سازی Score خام، مدل‌های متنوع واقعی، Holdout Cross-Device/Cross-Time، ablation/CI/effect size و اتصال به inference/Registry باز است |
 | ۱۱۶ | Uncertainty Estimation | Implemented / partial CI-tested | `evaluation/conformal.py`؛ Split Conformal finite-sample، Prediction Sets، Singleton/Abstain decisions، Selective Coverage/Accuracy/Risk و تست‌های مرزی | Calibration مستقل روی دادهٔ واقعی، Conditional Coverage، پایش drift کالیبراسیون و اتصال به inference/registry تولیدی باز است |
 | ۱۱۷ | Online Detection و Edge AI | Partial / stateful CI-tested | `detection/online.py`؛ per-sensor frozen calibration، Robust Z-score/EWMA/CUSUM voting، Missing/Unknown sensor fail-closed، bounded sensor count و reset؛ آزمون چندحسگری | Consumer MQTT/HTTP، persistence/fanout چندWorker، ordering/replay integration، latency/throughput/RAM/Power روی Gateway واقعی و Edge deployment باقی است |
 | ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
@@ -489,4 +489,15 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | Edge resource acceptance | Not tested on hardware | تست‌های نرم‌افزاری Python 3.11/3.12 | latency p50/p95، throughput، RAM/CPU/Power و HIL روی Gateway واقعی |
 
 راهنما: `docs/ONLINE_DETECTION_FA.md`. این فاز Online Detection نرم‌افزاری را پیاده می‌کند، نه Edge AI آموزش‌دیده یا استقرار توزیع‌شده.
+## فاز Ensemble/Hybrid کالیبره‌شده — پیاده‌سازی پایه
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Score contract | Implemented / tests | Scoreهای متناهی در `[0,1]`، ترتیب نام Detector ثابت و هم‌تراز | fit/transform نرمال‌سازی raw score باید با Train/Calibration جدا ساخته شود |
+| Weight calibration | Implemented / tests | وزن غیرمنفی از Youden J در threshold پایه 0.5؛ مجموع وزن‌ها یک | آستانه حساس به Operating Point و Class Imbalance؛ cross-validation هنوز لازم است |
+| Ensemble threshold | Implemented / tests | انتخاب Balanced Accuracy فقط روی Calibration Split؛ tie-break deterministic | گزارش مستقل روی Holdout/Test واقعی لازم است |
+| Fallback | Implemented / tests | اگر تمام Youden Jها صفر باشند Uniform fallback با flag صریح | fallback نباید بدون بررسی به Production promote شود |
+| Prediction isolation | Implemented / tests | API پیش‌بینی فقط Score و Calibration state می‌گیرد؛ Label Test ندارد | اتصال به Model Registry، API و Online Monitor |
+
+راهنما: `docs/ENSEMBLE_HYBRID_FA.md`. این پیاده‌سازی پایهٔ الگوریتم است و هنوز Benchmark مستقل Cross-Dataset یا ablation علمی Ensemble تولید نکرده است.
 
