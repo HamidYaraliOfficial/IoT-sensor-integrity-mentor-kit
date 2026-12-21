@@ -8,6 +8,7 @@ from .maintenance import (
     restore_postgres_database,
     verify_postgres_backup,
 )
+from .timescale import enable_sensor_measurements_hypertable
 
 __all__ = [
     "SQLiteStore",
@@ -16,4 +17,5 @@ __all__ = [
     "backup_postgres_database",
     "restore_postgres_database",
     "verify_postgres_backup",
+    "enable_sensor_measurements_hypertable",
 ]
