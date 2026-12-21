@@ -22,7 +22,7 @@
 | Backup/Restore | SQLite Online Backup موجود؛ PostgreSQL custom backup/verify/restore با Manifest/SHA-256 و restore فقط به مقصد خالی پیاده شده؛ آزمون واقعی PostgreSQL 16 در CI افزوده شده است |
 | PostgreSQL connector | Implemented; PostgreSQL 16 CI integration and transaction tests |
 | TimescaleDB hypertables | Incomplete |
-| Alembic migrations | Baseline implemented; incremental revisions pending |
+| Alembic migrations | Baseline + incremental revision `0002_audit_event_time_idx` implemented; upgrade/downgrade/re-upgrade tested on SQLite and PostgreSQL 16 |
 | Sensor ownership / immutable metadata | Tested in SQLite and PostgreSQL integration tests |
 | HTTP → Redis → PostgreSQL persistence | Tested in E2E CI; duplicate Nonce is rejected |
 | Concurrent ingestion/load benchmark | Incomplete |
@@ -32,12 +32,12 @@
 
 1. PostgreSQL 16 service در CI با هشت Integration Test شامل schema، insert, duplicate evidence، constraint rollback، sensor ownership و immutable metadata اجرا می‌شود.
 2. تست درج دسته‌ای، حفظ رکوردهای Replay، Rollback تراکنش و مسیر HTTP→Redis→PostgreSQL اضافه شده؛ CRUD کامل برای همه repositories هنوز لازم است.
-3. migration نسخه‌بندی‌شده و rollback test ایجاد شود.
+3. Baseline و Revision افزایشی 0002 برای ایندکس Audit ایجاد شده‌اند؛ تست Upgrade/Downgrade/Re-upgrade روی SQLite و PostgreSQL 16 موفق است؛ Revisionهای بعدی و rollbackهای دامنه‌ای هنوز لازم‌اند.
 4. Backup/restore در هر دو مسیر آزمایش و checksum تأیید شود.
 5. queryهای زمان‌محور روی sensor_id/event_time با حجم افزایشی benchmark شوند.
 6. Retention، least privilege، credential rotation و audit ثبت شوند.
 
-**نتیجه ممیزی به‌روزشده:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر HTTP→Redis Replay/Rate Limit→PostgreSQL و Backup/Verify/Restore PostgreSQL با pg_dump/pg_restore نیز دارای آزمون CI هستند. Revisionهای incremental/downgrade کنترل‌شده، role/least-privilege عملیاتی، Backup encryption و Off-site retention، PITR/DR، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+**نتیجه ممیزی به‌روزشده:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر HTTP→Redis Replay/Rate Limit→PostgreSQL و Backup/Verify/Restore PostgreSQL با pg_dump/pg_restore نیز دارای آزمون CI هستند. Revisionهای افزایشی بعد از 0002 و downgradeهای دامنه‌ای آینده، مدیریت نقش/Secret در محیط DBA، Backup encryption و Off-site retention، PITR/DR، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
 
 ## افزوده‌های Backup/Restore PostgreSQL
 
@@ -60,4 +60,14 @@
 **شاهد CI:** Python CI #50755797333 روی Commit `6f9641da964608914da6472ce3ae12376b799210850a70ba93936e9bb00c9602` سبز است؛ PostgreSQL Integration برابر ۱۸ passed و ۶ warnings؛ API/OIDC برابر ۵۳ passed و ۵ warnings؛ MQTT برابر ۲۳ passed؛ Redis برابر ۲ passed؛ Unit Test هر Python برابر ۲۰۷ passed و ۱۶ skipped. هر پنج Workflow سطح مخزن نیز موفق‌اند.
 
 **محدودیت‌های باقی‌مانده:** خودکارسازی Secret/Password rotation، اتصال Secret Manager/KMS/Vault، IAM/federation سازمانی، نقش‌های مجزای read-only گزارش‌گیری، اجرای DBA روی Production، migrationهای افزایشی و downgrade، TimescaleDB، Backup encryption/off-site و DR/PITR هنوز جداگانه لازم‌اند.
+
+## Revision افزایشی 0002 — ایندکس رویدادهای Audit
+
+- شناسه کوتاه Alembic: `0002_audit_event_time_idx` (در محدوده ۳۲ کاراکتر PostgreSQL `alembic_version.version_num`).
+- ایندکس: `idx_system_logs_event_time` روی `system_logs(event_type, occurred_at DESC)`.
+- Revision از `CREATE INDEX IF NOT EXISTS` استفاده می‌کند و downgrade فقط همین ایندکس را حذف می‌کند؛ Baseline و داده‌های جدول دست‌نخورده باقی می‌مانند.
+- Schemaهای SQLite و PostgreSQL برای نصب جدید با همین ایندکس هم‌تراز شده‌اند؛ Revision مستقل باعث می‌شود دیتابیس‌هایی که قبلاً روی 0001 بوده‌اند نیز آن را دریافت کنند.
+- CI، ارتقا از 0001 به head، downgrade به 0001 و re-upgrade را روی SQLite و PostgreSQL 16 کنترل می‌کند.
+
+**شاهد CI:** Python CI #50757649614 روی Commit `03b61ced9b78bf91330e9f3bf2436838e0b218aa13b676218a62819b22a3eeb4`؛ PostgreSQL Integration برابر ۲۰ passed و ۱۴ warnings؛ SQLite Migration در Unit suite موفق؛ Ruff در همه Jobها موفق. هر پنج Workflow سطح مخزن نیز سبز هستند.
 
