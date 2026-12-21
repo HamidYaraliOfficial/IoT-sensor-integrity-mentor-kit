@@ -1,6 +1,6 @@
 # راهنمای API دریافت داده با احراز هویت دستگاه
 
-این API مسیر HTTP دستگاه و یک Endpoint مدیریتی اختیاری برای کاربران انسانی دارد. مسیر داده حسگر از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ مسیر مشاهده رجیستری مدل از **OIDC/JWT Access Token خارجی و RBAC** استفاده می‌کند. این دو credential مستقل‌اند؛ MQTT در این نسخه پیاده نشده است.
+این API مسیر HTTP دستگاه و دو Endpoint مدیریتی اختیاری برای کاربران انسانی دارد. مسیر داده حسگر از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ مسیر مشاهده رجیستری و Reload کلید دستگاه از **OIDC/JWT Access Token خارجی و RBAC/Scope** استفاده می‌کنند. این Credentialها مستقل‌اند؛ MQTT در این نسخه پیاده نشده است.
 
 ## ۱. نصب
 
@@ -26,7 +26,7 @@ export IOT_AUTH_NONCE_TTL=600
 ```
 
 - کلید HMAC باید برای هر Device/Key ID مجزا، حداقل ۳۲ بایت تصادفی باشد.
-- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود. پس از جایگزینی اتمیک فایل، `DeviceKeyStore.reload_from_environment()` می‌تواند Mapping کلیدهای همان پردازه را با اعتبارسنجی کامل و تعویض اتمیک تازه کند؛ در صورت شکست، کلیدهای قبلی حفظ می‌شوند. تمام Workerها باید جداگانه Refresh شوند و endpoint مدیریتی یا watcher خودکار وجود ندارد.
+- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود. پس از جایگزینی اتمیک فایل، `DeviceKeyStore.reload_from_environment()` می‌تواند Mapping کلیدهای همان پردازه را با اعتبارسنجی کامل و تعویض اتمیک تازه کند؛ در صورت شکست، کلیدهای قبلی حفظ می‌شوند. تمام Workerها باید جداگانه Refresh شوند؛ Endpoint مدیریتی `POST /api/v1/admin/device-keys/reload` نیز برای پردازه دریافت‌کننده درخواست فراهم شده است. این Endpoint به Workerهای دیگر fan-out نمی‌کند و watcher خودکار ندارد.
 - `IOT_AUTH_NONCE_TTL` باید حداقل دو برابر `IOT_AUTH_MAX_CLOCK_SKEW` باشد.
 - محیط Production در نبود Redis یا PostgreSQL به حافظه/SQLite fallback نمی‌کند و در Startup شکست می‌خورد.
 
@@ -153,15 +153,31 @@ Headerهای امنیتی عبارت‌اند از:
 
 مسیر `GET /healthz` سلامت Storage و در صورت پشتیبانی Replay Guard، دسترس‌پذیری Redis را بررسی می‌کند. خرابی Replay protection پاسخ 503 دارد.
 
-## ۷. محدودیت‌های صریح
+## ۷. مدیریت OIDC و Endpoint چرخش کلید
 
-- این مخزن صفحه Login، حساب کاربری، Password Reset، صدور JWT/Refresh Token یا MFA ندارد؛ اما Access Token صادرشده از IdP خارجی را با JWKS و RBAC برای `GET /api/v1/admin/models` اعتبارسنجی می‌کند.
+برای مشاهده رجیستری، مسیر `GET /api/v1/admin/models` به Role مجاز و Scope `models:read` نیاز دارد. برای Reload کلید دستگاه، مسیر `POST /api/v1/admin/device-keys/reload` به Roleهای تعریف‌شده در `IOT_OIDC_KEY_ROTATION_ROLES` (پیش‌فرض `administrator`) و Scope اختصاصی `device-keys:rotate` نیاز دارد.
+
+نمونه درخواست داخلی:
+
+```bash
+curl -X POST \\
+  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+  https://api.example.org/api/v1/admin/device-keys/reload
+```
+
+پاسخ موفق با `scope=this_api_process` تنها Reload همان پردازه را تأیید می‌کند. در استقرار چند Worker/Host، هر Worker باید جداگانه از مسیر مدیریتی داخلی هدف قرار گیرد یا orchestrator یک Restart چرخشی اجرا کند. یک درخواست از Load Balancer، همه پردازه‌ها را Refresh نمی‌کند.
+
+Endpoint چرخش کلید ابتدا رخداد intent را با `event_type=security.credential_management` در `system_logs` ثبت می‌کند. اگر این ثبت شکست بخورد، Reload انجام نمی‌شود. پس از عملیات نیز رخداد موفقیت/شکست ثبت می‌شود. در صورت شکست Audit نهایی بعد از Reload، پاسخ 503 شامل این هشدار است که وضعیت Worker باید بررسی شود.
+
+## ۸. محدودیت‌های صریح
+
+- این مخزن صفحه Login، حساب کاربری، Password Reset، صدور JWT/Refresh Token یا MFA ندارد؛ اما Access Token صادرشده از IdP خارجی را با JWKS و RBAC برای `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` اعتبارسنجی می‌کند.
 - تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
 - API فعلی HTTP است؛ MQTT Broker، mutual TLS دستگاه، QoS و مدیریت پیام MQTT در این محدوده نیست.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
-- TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، هماهنگی چرخش/ابطال کلید میان Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Reload فایل‌محور در کد وجود دارد، اما جانشین KMS، مدیریت مرکزی یا Runbook عملیاتی نیست.
+- TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، fan-out هماهنگ چرخش/ابطال کلید به Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Endpoint Reload فقط پردازه دریافت‌کننده درخواست را به‌روزرسانی می‌کند؛ جانشین KMS، مدیریت مرکزی یا orchestrator استقرار نیست.
 - `MemoryReplayGuard` فقط برای توسعه محلی/تک‌پردازه است و در Production صریحاً رد می‌شود.
 
-## ۸. آزمون
+## ۹. آزمون
 
-`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر، Content-Type/Query String، Audit شناسه جعلی/معتبر، شکست Audit و Rollback اتمیک SQLite را پوشش می‌دهد. Integration test PostgreSQL 16 نیز Commit اتمیک Measurement و Audit را بررسی می‌کند.
+`tests/integration/test_ingestion_api.py` مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل شناسه دستگاه، تزریق Ground Truth، Timestamp نامعتبر، Content-Type/Query String، Audit شناسه جعلی/معتبر، شکست Audit و Rollback اتمیک SQLite را پوشش می‌دهد. `tests/integration/test_oidc_api.py` مسیرهای Role/Scope، Reload موفق همان پردازه، شکست امن پیکربندی جدید و Fail-Closed در صورت خرابی Audit Store را برای Endpoint چرخش کلید می‌آزماید. Integration test PostgreSQL 16 نیز Commit اتمیک Measurement و Audit را بررسی می‌کند.
