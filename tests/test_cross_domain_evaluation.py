@@ -24,7 +24,7 @@ def _frames():
         "sensor_id": ["target-pressure"] * 80,
         "value": values,
         "event_time": event_time,
-        "received_at": event_time + pd.Timedelta(seconds=1),
+        "received_at": event_time + pd.to_timedelta(1, unit="s"),
         "scenario_id": ["target-run-01"] * 80,
     })
     truth = pd.DataFrame({
