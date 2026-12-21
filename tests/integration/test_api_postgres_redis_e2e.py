@@ -27,6 +27,7 @@ from iot_sensor_integrity.security.auth import (  # noqa: E402
     RedisReplayGuard,
     sign_request,
 )
+from iot_sensor_integrity.security.rate_limit import RedisSlidingWindowRateLimiter
 
 
 def test_authenticated_http_ingestion_uses_real_redis_and_postgres() -> None:
@@ -53,6 +54,12 @@ def test_authenticated_http_ingestion_uses_real_redis_and_postgres() -> None:
     app = create_app(
         key_store=DeviceKeyStore({device_id: {key_id: secret.decode("utf-8")}}),
         replay_guard=guard,
+        rate_limiter=RedisSlidingWindowRateLimiter(
+            redis_client,
+            limit=10,
+            window_seconds=60,
+            key_prefix=f"iot:test:api-e2e-rate:{suffix}:",
+        ),
         store=store,
         settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
     )
