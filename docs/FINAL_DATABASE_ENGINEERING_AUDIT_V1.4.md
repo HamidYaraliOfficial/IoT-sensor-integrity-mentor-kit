@@ -8,7 +8,7 @@
 - Schema شامل دستگاه‌ها، حسگرها، اندازه‌گیری‌ها، سناریو/دیتاست، رخداد حمله و نتایج مرتبط است.
 - کلید خارجی فعال و SQL پارامتری استفاده می‌شود.
 - داده خام، برچسب رخداد و نتیجه تشخیص باید مستقل باقی بمانند.
-- آداپتور `PostgresStore` با SQLAlchemy/psycopg، Schema مستقل و Integration Test روی PostgreSQL 16 اضافه شده است. Baseline Alembic برای SQLite/PostgreSQL با تست اجرای دوباره در CI نیز افزوده شده؛ Revisionهای افزایشی، policy downgrade و عملیات Production هنوز تکمیل نیستند.
+- آداپتور `PostgresStore` با SQLAlchemy/psycopg، Schema مستقل و Integration Test روی PostgreSQL 16 اضافه شده است. Alembic Baseline و Revision افزایشی 0002 با Upgrade/Downgrade/Re-upgrade آزموده شده‌اند؛ TimescaleDB Hypertable نیز به‌صورت opt-in و مستقل از API پایه پیاده و روی PostgreSQL 16.16 آزموده شده است.
 
 ## کنترل‌های انجام‌شده/قابل مشاهده
 
@@ -21,7 +21,7 @@
 | Point/Event separation | مدل داده و مستندات جدا می‌کنند |
 | Backup/Restore | SQLite Online Backup موجود؛ PostgreSQL custom backup/verify/restore با Manifest/SHA-256 و restore فقط به مقصد خالی پیاده شده؛ آزمون واقعی PostgreSQL 16 در CI افزوده شده است |
 | PostgreSQL connector | Implemented; PostgreSQL 16 CI integration and transaction tests |
-| TimescaleDB hypertables | Incomplete |
+| TimescaleDB hypertables | Optional conversion implemented; TimescaleDB 2.32.1 / PostgreSQL 16.16 integration CI passed (15 tests); production activation, compression/retention/aggregates and workload benchmark pending |
 | Alembic migrations | Baseline + incremental revision `0002_audit_event_time_idx` implemented; upgrade/downgrade/re-upgrade tested on SQLite and PostgreSQL 16 |
 | Sensor ownership / immutable metadata | Tested in SQLite and PostgreSQL integration tests |
 | HTTP → Redis → PostgreSQL persistence | Tested in E2E CI; duplicate Nonce is rejected |
@@ -37,7 +37,7 @@
 5. queryهای زمان‌محور روی sensor_id/event_time با حجم افزایشی benchmark شوند.
 6. Retention، least privilege، credential rotation و audit ثبت شوند.
 
-**نتیجه ممیزی به‌روزشده:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر HTTP→Redis Replay/Rate Limit→PostgreSQL و Backup/Verify/Restore PostgreSQL با pg_dump/pg_restore نیز دارای آزمون CI هستند. Revisionهای افزایشی بعد از 0002 و downgradeهای دامنه‌ای آینده، مدیریت نقش/Secret در محیط DBA، Backup encryption و Off-site retention، PITR/DR، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+**نتیجه ممیزی به‌روزشده:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر HTTP→Redis Replay/Rate Limit→PostgreSQL، Backup/Verify/Restore، تفکیک Role، Alembic 0002 و تبدیل opt-in TimescaleDB Hypertable در CI آزموده شده‌اند. Revisionهای دامنه‌ای بعدی، مدیریت Role/Secret در DBA، Backup encryption و Off-site retention، PITR/DR، Compression/Retention/Continuous Aggregate و performance tests میدانی همچنان تکمیل نشده‌اند.
 
 ## افزوده‌های Backup/Restore PostgreSQL
 
@@ -70,4 +70,17 @@
 - CI، ارتقا از 0001 به head، downgrade به 0001 و re-upgrade را روی SQLite و PostgreSQL 16 کنترل می‌کند.
 
 **شاهد CI:** Python CI #50757649614 روی Commit `03b61ced9b78bf91330e9f3bf2436838e0b218aa13b676218a62819b22a3eeb4`؛ PostgreSQL Integration برابر ۲۰ passed و ۱۴ warnings؛ SQLite Migration در Unit suite موفق؛ Ruff در همه Jobها موفق. هر پنج Workflow سطح مخزن نیز سبز هستند.
+
+## افزوده‌های TimescaleDB Hypertable اختیاری
+
+- `src/iot_sensor_integrity/database/timescale.py` تابع `enable_sensor_measurements_hypertable` را ارائه می‌کند؛ `iot-integrity-db enable-timescale` فرمان عملیاتی مستقل آن است.
+- فعال‌سازی خودکار نیست؛ DBA باید Extension را با preload/restart روی دیتابیس فعال کند. کد حداقل TimescaleDB 2.32.1 را برای PostgreSQL 16.16 الزام می‌کند.
+- تبدیل فقط با نقش Owner/Migration، Backup معتبر با Manifest/SHA از همان دیتابیس و تأیید صریح نام مقصد انجام می‌شود.
+- هرگونه Foreign Key ورودی به `sensor_measurements` موجب رد تبدیل می‌شود. کلید اصلی به `(measurement_id, event_time)` تغییر می‌کند تا ستون Partition در Unique Index لحاظ شود؛ Sequence حفظ می‌شود. این تغییر در تعاملات خارجی وابسته به یکتایی مستقل measurement_id باید پیش از فعال‌سازی بررسی شود.
+- `create_hypertable` با `migrate_data => TRUE` در همان تراکنش اجرا می‌شود؛ خطا باعث Rollback می‌شود. اجرای دوبارهٔ فرمان وضعیت `already_enabled` را می‌دهد.
+- تست CI با Image `timescale/timescaledb:2.32.1-pg16` و PostgreSQL 16.16، حفظ داده‌های قبلی، ایجاد Chunk، درج مجدد از مسیر PostgresStore، idempotency و رد FK ورودی را کنترل می‌کند.
+
+**شاهد CI:** Python CI #50777292178 روی Commit `8b5e4ca480c9f193b3cba1ff2c878898415137dbb8765ca093aa5a07c7b9ac6f`؛ Timescale Integration برابر ۱۵ passed؛ PostgreSQL برابر ۲۰ passed؛ API برابر ۵۳ passed؛ MQTT برابر ۲۳ passed؛ Redis برابر ۲ passed؛ Unit Test هر Python برابر ۲۲۰ passed و ۱۷ skipped. هر پنج Workflow سطح مخزن نیز موفق‌اند.
+
+**محدودیت‌ها:** این تست با سرویس موقت CI اجرا شده است؛ DBA هنوز آن را در Production فعال نکرده. Compression/Columnstore، Retention Policy، Continuous Aggregate، chunk interval tuning، benchmark حجیم، Backup encryption/Off-site و PITR/DR باقی هستند.
 
