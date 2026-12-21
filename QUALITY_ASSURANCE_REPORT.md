@@ -10,16 +10,16 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
-| [Python CI #50690503816](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503816) | 1da632c | Python 3.11/3.12، API، Redis، PostgreSQL | **۵ از ۵ موفق** |
-| [Clean OS acceptance #50690503770](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503770) | 1da632c | Windows و Ubuntu × Python 3.11/3.12، CLI فارسی، Benchmark smoke و Ruff | **۴ از ۴ موفق** |
-| [Gitleaks #50690503733](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503733) | 1da632c | اسکن تاریخچه کامل Git، ۴۰۵ Commit/۹٫۶۵ MB | **موفق؛ بدون Secret تازه** |
-| [SBOM + pip-audit #50690503754](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503754) | 1da632c | CycloneDX 1.6؛ ۷۲ component؛ ۷۱ وابستگی ثالث | **موفق؛ صفر CVE شناخته‌شده** |
-| [Benchmark #50690503686](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503686) | 1da632c | ۳ Seed × ۳ Level × ۶ Detector؛ ۵۴ اجرا، ۱۸ aggregation | **موفق؛ Artifact تولید شد** |
+| [Python CI #50691455874](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50691455874) | ec1926e | Python 3.11/3.12، API، Redis، PostgreSQL | **۵ از ۵ موفق** |
+| [Clean OS acceptance #50691455935](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50691455935) | ec1926e | Windows و Ubuntu × Python 3.11/3.12، CLI فارسی، Benchmark smoke و Ruff | **۴ از ۴ موفق** |
+| [Gitleaks #50691455892](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50691455892) | ec1926e | اسکن تاریخچه کامل Git، ۴۰۶ Commit/۹٫۶۷ MB | **موفق؛ بدون Secret تازه** |
+| [SBOM + pip-audit #50691455894](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50691455894) | ec1926e | CycloneDX 1.6؛ ۷۲ component؛ ۷۱ وابستگی ثالث | **موفق؛ صفر CVE شناخته‌شده** |
+| [Benchmark #50691455909](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50691455909) | ec1926e | ۳ Seed × ۳ Level × ۶ Detector؛ ۵۴ اجرا، ۱۸ aggregation | **موفق؛ Artifact تولید شد** |
 | [Build v1.6 #50681240101](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240101) | fbfeaea | بازتولید PDF/DOCX/PPTX، ZIP، Manifest و Push فایل‌های انتشار | **موفق** |
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری:** `83baab257a13`  
-**Commit آزموده‌شده:** `1da632ca872474d79d540b221f34c0c42754d7a9926e9d51639b0999b99e586e`
+**Commit آزموده‌شده و مستندشده:** `ec1926e2aa96714703ca1bc6384b63661e0b0e51f7f2a98faafe8294b9b93edc`
 
 ## ۲. کنترل کیفیت بسته فارسی نسخه ۱٫۶
 
@@ -78,7 +78,8 @@
 | SIEM مرکزی و نگهداری Audit | Pending | انتقال امن، retention، tamper-evidence و alert routing |
 | Cross-Domain و داده واقعی | Pending/Blocked | داده دارای مجوز، Split مستقل و Ground Truth معتبر لازم است |
 | SBOM و ممیزی وابستگی‌ها | PASS | ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث Pin‌شده، صفر آسیب‌پذیری شناخته‌شده؛ FileLock 4.7.0 |
-| اسکن تاریخچه Secret | PASS | ۴۰۵ Commit و حدود ۹٫۶۵ MB؛ یک Fingerprint دقیق تست ساختگی تاریخی مستثنا شده است |
+| سیاست به‌روزرسانی وابستگی‌ها | CONFIGURED / انتظار نخستین اجرا | Dependabot هفتگی برای pip و GitHub Actions؛ ادغام خودکار غیرفعال؛ اولین PR زمان‌بندی‌شده هنوز شاهد اجرایی ندارد |
+| اسکن تاریخچه Secret | PASS | ۴۰۶ Commit و حدود ۹٫۶۷ MB؛ یک Fingerprint دقیق تست ساختگی تاریخی مستثنا شده است |
 | دیتاست واقعی | Blocked تا بررسی مجوز | تأیید License، دسترسی، نسخه و Label |
 | Classifier عملیاتی نوع حمله/حسگر/زمان | Partial | جداسازی Ground Truth و آزمون بدون Leakage |
 | Backup/Restore و Load Test عملیاتی | Partial | سناریوی بازیابی و benchmark ثبت‌شده |
@@ -99,6 +100,6 @@
 
 - Python CI: ۵ از ۵ Job موفق.
 - پذیرش تمیز GitHub-hosted: Windows و Ubuntu روی Python 3.11/3.12، هر چهار Runner موفق.
-- Gitleaks: ۴۰۵ Commit و حدود ۹٫۶۵ MB، بدون Secret تازه.
+- Gitleaks: ۴۰۶ Commit و حدود ۹٫۶۷ MB، بدون Secret تازه.
 - SBOM/CVE: ۷۲ component، ۷۱ وابستگی ثالث، صفر آسیب‌پذیری شناخته‌شده.
 - Benchmark مصنوعی: ۹ سناریو، ۵۴ اجرای Detector، ۱۸ تجمیع؛ Macro-F1 پایین است و این خروجی یک خط مبنای ضعیف آموزشی است، نه ادعای عملکرد صنعتی.

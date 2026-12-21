@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی. Python CI پنج Job، پذیرش Windows/Ubuntu چهار Runner، Gitleaks تاریخچه ۴۰۵ Commit، SBOM/CVE برای ۷۱ وابستگی ثالث (صفر CVE شناخته‌شده) و Benchmark مصنوعی ۵۴ اجرا همگی در آخرین مجموعه Workflowها موفق‌اند. [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را نگه می‌دارد.
+> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی. Python CI پنج Job، پذیرش Windows/Ubuntu چهار Runner، Gitleaks تاریخچه ۴۰۶ Commit، SBOM/CVE برای ۷۱ وابستگی ثالث (صفر CVE شناخته‌شده) و Benchmark مصنوعی ۵۴ اجرا روی آخرین commit مستندشده موفق‌اند. پیکربندی به‌روزرسانی هفتگی Dependabot برای pip و GitHub Actions اضافه شده است؛ نخستین اجرای زمان‌بندی‌شده هنوز در انتظار است. [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را نگه می‌دارد.
 
 ## شروع سریع
 
@@ -304,6 +304,7 @@ streamlit run dashboard/app.py
 - [Benchmark تکرارپذیر چندSeed و چندLevel](docs/SYNTHETIC_BENCHMARK_GUIDE_FA.md) — شش Detector، Point/Event metrics و Artifactهای CSV/JSON.
 - [Workflow اجرای کامل Benchmark مصنوعی](.github/workflows/synthetic-benchmark.yml) — ۳ Seed × ۳ Level × ۶ روش.
 - [ممیزی زنجیره تأمین، SBOM و آسیب‌پذیری وابستگی‌ها](docs/SOFTWARE_SUPPLY_CHAIN_AUDIT_FA.md)
+- [سیاست به‌روزرسانی وابستگی‌ها با Dependabot](docs/DEPENDENCY_UPDATE_POLICY_FA.md) — به‌روزرسانی هفتگی Python و GitHub Actions؛ ادغام خودکار غیرفعال است.
 - [اسکن خودکار Secretها با Gitleaks](.github/workflows/secret-scan.yml) — اجرا در Push، Pull Request و برنامه هفتگی؛ بدون نوشتن Comment روی PR.
 - [ماتریس به‌روزشده ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
 - [ممیزی احراز هویت و Credential](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
