@@ -30,7 +30,7 @@
 | ۸ | استاندارد ساختار محتوای هر جلسه | Partial | ۱۹ جزوه و ۱۹ deck شش‌اسلایدی | افزودن منابع دقیق، کد قابل اجرا، داده و rubric عددی |
 | ۹ | ماژول صفر: معرفی مسابقه و مسیر پروژه | Partial | Module_00 | افزودن سخنرانی کامل، تمرین، داده و پاسخ‌نامه جامع |
 | ۱۰ | ماژول یک: مبانی IoT | Partial | Module_01 | تکمیل پروتکل‌ها، sensor data contract و کارگاه عملی |
-| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، `auth.py`، `RedisReplayGuard`، راهنمای کدبه‌کد و CI | تست Redis 7 واقعی با دو Client مستقل در CI موفق است؛ KMS/Vault، چرخش/ابطال کلید و ورود انسانی مستقل هنوز لازم‌اند |
+| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، HMAC/HTTP ingestion، `RedisReplayGuard`، OIDC/RBAC و Reload اتمیک فایل Secret | تست Redis 7 و CI موفق؛ KMS/Vault، هماهنگی چرخش چند Worker، IdP/MFA و عملیات Production باقی است |
 | ۱۲ | ماژول سه: مدل تهدید و طبقه‌بندی حملات | Partial | Module_03، attack matrix | توسعه threat scenario و ارزیابی پوشش تهدید |
 | ۱۳ | ماژول چهار: Time-Series Analysis | Partial | Module_04، نمودارها | آزمایش seasonality، lag، missingness و drift طبیعی |
 | ۱۴ | ماژول پنج: پردازش و آماده‌سازی داده | Partial | Module_05، data dictionary | Pipeline اجرایی با testهای schema/units/time |
@@ -151,9 +151,9 @@
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
 | ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
-| ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks ۴۰۵ Commit، SBOM/CVE (۷۱ package، صفر CVE) و CI/OS acceptance موفق | SAST عمیق، KMS lifecycle، secret rotation و Production hardening باز است |
+| ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks، SBOM/CVE و CI/OS acceptance موفق؛ Reload اتمیک فایل Secret برای چرخش/ابطال پایه اضافه و تست شد | SAST عمیق، KMS lifecycle، هماهنگی چند Worker و Production hardening باز است |
 | ۱۳۳ | Software Supply Chain | Partial / SBOM + third-party audit PASS | CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث با pip-audit ممیزی و صفر CVE شناخته‌شده؛ Artifact در Run #50690503754 | provenance، SLSA attestation، SBOM signing و base-image inventory باقی‌اند |
-| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role allowlist، Scope models:read و Audit پایدار allow/deny/error در system_logs | IdP/Login/MFA، Token issuance/refresh در IdP، SIEM مرکزی، TLS/Rate Limit عملیاتی و authorization per-model باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role allowlist، Scope models:read و Audit پایدار؛ Reload فایل‌محور کلید دستگاه با تست rotation/revocation | IdP/Login/MFA، Token issuance/refresh در IdP، SIEM مرکزی، TLS/Rate Limit عملیاتی، هماهنگی چند Worker و authorization per-model باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -231,8 +231,8 @@
 
 | موضوع | وضعیت v1.6 | شاهد | محدودیت/اقدام باز |
 |---|---|---|---|
-| امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` و `api/app.py` | KMS/Vault/HSM و چرخه کلید Production باقی است |
-| اعتبارنامه دستگاه | Implemented | `DeviceKeyStore` و `IOT_DEVICE_KEYS_JSON` | Secret Manager/KMS/Vault و Rotation/Revocation عملیاتی نیست |
+| امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` و `api/app.py` | KMS/Vault/HSM و عملیات Production باقی است |
+| اعتبارنامه دستگاه | Implemented / file-based reload | `DeviceKeyStore`، `IOT_DEVICE_KEYS_JSON(_FILE)` و `reload_from_environment()`؛ Reload اتمیک و تست rotation/revocation/failure-safe | KMS/HSM/Vault، endpoint/watch service و هماهنگی Refresh همه Workerها هنوز وجود ندارد |
 | HMAC-SHA256 | Implemented | امضای وابسته به method/path/device/key/timestamp/nonce/body digest | HMAC درستی فیزیکی داده را اثبات نمی‌کند |
 | بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
 | Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
@@ -296,7 +296,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry در main پیاده‌سازی شده است؛ Role، Scope models:read و Audit محلی پایدار نیز enforce می‌شوند. IdP، Login/MFA، صدور/تمدید Token، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
+- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry در main پیاده‌سازی شده است؛ Role، Scope models:read و Audit محلی پایدار enforce می‌شوند. `DeviceKeyStore.reload_from_environment()` نیز چرخش/ابطال فایل‌محور را با تعویض اتمیک و حفظ کلیدهای قبلی در صورت شکست Reload پشتیبانی می‌کند. IdP، Login/MFA، صدور/تمدید Token، KMS/Vault، Refresh هماهنگ چند Worker، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
