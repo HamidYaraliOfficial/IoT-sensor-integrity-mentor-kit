@@ -164,12 +164,15 @@ class MQTTIngestionBridge:
             self._owns_http_client = False
         self._http = http_client
         self._started = False
+        self._subscription_ready = threading.Event()
+        self._subscription_failed = threading.Event()
 
         if self._client is not None:
             self._configure_callbacks()
 
     def _configure_callbacks(self) -> None:
         self._client.on_connect = self._on_connect
+        self._client.on_subscribe = self._on_subscribe
         self._client.on_message = self._on_message
 
     def start(self) -> None:
@@ -219,12 +222,43 @@ class MQTTIngestionBridge:
         except (TypeError, ValueError):
             failed = True
         if failed:
+            self._subscription_failed.set()
             LOGGER.error("MQTT broker connection was rejected")
             return
+        self._subscription_ready.clear()
+        self._subscription_failed.clear()
         topic_filter = f"{self.settings.topic_prefix}/+/measurements"
         result, _message_id = client.subscribe(topic_filter, qos=1)
         if int(result) != 0:
+            self._subscription_failed.set()
             LOGGER.error("MQTT measurements subscription failed")
+
+    def _on_subscribe(
+        self,
+        _client: Any,
+        _userdata: Any,
+        _message_id: int,
+        reason_codes: Any,
+        _properties: Any,
+    ) -> None:
+        """Expose the broker's SUBACK result for readiness checks and orchestration."""
+        try:
+            rejected = any(int(code) >= 128 for code in reason_codes)
+        except (TypeError, ValueError):
+            rejected = True
+        if rejected:
+            self._subscription_failed.set()
+            LOGGER.error("MQTT broker rejected the measurements subscription")
+            return
+        self._subscription_ready.set()
+
+    def wait_until_subscribed(self, timeout: float = 10.0) -> bool:
+        """Wait for a successful SUBACK rather than assuming subscribe is immediate."""
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if not self._subscription_ready.wait(timeout):
+            return False
+        return not self._subscription_failed.is_set()
 
     def _topic_device_id(self, topic: str) -> str | None:
         expected_prefix = self.settings.topic_prefix.strip("/") + "/"
