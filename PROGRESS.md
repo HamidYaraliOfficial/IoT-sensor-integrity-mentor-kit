@@ -824,3 +824,18 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] انتشار v1.5 در Run #50724047511 با ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX و Commit خروجی `956b944` موفق شد.
 
 **مرز باقی‌مانده:** شاخه main همچنان protected=false است؛ Branch protection و Required status checks باید توسط مالک دارای دسترسی مدیریتی فعال شوند. ZIP نسخه‌های v1.4 و v1.5 از حد توصیه‌شده ۵۰ MB بزرگ‌ترند، هرچند GitHub آن‌ها را پذیرفته است.
+
+---
+
+## همگام‌سازی نهایی مستندات احراز هویت با کد — ۲۱ دسامبر ۲۰۲۶
+
+- [x] راهنمای `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` با کد فعلی `security/auth.py` و `api/app.py` تطبیق داده شد؛ ورودی Secret از `IOT_DEVICE_KEYS_JSON` یا `IOT_DEVICE_KEYS_JSON_FILE`، رد تنظیم هم‌زمان دو منبع و حداقل طول Secret توضیح داده شد.
+- [x] مسیر کاربر انسانی به‌صورت دقیق مستند شد: اعتبارسنجی JWT امضاشده با JWKS، `kid`، الگوریتم نامتقارن مجاز، `issuer`، `audience`، `exp` و `iat`، سپس الزام هم‌زمان Role مجاز و Scope `models:read`.
+- [x] پاسخ‌های 401/403/503، محدودیت endpoint فقط‌خواندنی Model Registry، مرز مسئولیت Identity Provider و نبود Login/Password/MFA/Token issuance در این مخزن مشخص شد.
+- [x] Audit مسیر دستگاه و انسانی مستند شد: هویت دستگاه تنها پس از HMAC/Nonce معتبر، ذخیره اتمیک Measurement و Audit، شناسه Request، و Fail-Closed در صورت خرابی Audit Store؛ عدم ثبت Secret/Token/Signature/Nonce/بدنه خام نیز تصریح شد.
+- [x] نمودار `docs/diagrams/authentication_flow.mmd` برای نمایش دو مسیر مستقل دستگاه و کاربر انسانی، نقش JWKS/IdP، کنترل Role/Scope و ثبت Audit به‌روزرسانی شد.
+- [x] README از قبل به راهنمای کدبه‌کد، API احرازشده، OIDC/RBAC و ممیزی امنیت پیوند داشت؛ بنابراین لینک تکراری اضافه نشد.
+- [x] تغییرات در Commitهای `a0dcd536`، `8bace558` و `a15f9d8c` روی شاخه `main` ثبت شدند.
+- [ ] اجرای CI روی آخرین Commit مستندات در زمان ثبت این یادداشت در حال اجراست؛ نتیجه فقط پس از تکمیل Workflow ثبت خواهد شد.
+
+**محدوده حل‌نشده:** این تغییر مستنداتی، احراز هویت Production را به‌تنهایی فعال نمی‌کند. TLS termination، KMS/Vault/HSM، چرخش/ابطال کلید، Redis Failover و ACL/TLS/Persistence، Rate Limiting توزیع‌شده، SIEM/WORM، چرخه عمر Login/MFA/Token در IdP و پذیرش سخت‌افزاری Gateway همچنان به زیرساخت و تصمیم‌های استقرار نیاز دارند. Branch protection نیز هنوز غیرفعال است و ابزار اتصال فعلی مجوز تنظیم آن را ارائه نمی‌کند.
