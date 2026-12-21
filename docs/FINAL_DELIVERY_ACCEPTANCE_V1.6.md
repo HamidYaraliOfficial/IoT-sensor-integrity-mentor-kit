@@ -28,6 +28,7 @@
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
 | SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
+| SW-07 | چرخش و ابطال کلید دستگاه | Partial / file-based reload implemented | `DeviceKeyStore.reload_from_environment()` با تعویض اتمیک؛ دو تست چرخش، حذف کلید قدیمی و حفظ کلیدهای قبلی هنگام خطا؛ Runbook عملیاتی افزوده شد | هماهنگی Refresh همه Workerها/Hostها، endpoint مدیریتی، watcher خودکار و KMS/Vault/HSM باقی است |
 
 ## ۳. معیار دیتاست
 
@@ -65,12 +66,12 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | PASS — full-history secret scan | Gitleaks در Run #50724047392 تاریخچه کامل ۴۲۵ Commit/حدود ۹٫۹۳ MB را تا Commit آزموده‌شده اسکن کرد؛ Secret تازه‌ای یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق مستثنا شده است |
+| GH-02 | PASS — full-history secret scan | Gitleaks #50741637844 روی Commit `b7e2e5f6` اسکن کامل تاریخچه را با موفقیت به پایان رساند؛ Secret جدیدی در نتیجه Workflow گزارش نشد |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | PASS — CI, OS, Security and Benchmark workflows | Python CI #50724047459 پنج Job؛ OS #50724047472 چهار Runner؛ Gitleaks #50724047392؛ SBOM #50724047503؛ Benchmark #50724047512؛ ML attack validation #50723187264 موفق؛ Dashboard #50721683859 و Deep Learning CPU #50721683957 نیز موفق | پذیرش دستی Desktop، HIL و سرویس‌های Production جداست |
+| GH-04 | PASS — CI, OS, Security and Benchmark workflows | روی Commit `b7e2e5f6`: Python CI #50741637854 پنج Job؛ OS #50741637843 چهار Runner؛ Gitleaks #50741637844؛ SBOM #50741637826؛ Benchmark #50741637868 همگی موفق | پذیرش دستی Desktop، HIL، Gateway واقعی و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب venv، `pip check`، CLI فارسی، Benchmark smoke، تست‌ها و Ruff در Run #50724047472 موفق؛ اجرای دستی Desktop/HIL بررسی نشده است | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
-| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50724047503 روی Commit آزموده‌شده: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث Pin‌شده شامل Redis 8.2.1؛ صفر آسیب‌پذیری شناخته‌شده | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
+| GH-06 | PASS — hosted clean runners / manual desktop partial | Run #50741637843: Windows و Ubuntu × Python 3.11/3.12؛ نصب محیط جدا، `pip check`، CLI، API/core acceptance، Benchmark smoke و Ruff در هر چهار Runner موفق | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
+| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50741637826 روی Commit `b7e2e5f6`، تولید CycloneDX 1.6، ممیزی وابستگی‌های ثالث و اعتبارسنجی گزارش را با موفقیت تکمیل کرد | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
 | GH-09 | BLOCKED — Branch protection | API در آخرین بررسی وضعیت protected=false را برای main گزارش کرد؛ Required checks اجباری نیستند | فعال‌سازی به مجوز مدیریتی تنظیمات GitHub نیاز دارد |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
