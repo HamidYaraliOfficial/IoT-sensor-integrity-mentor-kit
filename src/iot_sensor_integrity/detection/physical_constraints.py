@@ -10,6 +10,7 @@ from collections import defaultdict, deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import isfinite
+from types import MappingProxyType
 from typing import Any
 
 import numpy as np
@@ -48,11 +49,14 @@ class LinearSensorConstraint:
             for source in self.source_coefficients
         ):
             raise ValueError("source sensors must be non-empty and differ from target_sensor")
-        for coefficient in self.source_coefficients.values():
+        normalized_coefficients: dict[str, float] = {}
+        for source, coefficient in self.source_coefficients.items():
             if isinstance(coefficient, bool) or not isinstance(coefficient, (int, float)):
                 raise ValueError("constraint coefficients must be finite numbers")
-            if not isfinite(float(coefficient)):
+            numeric = float(coefficient)
+            if not isfinite(numeric):
                 raise ValueError("constraint coefficients must be finite numbers")
+            normalized_coefficients[source] = numeric
         if isinstance(self.intercept, bool) or not isfinite(float(self.intercept)):
             raise ValueError("intercept must be finite")
         if (
@@ -61,6 +65,13 @@ class LinearSensorConstraint:
             or float(self.threshold_sigma) <= 0.0
         ):
             raise ValueError("threshold_sigma must be finite and positive")
+        object.__setattr__(
+            self,
+            "source_coefficients",
+            MappingProxyType(normalized_coefficients),
+        )
+        object.__setattr__(self, "intercept", float(self.intercept))
+        object.__setattr__(self, "threshold_sigma", float(self.threshold_sigma))
 
 
 @dataclass(frozen=True)
