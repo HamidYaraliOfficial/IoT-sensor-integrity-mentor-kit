@@ -10,23 +10,23 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
-| [Python CI #50723187220](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187220) | a180e68 | Python 3.11/3.12، API، Redis 8 و PostgreSQL | **۵ از ۵ موفق** |
-| [Clean OS acceptance #50723187252](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187252) | a180e68 | Windows و Ubuntu × Python 3.11/3.12، CLI فارسی، Benchmark smoke و Ruff | **۴ از ۴ موفق** |
-| [Gitleaks #50723187187](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187187) | a180e68 | اسکن تاریخچه کامل Git، ۴۲۳ Commit/۹٫۹۳ MB | **موفق؛ بدون Secret تازه** |
-| [SBOM + pip-audit #50723187239](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187239) | a180e68 | CycloneDX 1.6؛ ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ Redis 8.2.1 | **موفق؛ صفر CVE شناخته‌شده** |
-| [Benchmark #50723187226](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187226) | a180e68 | ۳ Seed × ۳ Level × ۶ Detector؛ ۵۴ اجرا، ۱۸ تجمیع | **موفق؛ Artifact تولید شد** |
+| [Python CI #50724047459](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047459) | 5f62b78 | Python 3.11/3.12، API، Redis 8 و PostgreSQL | **۵ از ۵ موفق** |
+| [Clean OS acceptance #50724047472](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047472) | 5f62b78 | Windows و Ubuntu × Python 3.11/3.12، CLI فارسی، Benchmark smoke و Ruff | **۴ از ۴ موفق** |
+| [Gitleaks #50724047392](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047392) | 5f62b78 | اسکن تاریخچه کامل Git، ۴۲۵ Commit/۹٫۹۳ MB | **موفق؛ بدون Secret تازه** |
+| [SBOM + pip-audit #50724047503](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047503) | 5f62b78 | CycloneDX 1.6؛ ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ Redis 8.2.1 | **موفق؛ صفر CVE شناخته‌شده** |
+| [Benchmark #50724047512](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047512) | 5f62b78 | ۳ Seed × ۳ Level × ۶ Detector؛ ۵۴ اجرا، ۱۸ تجمیع | **موفق؛ Artifact تولید شد** |
 | [Dashboard smoke #50721683859](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721683859) | 31c12fb | اجرای آفلاین Streamlit | **موفق** |
 | [Deep Learning CPU #50721683957](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721683957) | 31c12fb | آزمون‌های PyTorch CPU | **موفق** |
 | [ML attack validation #50723187264](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187264) | a180e68 | Group Split، طبقه‌بندی نوع حمله، شبیه‌ساز و آزمایش مصنوعی v0.4 | **موفق؛ خروجی نسبت به فایل موجود تغییر نکرد و Commit جدیدی لازم نشد** |
-| [Release v1.3 #50721395251](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721395251) | 53c6a94 | بازسازی و انتشار: ۲۹ PDF، ۲۷ DOCX، ۲ PPTX؛ خروجی در commit 490d0ac | **موفق** |
-| [Release v1.4 #50721395266](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721395266) | 53c6a94 | بازسازی و انتشار: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX؛ خروجی در commit e1d24d1 | **موفق؛ rebase/push موفق** |
-| [Release v1.5 #50721395249](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721395249) | 53c6a94 | بازسازی و انتشار: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX؛ خروجی در commit 5f30390 | **موفق؛ rebase/push موفق** |
+| [Release v1.3 #50724047456](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047456) | 5f62b78 | بازسازی و انتشار: ۲۹ PDF، ۲۷ DOCX، ۲ PPTX؛ خروجی در commit 8eccdd9 با setup-python SHA-pinned | **موفق** |
+| [Release v1.4 #50724047492](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047492) | 5f62b78 | بازسازی و انتشار: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX؛ خروجی در commit fa36070 با setup-python SHA-pinned | **موفق؛ rebase/push موفق** |
+| [Release v1.5 #50724047511](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047511) | 5f62b78 | بازسازی و انتشار: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX؛ خروجی در commit 956b944 با setup-python SHA-pinned | **موفق؛ rebase/push موفق** |
 | [Build v1.6 #50681240101](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240101) | fbfeaea | بازتولید PDF/DOCX/PPTX، ZIP، Manifest و Push فایل‌های انتشار | **موفق** |
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**Commit کد/پیکربندی آزموده‌شده:** `a180e686fa2f63f3eeca556c7dd8d49da5eaa9a96c581cbd1afc01d0002e4869`  
-**Commitهای انتشار ماشینی پس از آزمون کد:** `490d0ac` (v1.3)، `e1d24d1` (v1.4) و `5f30390` (v1.5)؛ این Commitها فقط باینری‌ها و Manifestهای بسته‌های مربوط را اضافه کردند و سورس/پیکربندی آزموده‌شده را تغییر ندادند.
+**Commit کد/پیکربندی آزموده‌شده:** `5f62b78ccf9cf12c9c6cecb055e05783256f2a8c61a2ff4934a903cd419d515e`  
+**Commitهای انتشار ماشینی پس از آزمون کد:** `8eccdd9` (v1.3)، `fa36070` (v1.4) و `956b944` (v1.5)؛ این Commitها فقط باینری‌ها و Manifestهای بسته‌های مربوط را اضافه کردند و سورس/پیکربندی آزموده‌شده را تغییر ندادند.
 
 ## ۲. کنترل کیفیت بسته فارسی نسخه ۱٫۶
 
@@ -86,7 +86,8 @@
 | Cross-Domain و داده واقعی | Pending/Blocked | داده دارای مجوز، Split مستقل و Ground Truth معتبر لازم است |
 | SBOM و ممیزی وابستگی‌ها | PASS | ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث Pin‌شده، صفر آسیب‌پذیری شناخته‌شده؛ FileLock 4.7.0 |
 | سیاست به‌روزرسانی وابستگی‌ها | PASS — first cycle reviewed | چهار PR ساخته شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پذیرفته شدند؛ pandas کمتر از ۳ تا آزمون واقعی v3 حفظ شد؛ ادغام خودکار غیرفعال است |
-| اسکن تاریخچه Secret | PASS | ۴۲۳ Commit و حدود ۹٫۹۳ MB تا Commit آزموده‌شده؛ یک Fingerprint دقیق تست ساختگی تاریخی مستثنا شده است |
+| اسکن تاریخچه Secret | PASS | ۴۲۵ Commit و حدود ۹٫۹۳ MB تا Commit آزموده‌شده؛ یک Fingerprint دقیق تست ساختگی تاریخی مستثنا شده است |
+| Pin کردن GitHub Actions | PASS | ۲۷ ارجاع Action در ۱۳ Workflow؛ همه با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ هیچ Tag متغیر باقی نمانده است |
 | دیتاست واقعی | Blocked تا بررسی مجوز | تأیید License، دسترسی، نسخه و Label |
 | Classifier عملیاتی نوع حمله/حسگر/زمان | Partial | جداسازی Ground Truth و آزمون بدون Leakage |
 | Backup/Restore و Load Test عملیاتی | Partial | سناریوی بازیابی و benchmark ثبت‌شده |
@@ -108,7 +109,7 @@
 
 - Python CI: ۵ از ۵ Job موفق.
 - پذیرش تمیز GitHub-hosted: Windows و Ubuntu روی Python 3.11/3.12، هر چهار Runner موفق.
-- Gitleaks: ۴۲۳ Commit و حدود ۹٫۹۳ MB تا Commit آزموده‌شده، بدون Secret تازه.
+- Gitleaks: ۴۲۵ Commit و حدود ۹٫۹۳ MB تا Commit آزموده‌شده، بدون Secret تازه.
 - SBOM/CVE: ۷۲ component، ۷۱ وابستگی ثالث، صفر آسیب‌پذیری شناخته‌شده؛ Redis 8.2.1 ممیزی شد.
 - Release: نسخه‌های ۱٫۳، ۱٫۴ و ۱٫۵ بازساخته و Push شدند؛ ZIP نسخه‌های ۱٫۴ و ۱٫۵ به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند و GitHub هشدار توصیه ۵۰ MB صادر کرد، اما فایل‌ها را پذیرفت.
 - Benchmark مصنوعی: ۹ سناریو، ۵۴ اجرای Detector، ۱۸ تجمیع؛ Macro-F1 پایین است و این خروجی یک خط مبنای ضعیف آموزشی است، نه ادعای عملکرد صنعتی.

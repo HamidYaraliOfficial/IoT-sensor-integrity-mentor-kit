@@ -15,7 +15,7 @@
 
 ## اصلاح آسیب‌پذیری FileLock
 
-اولین ممیزی کامل، نسخه `filelock 3.32.7` را با ۴۰ رکورد شناخته‌شده آسیب‌پذیری در یک بسته گزارش کرد. محدودیت مستقیم پروژه به `filelock>=4.7.0,<5` ارتقا یافت؛ آزمون‌های Python، API، Redis/PostgreSQL، Windows/Ubuntu و چندفرایندی رجیستری پس از ارتقا موفق شدند. اجرای به‌روز [SBOM + pip-audit #50721683781](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721683781) روی Commit کد `31c12fb` نسخه `filelock 4.7.0`، `redis 8.2.1` و `pandas 2.3.3` را نصب کرد و **۷۲ مؤلفه SBOM، ۷۱ وابستگی ثالث و صفر آسیب‌پذیری شناخته‌شده** ثبت کرد.
+اولین ممیزی کامل، نسخه `filelock 3.32.7` را با ۴۰ رکورد شناخته‌شده آسیب‌پذیری در یک بسته گزارش کرد. محدودیت مستقیم پروژه به `filelock>=4.7.0,<5` ارتقا یافت؛ آزمون‌های Python، API، Redis/PostgreSQL، Windows/Ubuntu و چندفرایندی رجیستری پس از ارتقا موفق شدند. اجرای به‌روز [SBOM + pip-audit #50724047503](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50724047503) روی Commit کد `31c12fb` نسخه `filelock 4.7.0`، `redis 8.2.1` و `pandas 2.3.3` را نصب کرد و **۷۲ مؤلفه SBOM، ۷۱ وابستگی ثالث و صفر آسیب‌پذیری شناخته‌شده** ثبت کرد.
 
 ## بازتولید محلی
 
