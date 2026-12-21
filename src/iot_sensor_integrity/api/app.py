@@ -137,7 +137,15 @@ def _create_store() -> MeasurementStore:
         from iot_sensor_integrity.database import PostgresStore
 
         postgres_store = PostgresStore(postgres_url)
-        postgres_store.initialize()
+        if production:
+            # Production migrations must run with a separate schema-owner
+            # credential before the API starts; the runtime role must not need DDL.
+            LOGGER.info(
+                "PostgreSQL runtime store opened without schema DDL; "
+                "verify Alembic migrations before serving traffic"
+            )
+        else:
+            postgres_store.initialize()
         return postgres_store
     if production:
         raise RuntimeError("IOT_POSTGRES_URL is required in production")
