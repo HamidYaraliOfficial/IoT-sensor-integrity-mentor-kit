@@ -17,8 +17,8 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite و PostgresStore پایه؛ PostgreSQL 16 در CI برای درج/rollback تست می‌شود؛ TimescaleDB، Migration و عملیات Production باز هستند |
-| ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین و HTTP ingestion دستگاه با HMAC موجودند؛ OIDC انسانی و MQTT تکمیل نشده‌اند |
+| ۷ | پایگاه داده | SQLite و PostgresStore؛ PostgreSQL 16 و Alembic baseline در CI تست می‌شوند؛ backup/restore عملیاتی، TimescaleDB/Hypertable، Revisionهای incremental و least privilege هنوز بازند |
+| ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
 | ۱۱ | تضمین کیفیت | آخرین Python CI روی main با پنج Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16 و HTTP API؛ Workflow انتشار v1.6 نیز موفق است |
@@ -1008,3 +1008,49 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Synthetic benchmark #50745401024: اجرای سه Seed × سه Level × شش Detector موفق.
 
 این Commit صرفاً گزارش نهایی پیشرفت بود و کد اجرایی را تغییر نداد؛ نتایج بالا روی همان SHA از GitHub Actions دریافت شدند.
+
+---
+
+## فاز دریافت MQTT 5 امن — ۲۱ دسامبر ۲۰۲۶
+
+- [x] آداپتور مستقل `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` برای MQTT 5 اضافه شد؛ payload خام و پنج HMAC User Property بدون تغییر به `POST /api/v1/measurements` منتقل می‌شوند.
+- [x] QoS 1، manual acknowledgement، انتظار برای SUBACK، تطبیق Device ID با Topic، محدودیت اندازه و سیاست ACK برای 2xx/4xx/خطاهای موقت اضافه شد.
+- [x] mTLS کلاینت پل با اعتبارسنجی CA و بدون غیرفعال‌کردن hostname verification اجباری شد؛ پیکربندی API فقط HTTPS یا HTTP loopback را قبول می‌کند.
+- [x] Broker MQTT 5 واقعی Mosquitto در CI راه‌اندازی می‌شود؛ CA موقت، گواهی جداگانهٔ پل و دستگاه، `require_certificate` و ACL محدود به Topic مشخص دارد.
+- [x] تست واقعی انتها‌به‌انتها از Publish دستگاه تا HTTP API، HMAC/Nonce، ذخیره و Audit اضافه شد.
+- [x] راهنمای مستقل `docs/MQTT_BRIDGE_FA.md` و تغییرات README، API guide و ماتریس پوشش ثبت شدند.
+- [x] تست MQTT/Bridge: ۲۳ passed؛ Ruff: موفق.
+
+**مرز واقعی:** این فاز Broker موقت CI، mTLS سمت پل، گواهی Publisher و ACL نمونه را تست می‌کند؛ راه‌اندازی Broker Production، مدیریت/ابطال گواهی دستگاه‌های واقعی، persistence/failover، ظرفیت بار و پذیرش Gateway/HIL همچنان به محیط استقرار نیاز دارند. mTLS سمت پل به‌تنهایی جایگزین سیاست گواهی و ACL دستگاه‌ها در Broker نیست.
+
+## فاز محدودسازی نرخ توزیع‌شده دستگاه — ۲۱ دسامبر ۲۰۲۶
+
+- [x] `RedisSlidingWindowRateLimiter` با یک Lua Script اتمیک اضافه شد؛ زمان Redis مرجع محاسبه است و کلید از SHA-256 هویت ساخته می‌شود.
+- [x] Rate Limit پس از HMAC معتبر و بر اساس Device ID تأییدشده اعمال می‌شود؛ Header جعلی نمی‌تواند سهمیه دستگاه دیگری را مصرف کند.
+- [x] مقدار پیش‌فرض ۱۲۰ درخواست در پنجره ۶۰ ثانیه و متغیرهای `IOT_DEVICE_RATE_LIMIT_REQUESTS` و `IOT_DEVICE_RATE_LIMIT_WINDOW_SECONDS` مستند شدند.
+- [x] پاسخ 429 با `Retry-After` و `X-RateLimit-Limit/Remaining`، ثبت Audit و Fail-Closed با 503 در خرابی Redis پیاده شد.
+- [x] Health Check سلامت Rate Limiter را کنار Storage و Replay بررسی می‌کند؛ Memory limiter در Production رد می‌شود.
+- [x] تست واقعی Redis 7 با دو Client و ۱۶ تلاش هم‌زمان اضافه شد؛ فقط ۵ درخواست مجاز از سقف ۵ پذیرفته شدند.
+- [x] مسیر E2E HTTP→Redis→PostgreSQL اکنون هر دو کنترل Replay و Rate Limit را با Redis واقعی اجرا می‌کند.
+- [x] راهنمای API، سند امنیت، فایل نمونه محیط، README و ماتریس پوشش به‌روزرسانی شدند.
+
+**مرز واقعی:** Redis sliding-window در CI چندClient آزموده شده است؛ عدد پیش‌فرض و پنجره باید با نرخ واقعی دستگاه‌ها تنظیم شوند. محدودسازی IP/Global در API Gateway/WAF، سیاست burst در شبکه و آزمون بار در مقیاس Production همچنان باز هستند.
+
+## CI کامل پل MQTT و Rate Limit — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `003cc756be51474fb0e8a812d333f3e1956e90ea37d52f4117a5a7559f4d8481`
+
+- [x] Python CI #50749564097: هر شش Job موفق؛ Python 3.11 و 3.12، MQTT Broker، Redis، API و PostgreSQL.
+- [x] Unit Test Python 3.11: ۲۰۷ passed، ۱۴ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۰۷ passed، ۱۴ skipped؛ Ruff موفق.
+- [x] API/OIDC/Redis/PostgreSQL E2E: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Mosquitto mTLS/ACL، انتشار پیام دستگاه، HMAC/HTTP، ذخیره Measurement/Audit و Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Replay claim و sliding-window رقابتی در دو Client مستقل.
+- [x] PostgreSQL Integration: ۱۵ passed، ۴ warnings؛ Schema/Wheel/Migration/Store و Ruff موفق.
+- [x] Clean OS acceptance #50749564144: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50749564135: اسکن کامل Secretها موفق.
+- [x] SBOM #50749564165: تولید/اعتبارسنجی CycloneDX و ممیزی وابستگی موفق.
+- [x] Synthetic benchmark #50749564148: اجرای تکرارپذیر و اعتبارسنجی Metadata موفق.
+
+این CI صحت مسیر نرم‌افزاری و سرویس‌های موقت آزمایش را تأیید می‌کند؛ معادل استقرار Broker یا Redis Production، داده/ترافیک واقعی، HIL و پذیرش میدانی نیست.
+
