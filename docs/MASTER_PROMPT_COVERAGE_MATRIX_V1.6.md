@@ -41,7 +41,7 @@
 | ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
 | ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
 | ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
-| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic `0001` + `0002_audit_event_time_idx`، تفکیک Migration Owner/Runtime DML و CLI Backup/Verify/Restore در CI | Revisionهای دامنه‌ای آینده، backup encryption/Off-site retention، PITR/DR، TimescaleDB و benchmark باقی است |
+| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic `0001/0002`، Owner/Runtime DML، Backup/Verify/Restore و تبدیل اختیاری TimescaleDB Hypertable با CI واقعی | Revisionهای دامنه‌ای آینده، Compression/Retention/Continuous Aggregate، backup encryption/Off-site، PITR/DR و benchmark میدانی باقی است |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
 | ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ tests/test_reference_project.py | Classifier نوع/حسگر/زمان، چندSeed و داده واقعی مستقل باقی است |
@@ -128,7 +128,7 @@
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
 | ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
-| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite و PostgresStore؛ Alembic baseline، owner/runtime roles با مجوز DML محدود و CLI Backup/Verify/Restore در PostgreSQL 16 CI | TimescaleDB/Hypertable، Revisionهای incremental، secret rotation عملیاتی، encryption/off-site/DR و performance benchmark |
+| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite/PostgresStore؛ Alembic `0001/0002`، Owner/Runtime، Backup/Verify/Restore و TimescaleDB Hypertable opt-in روی 2.32.1/PG16.16 در CI | Revisionهای بعدی، secret rotation عملیاتی، Compression/Retention/Continuous Aggregate، encryption/off-site/DR و performance benchmark |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
@@ -180,7 +180,7 @@
 | ۱۵۸ | Educational Coverage Matrix | Partial / بهبود‌یافته | ماتریس ۱۷۱ الزام، نقشه مفهومی ۱٫۶، واژه‌نامه و دفترچه آزمایشگاه | تکمیل همه زیرموضوع‌ها یا ثبت Blocked/Out-of-Scope همراه مالک و شواهد |
 | ۱۵۹ | Software Quality Audit | Partial / evidence-driven QA PASS | QUALITY_ASSURANCE_REPORT.md؛ Python CI پنج‌Job، OS acceptance چهار Runner، Gitleaks ۴۰۵ Commit، SBOM/CVE، Benchmark ۵۴ اجرا و Release QA همگی PASS | coverage gate، type checking، SAST کامل، HIL و ارزیابی میدانی باقی‌اند |
 | ۱۶۰ | AI/Dataset Quality Audit | Partial / synthetic baseline measured | benchmark سه Seed و سه Level با عدم ورود برچسب به Detector؛ نقاط ضعف F1/False Alarm ثبت شده‌اند | Cross-Domain، داده واقعی دارای مجوز، model calibration و performance improvements باز است |
-| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite و PostgreSQL 16؛ تست ذخیره‌سازی Measurement و DetectionResult، حفظ Replay Evidence و Rollback تراکنش | load/restore، migration، least privilege و Timescale benchmarks |
+| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite/PostgreSQL 16؛ Measurement/DetectionResult، Replay Evidence، Rollback، Backup/Restore، Role separation، Migration 0002 و Timescale Hypertable integration | load/scale، Backup encryption/DR، Compression/Retention/Continuous Aggregate و Timescale performance benchmark |
 | ۱۶۲ | Repository Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، LICENSE_DECISION.md و CITATION.cff | secret/dependency scanning خودکار و ممیزی حقوق تمام دارایی‌های ثالث |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
 | ۱۶۴ | PASS / hosted clean-runner acceptance | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 با نصب تازه، CLI فارسی، تست Benchmark، تست‌ها و Ruff موفق | اجرای دستی روی Desktop کاربر، سرویس‌های واقعی و HIL هنوز جداست |
@@ -196,7 +196,7 @@
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری، Classifier عملیاتی نوع/حسگر/زمان و داده واقعی دارای مجوز، TimescaleDB/Hypertable، Revisionهای incremental، Backup encryption/Off-site retention و DR drill، secret rotation عملیاتی، Broker و PKI/ACL Production، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی/retention، بار Production، پذیرش Desktop و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
+**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری، Classifier عملیاتی نوع/حسگر/زمان و داده واقعی دارای مجوز، Revisionهای دامنه‌ای بعدی، Timescale Compression/Retention/Continuous Aggregate و benchmark، Backup encryption/Off-site/PITR/DR، secret rotation عملیاتی، Broker و PKI/ACL Production، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی/retention، بار Production، پذیرش Desktop و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
 
 ## ۴. سیاست اعلام نسخه نهایی
 
@@ -443,6 +443,18 @@
 | Real PostgreSQL acceptance | PASS / CI | PostgreSQL 16.16 + Client 16.16؛ ۲۰ تست PostgreSQL موفق، شامل Alembic upgrade/downgrade/re-upgrade، Role separation و Backup/Verify/Restore؛ Ruff موفق | آزمون زمان‌بندی‌شده Restore، PITR/WAL و RPO/RTO در محیط عملیاتی هنوز لازم است |
 | PostgreSQL role separation | Implementation + CI acceptance | `postgresql_roles.sql` دو نقش owner/runtime می‌سازد؛ Alembic از `IOT_POSTGRES_MIGRATION_URL` و API از `IOT_POSTGRES_URL` استفاده می‌کند؛ runtime insert/select موفق و UPDATE/DDL رد می‌شوند | Password rotation/Secret Manager، IAM سازمانی، provisioning چندمحیطی و hardening deployment باقی است |
 | Alembic incremental revision | PASS / CI | `0002_audit_event_time_idx`؛ Upgrade از 0001، downgrade فقط ایندکس و re-upgrade روی SQLite/PostgreSQL 16؛ `idx_system_logs_event_time` در Schemaهای تازه نیز موجود است | Revisionهای دامنه‌ای آینده، قرارداد data migration، rollout بدون lock و downgrade هر تغییر آتی باقی است |
+
+## فاز TimescaleDB Hypertable اختیاری — پیاده‌سازی و CI
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Version compatibility | PASS / CI | TimescaleDB 2.32.1 روی PostgreSQL 16.16؛ نسخهٔ پایین‌تر از 2.32.1 در کد رد می‌شود | نصب/Preload/Restart و Extension activation در Production توسط DBA |
+| Safe conversion | PASS / CI | Backup با Manifest/SHA، تأیید نام DB، رد رزرو DB، بررسی Foreign Key ورودی و تبدیل اتمیک PK به `(measurement_id, event_time)` | maintenance window و انتقال دیتای حجیم در Production |
+| Hypertable behavior | PASS / CI | حفظ ردیف‌های قبلی، ثبت metadata و Chunkها، درج دادهٔ تازه از همان PostgresStore | ارزیابی Chunk Interval بر اساس workload |
+| Idempotency | PASS / CI | اجرای دوم فرمان پاسخ `already_enabled` می‌دهد | عملیات rollback به جدول عادی/تغییر کلید، فرمان خودکار ندارد |
+| CI | PASS | Python CI #50777292178؛ Timescale Integration برابر ۱۵ passed و Ruff موفق | سرویس CI موقت معادل استقرار واقعی سازمان نیست |
+
+مسیر TimescaleDB اختیاری است؛ Alembic پایه و API به‌صورت خودکار آن را فعال نمی‌کنند. Compression/Columnstore، Retention Policy، Continuous Aggregate و performance benchmark هنوز بازند.
 
 Restore در صورت شکست میانی ممکن است مقصد را جزئاً پر کند؛ ابزار آن را حذف یا پاک‌سازی خودکار نمی‌کند. اپراتور باید مقصد آزمایشی را حذف و از نو بسازد. وجود این CLI به‌معنی رمزنگاری فایل Backup، نگهداری Off-site، PITR یا DR کامل نیست.
 
