@@ -85,7 +85,7 @@
 | ۶۳ | جلوگیری از Leakage | Partial | feature validation و guides | group split و tests برای overlap/ground truth |
 | ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
 | ۶۵ | Point/Event evaluation | Partial | event metrics و handbook | آزمون تطبیق رخداد، tolerance و matching rule |
-| ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline measured | شش Detector با Calibration یکسان؛ سه Seed × سه Level؛ Point/Event، mean/std و SHA-256 | F1 نقطه‌ای Baselineها پایین است؛ حساسیت آستانه، ablation، ML/DL و داده واقعی لازم‌اند |
+| ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline + robustness measured | شش Detector با Calibration ثابت؛ سه Seed × سه Level؛ Point/Event؛ هفت سناریوی Robustness (Noise/Missingness/Drift/Spike)؛ Hash ورودی/اغتشاش و عدم‌نشت Ground Truth | F1 پایه، حساسیت آستانه، ablation، uncertainty، ML/DL و داده واقعی لازم‌اند |
 | ۶۷ | گزارش نهایی آزمایش | Partial | Experiment Template | تولید خودکار report از خروجی اجرا |
 | ۶۸ | جست‌وجوی منابع معتبر | Partial | منابع و Research Guide | مرور نظام‌مند با تاریخ/DOI/کیفیت منبع |
 | ۶۹ | اطلاعات کامل هر مقاله | Partial | Bib و references | DOI، venue، سال، dataset و limitation برای هر مقاله |
@@ -142,9 +142,9 @@
 | ۱۲۰ | Graph-Based Sensor Relationships | Partial | cross-sensor chart/concept | graph construction و graph model tests |
 | ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
 | ۱۲۲ | تحلیل آماری نتایج | Partial | metric guides | CI، effect size و repeated-seed analysis |
-| ۱۲۳ | Robustness Testing | Pending | نیاز در coverage matrix | نویز، missingness، drift، adversarial variants |
+| ۱۲۳ | Robustness Testing | Implemented / synthetic CI pass | `evaluation/robustness_benchmark.py`؛ هفت Scenario، ۳ Seed × ۳ Level × ۶ Detector، ۳۷۸ اجرا، ۴۲ aggregation، Hash و leakage policy؛ Benchmark workflow PASS | کالیبراسیون روی Datasheet/Field Logs، ترکیب اغتشاش‌ها، adversarial variants، latency/load و validation واقعی باز است |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
-| ۱۲۵ | Benchmarking | Partial / reproducible synthetic benchmark PASS | Workflow #50690503686؛ ۳ Seed × ۳ Level × ۶ Detector، ۵۴ اجرا، ۱۸ aggregation، ۹ Dataset SHA-256 و Artifactهای CSV/JSON | Synthetic-only؛ Cross-Dataset، Cross-Device و Plant واقعی باز است |
+| ۱۲۵ | Benchmarking | Partial / reproducible synthetic + robustness benchmarks PASS | پایه: ۵۴ اجرا/۱۸ aggregate؛ Robustness: ۳۷۸ اجرا/۴۲ aggregate و ۶۳ perturbation SHA-256؛ Artifactهای CSV/JSON | Synthetic-only؛ Cross-Dataset، Cross-Device و Plant واقعی باز است |
 | ۱۲۶ | Model Registry | Implemented / local multi-process serialized | `registry/ModelArtifactRegistry`، `filelock`، تست شش Process هم‌زمان | قفل توزیع‌شده چندمیزبانه، signature/SBOM و deployment promotion باقی است |
 | ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
 | ۱۲۸ | Model Monitoring | Partial / window monitor implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ ارتباط اختیاری با Registry checksum verification | scheduler/daemon، storage history، alert routing و multi-worker integration باقی است |
@@ -457,4 +457,15 @@
 مسیر TimescaleDB اختیاری است؛ Alembic پایه و API به‌صورت خودکار آن را فعال نمی‌کنند. Compression/Columnstore، Retention Policy، Continuous Aggregate و performance benchmark هنوز بازند.
 
 Restore در صورت شکست میانی ممکن است مقصد را جزئاً پر کند؛ ابزار آن را حذف یا پاک‌سازی خودکار نمی‌کند. اپراتور باید مقصد آزمایشی را حذف و از نو بسازد. وجود این CLI به‌معنی رمزنگاری فایل Backup، نگهداری Off-site، PITR یا DR کامل نیست.
+## فاز Robustness Testing مصنوعی — پیاده‌سازی و CI
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Leakage prevention | PASS / CI | Perturbation و Detector فقط `sensor_id/sample_index/value` دریافت می‌کنند؛ Label/Event IDs پس از prediction فقط برای metrics خوانده می‌شوند | آزمون مستقل روی Pipelineهای ML دیگر نیز لازم است |
+| Noise/Missingness/Drift/Spike | PASS / CI | ۷ سناریو شامل clean، دو سطح Noise، دو سطح Missingness، gradual drift و random spikes | کالیبراسیون روی حسگر/فرایند واقعی و ترکیب اغتشاش‌ها |
+| Reproducibility | PASS / CI | ۳ Seed × ۳ Level؛ ۹ Dataset SHA-256 و ۶۳ Perturbation SHA-256 | پایداری توزیع واقعی/field reproducibility باید بررسی شود |
+| Detector comparisons | PASS / CI | ۶ Detector × ۷ Scenario × ۹ Dataset = ۳۷۸ اجرا؛ Point/Event، ۴۲ aggregate و CSV/JSON Artifact | Robustness confidence intervals، effect size و ablation |
+| CI | PASS | Python CI #50780341196؛ ۲۳۸ Unit passed در هر نسخه؛ Benchmark #50780341341 موفق و Artifact آپلود شد | نتایج synthetic جایگزین Cross-Dataset/Plant واقعی نیستند |
+
+راهنمای کامل: `docs/ROBUSTNESS_TESTING_FA.md`. سناریوها، اختلالات آموزشی و مصنوعی‌اند؛ هیچ ادعای صنعتی یا میدانی از این آزمون‌ها نتیجه نمی‌شود.
 
