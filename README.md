@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی. روی Commit کد/Workflow آزموده‌شده `5f62b78`، Python CI پنج‌ازپنج، پذیرش Windows/Ubuntu چهارازچهار، Benchmark، Gitleaks و SBOM موفق‌اند؛ اسکن کامل Git در آن اجرا ۴۲۵ Commit/۹٫۹۳ MB را بدون Secret کشف‌شده بررسی کرد و ممیزی ۷۱ وابستگی ثالث صفر CVE شناخته‌شده ثبت کرد. آزمون اختصاصی ML، Dashboard و Deep Learning CPU نیز موفق‌اند. ۲۷ ارجاع به Action در ۱۳ Workflow همگی با SHA ثابت Pin شده‌اند. نخستین چرخه Dependabot چهار PR ساخت؛ به‌روزرسانی‌های checkout، setup-python و Redis پس از تست پذیرفته شدند، اما بازه pandas زیر ۳ نگه داشته شد چون نسخه major 3 آزمایش نشده بود. انتشار باینری نسخه‌های ۱٫۳ تا ۱٫۵ نیز دوباره اعتبارسنجی و ثبت شد. [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را نگه می‌دارد.
+> **وضعیت توسعه:** بسته فارسی ۱٫۶ در `main` منتشر شده است: ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ Noto Sans Arabic، RTL برابر ۱۰۰٪ و صفر صفحه خالی. آخرین Commit آزموده‌شده `9c44ffba` است: Python CI با ۷/۷ Job، پذیرش Windows/Ubuntu با ۴/۴ Runner، آزمون MQTT 5 روی Mosquitto موقت با mTLS/ACL، Redis، PostgreSQL، TimescaleDB، Gitleaks، SBOM و Benchmark ده‌Seedی همگی موفق‌اند. Benchmark مصنوعی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است و نتایج آن عملکرد میدانی را اثبات نمی‌کند. استقرار Broker/IdP/Secrets/TLS در Production، داده واقعی دارای مجوز، HIL و Branch Protection هنوز باز هستند. [گزارش QA](QUALITY_ASSURANCE_REPORT.md) شواهد و محدودیت‌ها را نگه می‌دارد.
 
 ## شروع سریع
 

@@ -24,10 +24,10 @@
 |---|---|---|---|
 | SW-01 | ساختار ماژولار و قابل نصب | Implemented baseline | pyproject.toml و src/ |
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
-| SW-03 | Partial / synthetic benchmark complete | شش Detector؛ ۳ Seed × ۳ Level × ۶ روش، ۵۴ اجرا و ۱۸ تجمیع؛ Point/Event metrics و Hash دیتاست ثبت شده | Macro-F1 Baselineها پایین است؛ calibration، threshold analysis، ML/DL چنددیتاستی و داده میدانی باز است |
+| SW-03 | Benchmark مصنوعی چندSeedی و Robustness | PASS برای اجرای بازتولیدپذیر مصنوعی | ۱۰ Seed × ۳ Level × ۶ Detector = ۱۸۰ اجرای پایه؛ ۱٬۲۶۰ اجرای Robustness، ۱۸/۴۲ تجمیع و ۶۰ مقایسه زوجی؛ Artifactها در Run #50840195755 | Cross-Dataset، Cross-Device، calibration و داده میدانی دارای مجوز باز است؛ این نتایج ادعای عملکرد صنعتی نیستند |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
-| SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
-| SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
+| SW-05 | پذیرش CI و سیستم‌عامل | PASS برای Runnerهای میزبانی‌شده؛ Desktop/HIL باز | Python CI #50840195750 هفت Job موفق؛ Windows/Ubuntu × Python 3.11/3.12 در #50840195794 چهار Runner موفق؛ MQTT/Redis/PostgreSQL/Timescale integration نیز سبز | پذیرش دستی روی Desktop، Broker/IdP واقعی، Gateway/HIL و بار Production جداگانه لازم است |
+| SW-06 | XAI/Uncertainty/Monitoring | Partial | Permutation importance، Split Conformal، Online Monitor، Ensemble و Model Monitoring پایه در کد و CI موجودند | SHAP/local explanation، calibration واقعی، scheduler/alert routing، اتصال Inference/Registry و پایش توزیع‌شده بازند |
 | SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
 
 ## ۳. معیار دیتاست
@@ -46,9 +46,9 @@
 |---|---|---|---|
 | DB-01 | SQLite | Implemented baseline | Store، Schema و تست ذخیره‌سازی |
 | DB-02 | PostgreSQL | Implemented baseline | PostgresStore و Integration در CI با PostgreSQL 16 |
-| DB-03 | Schema و Referential Integrity | Partial | Schema موجود؛ Migration/CRUD/Benchmark کامل‌تر نیاز است |
-| DB-04 | Backup/Restore | Partial / آزمون محلی CI | پروژه کوچک ۱۰ بقای Measurement، Prediction و Experiment را در Backup/Restore SQLite بررسی می‌کند؛ Disaster Recovery عملیاتی همچنان باز است |
-| DB-05 | امنیت دیتابیس | Partial / امنیت نرم‌افزاری بهبود‌یافته | Query پارامتری، Audit انسانی/دستگاهی، Transaction اتمیک؛ FileLock>=4.7.0؛ SBOM شامل ۷۲ مؤلفه و pip-audit برای ۷۱ وابستگی ثالث با صفر CVE شناخته‌شده | Role عملیاتی، encryption، SIEM مرکزی و DR همچنان باز است |
+| DB-03 | Schema و Referential Integrity | Partial / مهاجرت پایه آزموده‌شده | SQLite/PostgreSQL schemas، Alembic baseline `0001` و revision `0002`؛ آزمون PostgreSQL 16 در CI | Revisionهای دامنه‌ای آینده، backfill و rollout امن روی Production حجیم نیازمند طراحی و آزمون‌اند |
+| DB-04 | Backup/Verify/Restore | PASS برای آزمون نرم‌افزاری PostgreSQL | Backup، Manifest/SHA-256، جلوگیری از overwrite، Restore امن به دیتابیس خالی و تطبیق رکوردها با PostgreSQL 16.16 در CI | رمزنگاری، Off-site، retention، PITR/WAL، RPO/RTO و DR drill عملیاتی بازند |
+| DB-05 | امنیت دیتابیس | Partial / hardening و Role separation آزموده‌شده | Query پارامتری، Audit، Owner/Runtime role separation، عدم اجرای DDL توسط API، FileLock>=4.7.0 و ممیزی وابستگی CI | Secret Manager سازمانی، backup encryption، SIEM مرکزی، DR و least privilege نهایی Production بازند |
 
 ## ۵. معیار پژوهشی و ارزیابی
 
@@ -57,7 +57,7 @@
 | RES-01 | روش‌ها توجیه علمی دارند | Partial | اسناد روش‌شناسی موجود؛ مرور نظام‌مند تمام روش‌ها لازم است |
 | RES-02 | Baseline وجود دارد | Implemented baseline | Robust Z-score و روش‌های آماری |
 | RES-03 | جلوگیری از Leakage | Partial | Split و Reference Calibration موجود؛ آزمون‌های چندسناریویی بیشتر لازم است |
-| RES-04 | Implemented / synthetic multi-seed baseline | point_metrics و event_metrics در ۵۴ اجرای Detector؛ CSV/JSON و mean/std برای ۳ Seed × ۳ Level | نتیجه‌ها آموزشی و ضعیف‌اند؛ Cross-Domain و داده واقعی وجود ندارد |
+| RES-04 | Benchmark و Point/Event metrics | PASS برای اجرای مصنوعی ده‌Seedی | ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness؛ Point/Event، Bootstrap CI و ۶۰ مقایسه زوجی؛ Run #50840195755 | نتیجه‌ها مصنوعی‌اند؛ bootstrap خوشه‌ای، اصلاح آزمون‌های متعدد، Cross-Domain و داده واقعی لازم است |
 | RES-05 | تفکیک نتایج واقعی و فرضی | Partial | خروجی Synthetic صریحاً برچسب خورده؛ نتایج میدانی وجود ندارد |
 | RES-06 | محدودیت‌ها مستندند | Partial | در راهنماها و پروژه مرجع؛ گزارش چندSeed لازم است |
 
@@ -66,14 +66,14 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | PASS — full-history secret scan | Gitleaks #50743134994 روی Commit `5f6d2f7c` تاریخچه کامل را با موفقیت اسکن کرد |
+| GH-02 | اسکن Secret در تاریخچه | PASS برای Commit جاری | Gitleaks Run #50840195731 روی Commit `9c44ffba` موفق | اسکن باید در Push/PRهای آینده نیز ادامه یابد؛ این کنترل جایگزین مدیریت Secret نیست |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | PASS — CI, OS, Security and Benchmark workflows | روی Commit کد `5f6d2f7c`: Python CI #50743134958 پنج Job؛ OS #50743134887 چهار Runner؛ Gitleaks #50743134994؛ SBOM #50743134993؛ Benchmark #50743134863 همگی موفق | پذیرش دستی Desktop، HIL، Gateway واقعی و سرویس‌های Production جداست |
+| GH-04 | CI، OS و Integration Workflows | PASS روی Commit جاری | Python CI #50840195750 هفت Job؛ OS #50840195794 چهار Runner؛ Benchmark #50840195755؛ SBOM #50840195757؛ Gitleaks #50840195731 همگی موفق | پذیرش دستی Desktop، HIL، داده واقعی و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | PASS — hosted clean runners / manual desktop partial | Run #50743134887: Windows و Ubuntu × Python 3.11/3.12؛ نصب محیط تمیز، `pip check`، CLI، API/core acceptance، Benchmark smoke و Ruff در هر چهار Runner موفق | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
-| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50743134993 روی Commit `5f6d2f7c`، CycloneDX 1.6 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده ثبت کرد | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
+| GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50840195794: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
+| GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow اجراشده | Run #50840195757 تولید SBOM و ممیزی وابستگی را با موفقیت تمام کرد؛ گزارش کامل Artifact مبنای شمارش مؤلفه/CVE است | SBOM کامل OS/Container، signing و provenance/attestation همچنان باز است |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
-| GH-09 | BLOCKED — Branch protection | API در آخرین بررسی وضعیت protected=false را برای main گزارش کرد؛ Required checks اجباری نیستند | فعال‌سازی به مجوز مدیریتی تنظیمات GitHub نیاز دارد |
+| GH-09 | Branch protection و Required status checks | BLOCKED / اقدام مدیریتی مخزن | API شاخه `main` در ۲۱ دسامبر ۲۰۲۶ وضعیت `protected=false` و enforcement خاموش را نشان می‌دهد | اتصال فعلی مجوز اعمال تنظیمات حفاظت شاخه را ندارد؛ باید از GitHub Repository Settings توسط مدیر فعال شود |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
 | GH-11 | PASS — آزمون مسیر طبقه‌بندی ML | Run #50723187264 تست‌های Group Split، طبقه‌بندی حمله، شبیه‌ساز و اجرای Synthetic v0.4 را موفق اجرا کرد؛ خروجی تغییری نداشت و Push جدیدی لازم نشد | مرحله Push این Workflow در این اجرا به‌علت نبود تغییر Artifact فعال نشد؛ retry loop در فایل Workflow ثبت شده است |
 | GH-12 | PASS — Pin کردن Actionهای ثالث | ۲۷ ارجاع Action در ۱۳ Workflow با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ اسکن مخزن هیچ Tag متغیری نیافت و سه Workflow انتشار قدیمی نیز با setup-python v7.1.0 ثابت موفق شدند | ارتقای آینده Actionها باید با PR و CI انجام شود |
@@ -109,3 +109,11 @@
 
 **Commit آزموده‌شده:** `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`.
 
+
+## الحاقیه وضعیت آخرین پذیرش — ۲۱ دسامبر ۲۰۲۶
+
+- آخرین Commit بررسی‌شده: `9c44ffba6dd910c366dfc4b6d6a38e4fc2e5d38ce42a0a40c360a2db8737e5f1`.
+- Python CI هفت Job و پذیرش Windows/Ubuntu چهار Runner موفق است.
+- پل MQTT 5 در CI با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه آزموده شده؛ این شاهد، راه‌اندازی Broker Production یا پذیرش Gateway واقعی نیست.
+- Benchmark ده‌Seedی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است؛ فقط داده مصنوعی را پوشش می‌دهد.
+- Branch protection هنوز غیرفعال است و به اقدام مدیریتی در تنظیمات GitHub نیاز دارد.

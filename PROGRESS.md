@@ -1309,3 +1309,35 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Gitleaks #50838821374 و SBOM #50838821124 موفق.
 
 **محدودهٔ باز:** ده Seed فقط تنوع مصنوعی Generator را افزایش می‌دهد؛ Bootstrap خوشه‌ای روی Dataset/Device/Plant، Cross-Domain/Cross-Device، اصلاح آزمون‌های متعدد، Holdout واقعی، Effect Size میدانی و داده دارای مجوز هنوز لازم‌اند. این گزارش توصیفی است و ادعای تعمیم صنعتی ندارد.
+
+
+## Snapshot پذیرش روی آخرین Commit شاخه main — ۲۱ دسامبر ۲۰۲۶
+
+**Commit بررسی‌شده:** `9c44ffba6dd910c366dfc4b6d6a38e4fc2e5d38ce42a0a40c360a2db8737e5f1`.
+
+### شواهد CI روی همین Commit
+- [x] Python CI #50840195750: هفت از هفت Job موفق؛ API، Redis، MQTT Bridge، PostgreSQL، TimescaleDB و Python 3.11/3.12.
+- [x] پذیرش تمیز Windows/Ubuntu #50840195794: چهار از چهار Runner موفق.
+- [x] Benchmark #50840195755: ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع و ۶۰ مقایسه زوجی؛ Artifactها اعتبارسنجی شدند.
+- [x] SBOM #50840195757 و Gitleaks #50840195731 موفق.
+- [x] پل MQTT 5 با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه در CI آزموده شد؛ این نتیجه جایگزین Broker Production یا HIL نیست.
+
+### اصلاح وضعیت مستندات
+- [x] وضعیت MQTT از «پیاده‌سازی‌نشده» به «پیاده‌سازی و CI-tested؛ Production pending» اصلاح شد.
+- [x] Benchmarkهای قدیمی سه‌Seedی در اسناد پذیرش جاری با نتایج ده‌Seedی جایگزین شدند؛ گزارش‌های تاریخی به‌عنوان تاریخچه نگه داشته شدند.
+- [x] شواهد آخرین Python CI، پذیرش سیستم‌عامل، SBOM و Gitleaks در QA و Final Acceptance ثبت شدند.
+- [x] README با آخرین Commit و مرزهای Production همگام شد.
+
+### مواردی که هنوز مانع اعلام تکمیل نهایی‌اند
+- [ ] تکمیل عمق علمی/آزمایشگاهی همه زیربخش‌های ۱۹ ماژول، تمرین‌ها، پاسخ‌نامه‌ها و متن تدریس منتور.
+- [ ] بازبینی نهایی تمام صفحات/اسلایدها و سازگاری Word/PowerPoint روی Microsoft Office ویندوز.
+- [ ] بهبود و کالیبراسیون Detectorها؛ نتایج فعلی Benchmark مصنوعی‌اند و F1/تعمیم میدانی برای ادعای صنعتی کافی نیست.
+- [ ] Cross-Dataset/Cross-Device، دیتاست واقعی دارای مجوز و Ground Truth مستقل.
+- [ ] اتصال Online/Ensemble/Conformal به Inference/Registry و تکمیل SHAP/local explanation، scheduler و alert routing.
+- [ ] تکمیل Broker/IdP واقعی، MFA/Token lifecycle، TLS termination، KMS/Vault/HSM و هماهنگی چرخش چند Worker.
+- [ ] SIEM/WORM، Backup encryption/Off-site، PITR/WAL، DR/RPO/RTO و Load/Scale عملیاتی.
+- [ ] پذیرش دستی Desktop و HIL/Gateway واقعی.
+- [ ] Branch protection و Required Status Checks برای `main`؛ وضعیت فعلی `protected=false` است و اقدام مدیریتی لازم دارد.
+- [ ] تعیین حقوق انتشار اسناد/تصاویر/فونت‌ها/داده‌های ثالث و تصمیم مالک درباره مجوز نهایی.
+
+این Snapshot جایگزین تاریخچه فازها نیست؛ وضعیت تفصیلی همچنان در ماتریس ۱۷۱ الزام و سند پذیرش نگهداری می‌شود.
