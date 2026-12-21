@@ -907,7 +907,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] رویدادهای درخواست، موفقیت و شکست با `event_type=security.credential_management` ثبت می‌شوند؛ Token، Secret و مقدار کلید در پیام Audit قرار نمی‌گیرد.
 - [x] در صورت نامعتبر بودن Secret جدید، Reload شکست می‌خورد و Mapping فعال قبلی حفظ می‌شود.
 - [x] پاسخ موفق `scope=this_api_process` را اعلام می‌کند؛ این Endpoint فقط پردازه دریافت‌کننده را تغییر می‌دهد و به سایر Workerها/Hostها fan-out نمی‌کند.
-- [x] شش تست API برای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر، خرابی Audit قبل از Reload و شکست Audit نهایی پس از Reload افزوده و اجرا شدند.
+- [x] ده تست API مدیریت کلید اکنون شاخه‌های Bearer غایب، Token نامعتبر، OIDC غیرفعال، Role/Scope ناکافی، Role سفارشی، Reload موفق، پیکربندی نامعتبر، خرابی Audit پیش از عملیات و شکست Audit نهایی پس از Reload را پوشش می‌دهند.
 - [x] فایل نمونه محیط، Runbook، راهنمای کدبه‌کد، OIDC/RBAC، API guide، Security guide، README، ماتریس پوشش و سند پذیرش با Endpoint جدید همگام شدند.
 
 ### Commitهای این فاز
@@ -930,7 +930,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 ### محدودیت و وضعیت تست
 
 - [x] Endpoint به‌صورت per-process پیاده‌سازی شده؛ مسیر fan-out چند Worker/Host، watcher، هماهنگی orchestrator و KMS/Vault/HSM همچنان خارج از محدوده کد است.
-- [x] CI روی Commit کد `5f6d2f7c` کامل شد: Python CI پنج Job، Clean OS چهار Runner، Gitleaks، SBOM و Synthetic Benchmark همگی موفق شدند. جزئیات در الحاقیه بعدی آمده است.
+- [x] CI روی Commit کد `5f6d2f7c` موفق شد؛ پس از افزودن چهار تست منفی OIDC و آزمون PostgreSQL مدیریت کلید، دور نهایی CI روی `37bf9b6c` نیز کامل و موفق شد.
 - [ ] تست End-to-End با Identity Provider واقعی و چند Worker واقعی هنوز انجام نشده؛ تست‌های فعلی از Fake OIDC verifier برای API و CI استفاده می‌کنند.
 
 **قید امنیتی:** یک پاسخ موفق از Load Balancer، همه Workerها را Reload نمی‌کند. اپراتور باید هر پردازه را از مسیر مدیریتی داخلی هدف بگیرد یا Restart چرخشی اجرا کند. این Endpoint را بدون TLS و محدودیت شبکه مدیریتی در معرض اینترنت عمومی قرار ندهید.
@@ -964,3 +964,19 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] Workflowهای خودکار که پس از Commit نمودار اجرا می‌شوند، باید روی SHA مستنداتی جدید نیز تکمیل شوند؛ PASS کد روی والد به‌عنوان نتیجه CI فایل نمودار معرفی نمی‌شود.
 
 **نتیجه این فاز:** قابلیت OIDC-protected per-process key reload، Audit و آزمون‌های آن روی Commit کد با CI کامل موفق شدند. Branch protection، KMS/Vault/HSM، TLS/Rate Limiting عملیاتی، fan-out چند Worker/Host، SIEM/WORM، IdP واقعی، Gateway/HIL و پذیرش میدانی همچنان خارج از محدوده تکمیل‌شده‌اند.
+
+## نتیجه نهایی آزمون مدیریت کلید، Audit دو پایگاه‌داده و CI — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد و آزمون‌های آزموده‌شده:** `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`
+
+- [x] Python CI #50744168296: پنج Job از پنج؛ Python 3.11/3.12، API/OIDC، Redis و PostgreSQL موفق.
+- [x] Unit Test در Python 3.11 و 3.12: هرکدام ۱۸۰ passed و ۱۲ skipped به‌دلیل وابستگی‌های اختیاری؛ Ruff در هر دو موفق.
+- [x] API/OIDC Integration: ۵۱ passed، ۵ warnings؛ Ruff موفق. ده تست مدیریت کلید شامل مسیرهای Bearer/Token/OIDC، Role/Scope، Reload محلی، پیکربندی نامعتبر، شکست Audit قبل و بعد از Reload را پوشش می‌دهند.
+- [x] Redis Integration واقعی: یک تست موفق؛ Lint سبز.
+- [x] PostgreSQL Integration: ۱۵ passed، ۴ warnings؛ Lint سبز. آزمون جدید `test_postgres_store_persists_device_key_management_audit` ثبت `security.credential_management`، هویت/Role/Scope و نبود Secret/Token را در PostgreSQL 16 بررسی می‌کند.
+- [x] Clean OS acceptance #50744168378: چهار Runner از چهار؛ Windows/Ubuntu × Python 3.11/3.12.
+- [x] Gitleaks #50744168301: اسکن کامل تاریخچه و Branchهای دریافت‌شده موفق.
+- [x] SBOM/vulnerability audit #50744168291: CycloneDX 1.6، ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده در مجموعه وابستگی‌های ممیزی‌شده.
+- [x] Synthetic benchmark #50744168275: سه Seed × سه Level × شش Detector با اعتبارسنجی Metadata موفق.
+
+**مرز فنی:** Endpoint چرخش کلید فقط پردازه دریافت‌کننده را Reload می‌کند؛ fan-out هماهنگ چند Worker/Host، watcher، KMS/Vault/HSM، TLS/Rate Limiting عملیاتی، SIEM/WORM، IdP واقعی و پذیرش Gateway/HIL همچنان باقی‌اند.
