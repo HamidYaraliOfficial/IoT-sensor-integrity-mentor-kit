@@ -331,7 +331,7 @@ streamlit run dashboard/app.py
 
 ### PostgreSQL اختیاری
 
-برای نصب مسیر PostgreSQL: `pip install -e ".[database]"` و سپس تنظیم `IOT_POSTGRES_URL` را در محیط اجرا انجام دهید. راهنمای کامل در [راهنمای پایگاه داده](docs/database_schema_fa.md) آمده است. آزمون واقعی PostgreSQL 16 در workflow CI اجرا می‌شود؛ این قابلیت به معنای فعال‌سازی TimescaleDB یا آماده بودن زیرساخت Production نیست.
+برای نصب مسیر PostgreSQL: `pip install -e ".[database]"` و سپس تنظیم `IOT_POSTGRES_URL` را در محیط اجرا انجام دهید. آداپتور `PostgresStore` و Alembic baseline موجودند. ابزار `iot-integrity-db` برای Backup custom-format، Manifest/SHA-256، Verify و Restore ایمن فقط در دیتابیس خالی اضافه شده است؛ `pg_dump` و `pg_restore` باید روی میزبان نصب باشند. راهنمای کامل و محدودیت‌ها در [راهنمای پایگاه داده](docs/database_schema_fa.md) آمده است. CI، PostgreSQL 16 و مسیر Backup/Restore را با ابزارهای واقعی PostgreSQL بررسی می‌کند؛ TimescaleDB، رمزنگاری/نگهداری Off-site و DR عملیاتی هنوز جداگانه لازم‌اند.
 
 
 ---
