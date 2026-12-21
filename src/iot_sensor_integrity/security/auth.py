@@ -51,6 +51,7 @@ class DeviceKeyStore:
     """
 
     def __init__(self, keys: Mapping[str, Mapping[str, str]]) -> None:
+        self._lock = threading.RLock()
         self._keys = {
             str(device_id): {str(key_id): str(secret) for key_id, secret in entries.items()}
             for device_id, entries in keys.items()
@@ -94,12 +95,28 @@ class DeviceKeyStore:
                     )
         return cls(payload)
 
+    def reload_from_environment(
+        self, variable: str = "IOT_DEVICE_KEYS_JSON"
+    ) -> None:
+        """Atomically replace all device keys from the configured secret source.
+
+        The candidate configuration is fully read and validated before the
+        active mapping is swapped. If loading fails, the current keys remain
+        untouched. Call this explicitly after an atomic secret-file update;
+        every API worker must be refreshed independently. No admin HTTP route
+        or background file watcher is created by this method.
+        """
+        replacement = type(self).from_environment(variable)
+        with self._lock:
+            self._keys = replacement._keys
+
     def get(self, device_id: str, key_id: str) -> bytes:
         """Return the matching secret or fail closed."""
-        try:
-            secret = self._keys[device_id][key_id]
-        except KeyError as exc:
-            raise AuthenticationError("Unknown device or key identifier") from exc
+        with self._lock:
+            try:
+                secret = self._keys[device_id][key_id]
+            except KeyError as exc:
+                raise AuthenticationError("Unknown device or key identifier") from exc
         encoded = secret.encode("utf-8")
         if len(encoded) < 32:
             raise AuthenticationError("Configured device secret is shorter than 32 bytes")
