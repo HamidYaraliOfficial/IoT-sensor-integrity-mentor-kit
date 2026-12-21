@@ -1,0 +1,263 @@
+"""Real PostgreSQL least-privilege acceptance for the owner/runtime roles."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+pytest.importorskip("sqlalchemy")
+pytest.importorskip("psycopg")
+
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
+
+from iot_sensor_integrity.database import PostgresStore  # noqa: E402
+from iot_sensor_integrity.security.audit import SecurityAuditEvent  # noqa: E402
+
+
+def _run_role_bootstrap(database_url: str, script_path: Path) -> None:
+    executable = shutil.which("psql")
+    if executable is None:
+        pytest.fail("psql is required for PostgreSQL role bootstrap integration tests")
+
+    parsed = make_url(database_url)
+    arguments = [
+        executable,
+        "--no-psqlrc",
+        "--set",
+        "ON_ERROR_STOP=1",
+        "--host",
+        parsed.host or "localhost",
+        "--port",
+        str(parsed.port or 5432),
+        "--username",
+        parsed.username or "postgres",
+        "--dbname",
+        parsed.database or "postgres",
+        "--file",
+        str(script_path),
+    ]
+    environment = os.environ.copy()
+    if parsed.password is not None:
+        # The CI value is test-only. It is not placed in process arguments.
+        environment["PGPASSWORD"] = str(parsed.password)
+    result = subprocess.run(
+        arguments,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+        env=environment,
+    )
+    assert result.returncode == 0, (
+        "PostgreSQL role bootstrap SQL failed; inspect PostgreSQL client output"
+    )
+
+
+def test_postgres_runtime_role_has_dml_only_permissions() -> None:
+    database_url = os.environ.get("IOT_POSTGRES_URL")
+    if not database_url:
+        pytest.skip("IOT_POSTGRES_URL is not configured")
+
+    admin_engine = create_engine(database_url, pool_pre_ping=True)
+    schema_store = PostgresStore(database_url)
+    runtime_store = None
+    runtime_engine = None
+    probe_table = f"runtime_default_privilege_{uuid.uuid4().hex[:12]}"
+    device_id = f"role-device-{uuid.uuid4().hex}"
+    sensor_id = f"role-sensor-{uuid.uuid4().hex}"
+    try:
+        # Prepare the versioned schema using the CI administrator account.
+        schema_store.initialize()
+        script_path = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "iot_sensor_integrity"
+            / "database"
+            / "postgresql_roles.sql"
+        )
+        _run_role_bootstrap(database_url, script_path)
+
+        runtime_password = "runtime-role-test-password"
+        with admin_engine.begin() as connection:
+            connection.exec_driver_sql(
+                "ALTER ROLE iot_integrity_app PASSWORD 'runtime-role-test-password'"
+            )
+            connection.exec_driver_sql(
+                "ALTER ROLE iot_integrity_owner PASSWORD 'owner-role-test-password'"
+            )
+            owner = connection.execute(
+                text(
+                    "SELECT tableowner FROM pg_catalog.pg_tables "
+                    "WHERE schemaname = 'public' AND tablename = 'sensors'"
+                )
+            ).scalar_one()
+            privileges = connection.execute(
+                text(
+                    """
+                    SELECT
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.sensor_measurements',
+                            'INSERT'
+                        ) AS can_insert_measurement,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.sensor_measurements',
+                            'SELECT'
+                        ) AS can_read_measurement,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.sensor_measurements',
+                            'UPDATE'
+                        ) AS can_update_measurement,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.sensor_measurements',
+                            'DELETE'
+                        ) AS can_delete_measurement,
+                        has_schema_privilege(
+                            'iot_integrity_app',
+                            'public',
+                            'CREATE'
+                        ) AS can_create_objects
+                    """
+                )
+            ).mappings().one()
+            assert owner == "iot_integrity_owner"
+            assert privileges["can_insert_measurement"] is True
+            assert privileges["can_read_measurement"] is True
+            assert privileges["can_update_measurement"] is False
+            assert privileges["can_delete_measurement"] is False
+            assert privileges["can_create_objects"] is False
+
+            # Objects created later by the owner inherit runtime SELECT/INSERT.
+            connection.exec_driver_sql("SET ROLE iot_integrity_owner")
+            connection.exec_driver_sql(
+                f'CREATE TABLE public."{probe_table}" '
+                "(id BIGSERIAL PRIMARY KEY, evidence TEXT NOT NULL)"
+            )
+            connection.exec_driver_sql("RESET ROLE")
+            sequence_name = f"{probe_table}_id_seq"
+            default_privileges = connection.execute(
+                text(
+                    """
+                    SELECT
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            :table_name,
+                            'INSERT'
+                        ) AS can_insert,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            :table_name,
+                            'SELECT'
+                        ) AS can_select,
+                        has_sequence_privilege(
+                            'iot_integrity_app',
+                            :sequence_name,
+                            'USAGE'
+                        ) AS can_use_sequence
+                    """
+                ),
+                {
+                    "table_name": f"public.{probe_table}",
+                    "sequence_name": f"public.{sequence_name}",
+                },
+            ).mappings().one()
+            assert default_privileges["can_insert"] is True
+            assert default_privileges["can_select"] is True
+            assert default_privileges["can_use_sequence"] is True
+
+        parsed = make_url(database_url)
+        runtime_url = parsed.set(
+            username="iot_integrity_app",
+            password=runtime_password,
+        ).render_as_string(hide_password=False)
+        runtime_store = PostgresStore(runtime_url)
+        assert runtime_store.health_check()["status"] == "ok"
+
+        now = datetime.now(timezone.utc)
+        measurements = pd.DataFrame(
+            [
+                {
+                    "timestamp": now,
+                    "received_at": now,
+                    "event_time": now,
+                    "sensor_id": sensor_id,
+                    "device_id": device_id,
+                    "sensor_type": "temperature",
+                    "value": 21.5,
+                    "unit": "degC",
+                    "sequence_number": 1,
+                    "source_record_id": f"{sensor_id}:1",
+                }
+            ]
+        )
+        audit = SecurityAuditEvent(
+            request_id=uuid.uuid4().hex,
+            occurred_at=now,
+            outcome="allowed",
+            reason="measurement_batch_accepted",
+            action="ingest",
+            resource="measurements",
+            actor_device_id=device_id,
+            http_status=201,
+            records_received=1,
+            records_accepted=1,
+        )
+        assert (
+            runtime_store.store_dataframe(measurements, security_event=audit) == 1
+        )
+        assert runtime_store.measurement_count(sensor_id) == 1
+        assert runtime_store.store_predictions(
+            measurements,
+            [1],
+            anomaly_scores=[0.99],
+        ) == 1
+        assert runtime_store.detection_count(sensor_id) == 1
+
+        # The runtime account can insert/select but cannot mutate/delete or DDL.
+        runtime_engine = create_engine(runtime_url, pool_pre_ping=True)
+        with runtime_engine.begin() as connection:
+            inserted_id = connection.execute(
+                text(
+                    f'INSERT INTO public."{probe_table}" (evidence) '
+                    "VALUES (:evidence) RETURNING id"
+                ),
+                {"evidence": "runtime-insert-only"},
+            ).scalar_one()
+            assert connection.execute(
+                text(
+                    f'SELECT evidence FROM public."{probe_table}" WHERE id = :id'
+                ),
+                {"id": inserted_id},
+            ).scalar_one() == "runtime-insert-only"
+            with pytest.raises(Exception):
+                connection.exec_driver_sql(
+                    f'UPDATE public."{probe_table}" SET evidence = \\'blocked\\' '
+                    f"WHERE id = {int(inserted_id)}"
+                )
+            with pytest.raises(Exception):
+                connection.exec_driver_sql(
+                    f'CREATE TABLE public."{probe_table}_forbidden" (id INTEGER)'
+                )
+    finally:
+        if runtime_store is not None:
+            runtime_store.close()
+        if runtime_engine is not None:
+            runtime_engine.dispose()
+        with admin_engine.begin() as connection:
+            connection.exec_driver_sql(f'DROP TABLE IF EXISTS public."{probe_table}"')
+            connection.exec_driver_sql(
+                f'DROP TABLE IF EXISTS public."{probe_table}_forbidden"'
+            )
+        schema_store.close()
+        admin_engine.dispose()
