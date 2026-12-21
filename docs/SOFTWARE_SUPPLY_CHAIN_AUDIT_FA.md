@@ -15,7 +15,7 @@
 
 ## اصلاح آسیب‌پذیری FileLock
 
-اولین ممیزی کامل، نسخه `filelock 3.32.7` را با ۴۰ رکورد شناخته‌شده آسیب‌پذیری در یک بسته گزارش کرد. محدودیت مستقیم پروژه به `filelock>=4.7.0,<5` ارتقا یافت؛ آزمون‌های Python، API، Redis/PostgreSQL، Windows/Ubuntu و چندفرایندی رجیستری پس از ارتقا موفق شدند. اجرای نهایی [SBOM + pip-audit #50690503754](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50690503754) نسخه `filelock 4.7.0` را نصب کرد و **۷۲ مؤلفه SBOM، ۷۱ وابستگی ثالث و صفر آسیب‌پذیری شناخته‌شده** ثبت کرد.
+اولین ممیزی کامل، نسخه `filelock 3.32.7` را با ۴۰ رکورد شناخته‌شده آسیب‌پذیری در یک بسته گزارش کرد. محدودیت مستقیم پروژه به `filelock>=4.7.0,<5` ارتقا یافت؛ آزمون‌های Python، API، Redis/PostgreSQL، Windows/Ubuntu و چندفرایندی رجیستری پس از ارتقا موفق شدند. اجرای به‌روز [SBOM + pip-audit #50721683781](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50721683781) روی Commit کد `31c12fb` نسخه `filelock 4.7.0`، `redis 8.2.1` و `pandas 2.3.3` را نصب کرد و **۷۲ مؤلفه SBOM، ۷۱ وابستگی ثالث و صفر آسیب‌پذیری شناخته‌شده** ثبت کرد.
 
 ## بازتولید محلی
 
@@ -55,7 +55,7 @@ pip-audit --no-deps --disable-pip --requirement artifacts/supply-chain/runtime-r
 3. CI، آزمون API/Redis/PostgreSQL، پذیرش Windows/Ubuntu و ممیزی SBOM/CVE متناسب با تغییر اجرا شوند.
 4. برای تغییرات Major، تغییرات API و Migrationها بازبینی دستی و آزمون رگرسیون افزوده شود.
 
-این تنظیم، به‌روزرسانی Manifestهای موجود را زمان‌بندی می‌کند؛ چون مخزن Lockfile کامل ندارد، Dependabot به‌تنهایی همه نسخه‌های Transitive محیط نصب‌شده را مدیریت نمی‌کند. ممیزی SBOM و `pip-audit` همچنان کنترل نسخه‌های دقیق Runtime را بر عهده دارد. همچنین ایجاد این فایل به‌معنای فعال‌بودن Dependabot security alerts/security updates یا Branch protection نیست؛ آن تنظیمات باید در تنظیمات امنیتی/مدیریتی GitHub مخزن بررسی و فعال شوند. نخستین اجرای زمان‌بندی‌شده پس از اضافه‌شدن پیکربندی هنوز در این گزارش به‌عنوان شاهد موفق ثبت نشده است.
+این تنظیم، به‌روزرسانی Manifestهای موجود را زمان‌بندی می‌کند؛ چون مخزن Lockfile کامل ندارد، Dependabot به‌تنهایی همه نسخه‌های Transitive محیط نصب‌شده را مدیریت نمی‌کند. ممیزی SBOM و `pip-audit` همچنان کنترل نسخه‌های دقیق Runtime را بر عهده دارد. نخستین چرخه در ۲۱ دسامبر ۲۰۲۶ چهار PR ساخت: checkout و setup-python به‌روزرسانی شدند، بازه Redis تا کمتر از ۹ پس از آزمون واقعی Redis 8.2.1 پذیرفته شد و بازه pandas به کمتر از ۳ بازگردانده شد، زیرا اجرای ممیزی pandas 3.x را آزمایش نکرد. جزئیات در [سیاست Dependabot](DEPENDENCY_UPDATE_POLICY_FA.md) آمده است. فعال‌بودن Dependabot security alerts/security updates هنوز از تنظیمات مخزن تأیید نشده و شاخه main نیز در آخرین بررسی protected=false بود؛ Required status checks و Branch protection به اقدام مدیریتی جداگانه نیاز دارند.
 
 ## محدودیت
 

@@ -31,4 +31,21 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 - Branch protection یا Required status checks را فعال نمی‌کند؛ وضعیت فعلی شاخه `main` در زمان نگارش این سند محافظت اجباری را نشان نمی‌داد.
 - جایگزین بررسی دستی Major updates، آزمون محیط Production، HIL یا ممیزی مجوز داده‌ها نیست.
 
-**وضعیت شواهد:** فایل پیکربندی در مخزن ثبت می‌شود؛ نخستین اجرای زمان‌بندی‌شده و نخستین PR حاصل از آن تا زمان نگارش این سند هنوز مشاهده نشده است. پس از تولید اولین PR، باید اجرای CI و ممیزی وابستگی‌ها نیز به‌صورت واقعی بررسی شوند.
+## نتیجه نخستین چرخه Dependabot — ۲۱ دسامبر ۲۰۲۶
+
+اولین چرخه، چهار PR واقعی ساخت و پس از بررسی Diff و شواهد CI، سه تغییر حفظ شد:
+
+| PR | تغییر | تصمیم و شواهد |
+|---|---|---|
+| [#11](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/11) | actions/checkout از v7.0.0 به v7.0.1 | Merge؛ Python CI، پذیرش Windows/Ubuntu، Benchmark، Gitleaks و SBOM موفق |
+| [#12](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/12) | actions/setup-python از v5 به v7 | Merge؛ CI کامل و اجرای واقعی انتشار v1.3، v1.4 و v1.5 با v7 موفق |
+| [#13](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/13) | بازه pandas از کمتر از ۳ به کمتر از ۴ | ابتدا Merge، سپس Rollback؛ ممیزی فقط pandas 2.3.3 را نصب کرد و pandas 3.x را آزمایش نکرد، پس قید محافظه‌کارانه pandas>=2.1,<3 حفظ شد |
+| [#14](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/14) | بازه Redis از کمتر از ۷ به کمتر از ۹ | Merge؛ Redis 8.2.1 در SBOM نصب شد و Redis/API integration، CI، پذیرش سیستم‌عامل و pip-audit موفق بودند |
+
+در ممیزی وابستگی پس از ارتقای Redis، ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث و صفر رکورد آسیب‌پذیری شناخته‌شده ثبت شد. هیچ‌یک از PRها به‌صورت خودکار Merge نشدند. پس از پایان این چرخه، PR باز Dependabot باقی نماند.
+
+## وضعیت تنظیمات مدیریتی GitHub
+
+- شاخه main در آخرین بررسی API با protected=false گزارش شد؛ Required status checks و Branch protection هنوز فعال نیستند و برای فعال‌سازی به دسترسی مدیریتی مخزن نیاز است.
+- فعال‌بودن Dependabot alerts و Dependabot security updates از طریق تنظیمات امنیتی مخزن تأیید نشده است؛ وجود .github/dependabot.yml به‌تنهایی این قابلیت‌ها را روشن نمی‌کند.
+- ادغام خودکار PRها پیکربندی نشده است.
