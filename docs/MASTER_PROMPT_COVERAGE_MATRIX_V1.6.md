@@ -407,3 +407,20 @@
 | Mini-project 10 SQLite evidence | Implemented / CI | Experiment FK، Prediction rows، Backup/Restore و آزمون بقای شمارش‌ها | encryption، off-host backup، retention و DR عملیاتی باز است |
 | Persian release rebuild | PASS | ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX | پذیرش مستقل سیستم‌عامل/HIL خارج از این Workflow است |
 | Persian release QA | PASS | Noto Sans Arabic، RTL Word/PPTX=100%، صفر صفحه خالی، صفر تصویر شخصی، ۳۷ Preview Sheet | بازبینی محتوایی عمیق همه فصل‌ها و پذیرش کاربر همچنان لازم است |
+
+## الحاقیه فنی Endpoint مدیریت کلید — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`
+
+| کنترل | وضعیت | شاهد اجرا | محدودیت باقیمانده |
+|---|---|---|---|
+| OIDC admin route برای Reload کلید | Implemented / CI-tested | `POST /api/v1/admin/device-keys/reload`؛ Role پیش‌فرض administrator و Scope `device-keys:rotate` | فقط پردازه دریافت‌کننده؛ بدون fan-out چند Worker/Host |
+| Audit قبل از عملیات | Implemented / CI-tested | ثبت `device_key_reload_requested` پیش از اجرای Reload؛ نبود Audit مانع شروع عملیات است | SIEM/WORM و retention مرکزی باقی است |
+| Audit نتیجه عملیات | Implemented / CI-tested | `security.credential_management` برای موفقیت و شکست | اگر Audit نهایی بعد از Reload شکست بخورد، وضعیت پردازه باید بررسی شود |
+| Failure-safe key reload | Implemented / CI-tested | فایل جدید کامل اعتبارسنجی می‌شود؛ در صورت خطا Mapping قبلی حفظ می‌شود | KMS/Vault/HSM و صفرسازی امن حافظه پیاده‌سازی نشده‌اند |
+| API/OIDC tests | PASS | Python CI #50743134958: ۴۷ passed، ۵ warnings؛ شش تست مستقل مدیریت کلید | IdP واقعی و چند Worker واقعی در محیط CI آزمایش نشده‌اند |
+| Unit tests / lint | PASS | Python 3.11 و 3.12 هرکدام ۱۸۰ passed، ۱۲ skipped؛ Ruff موفق | تست‌های skip شده وابستگی‌های اختیاری دارند و در Jobهای تخصصی جداگانه بررسی می‌شوند |
+| Platform acceptance | PASS | #50743134887: چهار Runner Windows/Ubuntu × Python 3.11/3.12 | Desktop کاربر و HIL/Gateway واقعی خارج از CI هستند |
+| Secret scan / SBOM / benchmark | PASS | Gitleaks #50743134994؛ SBOM #50743134993 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50743134863 | نتایج Synthetic benchmark جایگزین داده میدانی نیستند |
+
+این الحاقیه فقط وضعیت Endpoint مدیریت کلید را می‌بندد؛ معیارهای دیگر ماتریس ۱۷۱ الزام، وضعیت Partial/Blocked قبلی خود را حفظ می‌کنند.
