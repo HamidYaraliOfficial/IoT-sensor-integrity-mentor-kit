@@ -202,3 +202,14 @@ README.md، PROGRESS.md، QUALITY_ASSURANCE_REPORT.md، docs/architecture_fa.md�
 ## الحاقیه ذخیره State جریانی — ۲۱ دسامبر ۲۰۲۶
 
 Online Detector علاوه بر `state_dict` و `load_state_dict` اکنون `save_state` و `load_state` برای ذخیره محلی JSON دارد. نوشتن با فایل موقت، flush/fsync و جایگزینی اتمیک انجام می‌شود؛ قفل فایل عملیات همان مسیر را سریالی می‌کند. آزمون‌ها بازیابی پس از Restart، تداوم Prediction و رد JSON خراب بدون تغییر State زنده را بررسی می‌کنند. این قابلیت ذخیرهٔ یک Monitor محلی است و ادعای هماهنگی چندWorker، Merge State، رمزنگاری یا Storage توزیع‌شده ندارد.
+
+
+## الحاقیه پذیرش نهایی ذخیره State و CI — Commit c376f492
+
+- Python CI #50904973134: هفت از هفت Job موفق؛ Python 3.11 و 3.12 هرکدام ۳۱۲ passed و ۱۷ skipped؛ Ruff موفق.
+- API: ۵۳ passed؛ PostgreSQL: ۲۰؛ TimescaleDB: ۱۵؛ MQTT Bridge: ۲۳؛ Redis: ۲ تست موفق. در تست‌های منفی PostgreSQL پیام‌های Check Constraint و permission denial به‌عنوان رفتار مورد انتظار دیده می‌شوند و Job موفق است.
+- Clean OS acceptance #50904973099: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #50904973078: ۶۶۶ Commit و حدود ۱۰٫۸۵ MB تاریخچه، بدون Secret یافته‌شده.
+- Online Monitor اکنون Snapshot نسخه‌دار JSON-safe را Export/Import و در فایل محلی به‌شکل اتمیک ذخیره/بازیابی می‌کند؛ Restore همهٔ فیلدها و پیکربندی را پیش از تغییر State زنده اعتبارسنجی می‌کند. تست‌های unit برای round-trip، تداوم Prediction، JSON خراب، Snapshot ناسازگار و فایل محلی در هر دو Python موفق‌اند.
+- محدودیت: فایل Snapshot محلی است؛ ذخیره مشترک چندWorker، Version/CAS/merge و fan-out، امضای رمزنگاری‌شده و اتصال مستقیم به MQTT/HTTP consumer باقی است.
+- Benchmark ده‌Seedی #50902561473 در Commit `fb610c85`، ۱۸۰ اجرای پایه و ۱۲۶۰ Robustness را با همه Validatorها و Artifact upload موفق تکمیل کرد.

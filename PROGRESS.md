@@ -1427,3 +1427,28 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] `load_state(path)` JSON را می‌خواند و از مسیر اعتبارسنجی `load_state_dict` عبور می‌دهد؛ JSON خراب نباید State زنده را تغییر دهد.
 - [x] تست‌های ذخیره/بازیابی، تداوم خروجی بعد از Restore، JSON نامعتبر و Timeout نامعتبر افزوده شدند.
 - [ ] Snapshot محلی، جایگزین Store مشترک چندWorker، امضای رمزنگاری‌شده، Version/CAS یا Merge State نیست؛ این موارد و آزمون بار/Edge باقی‌اند.
+
+
+## Snapshot آخرین پذیرش کد و بازیابی Online Monitor — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `c376f49273949267ab585cdf5a5b9115149bffe06c3c579668ec76fae0fe2d2d`.
+
+- [x] Python CI #50904973134: هفت از هفت Job موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۳۱۲ passed و ۱۷ skipped؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed؛ PostgreSQL: ۲۰ passed؛ TimescaleDB: ۱۵ passed؛ MQTT Bridge: ۲۳ passed؛ Redis Integration: ۲ passed.
+- [x] Clean OS acceptance #50904973099: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50904973078: تاریخچه ۶۶۶ Commit و حدود ۱۰٫۸۵ MB اسکن شد؛ بدون Secret یافته‌شده.
+- [x] Online Monitor: `state_dict`/`load_state_dict` نسخه‌دار و `save_state`/`load_state` فایل JSON محلی با قفل فایل، فایل موقت، fsync و جایگزینی اتمیک افزوده شد؛ اعتبارسنجی Snapshot قبل از تغییر State زنده انجام می‌شود.
+- [x] تست‌های Restore: Round-trip، تداوم Prediction پس از Restore، پیکربندی ناسازگار، State نامعتبر، JSON خراب و Timeout نامعتبر بررسی شدند؛ تمام تست‌ها در دو نسخه Python سبز هستند.
+- [x] Benchmark #50902561473 روی Commit `fb610c85`: ۱۸۰ اجرای پایه، ۱۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع، ۶۰ مقایسه زوجی؛ Validatorهای پوشش/بازآزمایی/عدم‌نشت و Artifact upload موفق.
+
+### محدوده‌ای که هنوز کامل نیست
+- [ ] Snapshot فعلی محلی و تک-Monitor است؛ Store مشترک SQLite/Redis/PostgreSQL، Version/CAS/merge و fan-out بین چند Worker پیاده نشده است.
+- [ ] Consumer واقعی MQTT/HTTP، Backpressure، sequence/replay ordering و recovery توزیع‌شده باقی است.
+- [ ] Cross-Dataset/Cross-Device/Cross-Domain و داده واقعی مجاز/Ground Truth مستقل.
+- [ ] بهبود FPR، Macro-F1 و Event Recall؛ نتایج مصنوعی فعلی برای ادعای عملکرد صنعتی کافی نیستند.
+- [ ] IdP/MFA/Token lifecycle، TLS/KMS/Vault/HSM، Broker Production/PKI/ACL، SIEM/WORM.
+- [ ] Backup encryption/off-site، PITR/WAL، DR/RPO/RTO، Load/Scale، Timescale Compression/Retention/Continuous Aggregate.
+- [ ] CUDA واقعی و پروفایلینگ Gateway؛ CPU نرم‌افزاری CI شده، اما GPU سخت‌افزاری هنوز تأیید نشده است.
+- [ ] پذیرش دستی Desktop، بازبینی Word/PowerPoint با Microsoft Office، HIL/Gateway واقعی و تکمیل آموزشی ۱۹ ماژول.
+- [ ] Branch protection/Required Checks در تنظیمات GitHub؛ main همچنان `protected=false` است.
+- [ ] تصمیم مالک درباره مجوز اسناد، تصاویر، فونت‌ها، داده‌ها و Binaryهای ثالث.

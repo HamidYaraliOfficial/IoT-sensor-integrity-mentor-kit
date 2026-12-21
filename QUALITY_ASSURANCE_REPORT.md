@@ -10,6 +10,12 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #50904973134](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50904973134) | c376f492 | ۷ Job؛ ۳۱۲ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ Ruff موفق | **۷ از ۷ موفق** |
+| [Clean OS #50904973099](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50904973099) | c376f492 | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Gitleaks #50904973078](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50904973078) | c376f492 | ۶۶۶ Commit؛ حدود ۱۰٫۸۵ MB تاریخچه | **موفق؛ بدون Secret یافته‌شده** |
+| [Benchmark #50902561473](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50902561473) | fb610c85 | ۱۰ Seed؛ ۱۸۰ اجرای پایه؛ ۱۲۶۰ Robustness؛ ۱۸/۴۲ تجمیع؛ ۶۰ Pairwise | **موفق؛ همه Validatorها و Artifact upload موفق** |
+| [Deep Learning CPU #50901498554](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498554) | 66158e2f | PyTorch 2.16.0، انتخاب auto و CPU training/inference | **۹ passed؛ یک CUDA test به‌دلیل نبود GPU Skip شد** |
+| [SBOM + pip-audit #50901498611](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498611) | 66158e2f | CycloneDX و ممیزی Dependency | **موفق؛ zero known CVEs در Snapshot** |
 | [Python CI #50901498685](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498685) | 66158e2f | ۷ Job؛ ۲۹۸ تست موفق در هر Python؛ API، PostgreSQL، Timescale، MQTT و Redis | **۷ از ۷ موفق؛ Ruff سبز** |
 | [Clean OS #50901498792](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498792) | 66158e2f | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Deep Learning CPU #50901498554](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498554) | 66158e2f | PyTorch CPU training/inference، انتخاب auto، CUDA-unavailable guard | **۹ passed؛ یک CUDA test به‌دلیل نبود GPU Skip شد** |
@@ -34,7 +40,8 @@
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `66158e2f464f6f2c6495433b381d28f9b08f5a0bccdb39f13510c07f2ee45b41`  
+**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `c376f49273949267ab585cdf5a5b9115149bffe06c3c579668ec76fae0fe2d2d`  
+**Benchmark ده‌Seedی آخرین بار در Run:** `#50902561473` روی Commit `fb610c85`  
 **Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`  
 **گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
 **Commit کد/پیکربندی مبنای انتشار v1.6:** `5f62b78ccf9cf12c9c6cecb055e05783256f2a8c61a2ff4934a903cd419d515e`  
@@ -153,5 +160,18 @@
 - SBOM #50901498611 و Gitleaks #50901498591 موفق‌اند.
 - Benchmark #50900435715 آخرین بار روی Commit `9050bbd3` اجرا و ۱۸۰ اجرای پایه و ۱۲۶۰ اجرای Robustness را با همه Validatorها و Upload موفق تکمیل کرد. به‌علت Path Filter جدید، Benchmark روی Commit `66158e2f` دوباره اجرا نشد چون تغییرات مربوط به Detector/Generator/Evaluation نداشت.
 - Path Filterهای CI از اجرای مکرر Benchmark و آزمون‌های سنگین در Pushهای صرفاً مستنداتی جلوگیری می‌کنند؛ Gitleaks همچنان روی تمام Pushها اجرا می‌شود.
+
+این Runها پذیرش نرم‌افزاری GitHub-hosted را تأیید می‌کنند، نه GPU واقعی، HIL، Desktop یا Production را.
+
+
+## Snapshot پذیرش Online Monitor و CI — Commit c376f492
+
+- Python CI #50904973134: هفت Job موفق؛ هر دو نسخه Python 3.11/3.12 هرکدام ۳۱۲ passed و ۱۷ skipped؛ Ruff موفق.
+- API ۵۳ passed، PostgreSQL ۲۰، TimescaleDB ۱۵، MQTT Bridge ۲۳ و Redis دو تست موفق.
+- Clean OS #50904973099: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #50904973078: ۶۶۶ Commit و حدود ۱۰٫۸۵ MB تاریخچه بدون Secret یافته‌شده.
+- Online Monitor اکنون Snapshot نسخه‌دار JSON-safe و ذخیره/بازیابی محلی اتمیک دارد؛ قفل فایل همان مسیر، فایل موقت، flush/fsync و os.replace به‌کار می‌رود. تست‌ها بازیابی بعد از Restart و رد JSON خراب بدون تغییر State را بررسی می‌کنند.
+- این قابلیت یک Monitor محلی را ذخیره می‌کند؛ ذخیره مشترک/Version-CAS/merge/fan-out چند Worker، Broker/HTTP consumer، sequence/replay، Backpressure و Edge/Gateway acceptance همچنان باز هستند.
+- Benchmark #50902561473 آخرین اجرای کامل ده‌Seedی است: ۱۸۰ پایه، ۱۲۶۰ Robustness، ۱۸/۴۲ aggregate و ۶۰ مقایسه زوجی؛ روی Commit `fb610c85` اجرا شد.
 
 این Runها پذیرش نرم‌افزاری GitHub-hosted را تأیید می‌کنند، نه GPU واقعی، HIL، Desktop یا Production را.
