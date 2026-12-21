@@ -177,6 +177,73 @@ def test_postgres_runtime_role_has_dml_only_permissions() -> None:
             assert default_privileges["can_select"] is True
             assert default_privileges["can_use_sequence"] is True
 
+        # Run Alembic in a fresh database through the dedicated owner URL.
+        parsed_admin = make_url(database_url)
+        admin_database_url = parsed_admin.set(database="postgres").render_as_string(
+            hide_password=False
+        )
+        migration_database = f"owner_migration_{uuid.uuid4().hex[:16]}"
+        migration_admin_engine = create_engine(admin_database_url)
+        migration_owner_engine = None
+        try:
+            with migration_admin_engine.connect().execution_options(
+                isolation_level="AUTOCOMMIT"
+            ) as connection:
+                connection.exec_driver_sql(
+                    f'CREATE DATABASE "{migration_database}"'
+                )
+
+            migration_database_url = parsed_admin.set(
+                database=migration_database
+            ).render_as_string(hide_password=False)
+            migration_database_admin = create_engine(migration_database_url)
+            try:
+                with migration_database_admin.begin() as connection:
+                    connection.exec_driver_sql(
+                        "GRANT USAGE, CREATE ON SCHEMA public TO iot_integrity_owner"
+                    )
+            finally:
+                migration_database_admin.dispose()
+
+            owner_url = parsed_admin.set(
+                database=migration_database,
+                username="iot_integrity_owner",
+                password="owner-role-test-password",
+            ).render_as_string(hide_password=False)
+            monkeypatch.setenv("IOT_POSTGRES_MIGRATION_URL", owner_url)
+
+            from alembic import command
+            from alembic.config import Config
+
+            repository_root = Path(__file__).resolve().parents[2]
+            migration_config = Config(str(repository_root / "alembic.ini"))
+            # No injected connection: env.py must use IOT_POSTGRES_MIGRATION_URL.
+            command.upgrade(migration_config, "head")
+
+            migration_owner_engine = create_engine(owner_url, pool_pre_ping=True)
+            with migration_owner_engine.connect() as connection:
+                migration_revision = connection.execute(
+                    text("SELECT version_num FROM alembic_version")
+                ).scalar_one()
+                migrated_table_owner = connection.execute(
+                    text(
+                        "SELECT tableowner FROM pg_catalog.pg_tables "
+                        "WHERE schemaname = 'public' AND tablename = 'sensors'"
+                    )
+                ).scalar_one()
+            assert migration_revision == "0001_schema_baseline"
+            assert migrated_table_owner == "iot_integrity_owner"
+        finally:
+            if migration_owner_engine is not None:
+                migration_owner_engine.dispose()
+            with migration_admin_engine.connect().execution_options(
+                isolation_level="AUTOCOMMIT"
+            ) as connection:
+                connection.exec_driver_sql(
+                    f'DROP DATABASE IF EXISTS "{migration_database}"'
+                )
+            migration_admin_engine.dispose()
+
         parsed = make_url(database_url)
         runtime_url = parsed.set(
             username="iot_integrity_app",
