@@ -43,7 +43,7 @@
 # الحاقیه ممیزی نهایی مخزن — وضعیت نسخه ۱٫۶
 
 **شاخه بررسی‌شده:** `main`  
-**Commit مبنای شواهد کد و CI:** `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`  
+**Commit مبنای شواهد کد و CI:** `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`  
 **Commit نمودار و گزارش‌های پس از آن:** `b5db19d3` و `90ead97c`
 
 این بخش، نتیجه تاریخی نسخه ۱٫۴ را حذف نمی‌کند؛ وضعیت فعلی مخزن را با شواهد جدیدتر ثبت می‌کند.
@@ -54,17 +54,17 @@
 - کد Python در `src/`، آزمون‌ها در `tests/`، Schemaهای SQLite/PostgreSQL، مستندات، نمودارها و بسته‌های انتشار نسخه‌های ۱٫۳ تا ۱٫۶ در مسیرهای مستقل قرار دارند.
 - بسته نسخه ۱٫۶ در مخزن موجود است و Manifest، Checksum و گزارش QA دارد.
 - راهنمای کدبه‌کد احراز هویت، راهنمای API، OIDC/RBAC، Runbook چرخش/ابطال کلید و نمودار OIDC-protected key reload از README یا اسناد مرجع قابل دسترسی‌اند.
-- Endpoint `POST /api/v1/admin/device-keys/reload` با OIDC، Role administrator (قابل تنظیم)، Scope `device-keys:rotate` و Audit intent/result اضافه شده؛ شش تست API رفتار مجاز/نامجاز/شکست Audit را پوشش می‌دهند.
+- Endpoint `POST /api/v1/admin/device-keys/reload` با OIDC، Role administrator (قابل تنظیم)، Scope `device-keys:rotate` و Audit intent/result اضافه شده؛ ده تست API رفتار مجاز/نامجاز/شکست Audit را پوشش می‌دهند؛ PostgreSQL هم Audit credential management را تست می‌کند.
 
 ## ۲. شواهد CI و امنیت
 
 | کنترل | Run | نتیجه |
 |---|---:|---|
-| Python CI؛ Python 3.11/3.12، API، Redis و PostgreSQL | #50743134958 | PASS؛ پنج Job از پنج؛ API/OIDC: ۴۷ passed، ۵ warnings؛ Unit: ۱۸۰ passed و ۱۲ skipped در هر Python |
-| Windows/Ubuntu؛ Python 3.11/3.12 | #50743134887 | PASS؛ چهار Runner از چهار |
-| Gitleaks؛ اسکن تاریخچه | #50743134994 | PASS |
-| SBOM و ممیزی وابستگی‌های ثالث | #50743134993 | PASS؛ CycloneDX 1.6، ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده |
-| Benchmark تکرارپذیر ۳ Seed × ۳ Level × ۶ Detector | #50743134863 | PASS |
+| Python CI؛ Python 3.11/3.12، API، Redis و PostgreSQL | #50744168296 | PASS؛ پنج Job از پنج؛ API/OIDC: ۵۱ passed، PostgreSQL: ۱۵ passed؛ Unit: ۱۸۰ passed و ۱۲ skipped در هر Python |
+| Windows/Ubuntu؛ Python 3.11/3.12 | #50744168378 | PASS؛ چهار Runner از چهار |
+| Gitleaks؛ اسکن تاریخچه | #50744168301 | PASS |
+| SBOM و ممیزی وابستگی‌های ثالث | #50744168291 | PASS؛ CycloneDX 1.6، ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده |
+| Benchmark تکرارپذیر ۳ Seed × ۳ Level × ۶ Detector | #50744168275 | PASS |
 
 این نتایج، Runnerهای GitHub-hosted و سناریوهای تست‌شده را پوشش می‌دهند؛ به‌معنی پذیرش دستی روی Desktop، Gateway/HIL، بار Production یا داده میدانی نیستند.
 
