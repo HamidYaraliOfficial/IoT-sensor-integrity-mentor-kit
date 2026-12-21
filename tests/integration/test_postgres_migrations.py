@@ -141,7 +141,7 @@ def test_postgres_alembic_uses_dedicated_migration_owner_url(monkeypatch) -> Non
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert revision == "0001_schema_baseline"
+        assert revision == "0002_system_logs_event_time_index"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
