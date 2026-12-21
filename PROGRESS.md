@@ -851,3 +851,43 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Synthetic detector benchmark #50738636454: موفق.
 
 **نتیجه:** هر پنج Workflow روی همان SHA مستنداتی موفق شدند؛ این نتیجه فقط صحت CI/اسناد و Benchmark مصنوعی را تأیید می‌کند و معادل پذیرش Production، داده میدانی یا سخت‌افزار واقعی نیست.
+
+---
+
+## تکمیل سخت‌سازی چرخه کلید دستگاه و ممیزی نهایی Branchها — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و آزمون چرخش/ابطال کلید
+
+- [x] `DeviceKeyStore` برای تعویض Thread-safe و اتمیک Mapping کلیدها با `reload_from_environment()` توسعه یافت.
+- [x] پیکربندی جدید پیش از جایگزینی Mapping فعال به‌طور کامل از منبع Environment یا فایل Secret خوانده و اعتبارسنجی می‌شود؛ در صورت خطا، کلیدهای قبلی حفظ می‌شوند.
+- [x] تست چرخش دو `key_id`، حذف نسخه قدیمی و رد کلید ابطال‌شده اضافه شد: `test_device_key_store_rotates_and_revokes_keys_after_atomic_reload`.
+- [x] تست Failure-safe برای Secret نامعتبر اضافه شد: `test_device_key_store_keeps_active_keys_when_rotation_source_is_invalid`.
+- [x] راهنمای کدبه‌کد، سند امنیت، ممیزی امنیت v1.6، API guide، ماتریس پوشش ۱۷۱ الزام و README با قابلیت واقعی همگام شدند.
+- [x] Runbook مستقل `docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md` ایجاد و از README لینک شد؛ مسیر مهاجرت مرحله‌ای، ابطال اضطراری، Refresh همه Workerها، انتشار اتمیک فایل و روش بازیابی را توضیح می‌دهد.
+- [x] Commitهای اصلی این فاز: `5ff1dff8` (کد)، `621b5991` (تست‌ها)، `8066cc9b` (راهنمای کد)، `0f6b9501` (سند امنیت)، `5bdaca6c` (ممیزی امنیت)، `b879e4b3` (ماتریس)، `fad8e646` (Runbook) و `b7e2e5f6` (README).
+
+### شواهد CI روی Commit کد و Runbook: `b7e2e5f6cfaa78d46e6e8a42b55a84bfb220429d94050402b3ded436f9989315`
+
+- [x] Python CI #50741637854: هر پنج Job موفق؛ Unit Test و Ruff روی Python 3.11/3.12، Integration واقعی Redis، API و PostgreSQL.
+- [x] Clean OS acceptance #50741637843: هر چهار Runner موفق؛ Windows/Ubuntu × Python 3.11/3.12، نصب محیط تمیز، CLI، API/core acceptance، Benchmark smoke و Ruff.
+- [x] Gitleaks #50741637844: اسکن کامل تاریخچه موفق.
+- [x] Software supply-chain/SBOM #50741637826: تولید SBOM، ممیزی وابستگی و اعتبارسنجی گزارش موفق.
+- [x] Synthetic benchmark #50741637868: اجرای ۳ Seed × ۳ Level × ۶ Detector و اعتبارسنجی Metadata موفق.
+
+### ممیزی Branchها و وضعیت GitHub
+
+- [x] ۱۲ Branch غیر اصلی با `main` مقایسه شدند؛ هیچ‌کدام تغییر جدیدِ امن و قابل‌انتقالی را که در `main` غایب باشد نشان ندادند.
+- [x] شاخه محیط‌سازی دارای فایل‌های کد/تست عیناً یکسان با `main` بود؛ گزارش‌ها و README آن شاخه قدیمی‌تر بودند.
+- [x] شاخه Model Registry نسخه قدیمی‌تر کد و تست را داشت؛ نسخه کامل‌تر فعلی در `main` نگهداری می‌شود و Merge آن شاخه باعث عقب‌گرد می‌شد.
+- [x] Branchهای Dependabot بررسی شدند؛ فایل‌های تغییر‌یافته نمونه‌برداری‌شده عیناً با `main` یکسان بودند.
+- [x] در زمان ممیزی، PR و Issue باز در مخزن پیدا نشد.
+- [ ] Branch protection برای `main` همچنان غیرفعال است؛ دسترسی مدیریتی لازم از اتصال فعلی قابل‌استفاده نیست.
+
+### مرزهای باقی‌مانده
+
+- [ ] Reload فعلی یک API داخلی درون‌پردازه‌ای است؛ endpoint مدیریتی HTTP، watcher خودکار و هماهنگ‌کننده Refresh چند Worker/Host وجود ندارد. در استقرار فعلی بدون Hook داخلی، از Restart چرخشی استفاده کنید.
+- [ ] KMS/Vault/HSM، TLS termination، Rate Limiting توزیع‌شده، Redis Failover/ACL/TLS/Persistence، SIEM/WORM و عملیات DR/Load هنوز وابسته به استقرار Production هستند.
+- [ ] پذیرش دستی Desktop، HIL/Gateway واقعی، داده میدانی مجاز و ارزیابی Cross-Domain همچنان انجام نشده‌اند.
+- [ ] کل پروژه آموزشی/پژوهشی طبق ماتریس ۱۷۱ الزام هنوز نهایی نیست؛ بخش‌های Partial/Blocked در ماتریس و سند پذیرش حفظ شده‌اند.
+
+**نتیجه:** کد Reload کلید، دو تست مرتبط، مستندات و Runbook روی `main` ثبت شده‌اند و تمام پنج Workflow اصلی به‌علاوه چهار Runner سیستم‌عامل روی Commit آزموده‌شده موفق شدند. این شواهد، تکمیل موارد داخل این فاز را ثابت می‌کنند؛ به معنی Production readiness یا تکمیل همه ۱۷۱ الزام نیست.
