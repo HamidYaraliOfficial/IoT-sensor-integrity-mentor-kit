@@ -192,13 +192,107 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install MQTT bridge and test dependencies
+      - name: Install MQTT bridge, API and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,mqtt]"
+          pip install -e ".[dev,mqtt,api]"
+      - name: Create temporary mTLS identities and Mosquitto ACL
+        run: |
+          set -euo pipefail
+          MQTT_DIR="$RUNNER_TEMP/iot-mqtt-tls"
+          mkdir -p "$MQTT_DIR"
+          cd "$MQTT_DIR"
+          umask 077
+
+          openssl genrsa -out ca.key 2048
+          openssl req -x509 -new -nodes -key ca.key -sha256 -days 2 \
+            -subj "/CN=IoT MQTT CI Test CA" -out ca.crt
+
+          issue_cert() {
+            local name="$1"
+            local common_name="$2"
+            local usage="$3"
+            local subject_alt_name="$4"
+            openssl req -new -newkey rsa:2048 -nodes \
+              -keyout "$name.key" -out "$name.csr" \
+              -subj "/CN=$common_name"
+            cat > "$name.ext" <<EOF
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=$usage
+          subjectAltName=$subject_alt_name
+          EOF
+            openssl x509 -req -in "$name.csr" -CA ca.crt -CAkey ca.key \
+              -CAcreateserial -out "$name.crt" -days 2 -sha256 \
+              -extfile "$name.ext"
+          }
+
+          issue_cert server localhost serverAuth "DNS:localhost,IP:127.0.0.1"
+          issue_cert bridge iot-bridge clientAuth "DNS:iot-bridge"
+          issue_cert device device-01 clientAuth "DNS:device-01"
+
+          cat > acl <<'EOF'
+          user iot-bridge
+          topic read iot/v1/devices/+/measurements
+          user device-01
+          topic write iot/v1/devices/device-01/measurements
+          EOF
+
+          cat > mosquitto.conf <<'EOF'
+          persistence false
+          log_type error
+          log_type warning
+          listener 8883 0.0.0.0
+          cafile /mosquitto/config/ca.crt
+          certfile /mosquitto/config/server.crt
+          keyfile /mosquitto/config/server.key
+          tls_version tlsv1.2
+          require_certificate true
+          use_identity_as_username true
+          allow_anonymous false
+          acl_file /mosquitto/config/acl
+          EOF
+
+          docker run -d --name iot-mqtt-mtls-ci \
+            -p 8883:8883 \
+            -v "$MQTT_DIR:/mosquitto/config:ro" \
+            eclipse-mosquitto:2
+
+          ready=0
+          for attempt in $(seq 1 40); do
+            if openssl s_client -connect 127.0.0.1:8883 \
+              -CAfile ca.crt -cert bridge.crt -key bridge.key \
+              -verify_ip 127.0.0.1 </dev/null > probe.log 2>&1 \
+              && grep -q "Verify return code: 0 (ok)" probe.log; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs iot-mqtt-mtls-ci
+            cat probe.log
+            exit 1
+          fi
+
+          {
+            echo "IOT_MQTT_TEST_HOST=127.0.0.1"
+            echo "IOT_MQTT_TEST_PORT=8883"
+            echo "IOT_MQTT_TEST_CA_CERTFILE=$MQTT_DIR/ca.crt"
+            echo "IOT_MQTT_TEST_BRIDGE_CERTFILE=$MQTT_DIR/bridge.crt"
+            echo "IOT_MQTT_TEST_BRIDGE_KEYFILE=$MQTT_DIR/bridge.key"
+            echo "IOT_MQTT_TEST_DEVICE_CERTFILE=$MQTT_DIR/device.crt"
+            echo "IOT_MQTT_TEST_DEVICE_KEYFILE=$MQTT_DIR/device.key"
+          } >> "$GITHUB_ENV"
       - name: Verify the Paho MQTT 5 client is available
         run: python -c "import paho.mqtt.client as mqtt; assert mqtt.MQTTv5 is not None"
-      - name: Test secure MQTT bridge delivery and acknowledgement policy
-        run: pytest -q tests/test_mqtt_bridge.py
+      - name: Test MQTT bridge unit and real-broker end-to-end flows
+        run: pytest -q tests/test_mqtt_bridge.py tests/integration/test_mqtt_bridge_e2e.py
+      - name: Show Mosquitto logs on failure
+        if: failure()
+        run: docker logs iot-mqtt-mtls-ci || true
       - name: Lint
         run: ruff check src tests
+      - name: Stop temporary Mosquitto broker
+        if: always()
+        run: docker rm -f iot-mqtt-mtls-ci || true
