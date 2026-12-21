@@ -47,16 +47,65 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
             assert "sensor_measurements" in tables
             assert "detection_results" in tables
             assert "model_monitoring_snapshots" in tables
+            assert "idx_system_logs_event_time" in {
+                index["name"] for index in inspect(connection).get_indexes("system_logs")
+            }
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0001_schema_baseline"
+            assert revision == "0002_system_logs_event_time_index"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
         with base_engine.begin() as connection:
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE')
         base_engine.dispose()
+
+def test_postgres_incremental_audit_index_upgrade_downgrade() -> None:
+    database_url = os.environ.get("IOT_POSTGRES_URL")
+    if not database_url:
+        pytest.skip("IOT_POSTGRES_URL is not configured")
+
+    schema_name = f"alembic_incremental_{uuid.uuid4().hex}"
+    base_engine = create_engine(database_url, pool_pre_ping=True)
+    migration_engine = None
+    try:
+        with base_engine.begin() as connection:
+            connection.exec_driver_sql(f'CREATE SCHEMA "{schema_name}"')
+        scoped_url = make_url(database_url).update_query_dict(
+            {"options": f"-csearch_path={schema_name}"}
+        )
+        migration_engine = create_engine(scoped_url, pool_pre_ping=True)
+        repository_root = Path(__file__).resolve().parents[2]
+        config = Config(str(repository_root / "alembic.ini"))
+        with migration_engine.connect() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "0001_schema_baseline")
+            connection.exec_driver_sql("DROP INDEX IF EXISTS idx_system_logs_event_time")
+            command.upgrade(config, "head")
+            assert "idx_system_logs_event_time" in {
+                index["name"] for index in inspect(connection).get_indexes("system_logs")
+            }
+            command.downgrade(config, "0001_schema_baseline")
+            assert "idx_system_logs_event_time" not in {
+                index["name"] for index in inspect(connection).get_indexes("system_logs")
+            }
+            command.upgrade(config, "head")
+            revision = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            assert revision == "0002_system_logs_event_time_index"
+            assert "idx_system_logs_event_time" in {
+                index["name"] for index in inspect(connection).get_indexes("system_logs")
+            }
+            config.attributes.pop("connection", None)
+    finally:
+        if migration_engine is not None:
+            migration_engine.dispose()
+        with base_engine.begin() as connection:
+            connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE')
+        base_engine.dispose()
+
 
 def test_postgres_alembic_uses_dedicated_migration_owner_url(monkeypatch) -> None:
     database_url = os.environ.get("IOT_POSTGRES_URL")
