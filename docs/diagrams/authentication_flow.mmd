@@ -7,6 +7,11 @@ sequenceDiagram
     participant R as Redis Replay Guard
     participant V as Data Validator
     participant DB as PostgreSQL / SQLite
+    participant U as Human User
+    participant IdP as External Identity Provider
+    participant JWKS as JWKS Endpoint
+    participant OIDC as OIDC Verifier
+    participant MR as Model Registry
 
     D->>D: Serialize exact request bytes
     D->>D: Timestamp + Nonce + HMAC-SHA256
@@ -22,18 +27,12 @@ sequenceDiagram
     H-->>API: Authenticated device identity
     API->>API: Parse UTF-8 JSON only after HMAC succeeds
     API->>V: Validate schema, type, unit, device and sensor ownership
-    V->>DB: Store raw measurement in one transaction
+    V->>DB: Store measurement + security.ingestion audit atomically
     DB-->>API: Commit / rollback
     API-->>D: Accept / reject response
 
     Note over API,H: Device HMAC is not human login, JWT or a Bearer token.
     Note over R,DB: Real Redis 7 + PostgreSQL 16 E2E is covered in GitHub CI.
-    participant U as Human User
-    participant IdP as External Identity Provider
-    participant JWKS as JWKS Endpoint
-    participant OIDC as OIDC Verifier
-    participant MR as Model Registry
-
     U->>IdP: Authenticate outside this API
     IdP-->>U: Signed OIDC Access Token
     U->>API: GET /api/v1/admin/models + Bearer token
