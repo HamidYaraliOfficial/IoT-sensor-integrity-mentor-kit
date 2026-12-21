@@ -99,6 +99,7 @@ flowchart RL
 - [راهنمای PostgreSQL Least Privilege و جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md)
 - [راهنمای TimescaleDB Hypertable](docs/TIMESCALEDB_HYPERTABLE_FA.md)
 - [راهنمای آزمون استحکام Detectorها](docs/ROBUSTNESS_TESTING_FA.md)
+- [راهنمای تخمین عدم‌قطعیت و Abstention](docs/UNCERTAINTY_ESTIMATION_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
