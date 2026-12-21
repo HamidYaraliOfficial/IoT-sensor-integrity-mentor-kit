@@ -480,6 +480,168 @@ def create_app(
             "request_id": request_id,
         }
 
+    def write_device_key_reload_audit(
+        *,
+        request_id: str,
+        outcome: str,
+        reason: str,
+        principal: Any | None = None,
+        failure_detail: str = "Security audit storage is unavailable",
+    ) -> None:
+        """Persist a credential-free audit decision for a current-process key reload."""
+        event = SecurityAuditEvent(
+            request_id=request_id,
+            occurred_at=datetime.now(timezone.utc),
+            outcome=outcome,  # type: ignore[arg-type]
+            reason=reason,
+            actor_sub=principal.subject if principal is not None else None,
+            actor_issuer=principal.issuer if principal is not None else None,
+            roles=tuple(sorted(principal.roles)) if principal is not None else (),
+            scopes=tuple(sorted(principal.scopes)) if principal is not None else (),
+            action="rotate",
+            resource="device_keys",
+        )
+        recorder = getattr(store, "record_security_event", None)
+        try:
+            if not callable(recorder):
+                raise RuntimeError("Security audit sink is unavailable")
+            recorder(event)
+        except Exception as exc:  # noqa: BLE001 - never reload without a durable audit record
+            LOGGER.error(
+                "Device key administration audit failed request_id=%s error_type=%s",
+                request_id,
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=failure_detail,
+                headers={"X-Request-ID": request_id},
+            ) from exc
+
+    @app.post("/api/v1/admin/device-keys/reload", tags=["human-admin"])
+    async def reload_device_keys(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Reload keys in this API process; this route does not fan out to other workers."""
+        request_id = uuid4().hex
+        request_headers = {"X-Request-ID": request_id}
+        if credentials is None or credentials.scheme.lower() != "bearer":
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="device_key_reload_missing_bearer",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Bearer access token is required",
+                headers={**request_headers, "WWW-Authenticate": "Bearer"},
+            )
+        if oidc_verifier is None:
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="device_key_reload_oidc_not_configured",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Human OIDC access is not configured",
+                headers=request_headers,
+            )
+        try:
+            principal = oidc_verifier.verify(credentials.credentials)
+        except OIDCAuthenticationError as exc:
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="device_key_reload_invalid_token",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Human access token is invalid",
+                headers={**request_headers, "WWW-Authenticate": "Bearer"},
+            ) from exc
+
+        allowed_roles = {
+            value.strip()
+            for value in os.getenv(
+                "IOT_OIDC_KEY_ROTATION_ROLES", "administrator"
+            ).split(",")
+            if value.strip()
+        }
+        if not principal.has_any_role(allowed_roles):
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="device_key_reload_role_denied",
+                principal=principal,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The authenticated user does not have a device-key administration role",
+                headers=request_headers,
+            )
+        if not principal.has_all_scopes({"device-keys:rotate"}):
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="denied",
+                reason="device_key_reload_scope_denied",
+                principal=principal,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The authenticated user does not have the device-keys:rotate scope",
+                headers=request_headers,
+            )
+
+        # Persist an intent event before changing the active in-process key map.
+        write_device_key_reload_audit(
+            request_id=request_id,
+            outcome="allowed",
+            reason="device_key_reload_requested",
+            principal=principal,
+            failure_detail="Security audit storage is unavailable; key reload was not attempted",
+        )
+        try:
+            key_store.reload_from_environment()
+        except Exception as exc:  # noqa: BLE001 - hide source paths and secret-provider details
+            LOGGER.error(
+                "Device key reload failed request_id=%s error_type=%s",
+                request_id,
+                type(exc).__name__,
+            )
+            write_device_key_reload_audit(
+                request_id=request_id,
+                outcome="error",
+                reason="device_key_reload_failed",
+                principal=principal,
+                failure_detail=(
+                    "Device key reload failed; the existing active key mapping was retained"
+                ),
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Device key reload failed; the existing active key mapping was retained",
+                headers=request_headers,
+            ) from exc
+
+        # The operation has already happened in this process. If its result
+        # cannot be audited, return an explicit state-uncertain response.
+        write_device_key_reload_audit(
+            request_id=request_id,
+            outcome="allowed",
+            reason="device_key_reload_succeeded",
+            principal=principal,
+            failure_detail=(
+                "Device key reload completed, but the result audit could not be persisted; "
+                "verify this worker's active key mapping before retrying"
+            ),
+        )
+        return {
+            "status": "reloaded",
+            "scope": "this_api_process",
+            "request_id": request_id,
+        }
+
     @app.get("/healthz", tags=["health"])
     async def healthz() -> dict[str, Any]:
         try:
