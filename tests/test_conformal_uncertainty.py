@@ -5,6 +5,8 @@ import pytest
 
 from iot_sensor_integrity.evaluation.conformal import (
     conformal_classification_metrics,
+    conformal_abstention_decisions,
+    selective_classification_metrics,
     fit_split_conformal_classifier,
     predict_conformal_sets,
 )
@@ -104,3 +106,54 @@ def test_metrics_require_aligned_labels_and_prediction_sets():
         conformal_classification_metrics([0, 1], [(0,)])
     with pytest.raises(ValueError, match="class indices"):
         conformal_classification_metrics([0], [("class-0",)])
+
+def test_conformal_abstention_accepts_only_singleton_sets():
+    assert conformal_abstention_decisions(
+        [(1,), (0, 2), (), (2,)]
+    ) == [1, None, None, 2]
+
+
+def test_selective_metrics_report_coverage_abstention_and_risk():
+    decisions = conformal_abstention_decisions(
+        [(0,), (0, 1), (), (1,)]
+    )
+    report = selective_classification_metrics(
+        [0, 1, 2, 1],
+        decisions,
+    )
+    assert report == {
+        "n_samples": 4,
+        "accepted_count": 2,
+        "abstained_count": 2,
+        "selective_coverage": 0.5,
+        "abstention_rate": 0.5,
+        "correct_accepted_count": 2,
+        "selective_accuracy": 1.0,
+        "selective_risk": 0.0,
+    }
+
+
+def test_selective_metrics_handle_all_abstentions_without_false_zero_accuracy():
+    report = selective_classification_metrics([0, 1], [None, None])
+    assert report["selective_coverage"] == 0.0
+    assert report["abstention_rate"] == 1.0
+    assert report["accepted_count"] == 0
+    assert report["selective_accuracy"] is None
+    assert report["selective_risk"] is None
+
+
+def test_abstention_decisions_reject_invalid_prediction_sets():
+    with pytest.raises(ValueError, match="integers"):
+        conformal_abstention_decisions([(1.0,)])
+    with pytest.raises(ValueError, match="non-negative"):
+        conformal_abstention_decisions([(-1,)])
+    with pytest.raises(ValueError, match="duplicate"):
+        conformal_abstention_decisions([(1, 1)])
+
+
+def test_selective_metrics_reject_invalid_or_misaligned_decisions():
+    with pytest.raises(ValueError, match="aligned"):
+        selective_classification_metrics([0, 1], [0])
+    with pytest.raises(ValueError, match="integer"):
+        selective_classification_metrics([0], ["class-0"])
+
