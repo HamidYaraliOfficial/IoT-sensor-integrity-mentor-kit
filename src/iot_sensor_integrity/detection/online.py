@@ -1,0 +1,297 @@
+"""Stateful per-sensor streaming anomaly detection with frozen calibration baselines.
+
+Each sample is scored online by robust Z-score, EWMA and two-sided CUSUM.
+Detector state is isolated per sensor; unknown sensors are never auto-enrolled.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from math import isfinite
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class OnlineDetectorConfig:
+    """Thresholds and bounds for the streaming ensemble."""
+
+    min_reference_samples: int = 30
+    zscore_threshold: float = 3.5
+    ewma_alpha: float = 0.2
+    ewma_threshold: float = 3.0
+    cusum_drift: float = 0.5
+    cusum_threshold: float = 5.0
+    min_votes: int = 2
+    max_sensors: int = 10_000
+    scale_floor: float = 1e-6
+
+    def __post_init__(self) -> None:
+        if isinstance(self.min_reference_samples, bool) or self.min_reference_samples < 5:
+            raise ValueError("min_reference_samples must be at least 5")
+        if not isfinite(self.zscore_threshold) or self.zscore_threshold <= 0:
+            raise ValueError("zscore_threshold must be finite and positive")
+        if not isfinite(self.ewma_alpha) or not 0 < self.ewma_alpha <= 1:
+            raise ValueError("ewma_alpha must be in (0, 1]")
+        if not isfinite(self.ewma_threshold) or self.ewma_threshold <= 0:
+            raise ValueError("ewma_threshold must be finite and positive")
+        if not isfinite(self.cusum_drift) or self.cusum_drift < 0:
+            raise ValueError("cusum_drift must be finite and non-negative")
+        if not isfinite(self.cusum_threshold) or self.cusum_threshold <= 0:
+            raise ValueError("cusum_threshold must be finite and positive")
+        if isinstance(self.min_votes, bool) or not 1 <= self.min_votes <= 3:
+            raise ValueError("min_votes must be between 1 and 3")
+        if isinstance(self.max_sensors, bool) or self.max_sensors < 1:
+            raise ValueError("max_sensors must be positive")
+        if not isfinite(self.scale_floor) or self.scale_floor <= 0:
+            raise ValueError("scale_floor must be finite and positive")
+
+
+@dataclass(frozen=True)
+class OnlineDetectionResult:
+    """Immutable output for one arrival on one sensor stream."""
+
+    sensor_id: str
+    observation_index: int
+    value: float | None
+    scored: bool
+    robust_zscore: float | None
+    ewma_score: float | None
+    cusum_positive: float | None
+    cusum_negative: float | None
+    votes: tuple[str, ...]
+    is_anomaly: bool | None
+    direction: str | None
+    observations_seen: int
+    observations_scored: int
+    baseline_location: float
+    baseline_scale: float
+
+
+@dataclass
+class _SensorState:
+    baseline_location: float
+    baseline_scale: float
+    ewma_state: float
+    observations_seen: int = 0
+    observations_scored: int = 0
+    cusum_positive: float = 0.0
+    cusum_negative: float = 0.0
+
+
+class OnlineSensorIntegrityMonitor:
+    """Bounded online detector with one frozen baseline/state per sensor.
+
+    Call fit() once using clean calibration windows before ingesting streaming
+    observations. Baselines never adapt automatically: a persistent attack or
+    drift cannot be silently learned as normal. Unknown sensor IDs fail closed.
+    """
+
+    def __init__(self, config: OnlineDetectorConfig | None = None) -> None:
+        self.config = config or OnlineDetectorConfig()
+        self._states: dict[str, _SensorState] = {}
+
+    @staticmethod
+    def _reference(values: Sequence[float] | np.ndarray) -> np.ndarray:
+        array = np.asarray(values, dtype=float)
+        if array.ndim != 1:
+            raise ValueError("reference values must be one-dimensional")
+        return array[np.isfinite(array)]
+
+    @property
+    def sensors(self) -> tuple[str, ...]:
+        """Configured sensor identifiers in calibration order."""
+        return tuple(self._states)
+
+    @property
+    def is_fitted(self) -> bool:
+        return bool(self._states)
+
+    def fit(
+        self,
+        reference_by_sensor: Mapping[str, Sequence[float] | np.ndarray],
+    ) -> OnlineSensorIntegrityMonitor:
+        """Fit isolated, robust baselines from explicit clean sensor windows."""
+        if not isinstance(reference_by_sensor, Mapping) or not reference_by_sensor:
+            raise ValueError("reference_by_sensor must be a non-empty mapping")
+        if len(reference_by_sensor) > self.config.max_sensors:
+            raise ValueError("reference sensor count exceeds max_sensors")
+
+        fitted: dict[str, _SensorState] = {}
+        for sensor_id, reference_values in reference_by_sensor.items():
+            if not isinstance(sensor_id, str) or not sensor_id.strip():
+                raise ValueError("sensor identifiers must be non-empty strings")
+            reference = self._reference(reference_values)
+            if reference.size < self.config.min_reference_samples:
+                raise ValueError(
+                    f"sensor {sensor_id!r} needs at least "
+                    f"{self.config.min_reference_samples} finite calibration samples"
+                )
+
+            location = float(np.median(reference))
+            mad = float(np.median(np.abs(reference - location)))
+            scale = 1.4826 * mad
+            if scale <= self.config.scale_floor:
+                q25, q75 = np.quantile(reference, [0.25, 0.75])
+                scale = float(q75 - q25) / 1.349
+            if scale <= self.config.scale_floor:
+                scale = float(np.std(reference, ddof=0))
+            scale = max(scale, self.config.scale_floor)
+
+            fitted[sensor_id] = _SensorState(
+                baseline_location=location,
+                baseline_scale=scale,
+                ewma_state=location,
+            )
+
+        self._states = fitted
+        return self
+
+    def _state(self, sensor_id: str) -> _SensorState:
+        if not isinstance(sensor_id, str) or not sensor_id:
+            raise ValueError("sensor_id must be a non-empty string")
+        try:
+            return self._states[sensor_id]
+        except KeyError as exc:
+            raise KeyError(
+                f"sensor {sensor_id!r} has no fitted online calibration baseline"
+            ) from exc
+
+    def update(
+        self,
+        sensor_id: str,
+        value: float | int | None,
+    ) -> OnlineDetectionResult:
+        """Score one sample in arrival order; missing values are not normal votes."""
+        state = self._state(sensor_id)
+        state.observations_seen += 1
+        observation_index = state.observations_seen
+
+        if value is None:
+            return self._missing_result(sensor_id, state, observation_index)
+        if isinstance(value, bool):
+            raise ValueError("value must be numeric, None or a non-finite missing marker")
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("value must be numeric, None or a non-finite missing marker") from exc
+        if not isfinite(numeric):
+            return self._missing_result(sensor_id, state, observation_index)
+
+        state.observations_scored += 1
+        z_value = (numeric - state.baseline_location) / state.baseline_scale
+
+        robust_score = abs(z_value)
+        robust_alarm = robust_score >= self.config.zscore_threshold
+
+        alpha = self.config.ewma_alpha
+        time_index = state.observations_scored
+        variance_factor = (alpha / (2.0 - alpha)) * (
+            1.0 - (1.0 - alpha) ** (2 * time_index)
+        )
+        denominator = max(
+            state.baseline_scale * np.sqrt(max(variance_factor, 1e-12)),
+            self.config.scale_floor,
+        )
+        ewma_score = abs(numeric - state.ewma_state) / denominator
+        ewma_alarm = ewma_score >= self.config.ewma_threshold
+        state.ewma_state = alpha * numeric + (1.0 - alpha) * state.ewma_state
+
+        state.cusum_positive = max(
+            0.0,
+            state.cusum_positive + z_value - self.config.cusum_drift,
+        )
+        state.cusum_negative = max(
+            0.0,
+            state.cusum_negative - z_value - self.config.cusum_drift,
+        )
+        cusum_alarm = (
+            state.cusum_positive >= self.config.cusum_threshold
+            or state.cusum_negative >= self.config.cusum_threshold
+        )
+
+        votes = tuple(
+            name
+            for name, alarm in (
+                ("robust_zscore", robust_alarm),
+                ("ewma", ewma_alarm),
+                ("cusum", cusum_alarm),
+            )
+            if alarm
+        )
+        direction = None
+        if state.cusum_positive >= self.config.cusum_threshold:
+            direction = "positive"
+        elif state.cusum_negative >= self.config.cusum_threshold:
+            direction = "negative"
+        elif robust_alarm or ewma_alarm:
+            direction = "positive" if z_value > 0 else "negative"
+
+        return OnlineDetectionResult(
+            sensor_id=sensor_id,
+            observation_index=observation_index,
+            value=numeric,
+            scored=True,
+            robust_zscore=float(robust_score),
+            ewma_score=float(ewma_score),
+            cusum_positive=float(state.cusum_positive),
+            cusum_negative=float(state.cusum_negative),
+            votes=votes,
+            is_anomaly=len(votes) >= self.config.min_votes,
+            direction=direction,
+            observations_seen=state.observations_seen,
+            observations_scored=state.observations_scored,
+            baseline_location=state.baseline_location,
+            baseline_scale=state.baseline_scale,
+        )
+
+    @staticmethod
+    def _missing_result(
+        sensor_id: str,
+        state: _SensorState,
+        observation_index: int,
+    ) -> OnlineDetectionResult:
+        """Represent missing input as unscored rather than a normal observation."""
+        return OnlineDetectionResult(
+            sensor_id=sensor_id,
+            observation_index=observation_index,
+            value=None,
+            scored=False,
+            robust_zscore=None,
+            ewma_score=None,
+            cusum_positive=None,
+            cusum_negative=None,
+            votes=(),
+            is_anomaly=None,
+            direction=None,
+            observations_seen=state.observations_seen,
+            observations_scored=state.observations_scored,
+            baseline_location=state.baseline_location,
+            baseline_scale=state.baseline_scale,
+        )
+
+    def update_many(
+        self,
+        sensor_id: str,
+        values: Sequence[float | int | None],
+    ) -> list[OnlineDetectionResult]:
+        """Process one sensor's samples in receive order."""
+        return [self.update(sensor_id, value) for value in values]
+
+    def reset_monitoring(self, sensor_id: str | None = None) -> None:
+        """Clear dynamic EWMA/CUSUM counters without changing frozen baselines."""
+        if sensor_id is None:
+            for configured_sensor in self._states:
+                self.reset_monitoring(configured_sensor)
+            return
+        state = self._state(sensor_id)
+        state.ewma_state = state.baseline_location
+        state.observations_seen = 0
+        state.observations_scored = 0
+        state.cusum_positive = 0.0
+        state.cusum_negative = 0.0
+
+    def baseline(self, sensor_id: str) -> tuple[float, float]:
+        """Return the frozen location and scale for a configured sensor."""
+        state = self._state(sensor_id)
+        return state.baseline_location, state.baseline_scale
