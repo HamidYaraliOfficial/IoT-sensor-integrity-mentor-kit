@@ -11,6 +11,43 @@ from alembic.config import Config  # noqa: E402
 from sqlalchemy import create_engine, inspect  # noqa: E402
 
 
+def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp_path):
+    repository_root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    database_path = tmp_path / "incremental.sqlite3"
+    database_url = f"sqlite:///{database_path.as_posix()}"
+    config = Config(str(repository_root / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", database_url)
+
+    command.upgrade(config, "0001_schema_baseline")
+    engine = create_engine(database_url)
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("DROP INDEX IF EXISTS idx_system_logs_event_time")
+        assert "idx_system_logs_event_time" not in {
+            index["name"] for index in inspect(engine).get_indexes("system_logs")
+        }
+
+        command.upgrade(config, "head")
+        indexes_after_upgrade = {
+            index["name"] for index in inspect(engine).get_indexes("system_logs")
+        }
+        assert "idx_system_logs_event_time" in indexes_after_upgrade
+
+        command.downgrade(config, "0001_schema_baseline")
+        indexes_after_downgrade = {
+            index["name"] for index in inspect(engine).get_indexes("system_logs")
+        }
+        assert "idx_system_logs_event_time" not in indexes_after_downgrade
+
+        command.upgrade(config, "head")
+        indexes_after_reupgrade = {
+            index["name"] for index in inspect(engine).get_indexes("system_logs")
+        }
+        assert "idx_system_logs_event_time" in indexes_after_reupgrade
+    finally:
+        engine.dispose()
+
+
 def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_path):
     repository_root = __import__("pathlib").Path(__file__).resolve().parents[1]
     database_path = tmp_path / "existing.sqlite3"
@@ -40,6 +77,9 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         assert "alembic_version" in tables
         assert "sensor_measurements" in tables
         assert "model_monitoring_snapshots" in tables
+        assert "idx_system_logs_event_time" in {
+            index["name"] for index in inspector.get_indexes("system_logs")
+        }
         assert "preserved_user_data" in tables
 
         with engine.connect() as connection:
@@ -50,6 +90,6 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
         assert preserved == "keep-me"
-        assert revision == "0001_schema_baseline"
+        assert revision == "0002_system_logs_event_time_index"
     finally:
         engine.dispose()
