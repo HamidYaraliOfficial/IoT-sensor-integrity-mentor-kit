@@ -1,6 +1,6 @@
 """Add a time-oriented index for structured security audit queries.
 
-Revision ID: 0002_system_logs_event_time_index
+Revision ID: 0002_audit_event_time_idx
 Revises: 0001_schema_baseline
 Create Date: 2026-12-21
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0002_system_logs_event_time_index"
+revision = "0002_audit_event_time_idx"
 down_revision = "0001_schema_baseline"
 branch_labels = None
 depends_on = None
