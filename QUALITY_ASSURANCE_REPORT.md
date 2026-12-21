@@ -10,6 +10,12 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #50897740780](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740780) | 066a55d6 | ۷ Job؛ ۲۹۸ تست موفق در هر نسخه Python؛ API، PostgreSQL، Timescale، MQTT و Redis | **۷ از ۷ موفق؛ Ruff سبز** |
+| [Clean OS #50897740768](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740768) | 066a55d6 | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Benchmark #50897740799](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740799) | 066a55d6 | ده Seed، ۱۸۰ پایه، ۱۲۶۰ Robustness، Validator و Artifact | **موفق؛ Artifact تولید و Upload شد** |
+| [Scikit-learn #50897740855](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740855) | 066a55d6 | مسیر اختیاری طبقه‌بندی حمله | **موفق** |
+| [SBOM + pip-audit #50897740831](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740831) | 066a55d6 | ۷۲ مؤلفه؛ ۷۱ وابستگی؛ صفر CVE شناخته‌شده | **موفق** |
+| [Gitleaks #50897740771](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740771) | 066a55d6 | ۶۵۷ Commit، حدود ۱۰٫۷۷ MB تاریخچه | **بدون Secret یافته‌شده** |
 | [Python CI #50840195750](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50840195750) | 9c44ffba | ۷ Job: API، Redis، MQTT Bridge، PostgreSQL، TimescaleDB و Python 3.11/3.12 | **۷ از ۷ موفق** |
 | [Clean OS acceptance #50840195794](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50840195794) | 9c44ffba | Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، CLI، تست‌ها و Ruff | **۴ از ۴ موفق** |
 | [Benchmark ده‌Seedی #50840195755](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50840195755) | 9c44ffba | ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۶۰ مقایسه زوجی | **موفق؛ Artifact تولید و اعتبارسنجی شد** |
@@ -22,7 +28,9 @@
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `9c44ffba6dd910c366dfc4b6d6a38e4fc2e5d38ce42a0a40c360a2db8737e5f1`  
+**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `066a55d6f1e48fd22b5c111dbd0671b8197598d48d6ba63e002a47cc99f88502`  
+**Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`  
+**گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
 **Commit کد/پیکربندی مبنای انتشار v1.6:** `5f62b78ccf9cf12c9c6cecb055e05783256f2a8c61a2ff4934a903cd419d515e`  
 **Commitهای انتشار ماشینی پس از آزمون کد:** `8eccdd9` (v1.3)، `fa36070` (v1.4) و `956b944` (v1.5)؛ این Commitها فقط باینری‌ها و Manifestهای بسته‌های مربوط را اضافه کردند و سورس/پیکربندی آزموده‌شده را تغییر ندادند.
 
@@ -116,3 +124,16 @@
 - Gitleaks، SBOM و ممیزی وابستگی در Runهای مرتبط با همین Commit موفق‌اند؛ این به معنی اثبات نبود آسیب‌پذیری در کل محیط Production نیست.
 - Release: نسخه‌های ۱٫۳، ۱٫۴ و ۱٫۵ بازساخته و Push شدند؛ ZIP نسخه‌های ۱٫۴ و ۱٫۵ از حد توصیه‌شده ۵۰ MB بزرگ‌ترند، هرچند GitHub آن‌ها را پذیرفته است.
 - Broker Production، IdP/MFA، TLS/KMS/Vault/HSM، SIEM/WORM، دیتاست واقعی مجاز، Cross-Domain، HIL، Desktop acceptance، DR/Load و Branch Protection هنوز نهایی نشده‌اند.
+
+
+## Snapshot جدید QA و ارزیابی رخداد — Commit 066a55d6
+
+- گزارش Event-Level در کد، علاوه بر Event P/R/F1 و Detection Delay، گزارش کلاس‌به‌کلاس نوع حمله و Sensor ID و خطای مرز شروع/پایان Episode را فراهم می‌کند؛ حدود این سنجه‌ها در پروتکل تصریح شده است.
+- Python CI: هفت Job موفق؛ ۲۹۸ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ API ۵۳ passed، PostgreSQL ۲۰، Timescale ۱۵، MQTT ۲۳ و Redis دو تست موفق؛ Ruff در همه Jobها موفق.
+- Windows/Ubuntu: چهار Runner موفق.
+- Benchmark: ۱۸۰ اجرای پایه و ۱۲۶۰ اجرای Robustness؛ Artifact شامل CSV/JSON و اعتبارسنجی سیاست جلوگیری از نشت.
+- Gitleaks: اسکن کامل ۶۵۷ Commit و حدود ۱۰٫۷۷ MB تاریخچه، بدون یافته.
+- SBOM/pip-audit: ۷۲ مؤلفه CycloneDX، ۷۱ Dependency بررسی‌شده، صفر Vulnerability شناخته‌شده در خروجی این اجرا.
+- محدودیت اصلی کیفیت مدل همچنان باز است: Macro-F1 ضعیف و FPR/False Alarm بالا در Baselineهای مصنوعی، و شکست جدی FDI/Gradual Drift در طبقه‌بندی Test.
+
+این نتایج پذیرش نرم‌افزاری روی Runnerهای GitHub-hosted را تأیید می‌کنند؛ داده واقعی، HIL، Desktop، Office واقعی و Production را تأیید نمی‌کنند.

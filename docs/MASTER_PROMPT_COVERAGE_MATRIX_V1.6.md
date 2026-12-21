@@ -167,30 +167,30 @@
 | ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
 | ۱۴۶ | Issue Templates | Done | .github/ISSUE_TEMPLATE/؛ فرم‌های Bug، Dataset، Experiment، Documentation و تنظیم منع Issue خالی | بازبینی تجربه مشارکت‌کننده در آینده |
 | ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
-| ۱۴۸ | GitHub Security | Partial / Gitleaks + SBOM automated | Gitleaks ۴۰۵ Commit و zero new secrets؛ ۷۱ dependency با zero known CVEs؛ Actions با permissions حداقلی و SHA pin شده | Dependabot، dependency review، branch protection و Secret Protection settings باید در حساب تأیید شوند |
+| ۱۴۸ | GitHub Security | Partial / Gitleaks + SBOM automated | Gitleaks روی ۶۵۷ Commit و حدود ۱۰٫۷۷ MB تاریخچه بدون Secret یافته‌شده؛ SBOM با ۷۲ مؤلفه CycloneDX و ۷۱ وابستگی ممیزی‌شده بدون CVE شناخته‌شده؛ Actions با permissions حداقلی و SHA pin شده | Dependabot alerts، dependency review، branch protection و Secret Protection settings باید در حساب تأیید شوند |
 | ۱۴۹ | No fabricated results | Done | clear synthetic/actual separation in docs | enforce for every new chart/result |
 | ۱۵۰ | CPU/GPU variants | Pending | not fully documented | CPU path and optional GPU path with tests |
 | ۱۵۱ | Staged code execution | Partial | Quickstart/CLI and workflows | new-user execution log with every step |
 | ۱۵۲ | Real error handling | Partial | Troubleshooting Handbook | implement/test every failure path |
 | ۱۵۳ | Execution sequence | Partial | Quickstart and lab manual | full mission run with logs and artifacts |
 | ۱۵۴ | Do not stop at planning | Partial | v1.4 local build and GitHub workflow | finish pending implementation/research work and release |
-| ۱۵۵ | Final project report | Pending | template exists | compile actual metrics/code/data/DB and remaining gaps |
+| ۱۵۵ | Final project report | Partial / technical evidence report published | `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`؛ گزارش مبتنی بر کد، DB، CI، Benchmark ده‌Seedی، Robustness، طبقه‌بندی چندکلاسه و محدودیت‌ها؛ Commit مبنا `066a55d6` | جایگزینی شواهد Synthetic-only با داده واقعی مجاز، Cross-Domain و نتایج مستقل؛ گزارش برای ادعای صنعتی کامل نیست |
 | ۱۵۶ | Final quality standard | Partial | acceptance standard in coverage docs | close all critical failures and release audit |
 | ۱۵۷ | Educational Quality Review | Partial | audit doc | final review after complete module set |
 | ۱۵۸ | Educational Coverage Matrix | Partial / بهبود‌یافته | ماتریس ۱۷۱ الزام، نقشه مفهومی ۱٫۶، واژه‌نامه و دفترچه آزمایشگاه | تکمیل همه زیرموضوع‌ها یا ثبت Blocked/Out-of-Scope همراه مالک و شواهد |
-| ۱۵۹ | Software Quality Audit | Partial / evidence-driven QA PASS | QA Report و Runهای #50840195750/#50840195794/#50840195755/#50840195757/#50840195731 روی Commit `9c44ffba` موفق | coverage gate، type checking، SAST کامل، HIL، Production و ارزیابی میدانی باقی‌اند |
-| ۱۶۰ | AI/Dataset Quality Audit | Partial / synthetic ten-seed baseline measured | Benchmark ده Seed، ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness با Point/Event و تحلیل Bootstrap؛ نقاط ضعف مدل‌ها ثبت می‌شوند | Cross-Domain، داده واقعی دارای مجوز، model calibration و performance improvements باز است |
-| ۱۶۱ | Database Quality Audit | Partial / PostgreSQL/Timescale CI expanded | SQLite/PostgreSQL 16؛ Alembic 0001/0002، Owner/Runtime، Backup/Verify/Restore و TimescaleDB Hypertable integration در CI | load/scale، Backup encryption/DR، Compression/Retention/Continuous Aggregate و Timescale performance benchmark |
+| ۱۵۹ | Software Quality Audit | Partial / evidence-driven QA PASS | QA Report؛ Commit کد `066a55d6` با Python CI #50897740780 (۷/۷)، Windows/Ubuntu #50897740768 (۴/۴)، Scikit-learn #50897740855، Benchmark #50897740799، SBOM #50897740831 و Gitleaks #50897740771 موفق | coverage gate، type checking، SAST کامل، HIL، Production و ارزیابی میدانی باقی‌اند |
+| ۱۶۰ | AI/Dataset Quality Audit | Partial / synthetic ten-seed baseline measured | Benchmark Commit `066a55d6` با ۱۰ Seed، سه Level، ۱۸۰ اجرای پایه و ۱۲۶۰ Robustness؛ ۱۸/۴۲ تجمیع، ۶۰ مقایسه زوجی و Artifact معتبر؛ Macro-F1 و FPR ضعیف Baselineها و نقاط ضعف FDI/Gradual Drift در طبقه‌بندی ثبت شده‌اند | Cross-Domain، داده واقعی دارای مجوز، Calibration، بهبود مدل و ارزیابی مستقل باز است |
+| ۱۶۱ | Database Quality Audit | Partial / PostgreSQL/Timescale CI expanded | SQLite/PostgreSQL 16؛ Alembic 0001/0002، Owner/Runtime، Backup/Verify/Restore و TimescaleDB Hypertable؛ PostgreSQL #50897740780 (۲۰ تست) و Timescale #50897740780 (۱۵ تست) موفق | load/scale، Backup encryption/DR، Compression/Retention/Continuous Aggregate و Timescale performance benchmark |
 | ۱۶۲ | Repository Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، LICENSE_DECISION.md و CITATION.cff | secret/dependency scanning خودکار و ممیزی حقوق تمام دارایی‌های ثالث |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
-| ۱۶۴ | PASS / hosted clean-runner acceptance | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12؛ Run #50840195794 موفق | اجرای دستی روی Desktop کاربر، سرویس‌های واقعی و HIL هنوز جداست |
+| ۱۶۴ | PASS / hosted clean-runner acceptance | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12؛ Run #50897740768 روی Commit `066a55d6` موفق | اجرای دستی روی Desktop کاربر، سرویس‌های واقعی و HIL هنوز جداست |
 | ۱۶۵ | PASS / hosted installation acceptance | QUICKSTART_FA.md و INSTALLATION_AND_SETUP_FA.md؛ نصب تمیز در venv مستقل روی Windows/Ubuntu × Python 3.11/3.12، pip check و CLI موفق | اجرای مستقل روی Desktop کاربر و Gateway واقعی هنوز ثبت نشده است |
 | ۱۶۶ | Full laboratory execution guide | Implemented baseline | FULL_LAB_WORKBOOK_FA.md شامل ۱۴ آزمایش، فرمان، کنترل، شواهد و محدودیت‌ها | اجرای مستقل همه آزمایش‌ها و ثبت artifactهای هر اجرا |
 | ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md؛ ده پروژه کوچک اجرایی در examples/small_projects/ و tests/test_small_projects.py | Baselineها تک‌متغیره/آموزشی و داده مصنوعی‌اند؛ classifier عملیاتی و پذیرش میدانی باز است |
 | ۱۶۸ | Mentor question bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ مقدماتی، متوسط و پیشرفته | توسعه پاسخ‌های اختصاصی برای تمام زیربخش‌های ۱۹ ماژول |
 | ۱۶۹ | Bilingual technical glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات با بازبینی منتور و کنترل یکسانی واژگان |
 | ۱۷۰ | Concept relationship map | Implemented baseline / جزئی | docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md و Mermaid prerequisite map | افزودن نگاشت تصویری کامل‌تر و کنترل پیش‌نیاز همه زیربخش‌ها |
-| ۱۷۱ | Final Acceptance Criteria | Partial / latest CI evidence refreshed | `FINAL_DELIVERY_ACCEPTANCE_V1.6.md` و `QUALITY_ASSURANCE_REPORT.md` با آخرین Runهای Commit `9c44ffba` به‌روزرسانی شدند | پذیرش نهایی آموزشی، داده واقعی، HIL، Production، Branch Protection و تصمیم مجوز همچنان باز است |
+| ۱۷۱ | Final Acceptance Criteria | Partial / evidence refreshed on code Commit 066a55d6 | `FINAL_DELIVERY_ACCEPTANCE_V1.6.md`، `QUALITY_ASSURANCE_REPORT.md` و `FINAL_PROJECT_REPORT_FA_V1.6.md`؛ همه شش Workflow کد Commit `066a55d6` موفق‌اند | پذیرش آموزشی/Office، داده واقعی، Cross-Domain، HIL، Production، Branch Protection و تصمیم مجوز همچنان باز است |
 
 ## ۳. جمع‌بندی نسخه ۱٫۴
 

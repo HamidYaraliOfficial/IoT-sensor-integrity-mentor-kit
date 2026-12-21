@@ -1343,3 +1343,38 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] تعیین حقوق انتشار اسناد/تصاویر/فونت‌ها/داده‌های ثالث و تصمیم مالک درباره مجوز نهایی.
 
 این Snapshot جایگزین تاریخچه فازها نیست؛ وضعیت تفصیلی همچنان در ماتریس ۱۷۱ الزام و سند پذیرش نگهداری می‌شود.
+
+## Snapshot تکمیل ارزیابی و گزارش فنی — ۲۱ دسامبر ۲۰۲۶
+
+**Commit کد آزموده‌شده:** `066a55d6f1e48fd22b5c111dbd0671b8197598d48d6ba63e002a47cc99f88502`.  
+**Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`.  
+**گزارش فنی:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`.
+
+### تغییرات و شواهد
+- [x] Event Metrics توسعه یافت: گزارش کلاس‌به‌کلاس Attack Type و Sensor ID در صورت پیش‌بینی مستقل، Confusion Matrix، Macro/Weighted-F1 و خطای علامت‌دار/قدر مطلق مرز شروع و پایان Episode.
+- [x] تست‌های طبقه‌بندی و خطای مرز رخداد افزوده و در Python CI اجرا شدند؛ پروتکل ارزیابی و ماتریس پوشش همگام شدند.
+- [x] Python CI #50897740780: هفت Job موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۲۹۸ passed و ۱۷ skipped؛ Ruff موفق. API: ۵۳ passed؛ PostgreSQL: ۲۰؛ Timescale: ۱۵؛ MQTT: ۲۳؛ Redis: ۲ تست موفق.
+- [x] Clean OS acceptance #50897740768: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Benchmark #50897740799: ۱۸۰ اجرای پایه، ۱۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع، ۶۰ مقایسه زوجی؛ همه Validatorها و Upload Artifact موفق.
+- [x] Scikit-learn validation #50897740855 موفق.
+- [x] SBOM/pip-audit #50897740831: ۷۲ مؤلفه CycloneDX، ۷۱ وابستگی ممیزی‌شده و صفر آسیب‌پذیری شناخته‌شده در Snapshot.
+- [x] Gitleaks #50897740771: ۶۵۷ Commit و حدود ۱۰٫۷۷ MB تاریخچه بدون Secret یافته‌شده.
+
+### یافته‌های علمی مهم
+- Benchmark ده‌Seedی نشان می‌دهد Point F1 برخی Baselineها پایین است؛ CUSUM در این تنظیم Point FPR حدود ۰٫۹۶۳ و EWMA حدود ۱۲٫۵۴ هشدار کاذب رخدادی در هر حسگر-ساعت دارد.
+- آزمایش جداگانه Random Forest چندکلاسه v0.4 روی Test، Macro-F1 برابر ۰٫۵۱۸ دارد؛ F1 کلاس‌های FDI و Gradual Drift صفر است.
+- پس‌پردازش `min_run=8` هشدار کاذب رخدادی را صفر می‌کند اما Recall رخداد را از ۰٫۵۸۳ به ۰٫۳۳۳ کاهش می‌دهد؛ این Trade-off ثبت شده و به‌عنوان بهبود مطلق معرفی نشده است.
+
+### مواردی که همچنان مانع تکمیل نهایی‌اند
+- [ ] داده واقعی یا عمومی دارای مجوز، Ground Truth معتبر و Cross-Dataset/Cross-Device/Cross-Domain.
+- [ ] بهبود F1/FPR و Event Recall با Calibration فقط روی Validation و ارزیابی Holdout مستقل.
+- [ ] اتصال Online/Ensemble/Conformal به Inference/Registry، Scheduler و Alert Routing چند Worker.
+- [ ] SHAP و توضیح محلی؛ ماژول فعلی Permutation Feature Importance است.
+- [ ] IdP واقعی، MFA و Token lifecycle، TLS، KMS/Vault/HSM، Broker Production، PKI/ACL دستگاه و SIEM/WORM.
+- [ ] Backup encryption/off-site، PITR/WAL، DR/RPO/RTO، آزمون بار و تکمیل Timescale Compression/Retention/Aggregates.
+- [ ] Branch protection/Required Checks در تنظیمات GitHub؛ main در آخرین بررسی پیش از این گزارش `protected=false` بود.
+- [ ] تصمیم مجوز برای اسناد/تصاویر/فونت‌ها/داده‌های ثالث.
+- [ ] بازبینی تمام ۱۹ ماژول، پاسخ‌نامه/Script مدرس، Microsoft Office واقعی روی Windows، Desktop acceptance و HIL/Gateway.
+- [ ] پذیرش CPU/GPU و latency/throughput/RAM/Power روی Gateway واقعی.
+
+این Snapshot شواهد Commit کد را تثبیت می‌کند؛ Commitهای مستنداتی و بسته تحویل باید CI مخصوص خود را جداگانه بگذرانند.

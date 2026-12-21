@@ -66,12 +66,12 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | اسکن Secret در تاریخچه | PASS برای Commit جاری | Gitleaks Run #50840195731 روی Commit `9c44ffba` موفق | اسکن باید در Push/PRهای آینده نیز ادامه یابد؛ این کنترل جایگزین مدیریت Secret نیست |
+| GH-02 | اسکن Secret در تاریخچه | PASS برای Commit کد 066a55d6 | Gitleaks Run #50897740771؛ ۶۵۷ Commit و حدود ۱۰٫۷۷ MB بدون Secret یافته‌شده | اسکن باید در Push/PRهای آینده نیز ادامه یابد؛ این کنترل جایگزین مدیریت Secret نیست |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | CI، OS و Integration Workflows | PASS روی Commit جاری | Python CI #50840195750 هفت Job؛ OS #50840195794 چهار Runner؛ Benchmark #50840195755؛ SBOM #50840195757؛ Gitleaks #50840195731 همگی موفق | پذیرش دستی Desktop، HIL، داده واقعی و سرویس‌های Production جداست |
+| GH-04 | CI، OS و Integration Workflows | PASS روی Commit کد 066a55d6 | Python CI #50897740780 هفت Job؛ OS #50897740768 چهار Runner؛ Benchmark #50897740799؛ Scikit-learn #50897740855؛ SBOM #50897740831؛ Gitleaks #50897740771 همگی موفق | پذیرش دستی Desktop، HIL، داده واقعی و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50840195794: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
-| GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow اجراشده | Run #50840195757 تولید SBOM و ممیزی وابستگی را با موفقیت تمام کرد؛ گزارش کامل Artifact مبنای شمارش مؤلفه/CVE است | SBOM کامل OS/Container، signing و provenance/attestation همچنان باز است |
+| GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50897740768: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
+| GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow اجراشده | Run #50897740831؛ Artifact دارای ۷۲ مؤلفه CycloneDX؛ ۷۱ Dependency در pip-audit و صفر یافته آسیب‌پذیری شناخته‌شده در Snapshot | SBOM کامل OS/Container، signing و provenance/attestation همچنان باز است |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
 | GH-09 | Branch protection و Required status checks | BLOCKED / اقدام مدیریتی مخزن | API شاخه `main` در ۲۱ دسامبر ۲۰۲۶ وضعیت `protected=false` و enforcement خاموش را نشان می‌دهد | اتصال فعلی مجوز اعمال تنظیمات حفاظت شاخه را ندارد؛ باید از GitHub Repository Settings توسط مدیر فعال شود |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
@@ -117,3 +117,15 @@
 - پل MQTT 5 در CI با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه آزموده شده؛ این شاهد، راه‌اندازی Broker Production یا پذیرش Gateway واقعی نیست.
 - Benchmark ده‌Seedی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است؛ فقط داده مصنوعی را پوشش می‌دهد.
 - Branch protection هنوز غیرفعال است و به اقدام مدیریتی در تنظیمات GitHub نیاز دارد.
+
+## الحاقیه پذیرش Commit کد 066a55d6 — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #50897740780: هفت از هفت Job موفق؛ Unit در Python 3.11/3.12 هرکدام ۲۹۸ passed و ۱۷ skipped؛ Ruff موفق. API: ۵۳ passed؛ PostgreSQL: ۲۰؛ TimescaleDB: ۱۵؛ MQTT: ۲۳؛ Redis: ۲ تست موفق.
+- Clean OS acceptance #50897740768: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Synthetic/Robustness benchmark #50897740799: ۱۸۰ اجرای پایه، ۱۲۶۰ اجرای Robustness، ۱۸ و ۴۲ aggregate و ۶۰ مقایسه زوجی؛ اعتبارسنجی پوشش، Reproducibility Metadata و Leakage Policy موفق؛ Artifact آپلود شد.
+- Scikit-learn validation #50897740855 موفق.
+- SBOM #50897740831: ۷۲ مؤلفه CycloneDX، ۷۱ وابستگی بررسی‌شده و صفر CVE شناخته‌شده در خروجی ممیزی.
+- Gitleaks #50897740771: تاریخچه ۶۵۷ Commit و حدود ۱۰٫۷۷ MB بدون Secret یافته‌شده.
+- توسعه Event Metrics شامل گزارش طبقه‌بندی مشروط روی رخدادهای تطبیق‌یافته و خطای مرز شروع/پایان در Commit `066a55d6` ثبت شده است.
+
+**محدوده پذیرش:** نتایج داده‌ای مصنوعی‌اند. Cross-Domain و داده واقعی مجاز، مدل عملیاتی کالیبره‌شده، Production Security/IdP/Broker/SIEM، Branch Protection، Office/Desktop acceptance و HIL/Gateway واقعی هنوز PASS نشده‌اند.
