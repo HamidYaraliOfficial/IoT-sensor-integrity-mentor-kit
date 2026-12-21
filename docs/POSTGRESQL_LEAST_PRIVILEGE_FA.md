@@ -19,7 +19,7 @@
 src/iot_sensor_integrity/database/postgresql_roles.sql
 \`\`\`
 
-این فایل را به‌عنوان DBA یا حسابی با CREATEROLE و حق انتقال مالکیت اجرا کنید. فایل هیچ Password یا Secret ثابتی ندارد و می‌تواند پیش از اولین Migration یا روی Schema موجود اجرا شود.
+این فایل را به‌عنوان DBA یا حسابی با CREATEROLE و حق انتقال مالکیت اجرا کنید. فایل هیچ Password یا Secret ثابتی ندارد. برای دیتابیس خالی، آن را یک‌بار پیش از اولین Migration اجرا کنید تا نقش Owner و Default Privileges ایجاد شوند و بار دیگر پس از `alembic upgrade head` اجرا کنید تا مالکیت و SELECTهای محدود روی جدول‌های موجود اعمال شوند. برای دیتابیس دارای Schema قبلی، اجرای پس از Migration کافی است.
 
 ## ۲. ایجاد نقش‌ها و تنظیم Password
 
