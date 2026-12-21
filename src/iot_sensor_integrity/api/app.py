@@ -27,6 +27,11 @@ from iot_sensor_integrity.security.auth import (
     MemoryReplayGuard,
     RedisReplayGuard,
 )
+from iot_sensor_integrity.security.rate_limit import (
+    MemorySlidingWindowRateLimiter,
+    RateLimitUnavailable,
+    RedisSlidingWindowRateLimiter,
+)
 from iot_sensor_integrity.security.audit import SecurityAuditEvent
 from iot_sensor_integrity.security.oidc import (
     OIDCAuthenticationError,
@@ -195,6 +200,7 @@ def create_app(
     max_records: int = 5_000,
     oidc_verifier: Any | None = None,
     model_registry: Any | None = None,
+    rate_limiter: Any | None = None,
 ) -> FastAPI:
     """Create the optional authenticated ingestion API.
 
@@ -222,6 +228,33 @@ def create_app(
         settings = _environment_settings()
     if oidc_verifier is None:
         oidc_verifier = _create_oidc_verifier()
+    if rate_limiter is None:
+        try:
+            rate_limit_requests = int(os.getenv("IOT_DEVICE_RATE_LIMIT_REQUESTS", "120"))
+            rate_limit_window = int(os.getenv("IOT_DEVICE_RATE_LIMIT_WINDOW_SECONDS", "60"))
+        except ValueError as exc:
+            raise RuntimeError(
+                "IOT_DEVICE_RATE_LIMIT_REQUESTS and "
+                "IOT_DEVICE_RATE_LIMIT_WINDOW_SECONDS must be integers"
+            ) from exc
+        if rate_limit_requests <= 0 or rate_limit_window <= 0:
+            raise RuntimeError("Device rate-limit settings must be positive")
+        if replay_client is not None:
+            rate_limiter = RedisSlidingWindowRateLimiter(
+                replay_client,
+                limit=rate_limit_requests,
+                window_seconds=rate_limit_window,
+            )
+        elif os.getenv("IOT_ENV", "development").strip().lower() in {"prod", "production"}:
+            raise RuntimeError(
+                "A shared Redis rate limiter is required in production; "
+                "configure IOT_REDIS_URL or inject rate_limiter"
+            )
+        else:
+            rate_limiter = MemorySlidingWindowRateLimiter(
+                limit=rate_limit_requests,
+                window_seconds=rate_limit_window,
+            )
     if model_registry is None:
         registry_path = os.getenv("IOT_MODEL_REGISTRY_PATH")
         if registry_path:
@@ -233,18 +266,22 @@ def create_app(
             raise RuntimeError("MemoryReplayGuard is forbidden in production")
         if isinstance(store, SQLiteStore):
             raise RuntimeError("SQLiteStore is forbidden in production")
+        if isinstance(rate_limiter, MemorySlidingWindowRateLimiter):
+            raise RuntimeError("MemorySlidingWindowRateLimiter is forbidden in production")
 
     assert key_store is not None
     assert replay_guard is not None
     assert store is not None
     assert settings is not None
+    assert rate_limiter is not None
 
     app = FastAPI(
         title="IoT Sensor Integrity Authenticated Ingestion",
         version="0.1.0",
         description=(
             "HMAC-authenticated device telemetry ingestion with optional OIDC "
-            "validation for human model-registry read access. MQTT is not implemented."
+            "validation for human model-registry read access. MQTT uses the separate "
+            "MQTT 5 bridge and forwards messages through this same ingestion endpoint."
         ),
     )
     app.state.measurement_store = store
@@ -252,6 +289,7 @@ def create_app(
     app.state.key_store = key_store
     app.state.oidc_verifier = oidc_verifier
     app.state.model_registry = model_registry
+    app.state.device_rate_limiter = rate_limiter
 
     bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -326,6 +364,12 @@ def create_app(
                 )
 
         response.headers["X-Request-ID"] = request_id
+        limit = getattr(request.state, "rate_limit_limit", None)
+        remaining = getattr(request.state, "rate_limit_remaining", None)
+        if limit is not None:
+            response.headers["X-RateLimit-Limit"] = str(limit)
+        if remaining is not None:
+            response.headers["X-RateLimit-Remaining"] = str(remaining)
         return response
 
     def write_model_registry_audit(
@@ -670,10 +714,26 @@ def create_app(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Replay protection unavailable",
                 ) from exc
+        rate_health = getattr(rate_limiter, "health_check", None)
+        rate_limit_status = "not_reported"
+        if callable(rate_health):
+            try:
+                if not rate_health():
+                    raise RuntimeError("Device rate limiter reported unhealthy")
+                rate_limit_status = "ok"
+            except Exception as exc:  # noqa: BLE001 - production admission must fail closed
+                LOGGER.warning(
+                    "Device rate-limit health check failed: %s", type(exc).__name__
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Device rate limiting unavailable",
+                ) from exc
         return {
             "status": "ok",
             "storage": store_status.get("status", "ok"),
             "replay_protection": replay_status,
+            "device_rate_limiting": rate_limit_status,
         }
 
     @app.post(
@@ -741,6 +801,36 @@ def create_app(
             ) from exc
 
         request.state.audit_device_id = device_id
+
+        try:
+            decision = rate_limiter.check(device_id)
+        except RateLimitUnavailable as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Device rate limiting unavailable",
+            ) from exc
+        except Exception as exc:  # noqa: BLE001 - do not bypass an unknown limiter failure
+            LOGGER.error(
+                "Device rate-limit decision failed request_id=%s error_type=%s",
+                getattr(request.state, "security_request_id", "unknown"),
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Device rate limiting unavailable",
+            ) from exc
+        request.state.rate_limit_limit = decision.limit
+        request.state.rate_limit_remaining = decision.remaining
+        if not decision.allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Device request rate limit exceeded",
+                headers={
+                    "Retry-After": str(decision.retry_after_seconds),
+                    "X-RateLimit-Limit": str(decision.limit),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
 
         try:
             payload = json.loads(raw_body.decode("utf-8"))
