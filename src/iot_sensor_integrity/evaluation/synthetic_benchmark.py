@@ -77,7 +77,7 @@ def _normalize_values(values: Sequence[int], *, name: str) -> tuple[int, ...]:
     return normalized
 
 
-def _predict_without_ground_truth(
+def predict_detectors_without_ground_truth(
     frame: pd.DataFrame,
     *,
     calibration_samples: int,
@@ -236,7 +236,7 @@ def run_synthetic_benchmark(
             run_key = f"level-{level}-seed-{seed}"
             dataset_hashes[run_key] = dataset_hash
 
-            predictions, elapsed_by_detector = _predict_without_ground_truth(
+            predictions, elapsed_by_detector = predict_detectors_without_ground_truth(
                 data,
                 calibration_samples=calibration_samples,
             )
