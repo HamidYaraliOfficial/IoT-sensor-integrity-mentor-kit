@@ -1,6 +1,8 @@
 """Alembic environment with injectable SQLAlchemy connections for tests."""
 from __future__ import annotations
 
+import os
+
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
@@ -8,8 +10,17 @@ config = context.config
 target_metadata = None
 
 
+def _configured_migration_url() -> str:
+    """Prefer a dedicated schema-owner URL for production migrations."""
+    migration_url = os.getenv("IOT_POSTGRES_MIGRATION_URL")
+    if migration_url:
+        # ConfigParser interpolates percent signs; preserve URL-encoded credentials.
+        config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
+    return config.get_main_option("sqlalchemy.url")
+
+
 def run_migrations_offline() -> None:
-    url = config.get_main_option("sqlalchemy.url")
+    url = _configured_migration_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -38,6 +49,7 @@ def run_migrations_online() -> None:
         _run_with_connection(injected)
         return
 
+    _configured_migration_url()
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
