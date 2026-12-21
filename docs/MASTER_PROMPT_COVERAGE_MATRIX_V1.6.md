@@ -135,7 +135,7 @@
 | ۱۱۳ | Explainable AI | Partial / permutation attribution | explainability/permutation.py؛ Permutation Feature Importance model-agnostic با حالت global و within-sensor، تکرار seedدار و گزارش پراکندگی | SHAP، local explanation، counterfactual و benchmark وفاداری توضیح باز هستند |
 | ۱۱۴ | Concept Drift/Model Drift | Partial / بهبود‌یافته در فاز جریانی | detection/drift.py، PageHinkleyDriftDetector و MultiSensorDriftMonitor؛ آزمون تغییر مثبت/منفی، Stream پایدار، داده مفقود، baseline ثابت و جداسازی حسگر | پایش Level/Mean Shift عملیاتی با baseline سالم ثابت؛ تغییر واریانس/هم‌بستگی و Concept Drift شرطی، کالیبراسیون Validation و Benchmark میدانی باز است |
 | ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
-| ۱۱۶ | Uncertainty Estimation | Pending | در محتوای advanced | calibration، abstention و tests |
+| ۱۱۶ | Uncertainty Estimation | Implemented / partial CI-tested | `evaluation/conformal.py`؛ Split Conformal finite-sample، Prediction Sets، Singleton/Abstain decisions، Selective Coverage/Accuracy/Risk و تست‌های مرزی | Calibration مستقل روی دادهٔ واقعی، Conditional Coverage، پایش drift کالیبراسیون و اتصال به inference/registry تولیدی باز است |
 | ۱۱۷ | Online Detection و Edge AI | Pending | محتوای مفهومی | streaming detector و latency/memory benchmark |
 | ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
 | ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
@@ -468,4 +468,14 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | CI | PASS | Python CI #50780341196؛ ۲۳۸ Unit passed در هر نسخه؛ Benchmark #50780341341 موفق و Artifact آپلود شد | نتایج synthetic جایگزین Cross-Dataset/Plant واقعی نیستند |
 
 راهنمای کامل: `docs/ROBUSTNESS_TESTING_FA.md`. سناریوها، اختلالات آموزشی و مصنوعی‌اند؛ هیچ ادعای صنعتی یا میدانی از این آزمون‌ها نتیجه نمی‌شود.
+## فاز Uncertainty و Abstention با Split Conformal — پیاده‌سازی
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Finite-sample calibration | Implemented / CI tests | Nonconformity برابر `1 - p(true class)`؛ quantile با رتبه `ceil((n+1)(1-alpha))` | فرض Exchangeability و استقلال Calibration/Test باید در داده واقعی اعتبارسنجی شود |
+| Prediction Sets | Implemented / CI tests | مجموعه کلاس‌های سازگار با Quantile؛ Full-set fallback در Calibration کم‌حجم | Conditional/group coverage و چندکلاسه واقعی |
+| Abstention | Implemented / CI tests | Singleton به کلاس قطعی، Empty/Multi-class به `None` | Policy اجرایی/ارجاع به اپراتور و action routing |
+| Selective metrics | Implemented / CI tests | Selective Coverage، Abstention Rate، Selective Accuracy و Selective Risk؛ no-accept به `null` | گزارش subgroup و calibration drift monitoring |
+
+راهنما: `docs/UNCERTAINTY_ESTIMATION_FA.md`. این ماژول به مدل inference تولیدی/Model Registry متصل نشده و Calibration میدانی هنوز انجام نشده است.
 
