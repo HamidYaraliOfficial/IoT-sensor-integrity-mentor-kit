@@ -16,7 +16,9 @@
 
 متد `DeviceKeyStore.reload_from_environment()` کل پیکربندی را دوباره می‌خواند، همه Secretها را اعتبارسنجی می‌کند و فقط پس از موفقیت، Mapping فعال را به‌صورت اتمیک جایگزین می‌کند. اگر خواندن یا اعتبارسنجی شکست بخورد، Mapping قبلی حفظ می‌شود.
 
-**محدودیت مهم:** در API فعلی، Endpoint مدیریتی HTTP، File Watcher، Signal Handler یا هماهنگ‌کننده چند Worker برای اجرای Reload وجود ندارد. `app.state.key_store` مرجع Key Store داخل نمونه FastAPI است؛ فراخوانی متد از کنترل‌کننده داخلی مورد اعتماد یا Extension استقرار باید جداگانه طراحی شود. در استقرار فعلی که چنین Hookای ندارد، پس از جایگزینی فایل از Restart چرخشی Workerها استفاده کنید تا هر پردازه Secret جدید را هنگام Startup بخواند. این راهکار فایل‌محور، KMS/Vault/HSM یا ابطال مرکزی چندمیزبانه نیست.
+**مرز Endpoint مدیریتی:** مسیر `POST /api/v1/admin/device-keys/reload` اکنون برای Reload کلید در همان پردازه API پیاده‌سازی شده است. این مسیر به Access Token معتبر OIDC، یکی از Roleهای تعیین‌شده در `IOT_OIDC_KEY_ROTATION_ROLES` (پیش‌فرض `administrator`) و Scope دقیق `device-keys:rotate` نیاز دارد. قبل از Reload، رخداد intent در `system_logs` ثبت می‌شود و پس از موفقیت/شکست نیز رویداد نتیجه نوشته می‌شود. در صورت خرابی Audit Store، عملیات آغاز نمی‌شود یا نتیجه با خطای قابل‌ردیابی برمی‌گردد.
+
+این Endpoint **فقط Worker/پردازه‌ای را Reload می‌کند که درخواست را دریافت کرده است**؛ برای چند Worker یا چند Host، اپراتور باید Endpoint داخلی هر Worker را جداگانه از شبکه مدیریتی فراخوانی کند یا از Restart چرخشی orchestrator استفاده کند. Endpoint، fan-out، watcher، Signal Handler، KMS/Vault/HSM یا ابطال مرکزی چندمیزبانه فراهم نمی‌کند. آن را پشت TLS و شبکه مدیریتی محدود قرار دهید و در معرض اینترنت عمومی نگذارید.
 
 ## ۲. پیش‌نیازهای امنیتی
 
@@ -76,8 +78,9 @@ mv -f /run/secrets/device-keys.json.next /run/secrets/device-keys.json
 1. برای دستگاه هدف، یک Secret تازه و `key_id` جدید بسازید.
 2. نسخه قدیمی را حذف نکنید؛ ابتدا هر دو نسخه را در فایل Secret قرار دهید.
 3. فایل جدید را اعتبارسنجی و اتمیک منتشر کنید.
-4. روی تمام Workerها Hook مورد اعتماد `app.state.key_store.reload_from_environment()` را اجرا کنید؛ اگر Hook وجود ندارد، Workerها را به‌صورت چرخشی Restart کنید.
-5. با یک درخواست امضاشده آزمایشی، استفاده از Key ID جدید را بررسی کنید.
+4. برای هر Worker/Host، از شبکه مدیریتی و با Access Token مجاز، مسیر `POST /api/v1/admin/device-keys/reload` را فراخوانی کنید؛ در استقراری که دسترسی مستقیم به Worker ممکن نیست، از Restart چرخشی orchestrator استفاده کنید.
+5. پاسخ باید `status=reloaded` و `scope=this_api_process` داشته باشد؛ این پاسخ فقط همان پردازه را تأیید می‌کند.
+6. با یک درخواست امضاشده آزمایشی، استفاده از Key ID جدید را بررسی کنید.
 
 نمونه فراخوانی در کد کنترل عملیاتیِ درون همان پردازه:
 
@@ -86,7 +89,7 @@ mv -f /run/secrets/device-keys.json.next /run/secrets/device-keys.json
 app.state.key_store.reload_from_environment()
 ```
 
-این قطعه به‌خودی‌خود HTTP Endpoint یا راه دور برای مدیریت Secret ایجاد نمی‌کند.
+این فراخوانی درون‌پردازه‌ای است. معادل HTTP آن `POST /api/v1/admin/device-keys/reload` است و فقط پس از اعتبارسنجی OIDC، Role و Scope و ثبت Audit اجرا می‌شود. این Endpoint از راه دور به همه Workerها fan-out نمی‌کند.
 
 ### مرحله B — مهاجرت دستگاه
 
@@ -99,7 +102,7 @@ app.state.key_store.reload_from_environment()
 
 1. نسخه قدیمی را از فایل Secret حذف کنید.
 2. فایل را با روش اتمیک منتشر کنید.
-3. همه Workerها را Reload یا به‌صورت چرخشی Restart کنید.
+3. همه Workerها را از طریق Endpoint مدیریتی هر پردازه Reload کنید یا به‌صورت چرخشی Restart کنید؛ یک پاسخ موفق از Load Balancer به‌تنهایی همه Workerها را پوشش نمی‌دهد.
 4. ارسال درخواست جدید با Key ID قدیمی باید با خطای احراز هویت رد شود.
 5. ارسال درخواست با Key ID جدید باید همچنان موفق باشد.
 6. نتیجه را با Change ID، زمان، تعداد Workerهای Refresh‌شده و نتیجه آزمون ثبت کنید.
@@ -112,6 +115,7 @@ app.state.key_store.reload_from_environment()
 2. Secret افشاشده را از فایل منبع حذف و فایل جایگزین را اتمیک منتشر کنید.
 3. تمام Workerها را فوراً Reload یا Restart کنید؛ زمان تکمیل هر پردازه را ثبت کنید.
 4. درخواست‌های دارای Key ID افشاشده را با آزمون منفی کنترل کنید.
+5. رخدادهای `security.credential_management` با reasonهای `device_key_reload_requested`، `device_key_reload_succeeded` و `device_key_reload_failed` را در `system_logs` برای هر پردازه بررسی کنید.
 5. برای دستگاه سالم، Secret و Key ID تازه خارج از کانال آلوده توزیع کنید.
 6. Audit، Logهای امنیتی، سیستم مدیریت رخداد و منبع احتمالی افشا را بررسی کنید.
 
@@ -134,6 +138,7 @@ app.state.key_store.reload_from_environment()
 
 - `test_device_key_store_rotates_and_revokes_keys_after_atomic_reload`: پذیرش هم‌زمان دو نسخه، انتقال به Key ID جدید و رد نسخه حذف‌شده.
 - `test_device_key_store_keeps_active_keys_when_rotation_source_is_invalid`: حفظ کامل کلیدهای فعال در صورت نامعتبر بودن پیکربندی جدید.
+- `tests/integration/test_oidc_api.py`: مجوز Role/Scope، Reload موفق همان پردازه، شکست امن در پیکربندی نامعتبر و توقف عملیات در صورت خرابی Audit Store.
 
 برای اجرای محلی:
 
