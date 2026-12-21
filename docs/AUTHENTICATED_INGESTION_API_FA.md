@@ -26,7 +26,7 @@ export IOT_AUTH_NONCE_TTL=600
 ```
 
 - کلید HMAC باید برای هر Device/Key ID مجزا، حداقل ۳۲ بایت تصادفی باشد.
-- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود.
+- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود. پس از جایگزینی اتمیک فایل، `DeviceKeyStore.reload_from_environment()` می‌تواند Mapping کلیدهای همان پردازه را با اعتبارسنجی کامل و تعویض اتمیک تازه کند؛ در صورت شکست، کلیدهای قبلی حفظ می‌شوند. تمام Workerها باید جداگانه Refresh شوند و endpoint مدیریتی یا watcher خودکار وجود ندارد.
 - `IOT_AUTH_NONCE_TTL` باید حداقل دو برابر `IOT_AUTH_MAX_CLOCK_SKEW` باشد.
 - محیط Production در نبود Redis یا PostgreSQL به حافظه/SQLite fallback نمی‌کند و در Startup شکست می‌خورد.
 
@@ -159,7 +159,7 @@ Headerهای امنیتی عبارت‌اند از:
 - تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
 - API فعلی HTTP است؛ MQTT Broker، mutual TLS دستگاه، QoS و مدیریت پیام MQTT در این محدوده نیست.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
-- TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، چرخش و ابطال کلید، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند.
+- TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، هماهنگی چرخش/ابطال کلید میان Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Reload فایل‌محور در کد وجود دارد، اما جانشین KMS، مدیریت مرکزی یا Runbook عملیاتی نیست.
 - `MemoryReplayGuard` فقط برای توسعه محلی/تک‌پردازه است و در Production صریحاً رد می‌شود.
 
 ## ۸. آزمون
