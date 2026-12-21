@@ -30,7 +30,7 @@
 | ۸ | استاندارد ساختار محتوای هر جلسه | Partial | ۱۹ جزوه و ۱۹ deck شش‌اسلایدی | افزودن منابع دقیق، کد قابل اجرا، داده و rubric عددی |
 | ۹ | ماژول صفر: معرفی مسابقه و مسیر پروژه | Partial | Module_00 | افزودن سخنرانی کامل، تمرین، داده و پاسخ‌نامه جامع |
 | ۱۰ | ماژول یک: مبانی IoT | Partial | Module_01 | تکمیل پروتکل‌ها، sensor data contract و کارگاه عملی |
-| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، HMAC/HTTP ingestion، `RedisReplayGuard`، OIDC/RBAC و Reload اتمیک فایل Secret | تست Redis 7 و CI موفق؛ KMS/Vault، هماهنگی چرخش چند Worker، IdP/MFA و عملیات Production باقی است |
+| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، HMAC/HTTP ingestion، `RedisReplayGuard`، OIDC/RBAC، Reload اتمیک فایل Secret و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 | آزمون آداپتور و CI اضافه شده؛ Broker واقعی، mTLS/ACL دستگاه‌ها، KMS/Vault، هماهنگی چرخش چند Worker، IdP/MFA و عملیات Production باقی است |
 | ۱۲ | ماژول سه: مدل تهدید و طبقه‌بندی حملات | Partial | Module_03، attack matrix | توسعه threat scenario و ارزیابی پوشش تهدید |
 | ۱۳ | ماژول چهار: Time-Series Analysis | Partial | Module_04، نمودارها | آزمایش seasonality، lag، missingness و drift طبیعی |
 | ۱۴ | ماژول پنج: پردازش و آماده‌سازی داده | Partial | Module_05، data dictionary | Pipeline اجرایی با testهای schema/units/time |
@@ -117,7 +117,7 @@
 | ۹۵ | ایجاد/مدیریت مخزن | Done | مخزن موجود | branch policy و ownership |
 | ۹۶ | انتشار فایل‌ها | Partial | v1.3 binaries committed؛ v1.4 workflow | بررسی commit نهایی و شمار فایل‌های v1.4 |
 | ۹۷ | تست کد | Partial | pytest/ruff CI | پوشش کامل و branch coverage |
-| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته و CI سبز | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره Measurement/Prediction در SQLite؛ اجرای CI روی Python 3.11/3.12 و سرویس‌های Redis/PostgreSQL موفق | API/MQTT زنده، دیتاست واقعی مجاز و آزمون بار/میدانی هنوز باز هستند |
+| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته و CI سبز | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره Measurement/Prediction در SQLite؛ اجرای CI روی Python 3.11/3.12 و سرویس‌های Redis/PostgreSQL موفق | Broker MQTT واقعی و آزمون end-to-end با گواهی/ACL واقعی، دیتاست واقعی مجاز و آزمون بار/میدانی هنوز باز هستند؛ آداپتور MQTT در CI تست می‌شود |
 | ۹۹ | تست عملکرد | Partial / detector runtime only | زمان اجرای شش Detector در ۵۴ سناریو و mean/std ثبت می‌شود | throughput، memory، concurrency، load، scale و latency زیر بار Production اندازه‌گیری نشده‌اند |
 | ۱۰۰ | تست مستندات | Partial | PDF QA scripts | text, links, fonts, RTL, visual regression |
 | ۱۰۱ | گزارش QA | Partial | QA_REPORT v1.4 | تجمیع Software/Educational/Research/DB/Repo QA |
@@ -196,7 +196,7 @@
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری که در Benchmark مصنوعی F1 پایینی نشان دادند، Classifier عملیاتی نوع/حسگر/زمان، داده واقعی دارای مجوز، TimescaleDB/Hypertable، Backup/Restore/Load و DR عملیاتی، MQTT/mTLS، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی و retention، تست بار Production، پذیرش دستی روی Desktop کاربر و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
+**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری که در Benchmark مصنوعی F1 پایینی نشان دادند، Classifier عملیاتی نوع/حسگر/زمان، داده واقعی دارای مجوز، TimescaleDB/Hypertable، Backup/Restore/Load و DR عملیاتی، Broker MQTT واقعی، mTLS/ACL دستگاه‌ها، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی و retention، تست بار Production، پذیرش دستی روی Desktop کاربر و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
 
 ## ۴. سیاست اعلام نسخه نهایی
 
@@ -283,7 +283,7 @@
 | عدم پذیرش Ground Truth | پیاده‌سازی‌شده | رد label، attack_type، original_value و فیلدهای مدل | Audit مستقل پذیرش/رد برای Production |
 | Device-to-Sensor Binding | پیاده‌سازی‌شده | SQLite/PostgresStore؛ Sensor ID به Device ID/type/unit متصل است | بازبینی race در محیط پرترافیک و سیاست تغییر مالکیت |
 | HTTP→Redis→PostgreSQL | Integration E2E افزوده | `tests/integration/test_api_postgres_redis_e2e.py` | منتظر اجرای نهایی CI همین commit و افزودن Gateway واقعی |
-| MQTT و هویت انسانی | Partial / External | OIDC Resource Server با Role، Scope و Audit برای Model Registry پیاده شده؛ Token issuance/login/MFA به IdP واگذار شده | MQTT/mTLS/QoS، MFA، مدیریت حساب/Session و SIEM عملیاتی باقی است |
+| MQTT و هویت انسانی | Partial / External | پل MQTT 5 به HTTP با mTLS کلاینت پل، QoS 1، نگاشت User Property به Headerهای HMAC و ACK کنترل‌شده؛ OIDC Resource Server با Role/Scope/Audit نیز پیاده شده | Broker واقعی، mTLS/ACL دستگاه‌ها، QoS/session policy در Broker، MFA/Token در IdP و SIEM عملیاتی باقی است |
 
 **مرز فنی:** API دستگاه را نباید به‌عنوان API ورود کاربر یا Gateway Production کامل معرفی کرد. امضای HMAC اصالت کلید و تمامیت درخواست را کنترل می‌کند، نه صحت فیزیکی مقدار سنسور.
 
@@ -296,7 +296,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry و مدیریت کلید در main پیاده‌سازی شده‌اند؛ Model Registry به Role و Scope `models:read` و Key Reload به Role مدیریتی (پیش‌فرض administrator) و Scope `device-keys:rotate` نیاز دارد. رویدادهای درخواست، موفقیت و شکست Reload در `system_logs` با `security.credential_management` ثبت می‌شوند. Reload فقط پردازه دریافت‌کننده را تغییر می‌دهد؛ fan-out همه Workerها، IdP/Login/MFA، صدور/تمدید Token، KMS/Vault، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
+- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry و مدیریت کلید در main پیاده‌سازی شده‌اند؛ Model Registry به Role و Scope `models:read` و Key Reload به Role مدیریتی (پیش‌فرض administrator) و Scope `device-keys:rotate` نیاز دارد. رویدادهای درخواست، موفقیت و شکست Reload در `system_logs` با `security.credential_management` ثبت می‌شوند. Reload فقط پردازه دریافت‌کننده را تغییر می‌دهد؛ fan-out همه Workerها، IdP/Login/MFA، صدور/تمدید Token، KMS/Vault و SIEM مرکزی خارج از پیاده‌سازی جاری‌اند؛ پل MQTT 5 پیاده شده اما Broker واقعی، mTLS/ACL دستگاه‌ها و پذیرش عملیاتی آن باقی است.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
