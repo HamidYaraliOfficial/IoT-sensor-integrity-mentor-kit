@@ -14,6 +14,10 @@ from iot_sensor_integrity.detection import detect_robust_zscore
 from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import point_metrics
 from iot_sensor_integrity.evaluation.synthetic_benchmark import run_synthetic_benchmark
+from iot_sensor_integrity.evaluation.robustness_benchmark import (
+    ROBUSTNESS_SCENARIOS,
+    run_robustness_benchmark,
+)
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
@@ -71,6 +75,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--output-dir",
         type=Path,
         default=Path("artifacts/synthetic_benchmark"),
+    )
+
+    robustness = subparsers.add_parser(
+        "robustness-benchmark",
+        help="آزمون استحکام Detectorها در برابر نویز، Missingness، Drift و Spike",
+    )
+    robustness.add_argument("--seeds", nargs="+", type=int, default=[7, 17, 29])
+    robustness.add_argument(
+        "--levels", nargs="+", type=int, choices=(1, 2, 3), default=[1, 2, 3]
+    )
+    robustness.add_argument(
+        "--scenarios",
+        nargs="+",
+        choices=tuple(ROBUSTNESS_SCENARIOS),
+        default=list(ROBUSTNESS_SCENARIOS),
+    )
+    robustness.add_argument("--samples-per-sensor", type=int, default=1_000)
+    robustness.add_argument("--calibration-samples", type=int, default=100)
+    robustness.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("artifacts/robustness_benchmark"),
     )
 
     return parser
@@ -155,6 +181,18 @@ def main(argv: list[str] | None = None) -> int:
             args.output_dir,
             seeds=args.seeds,
             levels=args.levels,
+            samples_per_sensor=args.samples_per_sensor,
+            calibration_samples=args.calibration_samples,
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "robustness-benchmark":
+        report = run_robustness_benchmark(
+            args.output_dir,
+            seeds=args.seeds,
+            levels=args.levels,
+            scenarios=args.scenarios,
             samples_per_sensor=args.samples_per_sensor,
             calibration_samples=args.calibration_samples,
         )
