@@ -174,7 +174,7 @@ def test_postgres_runtime_role_has_dml_only_permissions() -> None:
                 },
             ).mappings().one()
             assert default_privileges["can_insert"] is True
-            assert default_privileges["can_select"] is True
+            assert default_privileges["can_select"] is False
             assert default_privileges["can_use_sequence"] is True
 
         # Run Alembic in a fresh database through the dedicated owner URL.
@@ -295,31 +295,30 @@ def test_postgres_runtime_role_has_dml_only_permissions() -> None:
         # The runtime account can insert/select but cannot mutate/delete or DDL.
         runtime_engine = create_engine(runtime_url, pool_pre_ping=True)
         with runtime_engine.begin() as connection:
-            inserted_id = connection.execute(
+            connection.execute(
                 text(
                     f'INSERT INTO public."{probe_table}" (evidence) '
-                    "VALUES (:evidence) RETURNING id"
+                    "VALUES (:evidence)"
                 ),
                 {"evidence": "runtime-insert-only"},
-            ).scalar_one()
-            assert connection.execute(
-                text(
-                    f'SELECT evidence FROM public."{probe_table}" WHERE id = :id'
-                ),
-                {"id": inserted_id},
-            ).scalar_one() == "runtime-insert-only"
+            )
 
         with pytest.raises(ProgrammingError):
             with runtime_engine.begin() as connection:
+                connection.execute(
+                    text(f'SELECT evidence FROM public."{probe_table}"')
+                )
+        with pytest.raises(ProgrammingError):
+            with runtime_engine.begin() as connection:
                 connection.exec_driver_sql(
-                    f'UPDATE public."{probe_table}" SET evidence = \'blocked\' '
-                    f"WHERE id = {int(inserted_id)}"
+                    f'UPDATE public."{probe_table}" SET evidence = \'blocked\''
                 )
         with pytest.raises(ProgrammingError):
             with runtime_engine.begin() as connection:
                 connection.exec_driver_sql(
                     f'CREATE TABLE public."{probe_table}_forbidden" (id INTEGER)'
                 )
+
     finally:
         if runtime_store is not None:
             runtime_store.close()
