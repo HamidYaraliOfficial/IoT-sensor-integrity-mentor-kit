@@ -136,7 +136,7 @@
 | ۱۱۴ | Concept Drift/Model Drift | Partial / بهبود‌یافته در فاز جریانی | detection/drift.py، PageHinkleyDriftDetector و MultiSensorDriftMonitor؛ آزمون تغییر مثبت/منفی، Stream پایدار، داده مفقود، baseline ثابت و جداسازی حسگر | پایش Level/Mean Shift عملیاتی با baseline سالم ثابت؛ تغییر واریانس/هم‌بستگی و Concept Drift شرطی، کالیبراسیون Validation و Benchmark میدانی باز است |
 | ۱۱۵ | Ensemble/Hybrid | Pending | محتوای مفهومی | پیاده‌سازی، calibration، ablation |
 | ۱۱۶ | Uncertainty Estimation | Implemented / partial CI-tested | `evaluation/conformal.py`؛ Split Conformal finite-sample، Prediction Sets، Singleton/Abstain decisions، Selective Coverage/Accuracy/Risk و تست‌های مرزی | Calibration مستقل روی دادهٔ واقعی، Conditional Coverage، پایش drift کالیبراسیون و اتصال به inference/registry تولیدی باز است |
-| ۱۱۷ | Online Detection و Edge AI | Pending | محتوای مفهومی | streaming detector و latency/memory benchmark |
+| ۱۱۷ | Online Detection و Edge AI | Partial / stateful CI-tested | `detection/online.py`؛ per-sensor frozen calibration، Robust Z-score/EWMA/CUSUM voting، Missing/Unknown sensor fail-closed، bounded sensor count و reset؛ آزمون چندحسگری | Consumer MQTT/HTTP، persistence/fanout چندWorker، ordering/replay integration، latency/throughput/RAM/Power روی Gateway واقعی و Edge deployment باقی است |
 | ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
 | ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
 | ۱۲۰ | Graph-Based Sensor Relationships | Partial | cross-sensor chart/concept | graph construction و graph model tests |
@@ -478,4 +478,15 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | Selective metrics | Implemented / CI tests | Selective Coverage، Abstention Rate، Selective Accuracy و Selective Risk؛ no-accept به `null` | گزارش subgroup و calibration drift monitoring |
 
 راهنما: `docs/UNCERTAINTY_ESTIMATION_FA.md`. این ماژول به مدل inference تولیدی/Model Registry متصل نشده و Calibration میدانی هنوز انجام نشده است.
+## فاز Online Detection چندحسگری — پیاده‌سازی پایه
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Streaming per sample | Implemented / CI tests | `OnlineSensorIntegrityMonitor.update` و `update_many`؛ ترتیب دریافت را حفظ می‌کنند | Consumer/Backpressure واقعی به MQTT/HTTP هنوز متصل نیست |
+| Detector voting | Implemented / CI tests | Robust Z-score، EWMA و CUSUM با `min_votes` قابل تنظیم | Calibration آستانه بر اساس Field Logs و Operating Mode |
+| Sensor state isolation | Implemented / CI tests | Baseline و EWMA/CUSUM state برای هر sensor جدا؛ unknown sensor auto-enroll نمی‌شود | Persistence/affinity/fanout چندWorker و restart recovery |
+| Missing/invalid handling | Implemented / CI tests | None/NaN/Inf به‌صورت unscored؛ ورودی نامعتبر بدون تغییر state رد می‌شود | Sequence/replay/out-of-order در لایه transport |
+| Edge resource acceptance | Not tested on hardware | تست‌های نرم‌افزاری Python 3.11/3.12 | latency p50/p95، throughput، RAM/CPU/Power و HIL روی Gateway واقعی |
+
+راهنما: `docs/ONLINE_DETECTION_FA.md`. این فاز Online Detection نرم‌افزاری را پیاده می‌کند، نه Edge AI آموزش‌دیده یا استقرار توزیع‌شده.
 
