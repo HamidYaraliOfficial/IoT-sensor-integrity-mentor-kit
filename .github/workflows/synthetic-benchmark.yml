@@ -75,8 +75,28 @@ jobs:
           assert summary["ground_truth_policy"]["ground_truth_used_only_for_metrics"] is True
           assert len(summary["dataset_sha256"]) == 9
           assert all(re.fullmatch(r"[a-f0-9]{64}", digest) for digest in summary["dataset_sha256"].values())
-          for name in ("benchmark_runs.csv", "benchmark_aggregates.csv", "benchmark_summary.json"):
+          stats = summary["statistical_analysis"]
+          assert stats["status"] == "bootstrap_descriptive"
+          assert stats["repeat_count"] == 3
+          assert stats["recommended_repeats_for_stronger_inference"] == 10
+          assert stats["pairwise_reference"] == "majority_vote"
+          assert stats["pairwise_comparison_count"] == 3 * 5 * 4
+          for name in (
+              "benchmark_runs.csv",
+              "benchmark_aggregates.csv",
+              "benchmark_pairwise_comparisons.csv",
+              "benchmark_summary.json",
+          ):
               assert (root / name).is_file()
+          import csv
+          with (root / "benchmark_aggregates.csv").open(newline="", encoding="utf-8") as handle:
+              aggregates = list(csv.DictReader(handle))
+          assert len(aggregates) == 18
+          assert all(row["f1_ci95_lower"] and row["f1_ci95_upper"] for row in aggregates)
+          with (root / "benchmark_pairwise_comparisons.csv").open(newline="", encoding="utf-8") as handle:
+              comparisons = list(csv.DictReader(handle))
+          assert len(comparisons) == 60
+          assert all(row["n_pairs"] == "3" for row in comparisons)
           print("Scenario sets:", summary["dataset_scenario_count"])
           print("Detector runs:", summary["run_count"])
           print("Aggregated comparisons:", summary["aggregate_count"])
