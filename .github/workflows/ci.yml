@@ -119,6 +119,7 @@ jobs:
           expected = {
               "iot_sensor_integrity/database/schema.sql",
               "iot_sensor_integrity/database/schema_postgres.sql",
+              "iot_sensor_integrity/database/postgresql_roles.sql",
           }
           with ZipFile(wheel) as package:
               included = set(package.namelist())
