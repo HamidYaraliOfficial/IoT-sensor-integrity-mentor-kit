@@ -26,7 +26,7 @@
 | Sensor ownership / immutable metadata | Tested in SQLite and PostgreSQL integration tests |
 | HTTP → Redis → PostgreSQL persistence | Tested in E2E CI; duplicate Nonce is rejected |
 | Concurrent ingestion/load benchmark | Incomplete |
-| Access roles/production secrets | Incomplete |
+| Access roles/production secrets | Owner/runtime split implemented and PostgreSQL 16 CI-tested; external Secret Manager/IAM operations pending |
 
 ## برنامه بستن شکاف‌ها
 
@@ -48,4 +48,16 @@
 - Restore فقط پس از تطبیق دقیق نام مقصد و خالی بودن دیتابیس انجام می‌شود؛ Schemaهای سیستمی PostgreSQL نادیده گرفته می‌شوند. `--clean` و `--create` استفاده نمی‌شوند.
 - در صورت شکست Restore، مقصد ممکن است نیمه‌پر باشد؛ پاک‌سازی خودکار انجام نمی‌شود و اپراتور باید مقصد را بازسازی کند.
 - محدودیت‌ها: Backup encryption، ذخیره Off-site، امضای Manifest، retention، PITR/WAL و Disaster Recovery کامل در این مخزن ادعا نمی‌شوند.
+
+## افزوده‌های تفکیک Role و DDL در PostgreSQL Production
+
+- `src/iot_sensor_integrity/database/postgresql_roles.sql` دو نقش مستقل و غیرSuperuser ایجاد می‌کند: `iot_integrity_owner` برای مالکیت Schema و Migration و `iot_integrity_app` برای مسیر runtime.
+- مجوز Runtime فقط شامل INSERTهای موردنیاز، SELECT محدود روی جدول‌هایی که Store می‌خواند، SELECT ستون `log_id` برای Audit و SELECT روی کلیدهای یکتای لازم برای `ON CONFLICT` است. UPDATE/DELETE/TRUNCATE/CREATE اعطا نمی‌شود. Default Privileges برای جدول‌های آینده فقط INSERT و برای Sequenceها USAGE/SELECT است.
+- Alembic در `migrations/env.py` از `IOT_POSTGRES_MIGRATION_URL` استفاده می‌کند؛ برنامه در Production با `IOT_POSTGRES_URL` وصل می‌شود و دیگر Schema را خودکار ایجاد نمی‌کند.
+- Health Check جدول‌های ضروری را بررسی می‌کند تا API با Schema ناقص وضعیت unhealthy بدهد. توسعه محلی همچنان Auto-initialize دارد.
+- تست‌های واقعی PostgreSQL 16 مالکیت جدول، اجرای Alembic با Owner در دیتابیس مستقل، مجوزهای ستونی/کلیدی، default INSERT-only، درج Measurement/Event/Prediction/Audit با Runtime Role و رد SELECT/UPDATE/DDL غیرمجاز را بررسی می‌کنند.
+
+**شاهد CI:** Python CI #50755797333 روی Commit `6f9641da964608914da6472ce3ae12376b799210850a70ba93936e9bb00c9602` سبز است؛ PostgreSQL Integration برابر ۱۸ passed و ۶ warnings؛ API/OIDC برابر ۵۳ passed و ۵ warnings؛ MQTT برابر ۲۳ passed؛ Redis برابر ۲ passed؛ Unit Test هر Python برابر ۲۰۷ passed و ۱۶ skipped. هر پنج Workflow سطح مخزن نیز موفق‌اند.
+
+**محدودیت‌های باقی‌مانده:** خودکارسازی Secret/Password rotation، اتصال Secret Manager/KMS/Vault، IAM/federation سازمانی، نقش‌های مجزای read-only گزارش‌گیری، اجرای DBA روی Production، migrationهای افزایشی و downgrade، TimescaleDB، Backup encryption/off-site و DR/PITR هنوز جداگانه لازم‌اند.
 
