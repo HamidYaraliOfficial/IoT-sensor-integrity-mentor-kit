@@ -14,7 +14,7 @@ from uuid import uuid4
 from typing import Any, Protocol
 
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -520,6 +520,7 @@ def create_app(
 
     @app.post("/api/v1/admin/device-keys/reload", tags=["human-admin"])
     async def reload_device_keys(
+        response: Response,
         credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),  # noqa: B008
     ) -> dict[str, Any]:
         """Reload keys in this API process; this route does not fan out to other workers."""
@@ -636,6 +637,7 @@ def create_app(
                 "verify this worker's active key mapping before retrying"
             ),
         )
+        response.headers["X-Request-ID"] = request_id
         return {
             "status": "reloaded",
             "scope": "this_api_process",
