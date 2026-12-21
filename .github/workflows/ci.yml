@@ -126,8 +126,14 @@ jobs:
           assert not missing, f"Wheel is missing SQL schema files: {sorted(missing)}"
           print(f"Verified package data in {wheel.name}: {sorted(expected)}")
           PY
-      - name: Run PostgreSQL schema and ingestion integration tests
-        run: pytest -q tests/integration/test_postgres_store.py tests/integration/test_postgres_migrations.py tests/test_database_migrations.py
+      - name: Install PostgreSQL client utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          pg_dump --version
+          pg_restore --version
+      - name: Run PostgreSQL schema, migration, backup and restore integration tests
+        run: pytest -q tests/integration/test_postgres_store.py tests/integration/test_postgres_migrations.py tests/test_database_migrations.py tests/integration/test_postgres_backup_restore.py
       - name: Lint
         run: ruff check src tests
 
