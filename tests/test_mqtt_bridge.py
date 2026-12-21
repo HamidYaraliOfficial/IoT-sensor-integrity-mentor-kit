@@ -54,6 +54,7 @@ class FakeMQTTClient:
         self.loop_started = False
         self.disconnected = False
         self.on_connect = None
+        self.on_subscribe = None
         self.on_message = None
 
     def ack(self, mid: int, qos: int) -> tuple[int, int]:
@@ -282,10 +283,21 @@ def test_start_requires_verified_mtls_and_subscribes_qos_one(settings) -> None:
 
     mqtt.on_connect(mqtt, None, None, 0, None)
     assert mqtt.subscriptions == [("iot/v1/devices/+/measurements", 1)]
+    mqtt.on_subscribe(mqtt, None, 1, [0], None)
+    assert bridge.wait_until_subscribed(timeout=0.1) is True
 
     bridge.close()
     assert mqtt.disconnected is True
     assert mqtt.loop_started is False
+
+
+def test_subscription_readiness_rejects_broker_suback_failure(settings) -> None:
+    mqtt = FakeMQTTClient()
+    bridge = MQTTIngestionBridge(settings, mqtt_client=mqtt, http_client=FakeHTTPClient())
+    mqtt.on_connect(mqtt, None, None, 0, None)
+    mqtt.on_subscribe(mqtt, None, 1, [128], None)
+
+    assert bridge.wait_until_subscribed(timeout=0.1) is False
 
 
 def test_non_loopback_http_api_url_is_rejected(settings) -> None:
