@@ -1,6 +1,6 @@
 # راهنمای API دریافت داده با احراز هویت دستگاه
 
-این API مسیر HTTP دستگاه و دو Endpoint مدیریتی اختیاری برای کاربران انسانی دارد. مسیر داده حسگر از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ مسیر مشاهده رجیستری و Reload کلید دستگاه از **OIDC/JWT Access Token خارجی و RBAC/Scope** استفاده می‌کنند. این Credentialها مستقل‌اند؛ MQTT در این نسخه پیاده نشده است.
+این API مسیر HTTP دستگاه و دو Endpoint مدیریتی اختیاری برای کاربران انسانی دارد. مسیر داده حسگر از **HMAC-SHA256 دستگاه** استفاده می‌کند؛ مسیر مشاهده رجیستری و Reload کلید دستگاه از **OIDC/JWT Access Token خارجی و RBAC/Scope** استفاده می‌کنند. این Credentialها مستقل‌اند. برای دریافت MQTT 5، پل جداگانه‌ای پیام خام و ویژگی‌های HMAC را به همین Endpoint منتقل می‌کند؛ احراز هویت و Replay همچنان در مسیر HTTP انجام می‌شوند. جزئیات قرارداد MQTT، mTLS سمت پل و ACK در [راهنمای پل MQTT](MQTT_BRIDGE_FA.md) آمده است.
 
 ## ۱. نصب
 
@@ -173,7 +173,7 @@ Endpoint چرخش کلید ابتدا رخداد intent را با `event_type=se
 
 - این مخزن صفحه Login، حساب کاربری، Password Reset، صدور JWT/Refresh Token یا MFA ندارد؛ اما Access Token صادرشده از IdP خارجی را با JWKS و RBAC برای `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` اعتبارسنجی می‌کند.
 - تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
-- API فعلی HTTP است؛ MQTT Broker، mutual TLS دستگاه، QoS و مدیریت پیام MQTT در این محدوده نیست.
+- Endpoint دریافت دستگاه در این API از HTTP استفاده می‌کند؛ آداپتور MQTT 5 در `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` پیام‌ها را به همین Endpoint Forward می‌کند. پل برای اتصال خودش به Broker، mTLS و QoS 1 را اجباری می‌کند؛ mTLS/ACL دستگاه‌های منتشرکننده باید جداگانه در Broker تنظیم و با گواهی واقعی آزمایش شوند. Broker واقعی در CI فعلی راه‌اندازی نشده است.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
 - TLS termination، rate limiting توزیع‌شده، KMS/Vault/HSM، fan-out هماهنگ چرخش/ابطال کلید به Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Endpoint Reload فقط پردازه دریافت‌کننده درخواست را به‌روزرسانی می‌کند؛ جانشین KMS، مدیریت مرکزی یا orchestrator استقرار نیست.
 - `MemoryReplayGuard` فقط برای توسعه محلی/تک‌پردازه است و در Production صریحاً رد می‌شود.
