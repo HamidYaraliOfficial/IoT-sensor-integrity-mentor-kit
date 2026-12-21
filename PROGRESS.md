@@ -16,12 +16,12 @@
 | ۳ | مستندات پایه | معماری، امنیت، داده، ارزیابی و شش جزوه حمله نسخه اولیه دارند |
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
-| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، Isolation Forest و Random Forest؛ Robustness Benchmark هفت‌سناریویی با ۳۷۸ اجرای CI افزوده شد؛ Ensemble/Uncertainty/Online Edge و داده واقعی هنوز بازند |
+| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML baselines، Robustness هفت‌سناریویی، Split Conformal با Abstention و Online per-sensor detection موجود و CI-tested؛ Ensemble کالیبره، Edge deployment و دادهٔ واقعی بازند |
 | ۷ | پایگاه داده | SQLite/PostgresStore، Alembic 0001/0002، Owner/Runtime، API بدون DDL، Backup/Restore و TimescaleDB Hypertable اختیاری روی PG16.16 در CI آزموده شده‌اند؛ Compression/Retention، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ Benchmark پایه و Robustness، پذیرش Windows/Ubuntu، Gitleaks و SBOM نیز موفق‌اند |
+| ۱۱ | تضمین کیفیت | آخرین Python CI کد روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ Benchmark پایه/Robustness، Windows/Ubuntu، Gitleaks و SBOM نیز موفق‌اند |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -1190,4 +1190,39 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Gitleaks #50780341266 و SBOM #50780341146 موفق.
 
 **محدودهٔ باز:** کالیبراسیون سناریوها با Datasheet/Field Logs، Missingness مدل‌محور و مقایسه Imputationها، اختلالات هم‌زمان، خطای Sampling Clock/Out-of-order، Adversarial variants، Confidence Interval/Effect Size، Cross-Dataset/Cross-Device و داده واقعی دارای مجوز باقی‌اند. این Benchmark فقط Stress Test مصنوعی است.
+
+## فاز Uncertainty Estimation و Abstention — ۲۱ دسامبر ۲۰۲۶
+
+- [x] Split Conformal classifier با nonconformity برابر `1 - p(true class)` و finite-sample quantile محافظه‌کارانه اضافه شد.
+- [x] Prediction Set بر اساس quantile کالیبراسیون تولید می‌شود؛ در Calibration کم‌حجم full-set fallback فعال است.
+- [x] تابع `conformal_abstention_decisions` فقط مجموعهٔ تک‌عضوی را به کلاس قطعی تبدیل می‌کند؛ مجموعهٔ چندعضوی/خالی `None` و Abstain می‌شوند.
+- [x] `selective_classification_metrics` تعداد پذیرفته/امتناع، Selective Coverage، Abstention Rate، Selective Accuracy و Selective Risk را گزارش می‌کند؛ در نبود تصمیم پذیرفته‌شده Accuracy/Risk برابر null است.
+- [x] تست‌های Calibration، پوشش تجربی، Full-Set fallback، Abstention، Selective Risk و ورودی نامعتبر در `tests/test_conformal_uncertainty.py` توسعه یافتند.
+- [x] راهنمای `docs/UNCERTAINTY_ESTIMATION_FA.md` و README/coverage matrix به‌روزرسانی شدند.
+
+## فاز Online Detection چندحسگری — ۲۱ دسامبر ۲۰۲۶
+
+- [x] `OnlineSensorIntegrityMonitor` برای پردازش تک‌نمونه‌ای و به‌ترتیب ورود اضافه شد؛ هر حسگر Baseline، EWMA و CUSUM state مستقل دارد.
+- [x] سه رأی Robust Z-score، EWMA و CUSUM با `min_votes` قابل تنظیم ترکیب می‌شوند.
+- [x] Baselineهای Median/MAD با fallback به IQR/Standard Deviation پس از Fit ثابت می‌مانند؛ به‌روزرسانی خودکار پس از Alarm ندارد.
+- [x] Unknown sensor auto-enroll نمی‌شود؛ تعداد حسگرهای ثبت‌شده با `max_sensors` محدود است.
+- [x] None/NaN/Inf به‌عنوان Missing و Unscored ثبت می‌شوند؛ ورودی نامعتبر قبل از mutate کردن state رد می‌شود.
+- [x] Reset، شمارنده Seen/Scored، خروجی رأی‌ها و جهت Drift گزارش می‌شوند؛ تست‌ها ایزولاسیون حسگرها و ثابت‌ماندن Baseline را بررسی می‌کنند.
+- [x] راهنمای `docs/ONLINE_DETECTION_FA.md`، README و coverage matrix به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `74e5978157f6631cf74ddf9107ff185aa5dabe7bbb963e2975b55d0da63dc63e`
+
+- [x] Python CI #50782905180: هفت Job از هفت موفق.
+- [x] Unit Test Python 3.11: ۲۶۱ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۶۱ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] Timescale Integration: ۱۵ passed؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Benchmark پایه/Robustness #50782905245: موفق؛ CI اجرای ۳۷۸ سناریوی Robustness را نیز اعتبارسنجی می‌کند.
+- [x] Clean OS acceptance #50782905179: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50782905252 و SBOM #50782905196 موفق.
+
+**محدودهٔ باز:** Split Conformal هنوز به مدل inference/Registry تولیدی متصل نشده و فرض Exchangeability/Conditional Coverage روی داده واقعی بررسی نشده است. Online monitor نیز فعلاً State محلی Process دارد؛ Consumer MQTT/HTTP، persistence یا affinity توزیع‌شده، restart recovery، ordering/replay integration، و latency/throughput/RAM/Power روی Gateway واقعی باز هستند. این دو فاز پیاده‌سازی نرم‌افزاری را می‌بندند، نه استقرار Edge/Production.
 
