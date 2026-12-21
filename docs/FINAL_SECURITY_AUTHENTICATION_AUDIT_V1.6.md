@@ -51,7 +51,7 @@
 - Secret از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شود؛ تعریف هم‌زمان هر دو منبع رد می‌شود.
 - در استقرار Production فایل Secret باید خارج از مخزن، فقط‌خواندنی و با مجوز دسترسی محدود به فرایند API mount شود.
 - Secret واقعی نباید در Git، Screenshot، PDF یا Log ثبت شود.
-- `DeviceKeyStore.reload_from_environment()` برای چرخش/ابطال فایل‌محور به‌صورت اتمیک پیاده‌سازی و با تست موفق/ناموفق پوشش داده شد؛ با این حال endpoint مدیریتی، watcher خودکار، هماهنگی Refresh میان Worker/Host و اتصال KMS/Vault/HSM وجود ندارد.
+- `DeviceKeyStore.reload_from_environment()` برای چرخش/ابطال فایل‌محور به‌صورت اتمیک پیاده‌سازی شده است. Endpoint `POST /api/v1/admin/device-keys/reload` نیز با OIDC، Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result افزوده شد؛ این Endpoint فقط پردازه دریافت‌کننده را Reload می‌کند و fan-out چند Worker/Host، watcher و اتصال KMS/Vault/HSM همچنان وجود ندارد.
 - در Production باید Key Lifecycle، Audit و Recovery Runbook تعریف شوند.
 
 ## ۴-A. ممیزی پایدار دسترسی انسانی رجیستری
@@ -63,6 +63,14 @@
 برای `POST /api/v1/measurements`، نتیجه‌های رد/خطا در Middleware با شناسه درخواست ثبت می‌شوند. Device ID فقط پس از عبور موفق HMAC و Replay Guard در Audit ظاهر می‌شود. در پاسخ موفق، Measurement و رویداد Audit در همان Transaction SQLite/PostgreSQL نوشته می‌شوند؛ بنابراین خطای درج Audit کل Batch را Rollback می‌کند و سرور پاسخ پذیرش نمی‌دهد.
 
 این کنترل، ثبت پایدار محلی در دیتابیس را فراهم می‌کند؛ ارسال مرکزی به SIEM، retention/archival، tamper-evident storage و alert routing همچنان کار استقرار و عملیات Production است.
+
+## ۴-B. ممیزی عملیات مدیریت کلید دستگاه
+
+مسیر `POST /api/v1/admin/device-keys/reload` پس از اعتبارسنجی OIDC/JWKS، Role مجاز در `IOT_OIDC_KEY_ROTATION_ROLES` (پیش‌فرض `administrator`) و Scope دقیق `device-keys:rotate`، ابتدا رویداد `device_key_reload_requested` را در `system_logs` ثبت می‌کند. فقط در صورت موفقیت ثبت این intent، `DeviceKeyStore.reload_from_environment()` اجرا می‌شود. سپس رویداد `device_key_reload_succeeded` یا `device_key_reload_failed` ثبت می‌شود.
+
+این رویدادها با `event_type=security.credential_management`، شناسه کاربر/Issuer تأییدشده، Roleها، Scopeها و Request ID ذخیره می‌شوند؛ هیچ Secret، Token، Authorization Header، مقدار کلید یا مسیر خام Exception در پیام Audit درج نمی‌شود. اگر Audit Store پیش از عملیات در دسترس نباشد، Reload انجام نمی‌شود. اگر ذخیره Audit نهایی پس از تغییر کلید شکست بخورد، API پاسخ 503 می‌دهد و اعلام می‌کند وضعیت همان پردازه باید بررسی شود.
+
+**مرز:** Endpoint فقط Key Store همان پردازه‌ای را Reload می‌کند که درخواست را دریافت کرده است. fan-out هماهنگ به Workerها/Hostهای دیگر و rollback عملیاتی توزیع‌شده پیاده‌سازی نشده است؛ برای استقرار چندپردازه باید درخواست داخلی مجزا به هر Worker ارسال شود یا از Restart چرخشی orchestrator استفاده شود.
 
 ## ۵. HMAC در برابر Token
 
@@ -81,6 +89,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - خطای Redis به AuthenticationError تبدیل می‌شود؛ fallback به حافظه محلی خودکار انجام نمی‌شود.
 - خطای Key Provider و Secret نامعتبر با پیام عمومی کنترل می‌شود.
 - دو آزمون مستقل چرخش/ابطال و حفظ Mapping فعال هنگام Reload نامعتبر اضافه شدند.
+- تست‌های `tests/integration/test_oidc_api.py` پنج مسیر Endpoint مدیریت کلید را پوشش می‌دهند: Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست تنظیمات جدید با حفظ Mapping قبلی و خرابی Audit intent پیش از Reload.
 - Reload فایل Secret ابتدا نسخه جدید را کامل اعتبارسنجی می‌کند؛ در صورت شکست، Mapping فعال قبلی حفظ می‌شود.
 - حذف Key ID از فایل فقط پس از Reload موفق در هر پردازه اثر می‌کند؛ انتشار فایل باید اتمیک باشد و Refresh تمام Workerها جزو Runbook است.
 
@@ -105,7 +114,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 | Redis integration (two independent clients) | Tested / CI success |
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
 | KMS/Vault/HSM adapter | Pending؛ فایل Secret فقط مسیر پایه است |
-| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور، دو تست و Runbook مستند شده‌اند؛ endpoint مدیریتی، Audit اجرایی، هماهنگی همه Workerها/Hostها و ابطال متمرکز باقی است |
+| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور و Endpoint OIDC مدیریتی با Audit intent/result، تست API و Runbook پیاده‌سازی شده‌اند؛ fan-out همه Workerها/Hostها، watcher و KMS/HSM باقی است |
 | External Identity Provider / OIDC | External dependency; verifier implemented |
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
 | Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
@@ -135,6 +144,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - `docs/SECURITY_AUTHENTICATION_FA.md`
 - `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`
 - `docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md`
+- `POST /api/v1/admin/device-keys/reload`؛ Role پیش‌فرض administrator و Scope `device-keys:rotate`
 - `docs/diagrams/authentication_flow.mmd`
 
 </div>
