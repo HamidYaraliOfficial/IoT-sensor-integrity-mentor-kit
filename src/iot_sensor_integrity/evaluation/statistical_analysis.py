@@ -127,7 +127,7 @@ def paired_bootstrap_comparison(
         "ci_upper": float(upper),
         "confidence": float(confidence),
         "cohens_dz": float(effect_size) if effect_size is not None else None,
-        "candidate_win_rate": float(np.mean(differences > 0)),
+        "positive_difference_rate": float(np.mean(differences > 0)),
         "tie_rate": float(np.mean(differences == 0)),
         "n_resamples": int(n_resamples),
         "seed": int(seed),
