@@ -996,3 +996,15 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Synthetic benchmark #50745035391 — سه Seed × سه Level × شش Detector و اعتبارسنجی Metadata موفق.
 
 **وضعیت:** آخرین Commit مستنداتی نیز CI سبز دارد. این نتیجه، وضعیت فنی احراز هویت و اسناد مربوط را تثبیت می‌کند؛ محدودیت‌های صریح Production و موارد Partial/Blocked ماتریس ۱۷۱ الزام همچنان معتبرند.
+
+## تأیید CI برای Commit نهایی گزارش — ۲۱ دسامبر ۲۰۲۶
+
+**Commit:** `4ede509cf48143644adc4b460af104fa3bade96d34824d3d5a24202a0e517a48`
+
+- [x] Python CI #50745400895: پنج Job از پنج موفق.
+- [x] Clean OS acceptance #50745400827: چهار Runner از چهار موفق.
+- [x] Gitleaks #50745400914: اسکن کامل تاریخچه موفق.
+- [x] SBOM #50745400836: تولید و اعتبارسنجی CycloneDX 1.6 و ممیزی وابستگی‌ها موفق.
+- [x] Synthetic benchmark #50745401024: اجرای سه Seed × سه Level × شش Detector موفق.
+
+این Commit صرفاً گزارش نهایی پیشرفت بود و کد اجرایی را تغییر نداد؛ نتایج بالا روی همان SHA از GitHub Actions دریافت شدند.
