@@ -1,7 +1,6 @@
 """Real TimescaleDB 2.32.1 / PostgreSQL 16 hypertable acceptance tests."""
 from __future__ import annotations
 
-import json
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
