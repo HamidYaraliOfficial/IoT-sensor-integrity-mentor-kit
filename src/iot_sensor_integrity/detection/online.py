@@ -164,18 +164,21 @@ class OnlineSensorIntegrityMonitor:
     ) -> OnlineDetectionResult:
         """Score one sample in arrival order; missing values are not normal votes."""
         state = self._state(sensor_id)
+        if value is not None and isinstance(value, bool):
+            raise ValueError("value must be numeric, None or a non-finite missing marker")
+        if value is not None:
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(
+                    "value must be numeric, None or a non-finite missing marker"
+                ) from exc
+        else:
+            numeric = None
+
         state.observations_seen += 1
         observation_index = state.observations_seen
-
-        if value is None:
-            return self._missing_result(sensor_id, state, observation_index)
-        if isinstance(value, bool):
-            raise ValueError("value must be numeric, None or a non-finite missing marker")
-        try:
-            numeric = float(value)
-        except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("value must be numeric, None or a non-finite missing marker") from exc
-        if not isfinite(numeric):
+        if numeric is None or not isfinite(numeric):
             return self._missing_result(sensor_id, state, observation_index)
 
         state.observations_scored += 1
