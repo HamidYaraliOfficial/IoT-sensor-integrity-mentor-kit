@@ -1,0 +1,141 @@
+<div dir="rtl" align="right">
+
+# راهنمای تشخیص آنلاین و پایش Streaming چندحسگری
+
+**ماژول:** \`iot_sensor_integrity.detection.online\`  
+**الگوریتم‌ها:** Robust Z-score، EWMA و دوطرفه CUSUM  
+**هدف:** پردازش تک‌نمونه‌ای و کم‌تأخیر پس از Calibration، بدون استفاده از Batchهای آینده یا تغییر خودکار Baseline.
+
+## ۱. چرایی مسیر Online
+
+Detectorهای Batch معمولاً یک آرایه کامل را دریافت و سپس Prediction تولید می‌کنند. در مسیر Streaming، هر مقدار در ترتیب دریافت وارد می‌شود و باید بلافاصله نتیجه بدهد. State الگوریتم، شمارنده‌ها و شواهد تجمعی نیز باید برای هر حسگر مستقل باشند.
+
+\`OnlineSensorIntegrityMonitor\` این قرارداد را اجرا می‌کند:
+- Calibration سالم و جداگانه برای هر حسگر الزامی است.
+- بعد از Fit، Baseline به‌صورت پیش‌فرض ثابت می‌ماند.
+- هر نمونه به‌صورت مستقل و در ترتیب فراخوانی پردازش می‌شود.
+- حسگر ناشناخته خودکار ثبت نمی‌شود؛ درخواست آن رد می‌شود.
+- تعداد حسگرهای ثبت‌شده با \`max_sensors\` محدود است.
+- مقدار Missing به‌عنوان نمونهٔ دیده‌شده اما امتیازدهی‌نشده ثبت می‌شود و رأی عادی یا حمله تولید نمی‌کند.
+
+## ۲. سه رأی Detector
+
+| Detector | مبنای امتیاز | کاربرد |
+|---|---|---|
+| Robust Z-score | فاصله از Median/Scale مقاوم Baseline | انحراف بزرگ و لحظه‌ای |
+| EWMA | باقیمانده نسبت به حالت نمایی قبل از به‌روزرسانی | تغییرات تجمعی و کوچک‌تر |
+| CUSUM | مجموع یک‌طرفهٔ انحراف استانداردشده | تغییر پایدار مثبت یا منفی |
+
+تصمیم نهایی بر اساس تعداد رأی‌هاست. مقدار پیش‌فرض \`min_votes=2\` است؛ می‌توان آن را بین یک تا سه تنظیم کرد. جهت مثبت/منفی از CUSUM یا علامت انحراف فعلی استخراج می‌شود؛ این مسیر، طبقه‌بندی نوع حمله نیست.
+
+## ۳. استفاده
+
+\`\`\`python
+import numpy as np
+
+from iot_sensor_integrity.detection import (
+    OnlineDetectorConfig,
+    OnlineSensorIntegrityMonitor,
+)
+
+config = OnlineDetectorConfig(
+    min_reference_samples=50,
+    zscore_threshold=3.5,
+    ewma_alpha=0.2,
+    ewma_threshold=3.0,
+    cusum_drift=0.5,
+    cusum_threshold=5.0,
+    min_votes=2,
+    max_sensors=1000,
+)
+
+monitor = OnlineSensorIntegrityMonitor(config).fit({
+    "temperature": np.asarray(temperature_clean_reference),
+    "pressure": np.asarray(pressure_clean_reference),
+})
+
+# هر فراخوانی یک نمونه از همان Stream را مصرف می‌کند.
+result = monitor.update("temperature", 24.7)
+
+print({
+    "sensor_id": result.sensor_id,
+    "observation_index": result.observation_index,
+    "is_anomaly": result.is_anomaly,
+    "votes": result.votes,
+    "direction": result.direction,
+    "robust_zscore": result.robust_zscore,
+    "ewma_score": result.ewma_score,
+    "cusum_positive": result.cusum_positive,
+    "cusum_negative": result.cusum_negative,
+})
+\`\`\`
+
+برای ارسال دسته‌ای از نمونه‌های یک حسگر نیز می‌توان از \`update_many(sensor_id, values)\` استفاده کرد؛ خروجی همان ترتیب ورودی را حفظ می‌کند.
+
+## ۴. معنای خروجی و Missing Data
+
+| فیلد | معنا |
+|---|---|
+| \`scored\` | آیا مقدار عددی معتبر برای Detectorها امتیازدهی شد؟ |
+| \`is_anomaly\` | True/False برای نمونهٔ امتیازدهی‌شده؛ برای Missing برابر None است |
+| \`votes\` | نام رأی‌دهنده‌هایی که از آستانه عبور کرده‌اند |
+| \`direction\` | جهت مثبت/منفی، یا None |
+| \`observations_seen\` | تعداد نمونه‌های دریافتی، شامل Missing |
+| \`observations_scored\` | تعداد نمونه‌های عددی امتیازدهی‌شده |
+| \`baseline_location/scale\` | Median و Scale مقاوم Calibration |
+
+مقدار \`None\`، \`NaN\` و Infinity از امتیازدهی عبور نمی‌کنند؛ EWMA و CUSUM نیز با آن‌ها به‌روزرسانی نمی‌شوند. این مقادیر نباید به‌صورت «Normal» تلقی شوند؛ خروجی \`is_anomaly=None\` وضعیت Missing/Unscored را از Non-Anomaly جدا می‌کند.
+
+## ۵. تنظیم Baseline و Reset
+
+Baseline با Median و MAD ساخته می‌شود؛ اگر MAD کافی نباشد، IQR و سپس انحراف معیار به‌عنوان جایگزین استفاده می‌شوند. Scale حداقل \`scale_floor\` را دارد.
+
+\`\`\`python
+# پاک‌کردن شواهد تجمعی همه حسگرها و نگه‌داشتن Baseline
+monitor.reset_monitoring()
+
+# پاک‌کردن فقط State حسگر مشخص
+monitor.reset_monitoring("temperature")
+
+# خواندن Baseline ثابت
+location, scale = monitor.baseline("temperature")
+\`\`\`
+
+برنامه Baseline را پس از Alarm به‌طور خودکار تغییر نمی‌دهد. Refit باید یک عملیات کنترل‌شده با پنجره سالم تازه، ثبت نسخه و تأیید اپراتور باشد؛ وگرنه یک حملهٔ طولانی ممکن است به‌عنوان رفتار عادی یاد گرفته شود.
+
+## ۶. رفتار خطا و محدودیت‌های فعلی
+
+- حسگری که در Calibration تعریف نشده باشد، با \`KeyError\` رد می‌شود.
+- Calibration با کمتر از حداقل نمونهٔ معتبر رد می‌شود.
+- ورودی نامعتبر پیش از تغییر شمارنده‌ها رد می‌شود.
+- ظرفیت حسگرها در زمان Fit محدود می‌شود.
+- Stateها در حافظهٔ همان نمونهٔ برنامه هستند؛ Restart، Worker دیگر یا Host دیگر را خودکار همگام نمی‌کنند.
+- ترتیب ورود نمونه‌ها همان ترتیب فراخوانی \`update\` است؛ تشخیص Out-of-order/Replay در Transport و API باید جداگانه انجام شود.
+- این پیاده‌سازی یک روش آماری کم‌هزینه برای Streaming است؛ نه مدل Edge AI آموزش‌دیده، نه سیستم توزیع‌شده و نه کالیبراسیون فیزیکی کارخانه.
+
+## ۷. آزمون‌ها
+
+\`tests/test_online_detection.py\` موارد زیر را پوشش می‌دهد:
+
+- شناسایی شیفت پایدار با چند رأی؛
+- ایزولاسیون State دما و فشار؛
+- Missing بدون امتیاز و بدون رأی؛
+- رد ورودی نامعتبر بدون تغییر شمارنده؛
+- ثابت‌ماندن Baseline طی Streaming؛
+- Reset با حفظ Baseline؛
+- رد حسگر ناشناخته؛
+- محدودیت تعداد حسگر و رد تنظیمات نامعتبر.
+
+## ۸. وضعیت و کار باقی‌مانده
+
+مسیر State الگوریتمی و تست واحد اضافه شده است؛ هنوز به Broker/API ingestion به‌صورت مستقیم متصل نیست. موارد زیر برای استقرار صنعتی نیازمند توسعه‌اند:
+
+- اتصال Consumer به MQTT/HTTP ingest و مدیریت backpressure؛
+- state persistence/distributed state یا affinity ثابت Worker؛
+- sequence/replay/window ordering و recovery بعد از Restart؛
+- سنجش latency p50/p95، throughput، حافظه و concurrency در سخت‌افزار Edge واقعی؛
+- بهینه‌سازی مدل و آزمون CPU/RAM/Power روی Gateway؛
+- آستانه‌ها و Calibration مجاز/تأییدشده برای هر نوع حسگر و Operating Mode؛
+- مقایسه با Online/Edge datasets و دادهٔ واقعی دارای مجوز.
+
+</div>
