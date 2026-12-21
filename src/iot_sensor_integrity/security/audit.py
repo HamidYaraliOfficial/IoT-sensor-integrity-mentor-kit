@@ -22,6 +22,14 @@ _AUDIT_REASONS = frozenset(
         "measurement_batch_accepted",
         "measurement_request_rejected",
         "measurement_request_error",
+        "device_key_reload_missing_bearer",
+        "device_key_reload_oidc_not_configured",
+        "device_key_reload_invalid_token",
+        "device_key_reload_role_denied",
+        "device_key_reload_scope_denied",
+        "device_key_reload_requested",
+        "device_key_reload_succeeded",
+        "device_key_reload_failed",
     }
 )
 _EXPECTED_OUTCOMES = {
@@ -29,6 +37,9 @@ _EXPECTED_OUTCOMES = {
     "measurement_batch_accepted": "allowed",
     "registry_read_failed": "error",
     "measurement_request_error": "error",
+    "device_key_reload_requested": "allowed",
+    "device_key_reload_succeeded": "allowed",
+    "device_key_reload_failed": "error",
 }
 _REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
 
@@ -71,16 +82,38 @@ class SecurityAuditEvent:
         if (self.action, self.resource) not in {
             ("read", "model_registry"),
             ("ingest", "measurements"),
+            ("rotate", "device_keys"),
         }:
             raise ValueError("unsupported audit action/resource pair")
-        if self.action == "read" and self.reason.startswith("measurement_"):
-            raise ValueError("measurement audit reasons require action=ingest")
+        if self.action == "read" and (
+            self.reason.startswith("measurement_")
+            or self.reason.startswith("device_key_reload_")
+        ):
+            raise ValueError("device audit reasons require their matching action")
         if self.action == "ingest" and self.reason not in {
             "measurement_batch_accepted",
             "measurement_request_rejected",
             "measurement_request_error",
         }:
             raise ValueError("device ingestion audit requires a measurement reason")
+        if self.action == "rotate":
+            if self.reason not in {
+                "device_key_reload_missing_bearer",
+                "device_key_reload_oidc_not_configured",
+                "device_key_reload_invalid_token",
+                "device_key_reload_role_denied",
+                "device_key_reload_scope_denied",
+                "device_key_reload_requested",
+                "device_key_reload_succeeded",
+                "device_key_reload_failed",
+            }:
+                raise ValueError("device-key rotation audit requires a reload reason")
+            if self.reason in {
+                "device_key_reload_requested",
+                "device_key_reload_succeeded",
+                "device_key_reload_failed",
+            } and (not self.actor_sub or not self.actor_issuer):
+                raise ValueError("device-key reload operation requires a verified user identity")
         if self.actor_device_id is not None and (
             self.action != "ingest"
             or not isinstance(self.actor_device_id, str)
@@ -156,13 +189,17 @@ class SecurityAuditEvent:
             or self.models_returned < 0
         ):
             raise ValueError("models_returned must be a non-negative integer")
-        if self.action == "ingest" and self.models_returned is not None:
+        if self.action != "read" and self.models_returned is not None:
             raise ValueError("models_returned is only valid for model-registry audit")
 
     @property
     def event_type(self) -> str:
         """Return the persisted event type for this audited resource."""
-        return "security.ingestion" if self.action == "ingest" else "security.authorization"
+        if self.action == "ingest":
+            return "security.ingestion"
+        if self.action == "rotate":
+            return "security.credential_management"
+        return "security.authorization"
 
     @property
     def level(self) -> str:
