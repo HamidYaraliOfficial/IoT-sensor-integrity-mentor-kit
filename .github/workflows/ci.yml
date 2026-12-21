@@ -126,12 +126,24 @@ jobs:
           assert not missing, f"Wheel is missing SQL schema files: {sorted(missing)}"
           print(f"Verified package data in {wheel.name}: {sorted(expected)}")
           PY
-      - name: Install PostgreSQL client utilities
+      - name: Install PostgreSQL 16 client utilities
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y ca-certificates curl gnupg
+          sudo install -d /usr/share/keyrings
+          curl --fail --location --silent --show-error \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/postgresql.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
           pg_dump --version
           pg_restore --version
+          pg_dump --version | grep -Eq '\\(PostgreSQL\\) 16\\.'
+          pg_restore --version | grep -Eq '\\(PostgreSQL\\) 16\\.'
       - name: Run PostgreSQL schema, migration, backup and restore integration tests
         run: pytest -q tests/integration/test_postgres_store.py tests/integration/test_postgres_migrations.py tests/test_database_migrations.py tests/integration/test_postgres_backup_restore.py
       - name: Lint
