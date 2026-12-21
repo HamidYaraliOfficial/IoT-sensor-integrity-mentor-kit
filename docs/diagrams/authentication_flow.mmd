@@ -28,4 +28,24 @@ sequenceDiagram
 
     Note over API,H: Device HMAC is not human login, JWT or a Bearer token.
     Note over R,DB: Real Redis 7 + PostgreSQL 16 E2E is covered in GitHub CI.
-    Note over API,DB: TLS termination, KMS/Vault, OIDC, MQTT and production operations remain external/open.
+    participant U as Human User
+    participant IdP as External Identity Provider
+    participant JWKS as JWKS Endpoint
+    participant OIDC as OIDC Verifier
+    participant MR as Model Registry
+
+    U->>IdP: Authenticate outside this API
+    IdP-->>U: Signed OIDC Access Token
+    U->>API: GET /api/v1/admin/models + Bearer token
+    API->>OIDC: Verify JWT using configured issuer/audience
+    OIDC->>JWKS: Resolve signing key by kid (cached when available)
+    JWKS-->>OIDC: Public signing key
+    OIDC-->>API: Verified subject, roles and scopes
+    API->>API: Require allowed role + models:read
+    API->>MR: list_models()
+    API->>DB: Persist authorization audit decision
+    API-->>U: 200 / 401 / 403 / 503
+
+    Note over U,IdP: Login, passwords, MFA, token issuance/refresh/revocation belong to the external IdP.
+    Note over API,H: Device HMAC and human Bearer-token authentication are separate.
+    Note over API,DB: TLS termination, KMS/Vault integration, MQTT and production operations remain deployment work.
