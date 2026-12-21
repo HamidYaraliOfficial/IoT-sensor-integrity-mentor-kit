@@ -90,6 +90,6 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
         assert preserved == "keep-me"
-        assert revision == "0002_system_logs_event_time_index"
+        assert revision == "0002_audit_event_time_idx"
     finally:
         engine.dispose()
