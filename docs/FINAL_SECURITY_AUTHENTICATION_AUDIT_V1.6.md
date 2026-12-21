@@ -51,7 +51,7 @@
 - Secret از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شود؛ تعریف هم‌زمان هر دو منبع رد می‌شود.
 - در استقرار Production فایل Secret باید خارج از مخزن، فقط‌خواندنی و با مجوز دسترسی محدود به فرایند API mount شود.
 - Secret واقعی نباید در Git، Screenshot، PDF یا Log ثبت شود.
-- چرخش کلید، ابطال، بارگذاری مجدد در Workerهای فعال، و اتصال KMS/Vault/HSM هنوز API یا عملیات اجرایی تکمیل‌شده ندارند.
+- `DeviceKeyStore.reload_from_environment()` برای چرخش/ابطال فایل‌محور به‌صورت اتمیک پیاده‌سازی و با تست موفق/ناموفق پوشش داده شد؛ با این حال endpoint مدیریتی، watcher خودکار، هماهنگی Refresh میان Worker/Host و اتصال KMS/Vault/HSM وجود ندارد.
 - در Production باید Key Lifecycle، Audit و Recovery Runbook تعریف شوند.
 
 ## ۴-A. ممیزی پایدار دسترسی انسانی رجیستری
@@ -74,10 +74,14 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 
 - `AuthSettings` اکنون `nonce_ttl_seconds >= 2 * max_clock_skew_seconds` را enforce می‌کند.
 - `MemoryReplayGuard` سقف ظرفیت دارد و در صورت پرشدن بدون Nonce منقضی Fail-Closed است.
+- `test_device_key_store_rotates_and_revokes_keys_after_atomic_reload` چرخش دو Key ID، مهاجرت و حذف نسخه قدیمی را بررسی می‌کند.
+- `test_device_key_store_keeps_active_keys_when_rotation_source_is_invalid` حفظ کلیدهای قبلی در صورت شکست Reload را بررسی می‌کند.
 - `RedisReplayGuard` با `SET key value NX EX ttl` از Claim تکراری بین Workerها جلوگیری می‌کند.
 - کلید Redis از Hash ترکیب Device ID و Nonce ساخته می‌شود؛ Nonce خام در نام کلید ذخیره نمی‌شود.
 - خطای Redis به AuthenticationError تبدیل می‌شود؛ fallback به حافظه محلی خودکار انجام نمی‌شود.
 - خطای Key Provider و Secret نامعتبر با پیام عمومی کنترل می‌شود.
+- Reload فایل Secret ابتدا نسخه جدید را کامل اعتبارسنجی می‌کند؛ در صورت شکست، Mapping فعال قبلی حفظ می‌شود.
+- حذف Key ID از فایل فقط پس از Reload موفق در هر پردازه اثر می‌کند؛ انتشار فایل باید اتمیک باشد و Refresh تمام Workerها جزو Runbook است.
 
 ## ۷. شواهد تست
 
@@ -99,8 +103,8 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | TLS termination و certificate policy | Deployment Pending |
 | Redis integration (two independent clients) | Tested / CI success |
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
-| KMS/Vault/HSM adapter | Pending |
-| Key rotation/revocation/runbook | Pending |
+| KMS/Vault/HSM adapter | Pending؛ فایل Secret فقط مسیر پایه است |
+| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور و تست شده؛ هماهنگی همه Workerها، endpoint مدیریتی، Audit/runbook عملیاتی و ابطال متمرکز باقی است |
 | External Identity Provider / OIDC | External dependency; verifier implemented |
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
 | Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
