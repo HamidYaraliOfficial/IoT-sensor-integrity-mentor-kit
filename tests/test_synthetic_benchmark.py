@@ -70,3 +70,39 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
 def test_benchmark_rejects_invalid_scenario_configuration(tmp_path, kwargs) -> None:
     with pytest.raises(ValueError):
         run_synthetic_benchmark(tmp_path, **kwargs)
+
+def test_three_seed_benchmark_writes_bootstrap_intervals_and_paired_comparisons(
+    tmp_path,
+) -> None:
+    report = run_synthetic_benchmark(
+        tmp_path,
+        seeds=(7, 17, 29),
+        levels=(1,),
+        samples_per_sensor=1_000,
+        calibration_samples=100,
+    )
+
+    assert report["statistical_analysis"]["status"] == "bootstrap_descriptive"
+    assert report["statistical_analysis"]["repeat_count"] == 3
+    assert report["statistical_analysis"]["recommended_repeats_for_stronger_inference"] == 10
+    assert report["statistical_analysis"]["pairwise_reference"] == "majority_vote"
+    assert report["statistical_analysis"]["pairwise_comparison_count"] == 5 * 4
+
+    aggregates = pd.read_csv(tmp_path / "benchmark_aggregates.csv")
+    assert aggregates["f1_ci95_lower"].notna().all()
+    assert aggregates["f1_ci95_upper"].notna().all()
+    assert (aggregates["f1_ci95_lower"] <= aggregates["f1_ci95_upper"]).all()
+
+    comparisons = pd.read_csv(tmp_path / "benchmark_pairwise_comparisons.csv")
+    assert len(comparisons) == 20
+    assert set(comparisons["candidate_detector"]) == set(DETECTOR_NAMES) - {"majority_vote"}
+    assert comparisons["n_pairs"].eq(3).all()
+    assert comparisons["low_repeat_count"].all()
+    assert comparisons["metric"].nunique() == 4
+
+    saved = json.loads(
+        (tmp_path / "benchmark_summary.json").read_text(encoding="utf-8")
+    )
+    assert saved["outputs"]["pairwise_comparisons_csv"] == "benchmark_pairwise_comparisons.csv"
+    assert len(saved["pairwise_comparisons"]) == 20
+
