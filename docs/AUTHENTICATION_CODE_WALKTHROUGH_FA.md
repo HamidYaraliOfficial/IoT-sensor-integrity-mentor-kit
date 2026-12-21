@@ -22,6 +22,7 @@
 | TLS | الزام محیط استقرار؛ در این ماژول سرور TLS وجود ندارد |
 | احراز هویت کاربر انسانی | OIDC Access Token خارجی با `OIDCVerifier` اعتبارسنجی می‌شود |
 | RBAC | Role allowlist و Scope الزامی `models:read` روی `GET /api/v1/admin/models` اعمال می‌شوند |
+| مدیریت کلید دستگاه | `POST /api/v1/admin/device-keys/reload` با OIDC، Role مدیریتی، Scope `device-keys:rotate` و Audit |
 | صدور JWT، Password Reset و Refresh Token | توسط IdP خارجی؛ در این مخزن صادر نمی‌شوند |
 
 بنابراین، عبارت «احراز هویت» در مستندات این ماژول به دستگاه/درخواست اشاره دارد، نه Login کاربران.
@@ -226,8 +227,8 @@ replay_guard = RedisReplayGuard(
 | چند `key_id` برای یک دستگاه | پشتیبانی می‌شود |
 | حداقل طول Secret | ۳۲ بایت در UTF-8 بررسی می‌شود |
 | نگهداری محیطی | پشتیبانی می‌شود |
-| چرخش/ابطال فایل‌محور | پیاده‌سازی پایه با `reload_from_environment()`؛ نیازمند فراخوانی صریح در هر Worker |
-| چرخش خودکار یا ابطال مرکزی | پیاده‌سازی نشده؛ endpoint مدیریتی و watcher وجود ندارد |
+| چرخش/ابطال فایل‌محور | `reload_from_environment()` و Endpoint محافظت‌شده برای پردازه دریافت‌کننده درخواست |
+| fan-out چند Worker/Host و watcher | پیاده‌سازی نشده؛ هر Worker باید جداگانه فراخوانی شود یا چرخشی Restart شود |
 | KMS/HSM/Vault integration | پیاده‌سازی نشده |
 
 برای چرخش فایل‌محور کنترل‌شده، ابتدا Secret جدید را با `key_id` جدید در فایل اضافه کنید و نسخه قبلی را موقتاً نگه دارید؛ سپس دستگاه‌ها را به کلید جدید منتقل و مصرف نسخه قدیمی را پایش کنید. پس از پایان پنجره مهاجرت، کلید قدیمی را از فایل حذف کنید. فایل را با نوشتن فایل موقت و جایگزینی اتمیک (برای مثال `os.replace`) به‌روزرسانی کنید؛ سپس در هر پردازه API، متد زیر را از مسیر عملیاتی مورد اعتماد فراخوانی کنید:
@@ -236,7 +237,11 @@ replay_guard = RedisReplayGuard(
 key_store.reload_from_environment()
 ```
 
-این متد ابتدا کل پیکربندی جدید را می‌خواند و اعتبارسنجی می‌کند و تنها پس از موفقیت، Mapping فعال را به‌صورت اتمیک جایگزین می‌کند. اگر فایل خراب باشد یا Secret ضعیف داشته باشد، Reload شکست می‌خورد و کلیدهای فعال قبلی دست‌نخورده می‌مانند. پس از Reload موفق، کلید حذف‌شده دیگر پذیرفته نمی‌شود. همه Workerها باید جداگانه Refresh شوند؛ این متد endpoint مدیریتی، watcher خودکار، KMS/Vault یا مکانیزم هماهنگی چندمیزبانه ایجاد نمی‌کند. عملیات را با مجوز محدود، ثبت Audit عملیاتی و Runbook استقرار اجرا کنید.
+این متد ابتدا کل پیکربندی جدید را می‌خواند و اعتبارسنجی می‌کند و تنها پس از موفقیت، Mapping فعال را به‌صورت اتمیک جایگزین می‌کند. اگر فایل خراب باشد یا Secret ضعیف داشته باشد، Reload شکست می‌خورد و کلیدهای فعال قبلی دست‌نخورده می‌مانند. پس از Reload موفق، کلید حذف‌شده دیگر پذیرفته نمی‌شود.
+
+در API، مسیر `POST /api/v1/admin/device-keys/reload` همین متد را پس از اعتبارسنجی Bearer Access Token خارجی OIDC اجرا می‌کند. Roleهای مجاز از `IOT_OIDC_KEY_ROTATION_ROLES` و به‌صورت پیش‌فرض `administrator` هستند؛ Scope دقیق `device-keys:rotate` نیز اجباری است. نبود Bearer یا Token نامعتبر 401، Role/Scope ناکافی 403 و نبود OIDC یا خرابی Audit Store 503 می‌دهد.
+
+قبل از اجرای Reload رویداد `device_key_reload_requested` و پس از آن رویداد موفقیت یا شکست در `system_logs` با `event_type=security.credential_management` ثبت می‌شود. در صورت نامعتبر بودن فایل جدید، Mapping فعال قبلی حفظ و خطا به‌صورت عمومی گزارش می‌شود. پاسخ موفق با `scope=this_api_process` صریحاً فقط همان پردازه را تأیید می‌کند؛ این Endpoint به Workerهای دیگر یا Hostهای دیگر fan-out نمی‌کند. برای چند Worker باید Endpoint داخلی تک‌تک آن‌ها را اجرا کرد یا از Restart چرخشی استفاده کرد. این مسیر watcher خودکار، KMS/Vault یا ابطال مرکزی چندمیزبانه نیست.
 
 ## ۶. زمان و سیاست ضدبازپخش
 
@@ -279,6 +284,7 @@ IOT_OIDC_LEEWAY_SECONDS=30
 IOT_OIDC_ROLE_CLAIM=roles
 IOT_OIDC_KEYCLOAK_CLIENT_ID=iot-sensor-api
 IOT_OIDC_MODEL_READ_ROLES=administrator,mentor,researcher
+IOT_OIDC_KEY_ROTATION_ROLES=administrator
 IOT_MODEL_REGISTRY_PATH=artifacts/model-registry
 ```
 
@@ -299,15 +305,33 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 
 این مسیر مستقل از HMAC دستگاه است. IdP خارجی مسئول ورود، Password، MFA، صدور و تمدید توکن است؛ سرویس IoT فقط Access Token را اعتبارسنجی و دسترسی را اعمال می‌کند.
 
+### ۸-۱. Endpoint مدیریت کلید دستگاه
+
+مسیر مدیریتی:
+
+`POST /api/v1/admin/device-keys/reload`
+
+نمونه درخواست:
+
+```bash
+curl -X POST \\
+  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+  https://api.example.org/api/v1/admin/device-keys/reload
+```
+
+Token باید Role مجاز (پیش‌فرض `administrator`) و Scope دقیق `device-keys:rotate` داشته باشد. متغیر `IOT_OIDC_KEY_ROTATION_ROLES` فهرست Roleها را تنظیم می‌کند. این Scope باید در IdP به‌صورت اختصاصی به اپراتورهای مجاز اعطا شود؛ Token عادی `models:read` به‌تنهایی کافی نیست.
+
+پاسخ موفق شامل `status=reloaded`، شناسه درخواست و `scope=this_api_process` است. این مقدار عمدی است: درخواست فقط Key Store همان پردازه FastAPI را تازه می‌کند. اگر Load Balancer چند Worker را پشت یک URL قرار داده باشد، یک درخواست تضمین نمی‌کند همه Workerها به‌روز شوند. از فراخوانی داخلی مجزا برای هر Worker یا Restart چرخشی orchestrator استفاده کنید. در Production این مسیر را فقط از شبکه مدیریتی و پشت TLS معتبر در دسترس قرار دهید.
+
 ## ۹. ثبت رخدادهای امنیتی و Audit
 
 برای درخواست دستگاه، middleware مسیر ingestion یک `request_id` می‌سازد و آن را در Header `X-Request-ID` برمی‌گرداند. شناسه دستگاه فقط پس از موفقیت HMAC و Replay Guard به رخداد Audit نسبت داده می‌شود؛ در درخواست ردشده، `X-Device-ID` تأییدنشده به‌عنوان هویت ذخیره نمی‌شود. نتیجه‌های موفق و ناموفق ثبت می‌شوند. در Batch موفق، درج Measurement و رخداد `security.ingestion` در یک Transaction انجام می‌شود؛ شکست Audit باعث Rollback و پاسخ 503 می‌شود.
 
-در endpoint انسانی نیز تصمیم‌های نبود Bearer، Token نامعتبر، رد Role/Scope، موفقیت و خطای رجیستری در `system_logs` با `event_type=security.authorization` ذخیره می‌شوند. Access Token، Authorization Header، Secret، امضا، Nonce و بدنه خام درخواست وارد Audit یا پیام Log نمی‌شوند. اگر Audit Store در دسترس نباشد، API موفقیت دسترسی یا پذیرش داده را اعلام نمی‌کند.
+در endpoint انسانی نیز تصمیم‌های نبود Bearer، Token نامعتبر، رد Role/Scope، موفقیت و خطای رجیستری در `system_logs` با `event_type=security.authorization` ذخیره می‌شوند. در endpoint چرخش کلید نیز درخواست، نتیجه موفق و شکست با `event_type=security.credential_management` ثبت می‌شوند. Access Token، Authorization Header، Secret، امضا، Nonce و بدنه خام درخواست وارد Audit یا پیام Log نمی‌شوند. Audit intent پیش از Reload نوشته می‌شود؛ اگر نوشتن آن شکست بخورد، Reload آغاز نمی‌شود. اگر ثبت Audit نهایی پس از Reload شکست بخورد، API وضعیت نامطمئن Audit را 503 می‌کند و باید وضعیت همان پردازه بررسی شود.
 
 ## ۱۰. آزمون‌های امنیتی
 
-تست‌های `tests/test_auth.py` مسیرهای زیر را بررسی می‌کنند:
+تست‌های `tests/test_auth.py` مسیرهای زیر را بررسی می‌کنند؛ همچنین `tests/integration/test_oidc_api.py` مجوز Endpoint مدیریت کلید را می‌آزماید:
 
 - درخواست معتبر در بار اول پذیرفته می‌شود.
 - Nonce تکراری رد می‌شود.
@@ -320,6 +344,9 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 - در صورت قطعی Redis، درخواست رد می‌شود و به پذیرش ناامن fallback نمی‌کند.
 - Reload موفق، چرخش Key ID و حذف کلید قدیمی را اعمال می‌کند.
 - پیکربندی جدید نامعتبر باعث شکست Reload می‌شود و کلیدهای فعال قبلی را حفظ می‌کند.
+- Endpoint مدیریت کلید Role و Scope را جداگانه کنترل می‌کند.
+- Reload موفق فقط Key Store همان پردازه را جایگزین می‌کند.
+- شکست تنظیمات جدید یا خرابی Audit Store از Reload ناامن جلوگیری می‌کند.
 
 علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
@@ -330,7 +357,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 - انتقال کلیدها از Environment یا فایل ساده به KMS/Vault/HSM متناسب با ریسک؛ Secret-file reload فقط سازوکار عملیاتی پایه است و جای KMS را نمی‌گیرد.
 - Redis مشترک با احراز هویت، TLS، ACL و مانیتورینگ.
 - تنظیم NTP و Clock Skew متناسب با Gatewayها.
-- برای فایل Secret، چرخش/ابطال کنترل‌شده با `reload_from_environment()` در هر Worker؛ Runbook عملیاتی، Audit مدیریتی و هماهنگی multi-worker/host هنوز باید تکمیل شوند.
+- برای فایل Secret، چرخش/ابطال کنترل‌شده از طریق `POST /api/v1/admin/device-keys/reload` برای همان پردازه فراهم است؛ اجرای مجزا برای همه Workerها/Hostها، fan-out و هماهنگی orchestrator همچنان لازم است.
 - محدودیت اندازه بدنه (۱ MB) و تعداد رکورد (۵۰۰۰) در API پیاده‌سازی شده؛ Rate Limiting توزیع‌شده در Gateway/Proxy هنوز لازم است.
 - عدم ثبت کلید، امضا، توکن یا داده حساس در Log.
 - جداسازی احراز هویت دستگاه از ورود کاربران انسانی.
