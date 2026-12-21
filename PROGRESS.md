@@ -16,12 +16,12 @@
 | ۳ | مستندات پایه | معماری، امنیت، داده، ارزیابی و شش جزوه حمله نسخه اولیه دارند |
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
-| ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
+| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، Isolation Forest و Random Forest؛ Robustness Benchmark هفت‌سناریویی با ۳۷۸ اجرای CI افزوده شد؛ Ensemble/Uncertainty/Online Edge و داده واقعی هنوز بازند |
 | ۷ | پایگاه داده | SQLite/PostgresStore، Alembic 0001/0002، Owner/Runtime، API بدون DDL، Backup/Restore و TimescaleDB Hypertable اختیاری روی PG16.16 در CI آزموده شده‌اند؛ Compression/Retention، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ پذیرش Windows/Ubuntu، Gitleaks، SBOM و Benchmark نیز موفق‌اند |
+| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ Benchmark پایه و Robustness، پذیرش Windows/Ubuntu، Gitleaks و SBOM نیز موفق‌اند |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -1161,3 +1161,33 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Clean OS acceptance #50777292218، Gitleaks #50777292271، SBOM #50777292259 و Synthetic benchmark #50777292252 همگی موفق.
 
 **محدودهٔ باز:** اجرای DBA روی دیتابیس Production، maintenance window و انتقال دیتای حجیم، Compression/Columnstore، Retention Policy، Continuous Aggregate، chunk interval tuning و performance benchmark واقعی، PITR/DR و Backup encryption/Off-site هنوز انجام نشده‌اند. این CI تبدیل را روی سرویس موقت ثابت می‌کند، نه استقرار واقعی و پذیرش بار میدانی.
+
+## فاز Robustness Testing و Benchmark استحکام Detectorها — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] تابع `predict_detectors_without_ground_truth` از Synthetic Benchmark صادر شد تا Robustness و مقایسه پایه از یک قرارداد Detector مشترک استفاده کنند.
+- [x] ماژول `src/iot_sensor_integrity/evaluation/robustness_benchmark.py` با هفت سناریو اضافه شد: Clean، Noise 0.25σ/0.50σ، Missingness 1%/5%، Gradual Drift 0.50σ و Random Spike 1‰.
+- [x] Perturbation فقط سه ستون `sensor_id/sample_index/value` دریافت می‌کند؛ Ground Truth، Label، Attack Type و Event ID به آن داده نمی‌شود.
+- [x] Missingness با Forward-Fill، Noise با RNG seedدار، Drift فقط در بخش بعد از کالیبراسیون و Spike در محدوده ارزیابی اعمال می‌شوند.
+- [x] Detectorها فقط مقادیر اغتشاش‌یافته و Prefix کالیبراسیون را می‌بینند؛ Label اصلی بعد از Prediction فقط برای Point/Event Metrics استفاده می‌شود.
+- [x] SHA-256 دیتاست و بردار اغتشاش، متادیتا، تعداد نمونه‌های تغییرکرده/Imputed و CSVهای Run/Aggregate تولید می‌شوند.
+- [x] فرمان CLI `iot-integrity robustness-benchmark` اضافه شد؛ Workflow هفت سناریو را روی ۳ Seed × ۳ Level اجرا، leakage policy و Hashها را اعتبارسنجی و Artifact را Upload می‌کند.
+- [x] تست‌های واحد شامل Determinism، عدم تغییر ورودی، عدم وابستگی به Label، Missingness/Forward-Fill، Clean و پیکربندی نامعتبر اضافه شدند.
+- [x] راهنمای `docs/ROBUSTNESS_TESTING_FA.md`، README و ماتریس پوشش به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `29b5ce3df6a5c49a80405fc341405c63377403651da8c8e865f344e0efee838e`
+
+- [x] Synthetic/Robustness Benchmark #50780341341: موفق؛ ۵۴ Benchmark پایه و ۳۷۸ اجرای Robustness، ۴۲ aggregate و ۶۳ Perturbation SHA-256؛ Artifact آپلود شد.
+- [x] Python CI #50780341196: هفت Job موفق.
+- [x] Unit Test Python 3.11: ۲۳۸ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۳۸ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] Timescale Integration: ۱۵ passed؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Clean OS acceptance #50780341290: چهار Runner Windows/Ubuntu × Python 3.11/3.12، هرکدام ۱۰۲ passed، ۵ warnings.
+- [x] Gitleaks #50780341266 و SBOM #50780341146 موفق.
+
+**محدودهٔ باز:** کالیبراسیون سناریوها با Datasheet/Field Logs، Missingness مدل‌محور و مقایسه Imputationها، اختلالات هم‌زمان، خطای Sampling Clock/Out-of-order، Adversarial variants، Confidence Interval/Effect Size، Cross-Dataset/Cross-Device و داده واقعی دارای مجوز باقی‌اند. این Benchmark فقط Stress Test مصنوعی است.
+
