@@ -25,6 +25,7 @@ export IOT_OIDC_LEEWAY_SECONDS=30
 export IOT_OIDC_ROLE_CLAIM='roles'
 export IOT_OIDC_KEYCLOAK_CLIENT_ID='iot-sensor-api'
 export IOT_OIDC_MODEL_READ_ROLES='administrator,mentor,researcher'
+export IOT_OIDC_KEY_ROTATION_ROLES='administrator'
 export IOT_MODEL_REGISTRY_PATH='artifacts/model-registry'
 ```
 
@@ -58,7 +59,7 @@ Access Token باید دست‌کم این Claimها را داشته باشد:
 - `mentor`
 - `researcher`
 
-این فهرست با `IOT_OIDC_MODEL_READ_ROLES` قابل تنظیم است. Roleهای `participant` و `viewer` به‌صورت پیش‌فرض به Endpoint مدیریت مدل دسترسی ندارند.
+این فهرست با `IOT_OIDC_MODEL_READ_ROLES` قابل تنظیم است. Roleهای `participant` و `viewer` به‌صورت پیش‌فرض به Endpoint مدیریت مدل دسترسی ندارند. برای عملیات حساس چرخش کلید، فهرست مستقلی در `IOT_OIDC_KEY_ROTATION_ROLES` وجود دارد که پیش‌فرض آن فقط `administrator` است.
 
 ## ۵. Endpoint محافظت‌شده
 
@@ -80,11 +81,33 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 | 403 | کاربر معتبر است اما Role یا Scope لازم (`models:read`) را ندارد |
 | 503 | OIDC یا رجیستری در Startup/Runtime پیکربندی نشده است |
 
-## ۶. مجوز Scope و ثبت رخدادهای دسترسی
+## ۶. Endpoint مدیریتی چرخش کلید دستگاه
+
+مسیر:
+
+`POST /api/v1/admin/device-keys/reload`
+
+این Endpoint از همان Identity Provider و JWKS استفاده می‌کند، اما مجوز آن مستقل از خواندن رجیستری است. درخواست باید هم‌زمان این شرایط را داشته باشد:
+
+- Role مجاز در `IOT_OIDC_KEY_ROTATION_ROLES`؛ پیش‌فرض `administrator`.
+- Scope دقیق `device-keys:rotate`.
+- Access Token معتبر با Issuer/Audience/Expiry مورد انتظار.
+
+نمونه درخواست:
+
+```bash
+curl -X POST \\
+  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+  https://api.example.org/api/v1/admin/device-keys/reload
+```
+
+پاسخ موفق با `scope=this_api_process` نشان می‌دهد فقط Key Store همان پردازه FastAPI تازه شده است. این Endpoint به Worker یا Host دیگر fan-out نمی‌کند؛ برای استقرار چندپردازه باید درخواست داخلی مجزا به هر Worker ارسال شود یا Restart چرخشی orchestrator اجرا گردد. فراخوانی این مسیر باید فقط از شبکه مدیریتی، پشت TLS معتبر و با Token مخصوص اپراتورهای مجاز انجام شود.
+
+## ۷. مجوز Scope و ثبت رخدادهای دسترسی
 
 برای خواندن رجیستری، داشتن Role مجاز به‌تنهایی کافی نیست. Access Token باید Scope دقیق `models:read` را نیز داشته باشد. نقش و Scope دو کنترل مستقل‌اند؛ شکست هرکدام پاسخ `403` تولید می‌کند.
 
-تمام تصمیم‌های Endpoint رجیستری، شامل نبود Bearer Token، تنظیم‌نبودن OIDC/رجیستری، Token نامعتبر، رد Role، رد Scope، موفقیت خواندن و خطای رجیستری، با یک `request_id` مستقل ثبت می‌شوند. رخدادها در جدول موجود `system_logs` با `event_type=security.authorization` ذخیره می‌شوند؛ در SQLite زمان ISO-8601 UTC و در PostgreSQL مقدار `TIMESTAMPTZ` است.
+تمام تصمیم‌های Endpoint رجیستری، شامل نبود Bearer Token، تنظیم‌نبودن OIDC/رجیستری، Token نامعتبر، رد Role، رد Scope، موفقیت خواندن و خطای رجیستری، با یک `request_id` مستقل ثبت می‌شوند. رخدادها در جدول موجود `system_logs` با `event_type=security.authorization` ذخیره می‌شوند؛ در SQLite زمان ISO-8601 UTC و در PostgreSQL مقدار `TIMESTAMPTZ` است. Endpoint چرخش کلید نیز رویدادهای درخواست، موفقیت یا شکست را با `event_type=security.credential_management` ثبت می‌کند. ابتدا رویداد intent ثبت می‌شود و تنها پس از موفقیت Audit عملیات Reload آغاز می‌شود.
 
 ساختار پیام Audit شامل outcome، reason، شناسه کاربر و issuer تأییدشده، Roleها، Scopeها و تعداد مدل‌های بازگردانده‌شده است. **Access Token، Refresh Token، Authorization Header، Secret دستگاه و متن خام خطا در رخداد ذخیره نمی‌شوند.** اگر Audit Store در دسترس نباشد، Endpoint با `503` متوقف می‌شود و دسترسی بدون ثبت رخداد موفق اعلام نمی‌شود.
 
@@ -100,6 +123,7 @@ API در صورت تنظیم OIDC، verifier را از Environment می‌ساز
 
 - این مخزن Identity Provider راه‌اندازی نمی‌کند و توکن صادر نمی‌کند.
 - رمز عبور کاربر، session، refresh token و password reset نگهداری یا مدیریت نمی‌شود.
+- Endpoint چرخش کلید فقط پردازه دریافت‌کننده درخواست را Refresh می‌کند؛ هماهنگی همه Workerها و Hostها بر عهده استقرار است.
 - JWT باید Access Token صادرشده برای Audience همین API باشد؛ ID Token را به‌جای Access Token نفرستید.
 - MFA، چرخه عمر حساب، فهرست کاربران، سیاست دعوت و حذف کاربر بر عهده Identity Provider است.
 - TLS termination، rate limiting، انتقال متمرکز رخدادها به SIEM، و secret rotation در Reverse Proxy/Deployment هنوز نیازمند پیکربندی عملیاتی‌اند. ثبت محلی تصمیم‌های دسترسی رجیستری در `system_logs` پیاده‌سازی شده است.
@@ -111,10 +135,11 @@ API در صورت تنظیم OIDC، verifier را از Environment می‌ساز
 | مسیر | هویت | سازوکار |
 |---|---|---|
 | `POST /api/v1/measurements` | دستگاه/درگاه حسگر | HMAC-SHA256، Timestamp، Nonce و Redis Replay Guard |
-| `GET /api/v1/admin/models` | کاربر انسانی | OIDC Access Token، JWKS، issuer/audience و Role |
+| `GET /api/v1/admin/models` | کاربر انسانی | OIDC Access Token، JWKS، issuer/audience، Role و Scope `models:read` |
+| `POST /api/v1/admin/device-keys/reload` | مدیر/اپراتور کلید | OIDC Access Token، Role مدیریتی، Scope `device-keys:rotate` و Audit |
  
 HMAC دستگاه Bearer Token نیست. JWT انسانی نیز جایگزین HMAC درخواست دستگاه نمی‌شود؛ هر دو باید در مرز مربوط خود بررسی شوند.
 
 ## ۹. آزمون
 
-`tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` پاسخ‌های 200/401/403/503، Role، Scope، ثبت رخداد و Fail-Closed هنگام خرابی Audit Store را می‌آزماید. آزمون SQLite و PostgreSQL نیز ذخیره رخداد را بررسی می‌کنند. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
+`tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` علاوه بر endpoint رجیستری، Role/Scope مسیر چرخش کلید، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر و توقف عملیات هنگام خرابی Audit Store را می‌آزماید. آزمون SQLite و PostgreSQL نیز ذخیره رخداد را بررسی می‌کنند. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
