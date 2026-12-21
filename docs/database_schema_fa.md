@@ -100,7 +100,7 @@ print(store.detection_count())
 
 در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
 
-**محدوده:** Schema و اتصال PostgreSQL اکنون عملیاتی/آزموده‌شده در CI هستند؛ Alembic Migration، backup/restore عملیاتی، نقش‌ها و least privilege، بار/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
+**محدوده:** PostgreSQL 16، Alembic baseline، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و آزمون DML-only Runtime در CI پوشش داده شده‌اند. Revisionهای incremental، backup encryption/Off-site، PITR/DR، load/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
 ## ۴. ذخیره تاریخچه پایش مدل
 
 خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
@@ -149,6 +149,22 @@ alembic current
 **نکته مهم:** Baseline نخستین عمداً downgrade مخرب ندارد، چون ممکن است روی دیتابیسی با داده قبلی اجرا شود. برای تست پاک‌سازی کامل، دیتابیس آزمایشی مستقل بسازید و آن را حذف کنید؛ روی دیتابیس عملیاتی `alembic downgrade base` اجرا نکنید. تغییرات Schema آینده باید با Revisionهای افزایشی و downgradeهای کنترل‌شده نوشته شوند.
 
 CI، Migration را روی SQLite و یک Schema ایزوله در PostgreSQL 16 دو بار اجرا می‌کند و انتظار دارد اجرای دوم idempotent باشد و جدول `model_monitoring_snapshots` نیز حاضر بماند.
+
+### Production: جداسازی حساب Migration و Runtime
+
+در Production، حساب برنامه نباید مجوز ساخت/تغییر جدول داشته باشد. فایل `src/iot_sensor_integrity/database/postgresql_roles.sql` دو نقش مستقل `iot_integrity_owner` و `iot_integrity_app` می‌سازد و مجوزهای runtime را محدود می‌کند. ابتدا آن را با حساب DBA اجرا و Passwordها را تعاملی تنظیم کنید؛ سپس:
+
+```bash
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity'
+alembic upgrade head
+
+export IOT_ENV=production
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity'
+```
+
+متغیر `IOT_POSTGRES_MIGRATION_URL` فقط برای Alembic است؛ API از `IOT_POSTGRES_URL` runtime استفاده می‌کند و در Production دیگر `PostgresStore.initialize()` را اجرا نمی‌کند. Health Check وجود جدول‌های ضروری را قبل از پذیرش داده بررسی می‌کند. راهنمای کامل Roleها، مجوز هر جدول و آزمون پذیرش در [راهنمای PostgreSQL Least Privilege](POSTGRESQL_LEAST_PRIVILEGE_FA.md) آمده است.
+
+در Development رفتار خودکار قبلی حفظ می‌شود. از حساب Owner در تنظیمات API یا Workerهای عملیاتی استفاده نکنید.
 
 ## ۷. پشتیبان‌گیری SQLite
 
