@@ -213,3 +213,40 @@ def test_online_state_snapshot_rejects_invalid_sensor_state(field, value, messag
 
     with pytest.raises(ValueError, match=message):
         monitor.load_state_dict(invalid)
+
+
+
+def test_online_state_file_save_and_load_restore_processing_continuity(tmp_path) -> None:
+    monitor = _monitor()
+    monitor.update_many("temperature", [20.1, None, 25.0, 25.5])
+    monitor.update("pressure", 101.5)
+    snapshot_path = tmp_path / "nested" / "state" / "online-monitor.json"
+
+    saved_path = monitor.save_state(snapshot_path)
+
+    assert saved_path == snapshot_path.resolve()
+    assert saved_path.is_file()
+
+    restored = _monitor()
+    restored.load_state(saved_path)
+    assert restored.state_dict() == monitor.state_dict()
+    assert restored.update("temperature", 26.0) == monitor.update("temperature", 26.0)
+
+
+def test_online_state_file_invalid_json_does_not_mutate_monitor(tmp_path) -> None:
+    snapshot_path = tmp_path / "broken.json"
+    snapshot_path.write_text("{invalid", encoding="utf-8")
+    monitor = _monitor()
+    monitor.update_many("pressure", [102.0, 103.0])
+    before = monitor.state_dict()
+
+    with pytest.raises(ValueError, match="not valid JSON"):
+        monitor.load_state(snapshot_path)
+    assert monitor.state_dict() == before
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), True, "1"])
+def test_online_state_file_rejects_invalid_lock_timeout(tmp_path, timeout) -> None:
+    monitor = _monitor()
+    with pytest.raises(ValueError, match="lock_timeout_seconds"):
+        monitor.save_state(tmp_path / "state.json", lock_timeout_seconds=timeout)

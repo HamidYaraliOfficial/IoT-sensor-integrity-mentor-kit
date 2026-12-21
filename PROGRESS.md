@@ -1418,3 +1418,12 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Restore ابتدا در ساختار موقت اعتبارسنجی می‌شود و فقط پس از موفقیت همهٔ حسگرها State زنده جایگزین می‌شود؛ تست Round-trip و رد Snapshot معیوب/ناسازگار اضافه شد.
 - [ ] ذخیره Snapshot در SQLite/Redis/PostgreSQL، قفل و نسخه‌گذاری مشترک Workerها، fan-out، امضای Snapshot و بازیابی توزیع‌شده هنوز پیاده‌سازی نشده است.
 - [ ] Consumer واقعی MQTT/HTTP و آزمون بار/Latency/حافظه/توان روی Gateway واقعی باقی است.
+
+
+## ذخیره فایل محلی و بازیابی اتمیک Online Monitor — ۲۱ دسامبر ۲۰۲۶
+
+- [x] `save_state(path)` Snapshot JSON-safe را در فایل موقت همان پوشه می‌نویسد، flush/fsync می‌کند و با `os.replace` به‌صورت اتمیک منتشر می‌کند.
+- [x] قفل فایل هم‌مسیر، عملیات خواندن/نوشتن همان فایل را سریالی می‌کند؛ فایل موقت با مجوز محدود ایجاد می‌شود.
+- [x] `load_state(path)` JSON را می‌خواند و از مسیر اعتبارسنجی `load_state_dict` عبور می‌دهد؛ JSON خراب نباید State زنده را تغییر دهد.
+- [x] تست‌های ذخیره/بازیابی، تداوم خروجی بعد از Restore، JSON نامعتبر و Timeout نامعتبر افزوده شدند.
+- [ ] Snapshot محلی، جایگزین Store مشترک چندWorker، امضای رمزنگاری‌شده، Version/CAS یا Merge State نیست؛ این موارد و آزمون بار/Edge باقی‌اند.

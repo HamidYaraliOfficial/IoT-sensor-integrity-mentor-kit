@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from math import isfinite
 
 import numpy as np
+from filelock import FileLock, Timeout
 
 
 @dataclass(frozen=True)
@@ -222,6 +223,86 @@ class OnlineSensorIntegrityMonitor:
             )
 
         self._states = restored_states
+        return self
+
+    @staticmethod
+    def _validate_snapshot_lock_timeout(lock_timeout_seconds: float) -> float:
+        if (
+            isinstance(lock_timeout_seconds, bool)
+            or not isinstance(lock_timeout_seconds, (int, float))
+            or not isfinite(float(lock_timeout_seconds))
+            or lock_timeout_seconds <= 0
+        ):
+            raise ValueError("lock_timeout_seconds must be finite and positive")
+        return float(lock_timeout_seconds)
+
+    def save_state(
+        self,
+        path: str | Path,
+        *,
+        lock_timeout_seconds: float = 10.0,
+    ) -> Path:
+        """Atomically save a single-monitor snapshot to a local JSON file.
+
+        The sibling lock coordinates file readers/writers using this same path.
+        It does not merge snapshots from independent workers or make update()
+        thread-safe. The temporary file is created with owner-only permissions.
+        """
+        timeout = self._validate_snapshot_lock_timeout(lock_timeout_seconds)
+        target = Path(path).expanduser().resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        lock = FileLock(f"{target}.lock", timeout=timeout)
+        temporary_name: str | None = None
+        try:
+            with lock:
+                descriptor, temporary_name = tempfile.mkstemp(
+                    prefix=f".{target.name}.",
+                    suffix=".tmp",
+                    dir=target.parent,
+                )
+                try:
+                    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                        json.dump(
+                            self.state_dict(),
+                            stream,
+                            ensure_ascii=False,
+                            allow_nan=False,
+                            sort_keys=True,
+                        )
+                        stream.write("\n")
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary_name, target)
+                    temporary_name = None
+                finally:
+                    if temporary_name is not None:
+                        try:
+                            os.unlink(temporary_name)
+                        except FileNotFoundError:
+                            pass
+        except Timeout as exc:
+            raise TimeoutError("timed out waiting for the online state file lock") from exc
+        return target
+
+    def load_state(
+        self,
+        path: str | Path,
+        *,
+        lock_timeout_seconds: float = 10.0,
+    ) -> OnlineSensorIntegrityMonitor:
+        """Load a local JSON snapshot under the same file lock and validate it."""
+        timeout = self._validate_snapshot_lock_timeout(lock_timeout_seconds)
+        target = Path(path).expanduser().resolve()
+        lock = FileLock(f"{target}.lock", timeout=timeout)
+        try:
+            with lock:
+                try:
+                    snapshot = json.loads(target.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    raise ValueError("online state snapshot is not valid JSON") from exc
+                self.load_state_dict(snapshot)
+        except Timeout as exc:
+            raise TimeoutError("timed out waiting for the online state file lock") from exc
         return self
 
     @staticmethod
