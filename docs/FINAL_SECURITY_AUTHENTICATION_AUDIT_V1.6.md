@@ -80,6 +80,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis از Hash ترکیب Device ID و Nonce ساخته می‌شود؛ Nonce خام در نام کلید ذخیره نمی‌شود.
 - خطای Redis به AuthenticationError تبدیل می‌شود؛ fallback به حافظه محلی خودکار انجام نمی‌شود.
 - خطای Key Provider و Secret نامعتبر با پیام عمومی کنترل می‌شود.
+- دو آزمون مستقل چرخش/ابطال و حفظ Mapping فعال هنگام Reload نامعتبر اضافه شدند.
 - Reload فایل Secret ابتدا نسخه جدید را کامل اعتبارسنجی می‌کند؛ در صورت شکست، Mapping فعال قبلی حفظ می‌شود.
 - حذف Key ID از فایل فقط پس از Reload موفق در هر پردازه اثر می‌کند؛ انتشار فایل باید اتمیک باشد و Refresh تمام Workerها جزو Runbook است.
 
@@ -93,7 +94,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.11، Python 3.12، Redis 7 Integration، PostgreSQL 16 Integration و API Integration. Job API تعداد ۱۱ تست را سبز کرد؛ Job PostgreSQL هشت تست و Job Redis تست رقابت Nonce را با موفقیت اجرا کردند. تست E2E `tests/integration/test_api_postgres_redis_e2e.py` درخواست را از FastAPI به Redis 7 و PostgreSQL 16 می‌برد؛ همان Nonce در ارسال دوم 401 می‌شود و تعداد رکوردهای ذخیره‌شده افزایش نمی‌یابد. این آزمون، مسیر پایه را پوشش می‌دهد؛ اما Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production هنوز آزموده نشده‌اند.
+روی Commit `b7e2e5f6cfaa78d46e6e8a42b55a84bfb220429d94050402b3ded436f9989315`، Python CI شماره `50741637854` با پنج Job موفق شد: Unit Test و Ruff در Python 3.11/3.12، Redis integration، API integration و PostgreSQL integration. آزمون E2E `tests/integration/test_api_postgres_redis_e2e.py` مسیر FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید؛ Nonce تکراری در ارسال دوم رد می‌شود و تعداد رکوردهای ذخیره‌شده افزایش نمی‌یابد. همچنین Clean OS acceptance شماره `50741637843` در هر چهار Runner Windows/Ubuntu × Python 3.11/3.12، Gitleaks شماره `50741637844`، ممیزی SBOM شماره `50741637826` و Synthetic Benchmark شماره `50741637868` موفق شدند. Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production همچنان آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
@@ -104,7 +105,7 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 | Redis integration (two independent clients) | Tested / CI success |
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
 | KMS/Vault/HSM adapter | Pending؛ فایل Secret فقط مسیر پایه است |
-| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور و تست شده؛ هماهنگی همه Workerها، endpoint مدیریتی، Audit/runbook عملیاتی و ابطال متمرکز باقی است |
+| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور، دو تست و Runbook مستند شده‌اند؛ endpoint مدیریتی، Audit اجرایی، هماهنگی همه Workerها/Hostها و ابطال متمرکز باقی است |
 | External Identity Provider / OIDC | External dependency; verifier implemented |
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
 | Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
@@ -133,6 +134,7 @@ Workflow شماره `50664764842` با هر پنج Job موفق شد: Python 3.1
 - `tests/test_auth.py`
 - `docs/SECURITY_AUTHENTICATION_FA.md`
 - `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`
+- `docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md`
 - `docs/diagrams/authentication_flow.mmd`
 
 </div>
