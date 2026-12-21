@@ -1378,3 +1378,12 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] پذیرش CPU/GPU و latency/throughput/RAM/Power روی Gateway واقعی.
 
 این Snapshot شواهد Commit کد را تثبیت می‌کند؛ Commitهای مستنداتی و بسته تحویل باید CI مخصوص خود را جداگانه بگذرانند.
+
+
+## تکمیل مسیر نرم‌افزاری CPU/GPU برای Deep Learning — ۲۱ دسامبر ۲۰۲۶
+
+- [x] آرگومان `device` در مسیرهای آموزش/پیش‌بینی CPU، auto و CUDA را پشتیبانی می‌کند؛ رفتار `auto` و خطای درخواست CUDA در نبود GPU تست‌پذیر شد.
+- [x] تست CUDA به‌صورت شرطی اضافه شد؛ در صورت وجود GPU در Runner اجرا می‌شود و در Runner فاقد GPU صریحاً Skip خواهد شد.
+- [x] راهنمای `docs/DEEP_LEARNING_BASELINES_V1.4.md` نصب CPU و Wheel سازگار GPU، کنترل `torch.cuda.is_available()` و مرز پذیرش را توضیح می‌دهد.
+- [x] Workflow موجود `deep-learning-validation.yml` با تغییر فایل تست PyTorch فعال می‌شود و مسیر CPU را روی GitHub-hosted Ubuntu اجرا می‌کند.
+- [ ] GPU واقعی، CUDA Driver/Wheel compatibility و latency/throughput/RAM/VRAM/Power روی Gateway هدف هنوز سخت‌افزاری تأیید نشده است.

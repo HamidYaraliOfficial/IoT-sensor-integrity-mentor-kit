@@ -3,8 +3,42 @@ name: Reproducible synthetic detector benchmark
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/iot_sensor_integrity/attacks/**'
+      - 'src/iot_sensor_integrity/detection/advanced_detectors.py'
+      - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
+      - 'src/iot_sensor_integrity/detection/statistical.py'
+      - 'src/iot_sensor_integrity/evaluation/event_metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
+      - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
+      - 'src/iot_sensor_integrity/evaluation/synthetic_benchmark.py'
+      - 'src/iot_sensor_integrity/features/**'
+      - 'src/iot_sensor_integrity/simulation/**'
+      - 'tests/test_*benchmark*.py'
+      - 'tests/test_*robustness*.py'
+      - 'tests/test_*event_metrics*.py'
+      - 'tests/test_simulation*.py'
+      - 'pyproject.toml'
   pull_request:
     branches: [main]
+    paths:
+      - 'src/iot_sensor_integrity/attacks/**'
+      - 'src/iot_sensor_integrity/detection/advanced_detectors.py'
+      - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
+      - 'src/iot_sensor_integrity/detection/statistical.py'
+      - 'src/iot_sensor_integrity/evaluation/event_metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
+      - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
+      - 'src/iot_sensor_integrity/evaluation/synthetic_benchmark.py'
+      - 'src/iot_sensor_integrity/features/**'
+      - 'src/iot_sensor_integrity/simulation/**'
+      - 'tests/test_*benchmark*.py'
+      - 'tests/test_*robustness*.py'
+      - 'tests/test_*event_metrics*.py'
+      - 'tests/test_simulation*.py'
+      - 'pyproject.toml'
   schedule:
     - cron: "11 6 * * 1"
   workflow_dispatch:

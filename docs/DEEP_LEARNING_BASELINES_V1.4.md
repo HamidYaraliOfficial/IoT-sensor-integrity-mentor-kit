@@ -24,3 +24,18 @@ MLP: (batch, features). مدل‌های توالی: (batch, time_steps, features
 
 ## محدودیت
 این نسخه baseline معماری و training loop است. Hyperparameter search، class weighting، calibration، uncertainty، XAI، benchmark چنددیتاستی، latency/memory profiling و cross-domain evaluation هنوز تکمیل نشده‌اند. تا اجرای این موارد هیچ ادعای Accuracy/F1 یا برتری علمی ارائه نمی‌شود.
+
+
+## انتخاب دستگاه CPU/GPU
+
+تابع‌های `train_classifier`، `train_autoencoder`، `predict_proba` و `reconstruction_scores` آرگومان `device` دارند:
+
+| مقدار | رفتار |
+|---|---|
+| `cpu` | اجرای صریح روی CPU؛ مناسب بازتولیدپذیری و Runnerهای عمومی |
+| `auto` | انتخاب CUDA وقتی PyTorch آن را در دسترس تشخیص دهد؛ در غیر این صورت CPU |
+| `cuda` | درخواست صریح GPU؛ اگر CUDA قابل استفاده نباشد، خطای روشن ایجاد می‌شود |
+
+برای مسیر CPU، نصب Extra زیر کافی است: `pip install -e ".[deep-learning]"`. برای GPU باید Wheel سازگار PyTorch را متناسب با سیستم‌عامل، نسخه CUDA و Driver نصب کنید؛ نصب Extra به‌تنهایی تضمین‌کننده فعال بودن CUDA نیست. پیش از اجرا `torch.cuda.is_available()` را کنترل و مقدار `device` برگشتی از تابع آموزش را در گزارش ثبت کنید.
+
+Workflow `deep-learning-validation.yml` مسیر CPU را روی Runner اوبونتو نصب و آزمایش می‌کند. تست CUDA در `tests/test_deep_learning_models.py` فقط هنگامی اجرا می‌شود که Runner واقعاً GPU قابل‌دسترسی داشته باشد؛ در Runner بدون GPU به‌صورت صریح Skip می‌شود. در نتیجه پشتیبانی نرم‌افزاری CPU/CUDA مستند شده، اما پذیرش GPU واقعی و سنجش latency، throughput، RAM/VRAM، توان و Driver روی سخت‌افزار هدف هنوز باز است.

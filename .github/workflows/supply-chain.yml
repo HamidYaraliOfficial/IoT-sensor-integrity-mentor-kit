@@ -3,8 +3,16 @@ name: Software supply chain audit (SBOM + vulnerabilities)
 on:
   push:
     branches: [main]
+    paths:
+      - 'pyproject.toml'
+      - 'requirements*.txt'
+      - '.github/workflows/supply-chain.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'pyproject.toml'
+      - 'requirements*.txt'
+      - '.github/workflows/supply-chain.yml'
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:

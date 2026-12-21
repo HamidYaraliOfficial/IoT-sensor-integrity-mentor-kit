@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from iot_sensor_integrity.detection.deep_learning import (
-    build_model, predict_proba, reconstruction_scores, train_autoencoder, train_classifier,
+    _resolve_device, build_model, predict_proba, reconstruction_scores, train_autoencoder, train_classifier,
 )
 
 torch = pytest.importorskip("torch", reason="PyTorch is an optional deep-learning dependency")
@@ -46,3 +46,32 @@ def test_autoencoder_training_and_reconstruction_scores_cpu():
 def test_invalid_model_kind_raises_even_before_torch_creation():
     with pytest.raises(ValueError):
         build_model("unknown", n_features=4)
+
+
+
+def test_auto_device_matches_available_backend():
+    selected = _resolve_device(torch, "auto")
+    expected = "cuda" if torch.cuda.is_available() else "cpu"
+    assert selected.type == expected
+
+
+def test_explicit_cuda_request_fails_clearly_without_gpu():
+    if torch.cuda.is_available():
+        pytest.skip("CUDA is available; positive CUDA path is tested separately")
+    with pytest.raises(RuntimeError, match="CUDA was requested but is not available"):
+        _resolve_device(torch, "cuda")
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA hardware is not available")
+def test_classifier_training_and_probabilities_cuda_when_available():
+    rng = np.random.default_rng(2026)
+    x = rng.normal(size=(48, 5)).astype(np.float32)
+    y = (x[:, 0] > 0).astype(np.int64)
+    fitted = train_classifier(
+        "mlp", x[:36], y[:36], x[36:], y[36:], epochs=2, patience=1,
+        batch_size=12, hidden_size=16, seed=17, device="cuda",
+    )
+    assert fitted["device"].startswith("cuda")
+    probabilities = predict_proba(fitted["model"], x[36:], device="cuda")
+    assert probabilities.shape == (12, 2)
+    np.testing.assert_allclose(probabilities.sum(axis=1), 1.0, atol=1e-5)
