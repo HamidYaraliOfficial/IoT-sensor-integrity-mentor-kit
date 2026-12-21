@@ -222,6 +222,11 @@ def create_app(
     if replay_guard is None:
         replay_guard, replay_client = _create_replay_guard()
         owns_replay_client = replay_client is not None
+    environment = os.getenv("IOT_ENV", "development").strip().lower()
+    production = environment in {"prod", "production"}
+    if production and isinstance(replay_guard, MemoryReplayGuard):
+        raise RuntimeError("MemoryReplayGuard is forbidden in production")
+
     if store is None:
         store = _create_store()
     if settings is None:
