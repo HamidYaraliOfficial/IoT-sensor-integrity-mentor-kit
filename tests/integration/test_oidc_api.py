@@ -463,3 +463,98 @@ def test_device_key_reload_endpoint_reports_uncertain_audit_after_reload(
         "device_key_reload_requested"
     ]
     assert "valid-token" not in audit_store.audit_events[0].to_message()
+
+
+def test_device_key_reload_endpoint_requires_bearer_and_audits_denial() -> None:
+    client = build_client(
+        verifier=FakeOIDCVerifier(),
+        registry=FakeRegistry(),
+    )
+    with client:
+        response = client.post("/api/v1/admin/device-keys/reload")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.headers["x-request-id"]
+    event = client.audit_store.audit_events[-1]
+    assert event.reason == "device_key_reload_missing_bearer"
+    assert event.outcome == "denied"
+
+
+def test_device_key_reload_endpoint_rejects_invalid_oidc_token() -> None:
+    client = build_client(
+        verifier=FakeOIDCVerifier(),
+        registry=FakeRegistry(),
+    )
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer invalid"},
+        )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    event = client.audit_store.audit_events[-1]
+    assert event.reason == "device_key_reload_invalid_token"
+    assert event.actor_sub is None
+    assert "invalid" not in event.to_message()
+
+
+def test_device_key_reload_endpoint_is_disabled_without_oidc_configuration(
+    monkeypatch,
+) -> None:
+    for name in (
+        "IOT_OIDC_ISSUER",
+        "IOT_OIDC_AUDIENCE",
+        "IOT_OIDC_JWKS_URL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    client = build_client(verifier=None, registry=FakeRegistry())
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 503
+    event = client.audit_store.audit_events[-1]
+    assert event.reason == "device_key_reload_oidc_not_configured"
+    assert event.outcome == "denied"
+
+
+def test_device_key_reload_endpoint_supports_a_separately_configured_operator_role(
+    monkeypatch,
+) -> None:
+    import json
+
+    operator = UserPrincipal(
+        subject="security-operator-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"security-operator"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "security-operator-01"},
+    )
+    monkeypatch.setenv("IOT_OIDC_KEY_ROTATION_ROLES", "security-operator")
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON_FILE", raising=False)
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        json.dumps(
+            {"sensor-01": {"key-v2": "device-key-v2-secret-with-at-least-32-bytes"}}
+        ),
+    )
+    client = build_client(
+        verifier=FakeOIDCVerifier(operator),
+        registry=FakeRegistry(),
+    )
+
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["scope"] == "this_api_process"
+    assert client.audit_store.audit_events[-1].reason == "device_key_reload_succeeded"
