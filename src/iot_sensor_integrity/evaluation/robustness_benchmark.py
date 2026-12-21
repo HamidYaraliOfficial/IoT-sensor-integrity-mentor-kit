@@ -245,21 +245,17 @@ def run_robustness_benchmark(
                     .generate_state(1)[0]
                 )
                 perturbed, perturbation = apply_sensor_perturbation(
-                    data[["sensor_id", "sample_index", "value"]].assign(
-                        label=data["label"].to_numpy()
-                    ),
+                    data[["sensor_id", "sample_index", "value"]],
                     scenario=scenario,
                     seed=scenario_seed,
                     calibration_samples=calibration_samples,
                 )
                 # Only the three declared detector inputs are passed onward.
                 detector_inputs = perturbed[["sensor_id", "sample_index", "value"]]
-                started = perf_counter()
                 predictions, elapsed_by_detector = predict_detectors_without_ground_truth(
                     detector_inputs,
                     calibration_samples=calibration_samples,
                 )
-                total_prediction_seconds = perf_counter() - started
                 perturbation_bytes = perturbed["value"].to_numpy(dtype="<f8").tobytes()
                 perturbation_key = f"{dataset_key}-{scenario}"
                 perturbation_hashes[perturbation_key] = hashlib.sha256(
