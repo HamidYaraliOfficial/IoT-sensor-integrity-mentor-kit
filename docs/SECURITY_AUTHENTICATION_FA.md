@@ -4,7 +4,7 @@
 
 ## ۱. وضعیت فعلی و مرزبندی
 
-در وضعیت فعلی مخزن، احراز هویت دستگاه با HMAC-SHA256 و API اختیاری FastAPI برای HTTP ingestion پیاده‌سازی شده‌اند. مسیر `POST /api/v1/measurements` بایت‌های خام را پیش از JSON parsing امضا‌سنجی می‌کند، Nonce را کنترل و داده را به Store ارسال می‌کند. برای کاربران انسانی نیز اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی و کنترل نقش در مسیر `GET /api/v1/admin/models` پیاده‌سازی شده است؛ صدور توکن، صفحه ورود و مدیریت حساب همچنان بر عهده IdP خارجی است.
+در وضعیت فعلی مخزن، احراز هویت دستگاه با HMAC-SHA256 و API اختیاری FastAPI برای HTTP ingestion پیاده‌سازی شده‌اند. مسیر `POST /api/v1/measurements` بایت‌های خام را پیش از JSON parsing امضا‌سنجی می‌کند، Nonce را کنترل و داده را به Store ارسال می‌کند. برای کاربران انسانی نیز اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی برای `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` پیاده‌سازی شده است؛ مسیر چرخش کلید به Role مدیریتی و Scope اختصاصی `device-keys:rotate` نیاز دارد. صدور توکن، صفحه ورود و مدیریت حساب همچنان بر عهده IdP خارجی است.
 
 سه مفهوم را با هم اشتباه نگیرید:
 
@@ -26,7 +26,8 @@
 | Replay Guard | جلوگیری از استفاده مجدد از nonce | Memory محدود + Redis اتمیک و fail-closed؛ Redis 7 در CI تست می‌شود |
 | HTTP Ingestion | دریافت داده امضاشده | FastAPI؛ raw-body HMAC، validation، ۱ MB و ۵۰۰۰ رکورد limit |
 | Secret Manager | نگهداری امن کلیدهای بلندمدت | Environment یا فایل mount‌شده؛ Reload فایل‌محور برای چرخش پایه؛ اتصال KMS/Vault/HSM هنوز پیاده‌سازی نشده |
-| User Identity / RBAC | احراز هویت کاربر انسانی با Access Token خارجی و Role check در مدل‌رجیستری | پیاده‌سازی پایه؛ IdP و چرخه حساب خارجی |
+| User Identity / RBAC | احراز هویت کاربر انسانی با Access Token خارجی؛ Role و Scope برای دو مسیر مدیریتی | OIDC Resource Server؛ IdP و چرخه حساب خارجی |
+| Device Key Administration | Reload/ابطال فایل‌محور در همان پردازه | `POST /api/v1/admin/device-keys/reload` با Role و `device-keys:rotate` و Audit |
 | JWT/OIDC Token Issuance | صدور/تمدید توکن کاربر | در مخزن صادر نمی‌شود؛ Access Token خارجی اعتبارسنجی می‌شود |
 
 ## ۳. اجزای یک درخواست امضاشده
@@ -152,9 +153,23 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 
 صدور Access/Refresh Token، ورود با Password، ثبت‌نام، MFA، Session و Password Reset هنوز پیاده‌سازی نشده‌اند و باید در IdP انجام شوند.
 
-## ۹. لاگ و Audit
+## ۹. مدیریت کلید دستگاه از مسیر OIDC
 
-Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با Request ID ثبت می‌کند. Device ID تنها پس از HMAC معتبر به رویداد افزوده می‌شود؛ شناسه ادعایی از درخواست ردشده هرگز به‌عنوان هویت تأییدشده ذخیره نمی‌شود. در Batch موفق، Measurement و Audit متناظر در یک Transaction ثبت می‌شوند. پیام Audit فقط Metadata محدود (نوع منبع، نتیجه، HTTP status و تعداد رکوردها) را نگه می‌دارد و شامل Body، Secret، Signature یا Nonce نیست. Audit انسانی Model Registry نیز با هویت/Role/Scope تأییدشده ثبت می‌شود. انتقال مرکزی SIEM، WORM/tamper-evident storage و Retention عملیاتی همچنان لازم‌اند.
+مسیر `POST /api/v1/admin/device-keys/reload` با همان OIDC Verifier کار می‌کند اما مجوز مستقل دارد:
+
+- Roleهای مجاز از `IOT_OIDC_KEY_ROTATION_ROLES` خوانده می‌شوند؛ مقدار پیش‌فرض `administrator` است.
+- Scope دقیق `device-keys:rotate` اجباری است؛ Scope مشاهده مدل (`models:read`) جایگزین آن نیست.
+- Access Token، Issuer، Audience، امضا و زمان اعتبار مطابق تنظیمات OIDC بررسی می‌شوند.
+- پس از موفقیت مجوزدهی، رویداد intent قبل از تغییر کلید ثبت می‌شود. در صورت شکست ثبت Audit، Reload انجام نمی‌شود.
+- `DeviceKeyStore.reload_from_environment()` کل فایل را اعتبارسنجی و Mapping همان پردازه را اتمیک جایگزین می‌کند؛ در صورت شکست، Mapping قبلی حفظ می‌شود.
+- پس از عملیات، رویداد موفقیت یا شکست در `system_logs` با `event_type=security.credential_management` ثبت می‌شود.
+- پاسخ موفق `scope=this_api_process` دارد؛ هیچ fan-out خودکاری به Worker یا Host دیگر انجام نمی‌شود. برای چند Worker باید مسیر داخلی هر Worker جداگانه فراخوانی شود یا orchestrator از Restart چرخشی استفاده کند.
+
+این Endpoint را فقط پشت TLS معتبر و روی شبکه مدیریتی محدود قرار دهید. این مسیر جایگزین KMS/Vault/HSM، watcher، کنترل‌کننده توزیع‌شده یا مدیریت مرکزی کلید نیست.
+
+## ۱۰. لاگ و Audit
+
+Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با Request ID ثبت می‌کند. Device ID تنها پس از HMAC معتبر به رویداد افزوده می‌شود؛ شناسه ادعایی از درخواست ردشده هرگز به‌عنوان هویت تأییدشده ذخیره نمی‌شود. در Batch موفق، Measurement و Audit متناظر در یک Transaction ثبت می‌شوند. پیام Audit فقط Metadata محدود (نوع منبع، نتیجه، HTTP status و تعداد رکوردها) را نگه می‌دارد و شامل Body، Secret، Signature یا Nonce نیست. Audit انسانی Model Registry و عملیات Reload کلید نیز با هویت/Role/Scope تأییدشده ثبت می‌شوند. رخداد Reload شامل Secret یا Token نیست. انتقال مرکزی SIEM، WORM/tamper-evident storage و Retention عملیاتی همچنان لازم‌اند.
 
 ## ۱۰. تهدیدها و محدودیت‌ها
 
@@ -191,8 +206,9 @@ Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با
 - `MemoryReplayGuard`: کنترل Replay تک‌پردازه‌ای و محدود.
 - `RedisReplayGuard`: آداپتور اختیاری برای کنترل اتمیک مشترک.
 - `AuthSettings`: کنترل Clock Skew و حداقل TTL امن.
-- `create_app`: endpointهای `POST /api/v1/measurements`، `GET /healthz` و `GET /api/v1/admin/models` با OIDC/RBAC اختیاری.
+- `create_app`: endpointهای `POST /api/v1/measurements`، `GET /healthz`، `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` با OIDC/RBAC اختیاری.
 - `OIDCVerifier`: اعتبارسنجی Access Token با JWKS، issuer/audience، exp/iat و الگوریتم نامتقارن مجاز.
+- `SecurityAuditEvent`: ثبت تصمیم‌های ingestion، authorization و credential management در `system_logs`.
 - `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
 برای توضیح خط‌به‌خط به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و برای اتصال IdP به `docs/OIDC_RBAC_FA.md` مراجعه کنید. ورود/ثبت‌نام و مدیریت حساب در IdP خارجی انجام می‌شود؛ صدور/تمدید JWT در این مخزن وجود ندارد.
