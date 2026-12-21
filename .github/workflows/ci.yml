@@ -152,6 +152,64 @@ jobs:
       - name: Lint
         run: ruff check src tests
 
+  timescale-integration:
+    runs-on: ubuntu-latest
+    services:
+      timescale:
+        image: timescale/timescaledb:2.32.1-pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: iot-test-only
+          POSTGRES_DB: iot_timescale_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iot_timescale_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      IOT_TIMESCALE_URL: postgresql+psycopg://postgres:iot-test-only@localhost:5432/iot_timescale_test
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install package and TimescaleDB integration dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,database]"
+      - name: Install PostgreSQL 16 client utilities
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl gnupg
+          sudo install -d /usr/share/keyrings
+          curl --fail --location --silent --show-error \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/postgresql.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          pg_dump --version
+          pg_restore --version
+          pg_dump --version | grep -Eq ' 16\.'
+          pg_restore --version | grep -Eq ' 16\.'
+      - name: Test TimescaleDB hypertable conversion and safety guards
+        run: pytest -q tests/test_timescale_config.py tests/integration/test_timescale_hypertable.py
+      - name: Lint
+        run: ruff check src tests
+
   api-integration:
     runs-on: ubuntu-latest
     services:
