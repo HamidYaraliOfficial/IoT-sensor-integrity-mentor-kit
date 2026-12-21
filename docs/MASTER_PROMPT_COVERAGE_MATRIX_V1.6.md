@@ -30,7 +30,7 @@
 | ۸ | استاندارد ساختار محتوای هر جلسه | Partial | ۱۹ جزوه و ۱۹ deck شش‌اسلایدی | افزودن منابع دقیق، کد قابل اجرا، داده و rubric عددی |
 | ۹ | ماژول صفر: معرفی مسابقه و مسیر پروژه | Partial | Module_00 | افزودن سخنرانی کامل، تمرین، داده و پاسخ‌نامه جامع |
 | ۱۰ | ماژول یک: مبانی IoT | Partial | Module_01 | تکمیل پروتکل‌ها، sensor data contract و کارگاه عملی |
-| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، HMAC/HTTP ingestion، `RedisReplayGuard`، OIDC/RBAC، Reload اتمیک فایل Secret و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 | آزمون آداپتور و CI اضافه شده؛ Broker واقعی، mTLS/ACL دستگاه‌ها، KMS/Vault، هماهنگی چرخش چند Worker، IdP/MFA و عملیات Production باقی است |
+| ۱۱ | ماژول دو: امنیت IoT و یکپارچگی داده | Partial / بهبود‌یافته در v1.6 | Module_02، HMAC/HTTP ingestion، `RedisReplayGuard`، `RedisSlidingWindowRateLimiter` با Lua اتمیک، OIDC/RBAC، Reload اتمیک فایل Secret و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 | تست واقعی Redis 7 برای Replay/Rate Limit و Broker موقت Mosquitto با mTLS/ACL در CI موفق؛ Broker Production، KMS/Vault، هماهنگی چرخش چند Worker، IdP/MFA و عملیات باقی‌اند |
 | ۱۲ | ماژول سه: مدل تهدید و طبقه‌بندی حملات | Partial | Module_03، attack matrix | توسعه threat scenario و ارزیابی پوشش تهدید |
 | ۱۳ | ماژول چهار: Time-Series Analysis | Partial | Module_04، نمودارها | آزمایش seasonality، lag، missingness و drift طبیعی |
 | ۱۴ | ماژول پنج: پردازش و آماده‌سازی داده | Partial | Module_05، data dictionary | Pipeline اجرایی با testهای schema/units/time |
@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks، SBOM/CVE و CI/OS acceptance موفق؛ Reload اتمیک فایل Secret برای چرخش/ابطال پایه اضافه و تست شد | SAST عمیق، KMS lifecycle، هماهنگی چند Worker و Production hardening باز است |
 | ۱۳۳ | Software Supply Chain | Partial / SBOM + third-party audit PASS | CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث با pip-audit ممیزی و صفر CVE شناخته‌شده؛ Artifact در Run #50690503754 | provenance، SLSA attestation، SBOM signing و base-image inventory باقی‌اند |
-| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC + credential management endpoint | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role و `models:read`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result | IdP/Login/MFA، Token issuance/refresh در IdP، fan-out هماهنگ چند Worker/Host، KMS/Vault، SIEM مرکزی، TLS/Rate Limit عملیاتی و authorization per-model باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC + credential management endpoint | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role و `models:read`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result | IdP/Login/MFA، Token issuance/refresh در IdP، fan-out هماهنگ چند Worker/Host، KMS/Vault، SIEM مرکزی، TLS termination، rate policy tuning زیر بار میدانی، Gateway-level/IP limits و authorization per-model باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -247,7 +247,7 @@
 
 در Workflow شماره `50664764842` هر پنج Job (Python 3.11، Python 3.12، Redis، PostgreSQL و API) موفق شدند. Job API یازده تست را، PostgreSQL هشت تست را و Redis آزمون Race را اجرا کرد. تست API مسیرهای امضای معتبر، Replay، دستکاری بدنه، جعل Device ID، Ground Truth، Timestamp نامعتبر، Query String، بدنه بزرگ و سیاست Production را پوشش می‌دهد. E2E نیز FastAPI→Redis 7→PostgreSQL 16 را به‌صورت واقعی آزموده است.
 
-**قید علمی:** Redis 7 با Claim رقابتی ۱۶ Worker و PostgreSQL 16 با درج/rollback واقعی در CI آزموده می‌شوند. API E2E مسیر پایه دستگاه تا Database را پوشش می‌دهد، اما Gateway سخت‌افزاری، TLS termination، rate limiting توزیع‌شده، Failover، persistence، ACL/TLS، latency و بار Production همچنان باز هستند.
+**قید علمی:** Redis 7 با Claim رقابتی ۱۶ Worker و PostgreSQL 16 با درج/rollback واقعی در CI آزموده می‌شوند. API E2E مسیر پایه دستگاه تا Database را پوشش می‌دهد و Rate Limiter نیز با ۱۶ تلاش هم‌زمان در دو Client مستقل آزمایش می‌شود؛ Gateway سخت‌افزاری، TLS termination، Redis Failover/persistence/ACL/TLS، تنظیم ظرفیت میدانی، latency و بار Production همچنان باز هستند.
 
 
 
@@ -277,7 +277,8 @@
 
 | شناسه/دامنه | وضعیت | شاهد کد و آزمون | اقلام باقی‌مانده |
 |---|---|---|---|
-| Device HTTP API | پیاده‌سازی پایه | `src/iot_sensor_integrity/api/app.py`؛ `POST /api/v1/measurements` و `GET /healthz` | TLS termination، نرخ‌محدودسازی توزیع‌شده و استقرار Production |
+| Per-device rate limiting | پیاده‌سازی‌شده و CI-tested | `RedisSlidingWindowRateLimiter` با Lua اتمیک، بودجه مشترک چند Worker، 429/Retry-After؛ ۱۶ تلاش هم‌زمان در دو Client Redis 7 | تنظیم ظرفیت بر اساس ترافیک میدانی و محدودیت IP/global در Gateway |
+| Device HTTP API | پیاده‌سازی پایه / Redis Rate Limit افزوده | `POST /api/v1/measurements`؛ HMAC، Replay Guard، پنجره لغزان Redis Lua بر اساس Device ID تأییدشده، 429/Retry-After و Health Check؛ تست دو Client/۱۶ تلاش در Redis 7 | TLS termination، tuning زیر بار واقعی، IP/global limits در Gateway و استقرار Production |
 | HMAC قبل از Parse | پیاده‌سازی‌شده | امضای بایت‌های خام قبل از JSON parsing | کلید و کد دستگاه باید در محیط امن نگهداری شوند |
 | اندازه/Batch Limit | پیاده‌سازی‌شده | حداکثر ۱ MB و ۵۰۰۰ رکورد؛ کنترل در حین stream | WAF و rate limit در Gateway |
 | عدم پذیرش Ground Truth | پیاده‌سازی‌شده | رد label، attack_type، original_value و فیلدهای مدل | Audit مستقل پذیرش/رد برای Production |
@@ -296,7 +297,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry و مدیریت کلید در main پیاده‌سازی شده‌اند؛ Model Registry به Role و Scope `models:read` و Key Reload به Role مدیریتی (پیش‌فرض administrator) و Scope `device-keys:rotate` نیاز دارد. رویدادهای درخواست، موفقیت و شکست Reload در `system_logs` با `security.credential_management` ثبت می‌شوند. Reload فقط پردازه دریافت‌کننده را تغییر می‌دهد؛ fan-out همه Workerها، IdP/Login/MFA، صدور/تمدید Token، KMS/Vault و SIEM مرکزی خارج از پیاده‌سازی جاری‌اند؛ پل MQTT 5 پیاده شده اما Broker واقعی، mTLS/ACL دستگاه‌ها و پذیرش عملیاتی آن باقی است.
+- API دریافت دستگاه با HMAC، Redis Replay Guard، Redis sliding-window rate limiter و OIDC/JWT Resource Server برای Model Registry و مدیریت کلید در main پیاده‌سازی شده‌اند. Rate Limit بر Device ID پس از HMAC معتبر اعمال و در خرابی Redis Fail-Closed است. Model Registry به Role و Scope `models:read` و Key Reload به Role مدیریتی و Scope `device-keys:rotate` نیاز دارد. رویدادهای تصمیم‌ها در Audit ثبت می‌شوند. Reload فقط پردازه دریافت‌کننده را تغییر می‌دهد؛ fan-out همه Workerها، IdP/Login/MFA، صدور/تمدید Token، KMS/Vault و SIEM مرکزی باقی‌اند؛ پل MQTT 5 در CI با Mosquitto mTLS/ACL آزمایش شده، اما Broker Production و پذیرش میدانی لازم است.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
