@@ -439,8 +439,8 @@
 | PostgreSQL custom backup | Implemented | `backup_postgres_database` با `pg_dump --format=custom`، انتشار بدون overwrite، فایل و Manifest با مجوز owner-only | Backup encryption و ذخیره Off-site |
 | Secret handling | Implemented baseline | حذف Password از آرگومان ابزار و استفاده از PGPASSFILE موقت با mode 0600 | اتصال مستقیم KMS/Vault و سخت‌سازی credential lifecycle |
 | Artifact integrity | Implemented / CI | Manifest حاوی size، SHA-256، Database Name و UTC؛ Verify با `pg_restore --list` | امضای کلیددار Manifest و attestation |
-| Safe restore | Implemented / CI planned | دیتابیس مقصد از قبل ساخته‌شده، نام مقصد با confirmation دقیق، رد system DB و مقصد دارای جدول/schema کاربر؛ عدم استفاده از `--clean`/`--create` | Restore drill زمان‌دار، بازیابی PITR/WAL و DR |
-| Real PostgreSQL acceptance | Pending CI run for current changes | آزمون مبدأ/مقصد مستقل در PostgreSQL 16 با `pg_dump` و `pg_restore` واقعی | نتیجه فقط پس از تکمیل Workflow همین commit قابل اعلام است |
+| Safe restore | Implemented / CI passed | PostgreSQL 16.16؛ مقصد خالی و نام دقیق تأییدشده، رد system DB و مقصد دارای جدول/schema کاربر؛ عدم استفاده از `--clean`/`--create`؛ بازیابی دو ردیف و کنترل محتوا | Restore drill زمان‌دار، بازیابی PITR/WAL و DR |
+| Real PostgreSQL acceptance | PASS / CI | PostgreSQL 16.16 + Client 16.16؛ ۱۶ تست PostgreSQL موفق، شامل Backup/Verify/Restore و رد مقصد غیرخالی؛ Ruff موفق | آزمون زمان‌بندی‌شده Restore، PITR/WAL و RPO/RTO در محیط عملیاتی هنوز لازم است |
 
 Restore در صورت شکست میانی ممکن است مقصد را جزئاً پر کند؛ ابزار آن را حذف یا پاک‌سازی خودکار نمی‌کند. اپراتور باید مقصد آزمایشی را حذف و از نو بسازد. وجود این CLI به‌معنی رمزنگاری فایل Backup، نگهداری Off-site، PITR یا DR کامل نیست.
 
