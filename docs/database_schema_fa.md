@@ -6,7 +6,7 @@
 
 **SQLite:** مسیر مقدماتی و قابل حمل برای آموزش و آزمایش محلی. فایل Schema رسمی در `src/iot_sensor_integrity/database/schema.sql` نگهداری می‌شود.
 
-**PostgreSQL:** آداپتور اختیاری `PostgresStore` با SQLAlchemy و psycopg در `src/iot_sensor_integrity/database/postgres_store.py` اضافه شده است. Schema مستقل `schema_postgres.sql` دارد و ثبت دستگاه، حسگر، سناریو، رخداد و اندازه‌گیری را در یک تراکنش انجام می‌دهد. Integration Test با PostgreSQL 16 در CI اجرا می‌شود. **TimescaleDB** و Hypertable هنوز فعال یا benchmark نشده‌اند.
+**PostgreSQL:** آداپتور اختیاری `PostgresStore` با SQLAlchemy و psycopg در `src/iot_sensor_integrity/database/postgres_store.py` اضافه شده است. Schema مستقل `schema_postgres.sql` دارد و ثبت دستگاه، حسگر، سناریو، رخداد و اندازه‌گیری را در یک تراکنش انجام می‌دهد. Integration Test با PostgreSQL 16 در CI اجرا می‌شود. تبدیل اختیاری `sensor_measurements` به TimescaleDB Hypertable با فرمان مستقل `iot-integrity-db enable-timescale` پیاده‌سازی و روی TimescaleDB 2.32.1/PostgreSQL 16.16 آزموده شده است؛ این قابلیت به‌صورت پیش‌فرض فعال نیست.
 
 ## ۲. جداول اصلی
 
@@ -100,7 +100,7 @@ print(store.detection_count())
 
 در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
 
-**محدوده:** PostgreSQL 16، Alembic Baseline و Revision افزایشی 0002، تست Upgrade/Downgrade، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و آزمون DML-only Runtime در CI پوشش داده شده‌اند. Revisionهای آینده، backup encryption/Off-site، PITR/DR، load/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
+**محدوده:** PostgreSQL 16، Alembic Baseline و Revision افزایشی 0002، تست Upgrade/Downgrade، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و تبدیل اختیاری TimescaleDB Hypertable در CI پوشش داده شده‌اند. Revisionهای دامنه‌ای آینده، backup encryption/Off-site، PITR/DR، load/throughput benchmark و سیاست‌های Compression/Retention/Continuous Aggregate هنوز تکمیل نشده‌اند.
 ## ۴. ذخیره تاریخچه پایش مدل
 
 خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
@@ -149,6 +149,10 @@ Revision `0001_schema_baseline` یک Baseline idempotent دارد: فایل `sch
 **نکته مهم:** Baseline نخستین عمداً downgrade مخرب ندارد، چون ممکن است روی دیتابیسی با داده قبلی اجرا شود. Revision `0002` فقط ایندکس خودش را حذف و دوباره ایجاد می‌کند؛ `downgrade 0001_schema_baseline` ایندکس Audit را حذف می‌کند، اما جداول داده را حذف نمی‌کند. برای پاک‌سازی کامل، دیتابیس آزمایشی مستقل را حذف کنید؛ روی دیتابیس عملیاتی `alembic downgrade base` اجرا نکنید. Revisionهای بعدی باید افزایشی و با downgrade محدود و قابل‌بازگشت طراحی شوند.
 
 CI اجرای دوبارهٔ Baseline و Upgrade/Downgrade/Re-upgrade Revision 0002 را روی SQLite و PostgreSQL 16 ایزوله آزمایش می‌کند؛ وجود/حذف ایندکس Audit و حفظ جداول داده بررسی می‌شوند. اجرای Migration با Owner URL نیز بدون Connection تزریقی آزموده می‌شود.
+
+### فعال‌سازی اختیاری TimescaleDB
+
+برای تبدیل جدول اندازه‌گیری‌ها، از فرمان مستقل `iot-integrity-db enable-timescale` استفاده کنید. این فرمان به Extension نصب‌شدهٔ TimescaleDB با نسخه حداقل 2.32.1، Backup معتبر از همان دیتابیس، تأیید نام مقصد و نقش مالک Schema نیاز دارد. قبل از تبدیل، Primary Key از `(measurement_id)` به `(measurement_id, event_time)` تغییر می‌کند تا محدودیت Unique Index در Hypertable رعایت شود. تبدیل در Migration پایه یا Startup برنامه اجرا نمی‌شود. راهنمای مرحله‌به‌مرحله، پیامد کلید مرکب، نگهداری و CI در [راهنمای TimescaleDB Hypertable](TIMESCALEDB_HYPERTABLE_FA.md) است.
 
 ### Production: جداسازی حساب Migration و Runtime
 
