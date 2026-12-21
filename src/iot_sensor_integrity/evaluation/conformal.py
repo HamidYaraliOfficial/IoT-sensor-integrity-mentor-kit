@@ -102,6 +102,105 @@ def predict_conformal_sets(
     ]
 
 
+def conformal_abstention_decisions(prediction_sets: Any) -> list[int | None]:
+    """Return a class only for singleton conformal sets; otherwise abstain.
+
+    Empty and multi-class sets are deliberately mapped to None. This keeps
+    uncertainty from being silently converted into an arbitrary argmax label.
+    """
+    try:
+        sets = list(prediction_sets)
+    except TypeError as exc:
+        raise ValueError("prediction_sets must be an iterable of class-index sets") from exc
+    if not sets:
+        raise ValueError("at least one prediction set is required")
+
+    decisions: list[int | None] = []
+    for prediction_set in sets:
+        try:
+            values = list(prediction_set)
+        except TypeError as exc:
+            raise ValueError("each prediction set must be iterable") from exc
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, np.integer))
+            for value in values
+        ):
+            raise ValueError("prediction set class indices must be integers")
+        normalized = [int(value) for value in values]
+        if any(value < 0 for value in normalized):
+            raise ValueError("prediction set class indices must be non-negative")
+        if len(set(normalized)) != len(normalized):
+            raise ValueError("prediction sets must not contain duplicate class indices")
+        decisions.append(normalized[0] if len(normalized) == 1 else None)
+    return decisions
+
+
+def selective_classification_metrics(
+    y_true: Any,
+    decisions: Any,
+) -> dict[str, float | int | None]:
+    """Report coverage and error only over non-abstained conformal decisions.
+
+    Selective coverage is the fraction of samples receiving a singleton class
+    prediction. Selective accuracy/risk are None when no sample is accepted,
+    avoiding a misleading zero-accuracy claim for an empty prediction policy.
+    """
+    labels = np.asarray(y_true)
+    if labels.ndim != 1 or labels.size == 0:
+        raise ValueError("y_true must be a non-empty one-dimensional array")
+    try:
+        integer_labels = labels.astype(int)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("class labels must be integer indices") from exc
+    if not np.equal(labels, integer_labels).all() or (integer_labels < 0).any():
+        raise ValueError("class labels must be non-negative integer indices")
+
+    try:
+        selected = list(decisions)
+    except TypeError as exc:
+        raise ValueError("decisions must be an iterable") from exc
+    if len(selected) != len(integer_labels):
+        raise ValueError("decisions must be aligned with y_true")
+
+    accepted_values: list[int] = []
+    accepted_labels: list[int] = []
+    for label, decision in zip(integer_labels, selected, strict=True):
+        if decision is None:
+            continue
+        if isinstance(decision, bool) or not isinstance(decision, (int, np.integer)):
+            raise ValueError("each accepted decision must be an integer class index")
+        decision_value = int(decision)
+        if decision_value < 0:
+            raise ValueError("decision class indices must be non-negative")
+        accepted_values.append(decision_value)
+        accepted_labels.append(int(label))
+
+    accepted_count = len(accepted_values)
+    correct_count = sum(
+        predicted == actual
+        for predicted, actual in zip(accepted_values, accepted_labels, strict=True)
+    )
+    selective_accuracy = (
+        correct_count / accepted_count if accepted_count else None
+    )
+    return {
+        "n_samples": int(len(integer_labels)),
+        "accepted_count": accepted_count,
+        "abstained_count": int(len(integer_labels) - accepted_count),
+        "selective_coverage": float(accepted_count / len(integer_labels)),
+        "abstention_rate": float(1.0 - accepted_count / len(integer_labels)),
+        "correct_accepted_count": int(correct_count),
+        "selective_accuracy": (
+            float(selective_accuracy) if selective_accuracy is not None else None
+        ),
+        "selective_risk": (
+            float(1.0 - selective_accuracy)
+            if selective_accuracy is not None
+            else None
+        ),
+    }
+
+
 def conformal_classification_metrics(y_true: Any, prediction_sets: Any) -> dict[str, float | int]:
     """Summarize empirical coverage and prediction-set efficiency.
 
