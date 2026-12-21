@@ -167,7 +167,7 @@ def test_device_mqtt_message_is_authenticated_and_committed_via_http_api() -> No
         publisher.tls_insecure_set(False)
         publisher.on_connect = (
             lambda _client, _userdata, _flags, reason_code, _properties:
-            connect_event.set() if int(reason_code) == 0 else None
+            connect_event.set() if reason_code == 0 else None
         )
         publisher.connect(host, broker_port, keepalive=30)
         publisher.loop_start()
