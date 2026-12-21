@@ -437,6 +437,17 @@ def main(argv: list[str] | None = None) -> int:
     restore.add_argument("--database-url-env", default="IOT_POSTGRES_URL")
     restore.add_argument("--confirm-database", required=True)
 
+    timescale = commands.add_parser(
+        "enable-timescale",
+        help="convert sensor measurements into a TimescaleDB hypertable (requires a verified backup)",
+    )
+    timescale.add_argument("--verified-backup", required=True)
+    timescale.add_argument("--confirm-database", required=True)
+    timescale.add_argument(
+        "--database-url-env", default="IOT_POSTGRES_MIGRATION_URL"
+    )
+    timescale.add_argument("--chunk-interval", default="7 days")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "backup":
@@ -448,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "verify":
             result = verify_postgres_backup(args.artifact)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-        else:
+        elif args.command == "restore":
             result = restore_postgres_database(
                 args.artifact,
                 _database_url_from_environment(args.database_url_env),
@@ -465,6 +476,16 @@ def main(argv: list[str] | None = None) -> int:
                     sort_keys=True,
                 )
             )
+        else:
+            from .timescale import enable_sensor_measurements_hypertable
+
+            result = enable_sensor_measurements_hypertable(
+                _database_url_from_environment(args.database_url_env),
+                confirm_database=args.confirm_database,
+                verified_backup=args.verified_backup,
+                chunk_interval=args.chunk_interval,
+            )
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     except PostgresMaintenanceError as exc:
         print(f"PostgreSQL maintenance failed: {exc}", file=sys.stderr)
         return 2
