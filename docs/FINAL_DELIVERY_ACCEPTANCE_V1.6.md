@@ -28,7 +28,7 @@
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
 | SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
-| SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و شش تست API؛ API suite در CI: ۴۷ passed | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
+| SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
 
 ## ۳. معیار دیتاست
 
@@ -86,14 +86,26 @@
 
 ## الحاقیه پذیرش Endpoint مدیریت کلید — ۲۱ دسامبر ۲۰۲۶
 
-**Commit کد آزموده‌شده:** `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`
+**Commit کد آزموده‌شده:** `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`
 
-- شش تست در `tests/integration/test_oidc_api.py` مسیرهای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، پیکربندی نامعتبر و حفظ کلیدهای قبلی، خرابی Audit intent و خرابی Audit نهایی پس از Reload را بررسی می‌کنند.
-- API/OIDC integration در Python CI #50743134958: **۴۷ passed، ۵ warnings**؛ Ruff موفق.
+- ده تست در `tests/integration/test_oidc_api.py` مسیرهای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، پیکربندی نامعتبر و حفظ کلیدهای قبلی، خرابی Audit intent و خرابی Audit نهایی پس از Reload را بررسی می‌کنند.
+- API/OIDC integration در Python CI #50744168296: **۵۱ passed، ۵ warnings**؛ Ruff موفق.
 - Unit tests در هر دو Python 3.11 و 3.12: **۱۸۰ passed، ۱۲ skipped** (وابستگی‌های اختیاری نصب نشده در Job عمومی)؛ Ruff موفق.
 - Redis و PostgreSQL integration در همان Python CI موفق شدند.
-- Windows/Ubuntu × Python 3.11/3.12 در #50743134887 چهار از چهار PASS.
-- Gitleaks #50743134994، SBOM #50743134993 و Synthetic Benchmark #50743134863 موفق شدند.
+- Windows/Ubuntu × Python 3.11/3.12 در #50744168378 چهار از چهار PASS.
+- Gitleaks #50744168301، SBOM #50744168291 و Synthetic Benchmark #50744168275 موفق شدند.
 - Commit نمودار جریان پس از این آزمون، `b5db19d3` است؛ این تغییر فقط مستنداتی است و کد اجرایی را عوض نکرده. اجرای Workflowهای مستنداتی روی SHA جدید باید جداگانه بررسی شود.
 
 **مرز پذیرش:** Endpoint فقط پردازه دریافت‌کننده را Reload می‌کند. fan-out هماهنگ همه Workerها/Hostها، IdP واقعی، TLS/KMS/Vault/HSM عملیاتی، HIL/Gateway واقعی و پذیرش دستی Desktop هنوز PASS نشده‌اند.
+
+## الحاقیه نهایی PostgreSQL و OIDC key management — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #50744168296: پنج از پنج Job موفق.
+- API/OIDC: ۵۱ passed، ۵ warnings؛ ده تست مدیریت کلید.
+- PostgreSQL 16: ۱۵ passed، ۴ warnings؛ شامل ذخیره رخداد `security.credential_management` در `system_logs`.
+- Redis Integration: یک تست موفق.
+- Python 3.11/3.12 Unit: هرکدام ۱۸۰ passed و ۱۲ skipped؛ Ruff سبز.
+- Clean OS #50744168378 چهار Runner PASS؛ Gitleaks #50744168301 PASS؛ SBOM #50744168291 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50744168275 PASS.
+
+**Commit آزموده‌شده:** `37bf9b6c7d7197d30e8564b8f443019135822c78f8ec58fb080c481ceccb1174`.
+
