@@ -103,7 +103,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - کلید Redis مقدار خام Nonce/Device ID را آشکار نمی‌کند.
 - خطای Redis باعث رد درخواست می‌شود.
 
-روی Commit کد `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`، Python CI شماره `50743134958` با پنج Job موفق شد. Unit Test در هر دو نسخه Python برابر ۱۸۰ passed و ۱۲ skipped (به‌دلیل وابستگی‌های اختیاری) بود؛ Ruff در هر دو نسخه موفق شد. API/OIDC integration برابر ۵۱ passed با ۵ warning و Lint موفق بود؛ Redis و PostgreSQL integration نیز با ۱۵ passed، ۴ warning و Lint موفق شد؛ آزمون credential-management audit را نیز پوشش می‌دهد. Clean OS acceptance شماره `50743134887` در هر چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق شد. Gitleaks شماره `50743134994` و Synthetic Benchmark شماره `50743134863` نیز موفق شدند. SBOM شماره `50743134993`، CycloneDX 1.6 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده ثبت کرد. خطاهای اولیه Lint (Import بلااستفاده) و تست Header درخواست در Commitهای `8cce834e` و `5f6d2f7c` اصلاح شدند. Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production همچنان آزموده نشده‌اند.
+روی Commit کد `5f6d2f7c8a107b558a02d45bf465a987b5dea15a96fd4935b859d599722972ea`، Python CI شماره `50743134958` با پنج Job موفق شد. این اجرا، Unit Test و Lint هر دو نسخه Python، API/OIDC، Redis و PostgreSQL را پوشش داد. اصلاح Import بلااستفاده و Header `X-Request-ID` در همین فاز به‌ترتیب با Commitهای `8cce834e` و `5f6d2f7c` ثبت شدند. شمار دقیق آزمون‌های Commit بعدی `37bf9b6c` در الحاقیه نهایی پایین‌تر آمده است؛ نتایج دو SHA با هم مخلوط نشده‌اند. Failover، شبکه ناپایدار، persistence، ACL/TLS، latency و ظرفیت Production همچنان آزموده نشده‌اند.
 
 ## ۸. موارد باقی‌مانده برای Production
 
