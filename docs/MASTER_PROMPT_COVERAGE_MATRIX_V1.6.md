@@ -41,7 +41,7 @@
 | ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
 | ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
 | ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
-| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic baseline و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI | Revisionهای incremental، least privilege، رمزنگاری/Off-site retention، TimescaleDB و benchmark باقی است |
+| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic baseline، تفکیک Migration Owner/Runtime DML و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI | Revisionهای incremental، backup encryption/Off-site retention، PITR/DR، TimescaleDB و benchmark باقی است |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
 | ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ tests/test_reference_project.py | Classifier نوع/حسگر/زمان، چندSeed و داده واقعی مستقل باقی است |
@@ -73,9 +73,9 @@
 | ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
 | ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
 | ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
-| ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ PostgreSQL 16، Alembic baseline، Backup/Verify/Restore با pg_dump/pg_restore و تست واقعی CI | پوشش CRUD کامل، Revisionهای incremental، رمزنگاری/Off-site Backup و load/DR واقعی |
+| ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ PostgreSQL 16، Alembic baseline با `IOT_POSTGRES_MIGRATION_URL`، Runtime Store بدون DDL و آزمون واقعی CI | پوشش CRUD کامل، Revisionهای incremental، رمزنگاری/Off-site Backup و load/DR واقعی |
 | ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها، `iot-integrity-db` برای Backup/Verify/Restore و Manifest/SHA-256 | revisionهای incremental، seed نسخه‌بندی‌شده، backup encryption، Off-site retention و DR drill |
-| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، حفاظت Credential در CLI Backup با PGPASSFILE موقت mode-0600، فایل‌های Backup/Manifest با مجوز owner-only، SHA-256 و Restore غیرمخرب به دیتابیس خالی | least privilege عملیاتی، backup encryption، امضای Manifest، Off-site retention، SIEM مرکزی و DR |
+| ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، نقش Owner برای DDL/Migration، Runtime DML محدود، رد UPDATE/DELETE/CREATE، PGPASSFILE موقت mode-0600، Backup owner-only و SHA-256؛ تست نقش واقعی روی PostgreSQL 16 | مدیریت/Rotation اسرار در Secret Manager، backup encryption، امضای Manifest، Off-site retention، SIEM مرکزی و DR |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
 | ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
@@ -128,7 +128,7 @@
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
 | ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
-| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite و PostgresStore؛ Alembic baseline، PostgreSQL 16 و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI | TimescaleDB/Hypertable، Revisionهای incremental، least privilege، encryption/off-site/DR و performance benchmark |
+| ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite و PostgresStore؛ Alembic baseline، owner/runtime roles با مجوز DML محدود و CLI Backup/Verify/Restore در PostgreSQL 16 CI | TimescaleDB/Hypertable، Revisionهای incremental، secret rotation عملیاتی، encryption/off-site/DR و performance benchmark |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
 | ۱۱۲ | مخزن GitHub شامل همه خروجی‌ها | Partial | v1.3 binaries confirmed | v1.4 tree verification after push |
@@ -196,7 +196,7 @@
 
 **در نسخه ۱٫۴ توسعه‌یافته:** کتابچه و کتاب درس، ۱۹ جزوه، ۱۹ ارائه مستقل، یادداشت مدرس و تمرین، راهنمای آزمایشگاه، داوری، Python، دیتاست، پایگاه داده، رفع اشکال، پژوهش و انتخاب داده، score sheet و قالب‌های گزارش ایجاد شده‌اند. ارائه اصلی دیگر با عنوان «راهنمای منتور» برچسب‌گذاری نمی‌شود.
 
-**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری، Classifier عملیاتی نوع/حسگر/زمان و داده واقعی دارای مجوز، TimescaleDB/Hypertable، Revisionهای incremental، Backup encryption/Off-site retention و DR drill، Broker و PKI/ACL Production، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی/retention، بار Production، پذیرش Desktop و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
+**باقی‌مانده‌های اصلی:** benchmark Cross-Domain و چنددیتاستی برای ML/DL، بهبود علمی Baselineهای آماری، Classifier عملیاتی نوع/حسگر/زمان و داده واقعی دارای مجوز، TimescaleDB/Hypertable، Revisionهای incremental، Backup encryption/Off-site retention و DR drill، secret rotation عملیاتی، Broker و PKI/ACL Production، MFA و چرخه حساب/Token در IdP، KMS/Vault/HSM، SIEM مرکزی/retention، بار Production، پذیرش Desktop و HIL/Gateway واقعی. Benchmark مصنوعی چندSeed و ممیزی SBOM/CVE در مخزن اجرا می‌شوند، اما جایگزین داده میدانی یا تأیید Production نیستند.
 
 ## ۴. سیاست اعلام نسخه نهایی
 
@@ -441,6 +441,7 @@
 | Artifact integrity | Implemented / CI | Manifest حاوی size، SHA-256، Database Name و UTC؛ Verify با `pg_restore --list` | امضای کلیددار Manifest و attestation |
 | Safe restore | Implemented / CI passed | PostgreSQL 16.16؛ مقصد خالی و نام دقیق تأییدشده، رد system DB و مقصد دارای جدول/schema کاربر؛ عدم استفاده از `--clean`/`--create`؛ بازیابی دو ردیف و کنترل محتوا | Restore drill زمان‌دار، بازیابی PITR/WAL و DR |
 | Real PostgreSQL acceptance | PASS / CI | PostgreSQL 16.16 + Client 16.16؛ ۱۶ تست PostgreSQL موفق، شامل Backup/Verify/Restore و رد مقصد غیرخالی؛ Ruff موفق | آزمون زمان‌بندی‌شده Restore، PITR/WAL و RPO/RTO در محیط عملیاتی هنوز لازم است |
+| PostgreSQL role separation | Implementation + CI acceptance | `postgresql_roles.sql` دو نقش owner/runtime می‌سازد؛ Alembic از `IOT_POSTGRES_MIGRATION_URL` و API از `IOT_POSTGRES_URL` استفاده می‌کند؛ runtime insert/select موفق و UPDATE/DDL رد می‌شوند | Password rotation/Secret Manager، IAM سازمانی، provisioning چندمحیطی و hardening deployment باقی است |
 
 Restore در صورت شکست میانی ممکن است مقصد را جزئاً پر کند؛ ابزار آن را حذف یا پاک‌سازی خودکار نمی‌کند. اپراتور باید مقصد آزمایشی را حذف و از نو بسازد. وجود این CLI به‌معنی رمزنگاری فایل Backup، نگهداری Off-site، PITR یا DR کامل نیست.
 
