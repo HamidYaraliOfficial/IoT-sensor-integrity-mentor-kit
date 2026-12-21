@@ -17,11 +17,11 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite و PostgresStore، Alembic baseline، PostgreSQL 16 و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI آزموده شده‌اند؛ TimescaleDB/Hypertable، Revisionهای incremental، backup encryption/Off-site و DR عملیاتی بازند |
+| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic baseline، تفکیک نقش Owner/Runtime، API بدون DDL در Production و Backup/Verify/Restore با PostgreSQL 16 در CI آزموده شده‌اند؛ TimescaleDB، Revisionهای incremental، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با پنج Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16 و HTTP API؛ Workflow انتشار v1.6 نیز موفق است |
+| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با شش Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، API و MQTT/Mosquitto؛ پذیرش Windows/Ubuntu، Gitleaks، SBOM و Benchmark نیز موفق‌اند |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -1082,4 +1082,30 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Synthetic benchmark #50752045898: موفق.
 
 **محدودهٔ باز:** Backup encryption، Object Storage/Off-site، retention، امضای کلیددار Manifest، PITR/WAL، Restore drill زمان‌دار، RPO/RTO، DR عملیاتی، PostgreSQL least privilege، TimescaleDB/Hypertable و load/scale benchmark هنوز تکمیل نشده‌اند. این فاز، تست نرم‌افزاری Backup/Restore در CI را تأیید می‌کند، نه استقرار DR در Production.
+
+## فاز تفکیک نقش‌های PostgreSQL و حذف DDL از API Production — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و امنیت دسترسی
+- [x] فایل `src/iot_sensor_integrity/database/postgresql_roles.sql` برای ایجاد دو نقش غیرSuperuser و غیرمالک DB اضافه شد: `iot_integrity_owner` برای DDL/Migration و `iot_integrity_app` برای اجرای API.
+- [x] نقش runtime فقط USAGE در Schema، INSERT روی جداول موردنیاز، SELECT محدود روی جدول/ستون‌هایی که PostgresStore می‌خواند، SELECT ستون `log_id` برای Audit و دسترسی لازم به Sequenceها دارد؛ UPDATE/DELETE/TRUNCATE/CREATE اعطا نمی‌شود.
+- [x] برای `ON CONFLICT DO NOTHING` فقط ستون‌های کلید لازم در devices/scenarios/attack_events/attack_event_sensors قابل SELECT هستند؛ برای جدول‌های جدید، Default Privilege فقط INSERT و Sequence است و SELECT به‌صورت پیش‌فرض داده نمی‌شود.
+- [x] Alembic در `migrations/env.py` از `IOT_POSTGRES_MIGRATION_URL` استفاده می‌کند؛ API از `IOT_POSTGRES_URL` runtime استفاده می‌کند.
+- [x] در Production، `_create_store()` دیگر `PostgresStore.initialize()` را اجرا نمی‌کند؛ Health Check وجود جدول‌های نسخه‌دار ضروری را بررسی و در صورت نبود Migration، وضعیت را unhealthy اعلام می‌کند. در Development auto-initialize حفظ شده است.
+- [x] آزمون واقعی PostgreSQL 16 نقش‌ها، مالکیت جدول‌ها، default privileges، Migration با Owner در دیتابیس مستقل، درج Measurement/Event/Prediction/Audit توسط runtime و رد SELECT/UPDATE/DDL غیرمجاز را کنترل می‌کند.
+- [x] دو تست API تضمین می‌کنند که Runtime Production DDL اجرا نمی‌کند و Development همچنان Schema خودکار می‌سازد.
+- [x] راهنمای مستقل `docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md`، فایل نمونه محیط، راهنمای DB، README، ممیزی DB و ماتریس پوشش به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `6f9641da964608914da6472ce3ae12376b799210850a70ba93936e9bb00c9602`
+
+- [x] Python CI #50755797333: شش Job از شش موفق.
+- [x] PostgreSQL Integration: ۱۸ passed، ۶ warnings؛ شامل Alembic Owner URL، نقش Runtime، Backup/Restore، Store و Ruff.
+- [x] API/OIDC/Redis integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge/Mosquitto mTLS/ACL: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Replay و Rate Limit با دو Client.
+- [x] Unit Test Python 3.11: ۲۰۷ passed، ۱۶ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۰۷ passed، ۱۶ skipped؛ Ruff موفق.
+- [x] Clean OS acceptance #50755797312: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50755797308، SBOM #50755797200 و Synthetic benchmark #50755797262 همگی موفق.
+
+**محدودهٔ باز:** Rotation/مدیریت رمزهای DB از طریق Secret Manager، IAM سازمانی، provisioning امن چندمحیطی، نقش‌های مجزای Read-only تحلیلی/مهاجرت‌های افزایشی و downgrade، TimescaleDB/Hypertable، Backup encryption و Off-site retention، PITR/WAL، DR/RPO/RTO و بار Production باقی‌اند. CI نقش‌ها را با PostgreSQL 16 موقت تأیید می‌کند؛ تنظیم DBA/Secret Manager و اعمال اسکریپت در محیط واقعی هنوز باید توسط مالک استقرار انجام شود.
 
