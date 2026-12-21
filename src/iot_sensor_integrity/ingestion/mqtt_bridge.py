@@ -218,7 +218,7 @@ class MQTTIngestionBridge:
         _properties: Any,
     ) -> None:
         try:
-            failed = int(reason_code) != 0
+            failed = int(getattr(reason_code, "value", reason_code)) != 0
         except (TypeError, ValueError):
             failed = True
         if failed:
@@ -243,7 +243,7 @@ class MQTTIngestionBridge:
     ) -> None:
         """Expose the broker's SUBACK result for readiness checks and orchestration."""
         try:
-            rejected = any(int(code) >= 128 for code in reason_codes)
+            rejected = any(int(getattr(code, "value", code)) >= 128 for code in reason_codes)
         except (TypeError, ValueError):
             rejected = True
         if rejected:
