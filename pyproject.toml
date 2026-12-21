@@ -45,6 +45,10 @@ api = [
 dashboard = [
   "streamlit>=1.32,<2",
 ]
+mqtt = [
+  "paho-mqtt>=2.1,<3",
+  "httpx>=0.27,<1",
+]
 dev = [
   "pytest>=8,<10",
   "ruff>=0.5,<1",
@@ -53,6 +57,7 @@ dev = [
 
 [project.scripts]
 iot-integrity = "iot_sensor_integrity.cli.main:main"
+iot-integrity-mqtt-bridge = "iot_sensor_integrity.ingestion.mqtt_bridge:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
