@@ -93,6 +93,7 @@ flowchart RL
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
 - [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
 - [راهنمای کدبه‌کد احراز هویت و گردش درخواست](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [Runbook چرخش و ابطال کلید دستگاه](docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
