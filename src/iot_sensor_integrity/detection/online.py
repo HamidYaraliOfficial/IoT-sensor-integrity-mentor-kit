@@ -5,11 +5,14 @@ Detector state is isolated per sensor; unknown sensors are never auto-enrolled.
 """
 from __future__ import annotations
 
+import json
+import os
+import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict
-from typing import Any
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from math import isfinite
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 from filelock import FileLock, Timeout
