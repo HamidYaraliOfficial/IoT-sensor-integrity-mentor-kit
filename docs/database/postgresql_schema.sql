@@ -144,6 +144,18 @@ CREATE TABLE IF NOT EXISTS system_logs (
     message TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS online_monitor_states (
+    monitor_id TEXT PRIMARY KEY,
+    schema_version INTEGER NOT NULL CHECK(schema_version > 0),
+    revision BIGINT NOT NULL CHECK(revision > 0),
+    state_json TEXT NOT NULL,
+    state_sha256 CHAR(64) NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_online_monitor_states_updated_at
+    ON online_monitor_states(updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS sensor_health (
     sensor_id TEXT PRIMARY KEY REFERENCES sensors(sensor_id),
     health_score DOUBLE PRECISION CHECK(health_score BETWEEN 0 AND 1),

@@ -33,7 +33,7 @@ Commit کد مبنای گزارش تمام شش Workflow خودکار را گذ�
 
 جریان منطقی شامل Sensor/Simulator، دریافت و ثبت زمان Gateway، احراز هویت پیام، اعتبارسنجی Schema، ذخیره‌سازی، استخراج ویژگی، تشخیص، تحلیل رخداد، Registry/Monitoring و گزارش است. زمان دریافت پیام `received_at` مبنای ترتیب عملیاتی و Replay است؛ `event_time` زمان ادعایی دستگاه یا فرایند است و باید جداگانه حفظ شود.
 
-داشبورد Streamlit فعلی ابزار آفلاین بارگذاری CSV و نمایش نمونه و مقایسه Detectorهاست؛ اتصال زنده و تأییدشده به API Production نیست. Online Monitor دارای `state_dict`/`load_state_dict` نسخه‌دار و `save_state`/`load_state` فایل محلی اتمیک برای Export/Restore پس از Restart است؛ Store مشترک چند Worker، Merge/Version/CAS، Consumer واقعی، Backpressure و بازیابی توزیع‌شده هنوز پذیرش عملیاتی نشده‌اند.
+داشبورد Streamlit فعلی ابزار آفلاین بارگذاری CSV و نمایش نمونه و مقایسه Detectorهاست؛ اتصال زنده و تأییدشده به API Production نیست. Online Monitor دارای `state_dict`/`load_state_dict`، ذخیره فایل محلی اتمیک و Store مشترک SQLite/PostgreSQL با Revision/CAS و SHA-256 است؛ CAS از overwrite نسخه قدیمی جلوگیری می‌کند، اما Eventهای چند Worker را Merge نمی‌کند. Consumer واقعی، Backpressure، ordering/replay و Reconciliation توزیع‌شده هنوز پذیرش عملیاتی نشده‌اند.
 
 ## ۴. داده و حقیقت مبنا
 
@@ -213,3 +213,14 @@ Online Detector علاوه بر `state_dict` و `load_state_dict` اکنون `sa
 - Online Monitor اکنون Snapshot نسخه‌دار JSON-safe را Export/Import و در فایل محلی به‌شکل اتمیک ذخیره/بازیابی می‌کند؛ Restore همهٔ فیلدها و پیکربندی را پیش از تغییر State زنده اعتبارسنجی می‌کند. تست‌های unit برای round-trip، تداوم Prediction، JSON خراب، Snapshot ناسازگار و فایل محلی در هر دو Python موفق‌اند.
 - محدودیت: فایل Snapshot محلی است؛ ذخیره مشترک چندWorker، Version/CAS/merge و fan-out، امضای رمزنگاری‌شده و اتصال مستقیم به MQTT/HTTP consumer باقی است.
 - Benchmark ده‌Seedی #50902561473 در Commit `fb610c85`، ۱۸۰ اجرای پایه و ۱۲۶۰ Robustness را با همه Validatorها و Artifact upload موفق تکمیل کرد.
+
+
+## الحاقیه پذیرش پایگاه داده مشترک برای Online Monitor — Commit 24885e8d
+
+Online Monitor state اکنون در SQLite و PostgreSQL از طریق جدول مستقل `online_monitor_states` ذخیره می‌شود. Migration افزایشی `0003_online_monitor_state` برای هر دو موتور اضافه شده است. Storeهای دو موتور API یکسان `save_online_monitor_state` و `load_online_monitor_state` دارند. ایجاد با `expected_revision=0` و Update با Revision جاری انجام می‌شود؛ Revision قدیمی به خطای Conflict می‌رسد. Payload به JSON canonical تبدیل و SHA-256 آن موقع خواندن کنترل می‌شود.
+
+نقش `iot_integrity_app` در PostgreSQL فقط SELECT/INSERT و UPDATE محدود به ستون‌های State/Revision دارد؛ شناسه `monitor_id` قابل تغییر نیست. اسکریپت `postgresql_roles.sql` باید پس از اجرای Migration دوباره اجرا شود تا مجوز ستون‌های جدول جدید اعمال شود.
+
+CI Commit `24885e8d`: Python CI #50911040835 هفت Job موفق؛ Unit هر دو نسخه ۳۲۰ passed و ۱۷ skipped؛ API ۵۳، PostgreSQL ۲۱، Timescale ۱۵، MQTT ۲۳ و Redis دو تست؛ Clean OS #50911040750 چهار Runner؛ Gitleaks #50911040891 موفق.
+
+**محدودیت:** CAS از Lost Update جلوگیری می‌کند؛ اما State/Eventهای چند Worker را ادغام نمی‌کند. Worker بازنده باید State تازه را بخواند و Reconciliation/Replay را در لایه Stream انجام دهد. ترتیب پیام، Consumer، Backpressure، Load/Scale، Backup/DR و تست عملیاتی همچنان لازم‌اند.

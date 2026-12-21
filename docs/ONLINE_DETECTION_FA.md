@@ -119,7 +119,46 @@ restored.load_state_dict(json.loads(serialized))
 
 Snapshot نسخه‌دار است و Baseline، EWMA، CUSUM و شمارنده‌های دریافت/امتیازدهی را نگه می‌دارد. هنگام Restore، نسخه، پیکربندی، تعداد حسگرها، فیلدهای عددی و سازگاری شمارنده‌ها بررسی می‌شوند؛ State زنده فقط پس از اعتبارسنجی کامل جایگزین می‌شود. پیکربندی مقصد باید با پیکربندی Snapshot یکسان باشد.
 
-متدهای `save_state` و `load_state` یک Snapshot محلی را در فایل JSON ذخیره/بازیابی می‌کنند. نوشتن با فایل موقت همان پوشه، flush/fsync و `os.replace` اتمیک انجام می‌شود؛ قفل فایل عملیات خواندن/نوشتن همان مسیر را سریالی می‌کند. فایل موقت با مجوز محدود ایجاد می‌شود. این قابلیت برای یک Monitor محلی است و Updateها را thread-safe نمی‌کند یا Snapshot دو Worker مستقل را Merge نمی‌کند. امضا، رمزنگاری، Store مشترک چند Worker، Version/CAS توزیع‌شده و fan-out هنوز پیاده‌سازی نشده‌اند. Snapshot دستکاری‌شده می‌تواند State الگوریتم را منحرف کند؛ در Production باید اصالت و دسترسی فایل/رکورد به‌صورت جداگانه محافظت شود.
+متدهای `save_state` و `load_state` یک Snapshot محلی را در فایل JSON ذخیره/بازیابی می‌کنند. نوشتن با فایل موقت همان پوشه، flush/fsync و `os.replace` اتمیک انجام می‌شود؛ قفل فایل عملیات خواندن/نوشتن همان مسیر را سریالی می‌کند. فایل موقت با مجوز محدود ایجاد می‌شود. این قابلیت برای یک Monitor محلی است و Updateها را thread-safe نمی‌کند یا Snapshot دو Worker مستقل را Merge نمی‌کند.
+
+### ۵.۲ ذخیره مشترک SQLite/PostgreSQL با CAS
+
+برای استقرار چندپردازه‌ای می‌توان Snapshot را در جدول مشترک پایگاه داده ذخیره کرد:
+
+```python
+from iot_sensor_integrity.database import SQLiteStore
+# برای PostgreSQL از PostgresStore و URL تزریق‌شده در محیط استفاده کنید.
+
+store = SQLiteStore("data/online-state.sqlite3")
+store.initialize()
+
+monitor_id = "gateway-01.temperature"
+revision = store.save_online_monitor_state(
+    monitor_id,
+    monitor.state_dict(),
+    expected_revision=0,  # فقط ایجاد اولیه
+)
+
+record = store.load_online_monitor_state(monitor_id)
+if record is None:
+    raise RuntimeError("online monitor state was not found")
+
+monitor.load_state_dict(record["state"])
+monitor.update("temperature", 25.0)
+next_revision = store.save_online_monitor_state(
+    monitor_id,
+    monitor.state_dict(),
+    expected_revision=record["revision"],
+)
+```
+
+`SQLiteStore` و `PostgresStore` هر دو همین API را دارند. هر رکورد شامل `schema_version`، `revision`، JSON canonical و SHA-256 است. `expected_revision=0` فقط اجازه ایجاد اولیه می‌دهد؛ برای Update باید Revision آخرین Load ارسال شود. اگر Worker دیگری زودتر نوشته باشد، `OnlineMonitorStateConflictError` برمی‌گردد و Worker باید Snapshot جدید را Reload و سیاست Reconciliation خود را اجرا کند.
+
+SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکار می‌کند؛ امضای دیجیتال یا احراز اصالت در برابر مهاجم دارای دسترسی نوشتن به DB نیست. CAS از Lost Update جلوگیری می‌کند، اما دو Stream مستقل را Merge نمی‌کند و ترتیب Eventها را تضمین نمی‌کند.
+
+در PostgreSQL، Migration `0003_online_monitor_state` را با حساب Owner اجرا کنید و سپس `postgresql_roles.sql` را دوباره اجرا کنید تا نقش runtime مجوز SELECT/INSERT و UPDATE محدود به ستون‌های Revision/State را بگیرد. `monitor_id` برای نقش runtime غیرقابل‌تغییر است.
+
+امضای دیجیتال، رمزنگاری at-rest، Event reconciliation، ordering چندWorker و fan-out هنوز پیاده‌سازی نشده‌اند. Snapshot دستکاری‌شده می‌تواند State الگوریتم را منحرف کند؛ در Production باید اصالت و دسترسی فایل/رکورد به‌صورت جداگانه محافظت شود.
 
 ## ۶. رفتار خطا و محدودیت‌های فعلی
 
@@ -127,7 +166,7 @@ Snapshot نسخه‌دار است و Baseline، EWMA، CUSUM و شمارنده�
 - Calibration با کمتر از حداقل نمونهٔ معتبر رد می‌شود.
 - ورودی نامعتبر پیش از تغییر شمارنده‌ها رد می‌شود.
 - ظرفیت حسگرها در زمان Fit محدود می‌شود.
-- فایل Snapshot محلی برای بازیابی یک Monitor پس از Restart موجود است؛ Worker یا Host دیگر را همگام نمی‌کند و آخرین نویسنده می‌تواند Snapshot یک Worker دیگر را بازنویسی کند.
+- فایل Snapshot محلی برای بازیابی یک Monitor پس از Restart موجود است. SQLite/PostgreSQL CAS نسخهٔ مشترک را نگه می‌دارند؛ اما Eventهای Workerها را Merge نمی‌کنند و ترتیب Stream را حل نمی‌کنند.
 - ترتیب ورود نمونه‌ها همان ترتیب فراخوانی \`update\` است؛ تشخیص Out-of-order/Replay در Transport و API باید جداگانه انجام شود.
 - این پیاده‌سازی یک روش آماری کم‌هزینه برای Streaming است؛ نه مدل Edge AI آموزش‌دیده، نه سیستم توزیع‌شده و نه کالیبراسیون فیزیکی کارخانه.
 
@@ -149,7 +188,7 @@ Snapshot نسخه‌دار است و Baseline، EWMA، CUSUM و شمارنده�
 مسیر State الگوریتمی و تست واحد اضافه شده است؛ هنوز به Broker/API ingestion به‌صورت مستقیم متصل نیست. موارد زیر برای استقرار صنعتی نیازمند توسعه‌اند:
 
 - اتصال Consumer به MQTT/HTTP ingest و مدیریت backpressure؛
-- state persistence/distributed state یا affinity ثابت Worker؛
+- Event reconciliation، ordering/replay و merge چندWorker؛ CAS فقط Lost Update را تشخیص می‌دهد؛
 - sequence/replay/window ordering و recovery بعد از Restart؛
 - سنجش latency p50/p95، throughput، حافظه و concurrency در سخت‌افزار Edge واقعی؛
 - بهینه‌سازی مدل و آزمون CPU/RAM/Power روی Gateway؛

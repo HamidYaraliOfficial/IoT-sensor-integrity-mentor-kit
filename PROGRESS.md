@@ -1452,3 +1452,24 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] پذیرش دستی Desktop، بازبینی Word/PowerPoint با Microsoft Office، HIL/Gateway واقعی و تکمیل آموزشی ۱۹ ماژول.
 - [ ] Branch protection/Required Checks در تنظیمات GitHub؛ main همچنان `protected=false` است.
 - [ ] تصمیم مالک درباره مجوز اسناد، تصاویر، فونت‌ها، داده‌ها و Binaryهای ثالث.
+
+
+## Snapshot پذیرش Online Monitor در SQLite/PostgreSQL — ۲۱ دسامبر ۲۰۲۶
+
+**آخرین Commit آزموده‌شده:** `24885e8da28348c84e07112495127bdfcedec74920fdebf5a0844222b974e0d3`.
+
+- [x] جدول `online_monitor_states` به SQLite/PostgreSQL و Migration افزایشی `0003_online_monitor_state` اضافه شد.
+- [x] `SQLiteStore` و `PostgresStore` API یکسان `save_online_monitor_state` و `load_online_monitor_state` دارند.
+- [x] Revision/CAS: Revision صفر فقط Create است؛ Update باید دقیقاً Revision خوانده‌شده را ارائه کند. نویسندهٔ قدیمی با `OnlineMonitorStateConflictError` رد می‌شود.
+- [x] SHA-256 payload هنگام Load بررسی می‌شود؛ JSON خراب، Schema Version ناسازگار، ID نامعتبر و مقدار غیرمتناهی پذیرفته نمی‌شود.
+- [x] Migration `0003` برای PostgreSQL و SQLite؛ تست Upgrade/Downgrade/Re-upgrade و حفظ داده‌های قبلی.
+- [x] نقش `iot_integrity_app` فقط SELECT/INSERT و UPDATE محدود به `schema_version`، `revision`، `state_json`، `state_sha256` و `updated_at` دارد؛ `monitor_id` قابل تغییر نیست. برای اعمال این grant، `postgresql_roles.sql` باید پس از Migration اجرا شود.
+- [x] Python CI #50911040835: هفت از هفت Job موفق؛ Unit در Python 3.11/3.12 هرکدام ۳۲۰ passed و ۱۷ skipped؛ API ۵۳، PostgreSQL ۲۱، TimescaleDB ۱۵، MQTT ۲۳ و Redis دو تست موفق؛ Ruff سبز.
+- [x] Clean OS #50911040750: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50911040891 موفق.
+- [x] Benchmark #50902561473 آخرین اجرای کامل ده‌Seedی است: ۱۸۰ اجرای پایه و ۱۲۶۰ Robustness؛ روی Commit `fb610c85` اجرا شد.
+
+### مرزهای باقی‌مانده این قابلیت
+- [ ] CAS از بازنویسی State نسخهٔ قدیمی جلوگیری می‌کند؛ Eventهای دو Worker را Merge نمی‌کند. Worker بازنده باید Snapshot تازه بخواند و منطق Reconciliation/Replay را در لایهٔ Stream اجرا کند.
+- [ ] تشخیص Sequence gap، replay/out-of-order، Consumer واقعی MQTT/HTTP، Backpressure و Recovery توزیع‌شده هنوز بسته نشده است.
+- [ ] Backup encryption/off-site، PITR/WAL، DR/RPO/RTO، Load/Scale و عملیات نگهداری PostgreSQL/Timescale در Production نیازمند آزمون است.

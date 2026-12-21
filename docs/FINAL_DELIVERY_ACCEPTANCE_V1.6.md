@@ -144,7 +144,7 @@
 **محدوده پذیرش:** CUDA/GPU واقعی، Cross-Domain و داده واقعی مجاز، Production Security، HIL، Desktop/Office، Branch Protection و تصمیم مجوز مالک هنوز بازند.
 
 
-| GH-14 | Online Monitor State persistence | Partial / local atomic file recovery CI-tested | Commit `6bea0754` و اصلاح imports در `c376f492`؛ `state_dict`/`load_state_dict` و `save_state`/`load_state` JSON با FileLock و atomic replace؛ Python CI #50904973134 با ۳۱۲ تست در هر نسخه PASS | Store مشترک چندWorker، Version/CAS/merge/fan-out، Consumer و Backpressure در MQTT/HTTP و Edge/Gateway هنوز باز است |
+| GH-14 | Online Monitor State persistence | Partial / shared SQLite/PostgreSQL CAS CI-tested | Commit `ef009413` و اصلاح test import در `24885e8d`؛ جدول `online_monitor_states`، Migration `0003`، `save_online_monitor_state`/`load_online_monitor_state`، Revision/CAS و SHA-256؛ SQLite unit، PostgreSQL ۲۱ تست و role runtime موفق | CAS از overwrite جلوگیری می‌کند اما Eventها را Merge نمی‌کند؛ Multi-worker ordering/replay، Consumer MQTT/HTTP، Backpressure، Backup/DR و Edge/Gateway هنوز بازند |
 
 ## الحاقیه پذیرش Commit کد c376f492 — ۲۱ دسامبر ۲۰۲۶
 
@@ -156,3 +156,16 @@
 - Benchmark #50902561473 در `fb610c85` آخرین اجرای کامل است و ۱۸۰/۱۲۶۰ اجرای پایه/Robustness و Validatorها را با موفقیت گذرانده است.
 
 **محدوده پذیرش:** Store توزیع‌شده چندWorker، CUDA واقعی، Cross-Domain و داده واقعی مجاز، Production Security، HIL، Desktop/Office، Branch Protection و تصمیم مجوز مالک هنوز بازند.
+
+
+| GH-15 | PostgreSQL runtime privilege boundary برای CAS | PASS / column-scoped CAS grant | `postgresql_roles.sql`؛ SELECT/INSERT روی `online_monitor_states` و UPDATE فقط روی `schema_version`، `revision`، `state_json`، `state_sha256` و `updated_at`؛ `monitor_id` غیرقابل‌تغییر؛ Runtime Role integration در Python CI #50911040835 | پس از Migration، Role bootstrap باید مجدداً اجرا شود تا grantهای جدول جدید اعمال شوند؛ حساب Production و چرخش Credential واقعی هنوز خارج از CI است |
+
+## الحاقیه پذیرش Commit کد 24885e8d — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #50911040835: هفت از هفت Job موفق؛ Unit Python 3.11/3.12 هرکدام ۳۲۰ passed و ۱۷ skipped؛ Ruff موفق.
+- API ۵۳ passed، PostgreSQL ۲۱ passed، TimescaleDB ۱۵ passed، MQTT ۲۳ passed و Redis دو تست.
+- PostgreSQL Migration `0003_online_monitor_state` روی SQLite و PostgreSQL آزموده شد؛ تست incremental upgrade/downgrade/re-upgrade موفق.
+- Runtime least-privilege role، SELECT/INSERT و UPDATE محدود به ستون‌های State/Revision؛ `monitor_id` اجازهٔ UPDATE ندارد؛ ذخیره/بازیابی واقعی با runtime account موفق.
+- Clean OS #50911040750 چهار Runner موفق؛ Gitleaks #50911040891 موفق.
+
+**محدوده پذیرش:** CAS ذخیره مشترک نسخه را تأمین می‌کند، نه ادغام State/Event چند Worker؛ Cross-Domain، داده واقعی مجاز، Production services، Backup/DR، HIL، Desktop/Office، Branch Protection و مجوز دارایی‌ها هنوز بازند.
