@@ -13,6 +13,7 @@ pytest.importorskip("psycopg")
 from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
+from iot_sensor_integrity.database import PostgresStore  # noqa: E402
 from iot_sensor_integrity.database.maintenance import (  # noqa: E402
     PostgresMaintenanceError,
     backup_postgres_database,
@@ -69,7 +70,14 @@ def test_postgres_backup_verify_restore_is_non_destructive_and_checksummed(
     _create_database(admin_url, target_name)
     source_engine = create_engine(source_url)
     target_engine = create_engine(target_url)
+    source_store = PostgresStore(source_url)
+    target_store = PostgresStore(target_url)
     try:
+        source_store.initialize()
+        assert source_store.health_check()["status"] == "ok"
+        with pytest.raises(RuntimeError, match="schema is incomplete"):
+            target_store.health_check()
+
         with source_engine.begin() as connection:
             connection.exec_driver_sql(
                 f'CREATE TABLE "{table_name}" '
@@ -119,6 +127,7 @@ def test_postgres_backup_verify_restore_is_non_destructive_and_checksummed(
         )
         assert restored_manifest["sha256"] == manifest["sha256"]
 
+        assert target_store.health_check()["status"] == "ok"
         with target_engine.connect() as connection:
             rows = connection.execute(
                 text(f'SELECT id, evidence FROM "{table_name}" ORDER BY id')
@@ -131,6 +140,8 @@ def test_postgres_backup_verify_restore_is_non_destructive_and_checksummed(
         with pytest.raises(PostgresMaintenanceError, match="size does not match"):
             verify_postgres_backup(artifact)
     finally:
+        source_store.close()
+        target_store.close()
         source_engine.dispose()
         target_engine.dispose()
         _drop_database(admin_url, target_name)
