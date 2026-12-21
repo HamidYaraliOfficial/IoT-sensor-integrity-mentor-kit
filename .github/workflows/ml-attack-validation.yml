@@ -66,5 +66,15 @@ jobs:
             echo 'No experiment result changes to commit.'
           else
             git commit -m "ثبت نتایج نسخه ۰٫۴ طبقه‌بندی حمله بر مبنای زمان دریافت"
-            git push origin HEAD:main
+            # Rebase generated experiment outputs onto the latest main before pushing.
+            for attempt in 1 2 3; do
+              git fetch --no-tags --deepen=100 origin main
+              git rebase FETCH_HEAD
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              echo "Push attempt $attempt failed; refreshing main and retrying."
+            done
+            echo "Could not publish experiment results after three fast-forward attempts."
+            exit 1
           fi
