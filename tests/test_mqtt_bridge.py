@@ -5,15 +5,21 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import time
+
 import pytest
-
-pytest.importorskip("httpx")
-
 
 from iot_sensor_integrity.ingestion.mqtt_bridge import (  # noqa: E402
     MQTTBridgeConfigurationError,
     MQTTBridgeSettings,
     MQTTIngestionBridge,
+)
+from iot_sensor_integrity.security.auth import (
+    AuthSettings,
+    DeviceKeyStore,
+    MemoryReplayGuard,
+    sign_request,
+    verify_request,
 )
 
 
@@ -116,6 +122,45 @@ def make_message(
         mid=mid,
         properties=SimpleNamespace(UserProperty=pairs),
     )
+
+
+def test_mqtt_authentication_properties_verify_with_the_http_hmac_contract(settings) -> None:
+    secret = b"mqtt-test-secret-that-is-at-least-32-bytes-long"
+    body = b'[{"sensor_id":"t-01","value":22.0}]'
+    signed_headers = sign_request(
+        secret,
+        "POST",
+        "/api/v1/measurements",
+        "device-01",
+        "key-01",
+        body,
+        timestamp=int(time.time()),
+        nonce="mqtt-hmac-roundtrip",
+    )
+    properties = [(key.lower(), value) for key, value in signed_headers.items()]
+    mqtt = FakeMQTTClient()
+    http = FakeHTTPClient()
+    bridge = MQTTIngestionBridge(settings, mqtt_client=mqtt, http_client=http)
+
+    bridge._on_message(
+        mqtt,
+        None,
+        make_message(payload=body, properties=properties),
+    )
+
+    assert len(http.calls) == 1
+    forwarded = http.calls[0]
+    device_id = verify_request(
+        forwarded["headers"],
+        "POST",
+        "/api/v1/measurements",
+        forwarded["content"],
+        DeviceKeyStore({"device-01": {"key-01": secret.decode("utf-8")}}).get,
+        MemoryReplayGuard(ttl_seconds=600),
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    assert device_id == "device-01"
+    assert mqtt.acks == [(42, 1)]
 
 
 def test_bridge_forwards_exact_payload_and_authentication_properties(settings) -> None:
