@@ -102,6 +102,7 @@ flowchart RL
 - [راهنمای تخمین عدم‌قطعیت و Abstention](docs/UNCERTAINTY_ESTIMATION_FA.md)
 - [راهنمای Online Detection چندحسگری](docs/ONLINE_DETECTION_FA.md)
 - [راهنمای Ensemble/Hybrid کالیبره‌شده](docs/ENSEMBLE_HYBRID_FA.md)
+- [راهنمای تشخیص مبتنی بر قیود فیزیکی و گراف حسگرها](docs/PHYSICS_INFORMED_DETECTION_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
