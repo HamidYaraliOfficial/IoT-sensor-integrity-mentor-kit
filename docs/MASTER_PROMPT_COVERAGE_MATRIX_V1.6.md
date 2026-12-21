@@ -117,8 +117,8 @@
 | ۹۵ | ایجاد/مدیریت مخزن | Done | مخزن موجود | branch policy و ownership |
 | ۹۶ | انتشار فایل‌ها | Partial | v1.3 binaries committed؛ v1.4 workflow | بررسی commit نهایی و شمار فایل‌های v1.4 |
 | ۹۷ | تست کد | Partial | pytest/ruff CI | پوشش کامل و branch coverage |
-| ۹۸ | تست یکپارچه | Partial / بهبود‌یافته و CI سبز | tests/integration/test_pipeline_end_to_end.py؛ تولید داده، اعتبارسنجی، IQR مستقل برای هر حسگر، Point/Event evaluation و ذخیره Measurement/Prediction در SQLite؛ اجرای CI روی Python 3.11/3.12 و سرویس‌های Redis/PostgreSQL موفق | Broker MQTT واقعی و آزمون end-to-end با گواهی/ACL واقعی، دیتاست واقعی مجاز و آزمون بار/میدانی هنوز باز هستند؛ آداپتور MQTT در CI تست می‌شود |
-| ۹۹ | تست عملکرد | Partial / detector runtime only | زمان اجرای شش Detector در ۵۴ سناریو و mean/std ثبت می‌شود | throughput، memory، concurrency، load، scale و latency زیر بار Production اندازه‌گیری نشده‌اند |
+| ۹۸ | تست یکپارچه | Partial / CI integration expanded | `test_pipeline_end_to_end.py` و Integration API؛ Redis 7، PostgreSQL 16، TimescaleDB و MQTT Bridge در CI؛ Mosquitto موقت با mTLS/ACL و QoS 1 موفق | Broker/IdP واقعی، HIL، داده واقعی دارای مجوز و آزمون Load/Scale میدانی هنوز باز هستند |
+| ۹۹ | تست عملکرد | Partial / synthetic runtime measured | زمان اجرا و آمار detectorها در benchmark ده‌Seedی ثبت می‌شود؛ ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای robustness | throughput، memory، concurrency، load، scale و latency زیر بار Production/Gateway اندازه‌گیری نشده‌اند |
 | ۱۰۰ | تست مستندات | Partial | PDF QA scripts | text, links, fonts, RTL, visual regression |
 | ۱۰۱ | گزارش QA | Partial | QA_REPORT v1.4 | تجمیع Software/Educational/Research/DB/Repo QA |
 | ۱۰۲ | اجرای مرحله‌ای پروژه | Partial | phases in PROGRESS.md | هر مرحله با deliverable و acceptance test بسته شود |
@@ -141,13 +141,13 @@
 | ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
 | ۱۲۰ | Graph-Based Sensor Relationships | Implemented / partial CI-tested | گراف وابستگی جهت‌دار Sensor→Target، DAG validation، رد چرخه‌ها، graph_edges و تست مستقل‌بودن قیدها | یادگیری/اعتبارسنجی روابط چندحسگری روی داده واقعی، توپولوژی پویای فرایند و GNN هنوز باز است |
 | ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
-| ۱۲۲ | تحلیل آماری نتایج | Implemented / synthetic CI pass | `evaluation/statistical_analysis.py`؛ Bootstrap CI میانگین، paired Bootstrap Candidate−Majority Vote، Cohen’s dz و sign/tie rate؛ Benchmark با ۱۰ Seed، ۱۸۰ اجرای پایه و ۶۰ مقایسه زوجی | اصلاح آزمون‌های متعدد، bootstrap خوشه‌ای Dataset/Device، Cross-Domain و داده واقعی مستقل باز است |
-| ۱۲۳ | Robustness Testing | Implemented / synthetic CI pass | `evaluation/robustness_benchmark.py`؛ هفت Scenario، ۳ Seed × ۳ Level × ۶ Detector، ۳۷۸ اجرا، ۴۲ aggregation، Hash و leakage policy؛ Benchmark workflow PASS | کالیبراسیون روی Datasheet/Field Logs، ترکیب اغتشاش‌ها، adversarial variants، latency/load و validation واقعی باز است |
+| ۱۲۲ | تحلیل آماری نتایج | Implemented / synthetic CI pass | Bootstrap CI میانگین، paired Bootstrap، Cohen’s dz و sign/tie rate؛ ۱۰ Seed، ۱۸۰ اجرای پایه و ۶۰ مقایسه زوجی | اصلاح آزمون‌های متعدد، bootstrap خوشه‌ای Dataset/Device، Cross-Domain و داده واقعی مستقل باز است |
+| ۱۲۳ | Robustness Testing | Implemented / synthetic CI pass | هفت Scenario؛ ۱۰ Seed × ۳ Level × ۷ Scenario × ۶ Detector = ۱٬۲۶۰ اجرا؛ ۴۲ تجمیع و ۲۱۰ Perturbation SHA-256 | کالیبراسیون Field Logs، اغتشاش‌های ترکیبی، adversarial variants و validation واقعی باز است |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
-| ۱۲۵ | Benchmarking | Partial / reproducible synthetic + robustness benchmarks PASS | پایه: ۵۴ اجرا/۱۸ aggregate؛ Robustness: ۳۷۸ اجرا/۴۲ aggregate و ۶۳ perturbation SHA-256؛ Artifactهای CSV/JSON | Synthetic-only؛ Cross-Dataset، Cross-Device و Plant واقعی باز است |
+| ۱۲۵ | Benchmarking | Partial / reproducible synthetic benchmarks PASS | پایه: ۱۸۰ اجرا/۱۸ aggregate؛ Robustness: ۱٬۲۶۰ اجرا/۴۲ aggregate و ۲۱۰ perturbation SHA-256؛ Artifact CI موجود است | Synthetic-only؛ Cross-Dataset، Cross-Device، Plant واقعی و عملکرد صنعتی باز است |
 | ۱۲۶ | Model Registry | Implemented / local multi-process serialized | `registry/ModelArtifactRegistry`، `filelock`، تست شش Process هم‌زمان | قفل توزیع‌شده چندمیزبانه، signature/SBOM و deployment promotion باقی است |
 | ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
-| ۱۲۸ | Model Monitoring | Partial / window monitor implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ ارتباط اختیاری با Registry checksum verification | scheduler/daemon، storage history، alert routing و multi-worker integration باقی است |
+| ۱۲۸ | Model Monitoring | Partial / window monitor + persistence implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ Snapshot history در SQLite و PostgreSQL با tests و CI | scheduler/daemon، dashboard history، alert routing، Prometheus/OpenTelemetry و multi-worker coordination باقی است |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
 | ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
@@ -163,7 +163,7 @@
 | ۱۴۱ | Task Management | Partial | coverage and progress matrix | owner, due date, acceptance and links per task |
 | ۱۴۲ | Status Definition | Done | Done/Partial/Pending/Blocked documented | apply consistently to all artifacts |
 | ۱۴۳ | Dependencies | Partial | requirements and workflow | dependency graph and critical path |
-| ۱۴۴ | Automated Quality Control | Partial / core gates automated | Python CI، clean OS 4-runner، Gitleaks full-history، SBOM/CVE، Persian release QA و synthetic benchmark Workflow موفق دارند | branch protection، coverage threshold، type checking، SAST کامل و HIL باز است |
+| ۱۴۴ | Automated Quality Control | Partial / core gates automated | Python CI هفت Job، Windows/Ubuntu چهار Runner، Gitleaks، SBOM، MQTT/Redis/PostgreSQL/Timescale integration و Benchmark ده‌Seedی موفق | branch protection، coverage threshold، type checking، SAST کامل و HIL باز است |
 | ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
 | ۱۴۶ | Issue Templates | Done | .github/ISSUE_TEMPLATE/؛ فرم‌های Bug، Dataset، Experiment، Documentation و تنظیم منع Issue خالی | بازبینی تجربه مشارکت‌کننده در آینده |
 | ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
@@ -178,19 +178,19 @@
 | ۱۵۶ | Final quality standard | Partial | acceptance standard in coverage docs | close all critical failures and release audit |
 | ۱۵۷ | Educational Quality Review | Partial | audit doc | final review after complete module set |
 | ۱۵۸ | Educational Coverage Matrix | Partial / بهبود‌یافته | ماتریس ۱۷۱ الزام، نقشه مفهومی ۱٫۶، واژه‌نامه و دفترچه آزمایشگاه | تکمیل همه زیرموضوع‌ها یا ثبت Blocked/Out-of-Scope همراه مالک و شواهد |
-| ۱۵۹ | Software Quality Audit | Partial / evidence-driven QA PASS | QUALITY_ASSURANCE_REPORT.md؛ Python CI پنج‌Job، OS acceptance چهار Runner، Gitleaks ۴۰۵ Commit، SBOM/CVE، Benchmark ۵۴ اجرا و Release QA همگی PASS | coverage gate، type checking، SAST کامل، HIL و ارزیابی میدانی باقی‌اند |
-| ۱۶۰ | AI/Dataset Quality Audit | Partial / synthetic baseline measured | benchmark سه Seed و سه Level با عدم ورود برچسب به Detector؛ نقاط ضعف F1/False Alarm ثبت شده‌اند | Cross-Domain، داده واقعی دارای مجوز، model calibration و performance improvements باز است |
-| ۱۶۱ | Database Quality Audit | Partial / بهبود‌یافته | SQLite/PostgreSQL 16؛ Measurement/DetectionResult، Replay Evidence، Rollback، Backup/Restore، Role separation، Migration 0002 و Timescale Hypertable integration | load/scale، Backup encryption/DR، Compression/Retention/Continuous Aggregate و Timescale performance benchmark |
+| ۱۵۹ | Software Quality Audit | Partial / evidence-driven QA PASS | QA Report و Runهای #50840195750/#50840195794/#50840195755/#50840195757/#50840195731 روی Commit `9c44ffba` موفق | coverage gate، type checking، SAST کامل، HIL، Production و ارزیابی میدانی باقی‌اند |
+| ۱۶۰ | AI/Dataset Quality Audit | Partial / synthetic ten-seed baseline measured | Benchmark ده Seed، ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness با Point/Event و تحلیل Bootstrap؛ نقاط ضعف مدل‌ها ثبت می‌شوند | Cross-Domain، داده واقعی دارای مجوز، model calibration و performance improvements باز است |
+| ۱۶۱ | Database Quality Audit | Partial / PostgreSQL/Timescale CI expanded | SQLite/PostgreSQL 16؛ Alembic 0001/0002، Owner/Runtime، Backup/Verify/Restore و TimescaleDB Hypertable integration در CI | load/scale، Backup encryption/DR، Compression/Retention/Continuous Aggregate و Timescale performance benchmark |
 | ۱۶۲ | Repository Quality Audit | Partial / بهبود‌یافته | QUALITY_ASSURANCE_REPORT.md، LICENSE_DECISION.md و CITATION.cff | secret/dependency scanning خودکار و ممیزی حقوق تمام دارایی‌های ثالث |
 | ۱۶۳ | Whole-project consistency | Partial | architecture and coverage | cross-check data fields, module names, paths, diagrams and docs |
-| ۱۶۴ | PASS / hosted clean-runner acceptance | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 با نصب تازه، CLI فارسی، تست Benchmark، تست‌ها و Ruff موفق | اجرای دستی روی Desktop کاربر، سرویس‌های واقعی و HIL هنوز جداست |
+| ۱۶۴ | PASS / hosted clean-runner acceptance | `.github/workflows/platform-acceptance.yml`؛ چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12؛ Run #50840195794 موفق | اجرای دستی روی Desktop کاربر، سرویس‌های واقعی و HIL هنوز جداست |
 | ۱۶۵ | PASS / hosted installation acceptance | QUICKSTART_FA.md و INSTALLATION_AND_SETUP_FA.md؛ نصب تمیز در venv مستقل روی Windows/Ubuntu × Python 3.11/3.12، pip check و CLI موفق | اجرای مستقل روی Desktop کاربر و Gateway واقعی هنوز ثبت نشده است |
 | ۱۶۶ | Full laboratory execution guide | Implemented baseline | FULL_LAB_WORKBOOK_FA.md شامل ۱۴ آزمایش، فرمان، کنترل، شواهد و محدودیت‌ها | اجرای مستقل همه آزمایش‌ها و ثبت artifactهای هر اجرا |
 | ۱۶۷ | Complete demonstration project | Implemented baseline / CI pass | src/iot_sensor_integrity/reference_project.py، tests/test_reference_project.py و docs/REFERENCE_PROJECT_GUIDE_FA.md؛ ده پروژه کوچک اجرایی در examples/small_projects/ و tests/test_small_projects.py | Baselineها تک‌متغیره/آموزشی و داده مصنوعی‌اند؛ classifier عملیاتی و پذیرش میدانی باز است |
 | ۱۶۸ | Mentor question bank | Implemented baseline | docs/MENTOR_QUESTION_BANK_FA.md با ۴۵ پرسش/پاسخ مقدماتی، متوسط و پیشرفته | توسعه پاسخ‌های اختصاصی برای تمام زیربخش‌های ۱۹ ماژول |
 | ۱۶۹ | Bilingual technical glossary | Implemented baseline | docs/technical_glossary_fa_en.md | گسترش اصطلاحات با بازبینی منتور و کنترل یکسانی واژگان |
 | ۱۷۰ | Concept relationship map | Implemented baseline / جزئی | docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md و Mermaid prerequisite map | افزودن نگاشت تصویری کامل‌تر و کنترل پیش‌نیاز همه زیربخش‌ها |
-| ۱۷۱ | Final Acceptance Criteria | Partial / بهبود‌یافته | docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md و QUALITY_ASSURANCE_REPORT.md | اجرای همه معیارهای OS/HIL/Production و ضمیمه‌کردن شواهد نهایی |
+| ۱۷۱ | Final Acceptance Criteria | Partial / latest CI evidence refreshed | `FINAL_DELIVERY_ACCEPTANCE_V1.6.md` و `QUALITY_ASSURANCE_REPORT.md` با آخرین Runهای Commit `9c44ffba` به‌روزرسانی شدند | پذیرش نهایی آموزشی، داده واقعی، HIL، Production، Branch Protection و تصمیم مجوز همچنان باز است |
 
 ## ۳. جمع‌بندی نسخه ۱٫۴
 
@@ -522,7 +522,7 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | Effect size | PASS / CI | Cohen’s dz، میانگین اختلاف، CI، positive-difference rate و tie rate | اندازه اثر روی Holdout واقعی و چنددیتاستی لازم است |
 | Repeat count | PASS / CI | ۱۰ Seed؛ هشدار کم‌تکرار بودن خاموش | Seedها مستقل از Generator واقعی یا Plant نیستند |
 | Base benchmark | PASS / CI | ۱۰ × ۳ × ۶ = ۱۸۰ اجرا؛ ۳۰ دیتاست SHA-256 و ۱۸ تجمیع | Synthetic-only؛ Cross-Dataset/Cross-Device باز |
-| Robustness benchmark | PASS / CI | ۱۰ × ۳ × ۷ × ۶ = ۱٬۲۶۰ اجرا؛ ۴۲ تجمیع و ۲۱۰ Perturbation SHA-256 | اختلال‌های ترکیبی، کالیبراسیون میدانی و adversarial variants باز |
+| Robustness benchmark | PASS / CI | ۱۰ × ۳ × ۷ × ۶ = ۱٬۲۶۰ اجرا؛ ۴۲ تجمیع و ۲۱۰ Perturbation SHA-256؛ Run #50840195755 موفق | اختلال‌های ترکیبی، کالیبراسیون میدانی و adversarial variants باز |
 | Artifact | PASS / CI | Benchmark #50838821197؛ Artifact واحد CSV/JSON با موفقیت Upload شد | نتایج جایگزین دادهٔ دارای مجوز یا پذیرش صنعتی نیستند |
 
 راهنما: `docs/STATISTICAL_ANALYSIS_FA.md`. اجرای تأییدشده روی Commit `d32be4206bcaf7f9b315113b9e829bcbad1bc41af7a283a774459cac8a3719aa` انجام شده است.
