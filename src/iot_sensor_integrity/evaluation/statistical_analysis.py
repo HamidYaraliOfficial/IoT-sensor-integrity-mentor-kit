@@ -98,10 +98,12 @@ def paired_bootstrap_comparison(
     values are better; the caller must interpret metric direction.
     """
     _validate_bootstrap_options(confidence, n_resamples, seed)
-    reference = _validated_values(reference_values, name="reference_values")
-    candidate = _validated_values(candidate_values, name="candidate_values")
+    reference = _validated_values(reference_values, name="reference_values", minimum=1)
+    candidate = _validated_values(candidate_values, name="candidate_values", minimum=1)
     if reference.shape != candidate.shape:
         raise ValueError("reference_values and candidate_values must be paired and equal length")
+    if reference.size < 3:
+        raise ValueError("paired arrays must contain at least 3 aligned values")
     differences = candidate - reference
     samples = _bootstrap_means(
         differences,
@@ -112,7 +114,11 @@ def paired_bootstrap_comparison(
     lower, upper = np.quantile(samples, [tail, 1.0 - tail])
     std = float(differences.std(ddof=1))
     mean_delta = float(differences.mean())
-    effect_size = mean_delta / std if std > 0 else None
+    effect_size = (
+        mean_delta / std
+        if std > 1e-12 * max(1.0, abs(mean_delta))
+        else None
+    )
     return {
         "n_pairs": int(differences.size),
         "mean_difference_candidate_minus_reference": mean_delta,
