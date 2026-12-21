@@ -58,6 +58,7 @@ dev = [
 [project.scripts]
 iot-integrity = "iot_sensor_integrity.cli.main:main"
 iot-integrity-mqtt-bridge = "iot_sensor_integrity.ingestion.mqtt_bridge:main"
+iot-integrity-db = "iot_sensor_integrity.database.maintenance:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
