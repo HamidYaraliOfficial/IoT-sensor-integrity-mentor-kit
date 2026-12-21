@@ -174,3 +174,6 @@ CREATE INDEX IF NOT EXISTS idx_alerts_status_created
 
 CREATE INDEX IF NOT EXISTS idx_monitoring_model_time
     ON model_monitoring_snapshots(model_name, model_version, observed_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_system_logs_event_time
+    ON system_logs(event_type, occurred_at DESC);
