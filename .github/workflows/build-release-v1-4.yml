@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/build-release-v1-4.yml'
       - 'docs/releases/v1.4/source/**'
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -96,5 +97,15 @@ jobs:
             echo 'No generated changes to commit.'
           else
             git commit -m "انتشار کامل بسته مستندات و ارائه نسخه ۱٫۴"
-            git push origin HEAD:main
+            # Rebase generated-only output onto the latest main to avoid concurrent release push races.
+            for attempt in 1 2 3; do
+              git fetch --no-tags --deepen=100 origin main
+              git rebase FETCH_HEAD
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              echo "Push attempt $attempt failed; refreshing main and retrying."
+            done
+            echo "Could not publish release binaries after three fast-forward attempts."
+            exit 1
           fi
