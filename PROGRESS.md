@@ -839,3 +839,15 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] اجرای CI روی آخرین Commit مستندات در زمان ثبت این یادداشت در حال اجراست؛ نتیجه فقط پس از تکمیل Workflow ثبت خواهد شد.
 
 **محدوده حل‌نشده:** این تغییر مستنداتی، احراز هویت Production را به‌تنهایی فعال نمی‌کند. TLS termination، KMS/Vault/HSM، چرخش/ابطال کلید، Redis Failover و ACL/TLS/Persistence، Rate Limiting توزیع‌شده، SIEM/WORM، چرخه عمر Login/MFA/Token در IdP و پذیرش سخت‌افزاری Gateway همچنان به زیرساخت و تصمیم‌های استقرار نیاز دارند. Branch protection نیز هنوز غیرفعال است و ابزار اتصال فعلی مجوز تنظیم آن را ارائه نمی‌کند.
+
+## نتیجه CI نهایی همگام‌سازی مستندات احراز هویت — ۲۱ دسامبر ۲۰۲۶
+
+**Commit آزموده‌شده:** `25e7f314c0298ef04cdc7dac8ff24d95f6100a9d1d8d5dc7259eb9942a6da6f1`
+
+- [x] Python CI #50738636524: موفق.
+- [x] Clean OS acceptance #50738636563: موفق.
+- [x] SBOM + vulnerability audit #50738636573: موفق.
+- [x] Gitleaks full-history scan #50738636488: موفق.
+- [x] Synthetic detector benchmark #50738636454: موفق.
+
+**نتیجه:** هر پنج Workflow روی همان SHA مستنداتی موفق شدند؛ این نتیجه فقط صحت CI/اسناد و Benchmark مصنوعی را تأیید می‌کند و معادل پذیرش Production، داده میدانی یا سخت‌افزار واقعی نیست.
