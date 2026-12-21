@@ -77,7 +77,7 @@ def test_calibration_rejects_bad_scores_labels_and_class_imbalance() -> None:
             {"detector": [0.1, float("nan"), 0.8, 0.9]},
             [0, 0, 1, 1],
         )
-    with pytest.raises(ValueError, match="\[0, 1\]"):
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
         fit_calibrated_weighted_ensemble(
             {"detector": [-0.1, 0.1, 0.8, 0.9]},
             [0, 0, 1, 1],
@@ -98,7 +98,7 @@ def test_prediction_rejects_changed_detector_set_and_invalid_score_range() -> No
             {"other": [0.1, 0.2]},
             calibration,
         )
-    with pytest.raises(ValueError, match="\[0, 1\]"):
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
         predict_calibrated_weighted_ensemble(
             {"strong": [0.1, 1.2], "weak": [0.2, 0.3]},
             calibration,
