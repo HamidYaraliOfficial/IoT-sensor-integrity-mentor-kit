@@ -1,6 +1,8 @@
 """Tests for stateful per-sensor online anomaly detection."""
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
@@ -149,3 +151,65 @@ def test_online_sensor_count_is_bounded() -> None:
 def test_invalid_online_configuration_is_rejected(kwargs) -> None:
     with pytest.raises(ValueError):
         OnlineDetectorConfig(**kwargs)
+
+
+
+def test_online_state_snapshot_round_trips_and_preserves_next_prediction() -> None:
+    monitor = _monitor()
+    monitor.update_many("temperature", [20.1, None, 25.0, 25.5, 24.9])
+    monitor.update_many("pressure", [100.2, 101.0])
+
+    snapshot = json.loads(json.dumps(monitor.state_dict(), allow_nan=False))
+    restored = OnlineSensorIntegrityMonitor(monitor.config).load_state_dict(snapshot)
+
+    assert restored.state_dict() == snapshot
+    assert monitor.update("temperature", 26.0) == restored.update("temperature", 26.0)
+    assert monitor.update("pressure", 99.0) == restored.update("pressure", 99.0)
+
+
+def test_online_state_snapshot_rejects_mismatched_config_without_mutation() -> None:
+    source = _monitor()
+    source.update("temperature", 25.0)
+    snapshot = source.state_dict()
+    snapshot["config"]["min_votes"] = 1
+
+    target = _monitor()
+    target.update_many("pressure", [102.0, 103.0])
+    before = target.state_dict()
+
+    with pytest.raises(ValueError, match="config does not match"):
+        target.load_state_dict(snapshot)
+    assert target.state_dict() == before
+
+
+def test_online_state_snapshot_validation_is_atomic() -> None:
+    source = _monitor()
+    source.update_many("temperature", [25.0, 26.0])
+    invalid = source.state_dict()
+    invalid["sensors"]["temperature"]["cusum_negative"] = -1.0
+
+    target = _monitor()
+    target.update("pressure", 102.0)
+    before = target.state_dict()
+
+    with pytest.raises(ValueError, match="CUSUM state"):
+        target.load_state_dict(invalid)
+    assert target.state_dict() == before
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("baseline_scale", 0.0, "baseline_scale"),
+        ("ewma_state", float("inf"), "must be finite"),
+        ("observations_scored", -1, "non-negative integer"),
+        ("observations_seen", 1.5, "non-negative integer"),
+    ],
+)
+def test_online_state_snapshot_rejects_invalid_sensor_state(field, value, message) -> None:
+    monitor = _monitor()
+    invalid = monitor.state_dict()
+    invalid["sensors"]["temperature"][field] = value
+
+    with pytest.raises(ValueError, match=message):
+        monitor.load_state_dict(invalid)

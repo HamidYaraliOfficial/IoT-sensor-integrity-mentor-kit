@@ -6,6 +6,8 @@ Detector state is isolated per sensor; unknown sensors are never auto-enrolled.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import asdict
+from typing import Any
 from dataclasses import dataclass
 from math import isfinite
 
@@ -90,6 +92,137 @@ class OnlineSensorIntegrityMonitor:
     def __init__(self, config: OnlineDetectorConfig | None = None) -> None:
         self.config = config or OnlineDetectorConfig()
         self._states: dict[str, _SensorState] = {}
+
+    def state_dict(self) -> dict[str, Any]:
+        """Return a versioned, JSON-compatible snapshot of baselines and stream state.
+
+        The snapshot contains no model executable or credentials. Store it only
+        in trusted, access-controlled persistence; this method does not provide
+        encryption, authenticity, shared-worker coordination or durable storage.
+        """
+        return {
+            "schema_version": 1,
+            "config": asdict(self.config),
+            "sensors": {
+                sensor_id: {
+                    "baseline_location": float(state.baseline_location),
+                    "baseline_scale": float(state.baseline_scale),
+                    "ewma_state": float(state.ewma_state),
+                    "observations_seen": int(state.observations_seen),
+                    "observations_scored": int(state.observations_scored),
+                    "cusum_positive": float(state.cusum_positive),
+                    "cusum_negative": float(state.cusum_negative),
+                }
+                for sensor_id, state in self._states.items()
+            },
+        }
+
+    def load_state_dict(
+        self,
+        snapshot: Mapping[str, Any],
+    ) -> OnlineSensorIntegrityMonitor:
+        """Restore a validated snapshot atomically when its config matches.
+
+        All sensors are validated into a temporary mapping before replacing the
+        live state, so a malformed snapshot cannot partially mutate monitoring.
+        """
+        if not isinstance(snapshot, Mapping):
+            raise TypeError("snapshot must be a mapping")
+        if set(snapshot) != {"schema_version", "config", "sensors"}:
+            raise ValueError("snapshot contains missing or unsupported fields")
+        version = snapshot.get("schema_version")
+        if isinstance(version, bool) or version != 1:
+            raise ValueError("snapshot schema_version is unsupported")
+
+        raw_config = snapshot.get("config")
+        if not isinstance(raw_config, Mapping) or set(raw_config) != set(asdict(self.config)):
+            raise ValueError("snapshot config is incomplete or unsupported")
+        try:
+            restored_config = OnlineDetectorConfig(**dict(raw_config))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("snapshot config is invalid") from exc
+        if restored_config != self.config:
+            raise ValueError("snapshot config does not match this monitor")
+
+        raw_sensors = snapshot.get("sensors")
+        if not isinstance(raw_sensors, Mapping):
+            raise TypeError("snapshot sensors must be a mapping")
+        if len(raw_sensors) > self.config.max_sensors:
+            raise ValueError("snapshot sensor count exceeds max_sensors")
+
+        expected_fields = {
+            "baseline_location",
+            "baseline_scale",
+            "ewma_state",
+            "observations_seen",
+            "observations_scored",
+            "cusum_positive",
+            "cusum_negative",
+        }
+        restored_states: dict[str, _SensorState] = {}
+        for sensor_id, raw_state in raw_sensors.items():
+            if not isinstance(sensor_id, str) or not sensor_id.strip():
+                raise ValueError("snapshot sensor identifiers must be non-empty strings")
+            if not isinstance(raw_state, Mapping) or set(raw_state) != expected_fields:
+                raise ValueError(
+                    f"snapshot state for {sensor_id!r} has unsupported fields"
+                )
+
+            numeric_fields = (
+                "baseline_location",
+                "baseline_scale",
+                "ewma_state",
+                "cusum_positive",
+                "cusum_negative",
+            )
+            numeric: dict[str, float] = {}
+            for field in numeric_fields:
+                value = raw_state[field]
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError(
+                        f"snapshot {field} for {sensor_id!r} must be numeric"
+                    )
+                converted = float(value)
+                if not isfinite(converted):
+                    raise ValueError(
+                        f"snapshot {field} for {sensor_id!r} must be finite"
+                    )
+                numeric[field] = converted
+
+            counts: dict[str, int] = {}
+            for field in ("observations_seen", "observations_scored"):
+                value = raw_state[field]
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise ValueError(
+                        f"snapshot {field} for {sensor_id!r} must be a non-negative integer"
+                    )
+                counts[field] = value
+
+            if numeric["baseline_scale"] < self.config.scale_floor:
+                raise ValueError(
+                    f"snapshot baseline_scale for {sensor_id!r} is below scale_floor"
+                )
+            if numeric["cusum_positive"] < 0 or numeric["cusum_negative"] < 0:
+                raise ValueError(
+                    f"snapshot CUSUM state for {sensor_id!r} must be non-negative"
+                )
+            if counts["observations_scored"] > counts["observations_seen"]:
+                raise ValueError(
+                    f"snapshot counters for {sensor_id!r} are inconsistent"
+                )
+
+            restored_states[sensor_id] = _SensorState(
+                baseline_location=numeric["baseline_location"],
+                baseline_scale=numeric["baseline_scale"],
+                ewma_state=numeric["ewma_state"],
+                observations_seen=counts["observations_seen"],
+                observations_scored=counts["observations_scored"],
+                cusum_positive=numeric["cusum_positive"],
+                cusum_negative=numeric["cusum_negative"],
+            )
+
+        self._states = restored_states
+        return self
 
     @staticmethod
     def _reference(values: Sequence[float] | np.ndarray) -> np.ndarray:

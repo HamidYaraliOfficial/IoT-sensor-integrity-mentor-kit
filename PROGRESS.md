@@ -1409,3 +1409,12 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] پذیرش دستی Desktop، بازبینی Word/PowerPoint با Microsoft Office، HIL/Gateway واقعی و تکمیل آموزشی ۱۹ ماژول.
 - [ ] فعال‌سازی Branch Protection/Required Checks توسط مدیر مخزن؛ وضعیت API همچنان `protected=false` است.
 - [ ] تصمیم مالک درباره مجوز اسناد، تصاویر، فونت‌ها، داده‌ها و Binaryهای ثالث.
+
+
+## فاز Snapshot/Restore برای Online Detection — ۲۱ دسامبر ۲۰۲۶
+
+- [x] `OnlineSensorIntegrityMonitor.state_dict()` یک Snapshot نسخه‌دار و JSON-safe از Baseline، EWMA، CUSUM و شمارنده‌های هر حسگر صادر می‌کند.
+- [x] `load_state_dict()` نسخه و پیکربندی را تطبیق می‌دهد؛ مقادیر متناهی، Scale، CUSUM، شمارنده‌ها و سقف حسگر را اعتبارسنجی می‌کند.
+- [x] Restore ابتدا در ساختار موقت اعتبارسنجی می‌شود و فقط پس از موفقیت همهٔ حسگرها State زنده جایگزین می‌شود؛ تست Round-trip و رد Snapshot معیوب/ناسازگار اضافه شد.
+- [ ] ذخیره Snapshot در SQLite/Redis/PostgreSQL، قفل و نسخه‌گذاری مشترک Workerها، fan-out، امضای Snapshot و بازیابی توزیع‌شده هنوز پیاده‌سازی نشده است.
+- [ ] Consumer واقعی MQTT/HTTP و آزمون بار/Latency/حافظه/توان روی Gateway واقعی باقی است.

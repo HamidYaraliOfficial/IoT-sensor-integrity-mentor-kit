@@ -33,7 +33,7 @@ Commit کد مبنای گزارش تمام شش Workflow خودکار را گذ�
 
 جریان منطقی شامل Sensor/Simulator، دریافت و ثبت زمان Gateway، احراز هویت پیام، اعتبارسنجی Schema، ذخیره‌سازی، استخراج ویژگی، تشخیص، تحلیل رخداد، Registry/Monitoring و گزارش است. زمان دریافت پیام `received_at` مبنای ترتیب عملیاتی و Replay است؛ `event_time` زمان ادعایی دستگاه یا فرایند است و باید جداگانه حفظ شود.
 
-داشبورد Streamlit فعلی ابزار آفلاین بارگذاری CSV و نمایش نمونه و مقایسه Detectorهاست؛ اتصال زنده و تأییدشده به API Production نیست. Online Monitor دارای State محلی پردازه است؛ اتصال Consumer واقعی، Backpressure، هماهنگی چند Worker و بازیابی State پس از Restart پذیرش عملیاتی نشده است.
+داشبورد Streamlit فعلی ابزار آفلاین بارگذاری CSV و نمایش نمونه و مقایسه Detectorهاست؛ اتصال زنده و تأییدشده به API Production نیست. Online Monitor دارای State محلی پردازه است و اکنون `state_dict`/`load_state_dict` نسخه‌دار برای Export/Restore کنترل‌شده دارد؛ ذخیره پایدار Snapshot، هماهنگی چند Worker، Consumer واقعی، Backpressure و بازیابی توزیع‌شده هنوز پذیرش عملیاتی نشده‌اند.
 
 ## ۴. داده و حقیقت مبنا
 
@@ -164,7 +164,7 @@ SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic 
 | P0 | دیتاست واقعی یا عمومی دارای مجوز و Ground Truth معتبر | Dataset Card، مجوز قابل استناد، Hash، برچسب‌ها و Split مستقل |
 | P0 | Cross-Dataset/Cross-Device/Cross-Domain | Holdout بین دامنه‌ای، Macro/Per-class/Event metrics، CI و تحلیل خطا |
 | P0 | بهبود Detectorها و طبقه‌بندی | کاهش FPR/False Alarms، بهبود Macro-F1 و Event Recall، Calibration فقط روی Validation |
-| P0 | اتصال Online/Ensemble/Conformal به Inference و Registry | تست سرتاسری، restart/state recovery، versioning و no-leakage |
+| P0 | اتصال Online/Ensemble/Conformal به Inference و Registry | تست سرتاسری، اتصال Registry، ذخیره پایدار/هماهنگ Snapshot و state recovery چندWorker، versioning و no-leakage |
 | P1 | Scheduler، تاریخچه Monitoring و Alert Routing | چند Worker، دوام پس از Restart، Audit و آزمون بار |
 | P1 | IdP واقعی، MFA، Token lifecycle، TLS و KMS/Vault/HSM | Stage امن و آزمون end-to-end با اسرار مدیریت‌شده |
 | P1 | Broker واقعی، PKI/ACL دستگاه و HIL | گواهی دستگاه، Failover و آزمون Gateway/حسگر واقعی |

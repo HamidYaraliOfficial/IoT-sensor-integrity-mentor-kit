@@ -103,6 +103,24 @@ location, scale = monitor.baseline("temperature")
 
 برنامه Baseline را پس از Alarm به‌طور خودکار تغییر نمی‌دهد. Refit باید یک عملیات کنترل‌شده با پنجره سالم تازه، ثبت نسخه و تأیید اپراتور باشد؛ وگرنه یک حملهٔ طولانی ممکن است به‌عنوان رفتار عادی یاد گرفته شود.
 
+## ۵.۱ Snapshot و بازیابی State
+
+State هر حسگر را می‌توان به‌شکل JSON-safe صادر کرد و پس از Restart در Monitor جدیدی که دقیقاً همان پیکربندی را دارد بازیابی کرد:
+
+```python
+import json
+
+snapshot = monitor.state_dict()
+serialized = json.dumps(snapshot, allow_nan=False)
+
+restored = OnlineSensorIntegrityMonitor(config)
+restored.load_state_dict(json.loads(serialized))
+```
+
+Snapshot نسخه‌دار است و Baseline، EWMA، CUSUM و شمارنده‌های دریافت/امتیازدهی را نگه می‌دارد. هنگام Restore، نسخه، پیکربندی، تعداد حسگرها، فیلدهای عددی و سازگاری شمارنده‌ها بررسی می‌شوند؛ State زنده فقط پس از اعتبارسنجی کامل جایگزین می‌شود. پیکربندی مقصد باید با پیکربندی Snapshot یکسان باشد.
+
+این قابلیت Export/Import و بازیابی کنترل‌شده را فراهم می‌کند، نه ذخیره‌سازی دائمی یا هماهنگی توزیع‌شده. برنامه میزبان باید Snapshot را در محل پایدار و کنترل‌شده ذخیره کند. امضا، رمزنگاری، کنترل نسخه هم‌زمان بین Workerها، قفل توزیع‌شده و fan-out هنوز پیاده‌سازی نشده‌اند. Snapshot دستکاری‌شده می‌تواند State الگوریتم را منحرف کند؛ در Production باید اصالت و دسترسی فایل/رکورد به‌صورت جداگانه محافظت شود.
+
 ## ۶. رفتار خطا و محدودیت‌های فعلی
 
 - حسگری که در Calibration تعریف نشده باشد، با \`KeyError\` رد می‌شود.
