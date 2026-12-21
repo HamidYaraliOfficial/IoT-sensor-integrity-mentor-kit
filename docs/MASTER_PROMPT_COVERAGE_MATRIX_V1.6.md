@@ -141,7 +141,7 @@
 | ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
 | ۱۲۰ | Graph-Based Sensor Relationships | Implemented / partial CI-tested | گراف وابستگی جهت‌دار Sensor→Target، DAG validation، رد چرخه‌ها، graph_edges و تست مستقل‌بودن قیدها | یادگیری/اعتبارسنجی روابط چندحسگری روی داده واقعی، توپولوژی پویای فرایند و GNN هنوز باز است |
 | ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
-| ۱۲۲ | تحلیل آماری نتایج | Partial | metric guides | CI، effect size و repeated-seed analysis |
+| ۱۲۲ | تحلیل آماری نتایج | Implemented / synthetic CI pass | `evaluation/statistical_analysis.py`؛ Bootstrap CI میانگین، paired Bootstrap Candidate−Majority Vote، Cohen’s dz و sign/tie rate؛ Benchmark با ۱۰ Seed، ۱۸۰ اجرای پایه و ۶۰ مقایسه زوجی | اصلاح آزمون‌های متعدد، bootstrap خوشه‌ای Dataset/Device، Cross-Domain و داده واقعی مستقل باز است |
 | ۱۲۳ | Robustness Testing | Implemented / synthetic CI pass | `evaluation/robustness_benchmark.py`؛ هفت Scenario، ۳ Seed × ۳ Level × ۶ Detector، ۳۷۸ اجرا، ۴۲ aggregation، Hash و leakage policy؛ Benchmark workflow PASS | کالیبراسیون روی Datasheet/Field Logs، ترکیب اغتشاش‌ها، adversarial variants، latency/load و validation واقعی باز است |
 | ۱۲۴ | Cross-Domain Evaluation | Pending | هنوز خروجی ندارد | train/test across datasets/devices |
 | ۱۲۵ | Benchmarking | Partial / reproducible synthetic + robustness benchmarks PASS | پایه: ۵۴ اجرا/۱۸ aggregate؛ Robustness: ۳۷۸ اجرا/۴۲ aggregate و ۶۳ perturbation SHA-256؛ Artifactهای CSV/JSON | Synthetic-only؛ Cross-Dataset، Cross-Device و Plant واقعی باز است |
@@ -513,3 +513,16 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 
 راهنما: `docs/PHYSICS_INFORMED_DETECTION_FA.md`. این ماژول residual monitor با قیود اعلام‌شده است؛ Digital Twin یا استخراج خودکار قوانین فیزیکی محسوب نمی‌شود.
 
+## فاز تحلیل آماری Bootstrap و مقایسه زوجی ده‌Seedی
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Bootstrap CI for means | PASS / CI | ۹۵٪ Percentile Bootstrap برای هر معیار در ۱۸ گروه Level/Detector؛ ۱۰ Seed مستقل | CI بین Seedهای مصنوعی است؛ وابستگی درون‌دیتاست و تعمیم واقعی را حل نمی‌کند |
+| Paired detector comparison | PASS / CI | ۶۰ مقایسهٔ Candidate−Majority Vote در سه Level و چهار معیار | اصلاح آزمون‌های متعدد مانند Holm هنوز اضافه نشده |
+| Effect size | PASS / CI | Cohen’s dz، میانگین اختلاف، CI، positive-difference rate و tie rate | اندازه اثر روی Holdout واقعی و چنددیتاستی لازم است |
+| Repeat count | PASS / CI | ۱۰ Seed؛ هشدار کم‌تکرار بودن خاموش | Seedها مستقل از Generator واقعی یا Plant نیستند |
+| Base benchmark | PASS / CI | ۱۰ × ۳ × ۶ = ۱۸۰ اجرا؛ ۳۰ دیتاست SHA-256 و ۱۸ تجمیع | Synthetic-only؛ Cross-Dataset/Cross-Device باز |
+| Robustness benchmark | PASS / CI | ۱۰ × ۳ × ۷ × ۶ = ۱٬۲۶۰ اجرا؛ ۴۲ تجمیع و ۲۱۰ Perturbation SHA-256 | اختلال‌های ترکیبی، کالیبراسیون میدانی و adversarial variants باز |
+| Artifact | PASS / CI | Benchmark #50838821197؛ Artifact واحد CSV/JSON با موفقیت Upload شد | نتایج جایگزین دادهٔ دارای مجوز یا پذیرش صنعتی نیستند |
+
+راهنما: `docs/STATISTICAL_ANALYSIS_FA.md`. اجرای تأییدشده روی Commit `d32be4206bcaf7f9b315113b9e829bcbad1bc41af7a283a774459cac8a3719aa` انجام شده است.

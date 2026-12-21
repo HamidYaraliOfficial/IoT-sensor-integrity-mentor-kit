@@ -2,7 +2,7 @@
 
 # گزارش پیشرفت پروژه
 
-**به‌روزرسانی:** ۲۰ دسامبر ۲۰۲۶ — انتشار نسخه ۱٫۶ و گسترش مسیر دریافت داده  
+**به‌روزرسانی:** ۲۱ دسامبر ۲۰۲۶ — توسعه مسیر تشخیص/تحلیل آماری و پذیرش CI  
 **مسئول مجموعه:** حمید یارعلی
 
 این سند تنها مرجع وضعیت تحویل است. «طراحی‌شده» به معنی «پیاده‌سازی‌شده» نیست و «پیاده‌سازی‌شده» نیز تا پیش از اجرای آزمون موفق، «آزمایش‌شده» محسوب نمی‌شود.
@@ -16,7 +16,7 @@
 | ۳ | مستندات پایه | معماری، امنیت، داده، ارزیابی و شش جزوه حمله نسخه اولیه دارند |
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
-| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML baselines، Robustness هفت‌سناریویی، Split Conformal با Abstention و Online per-sensor detection موجود و CI-tested؛ Ensemble کالیبره، Edge deployment و دادهٔ واقعی بازند |
+| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML/DL baselines، Robustness، Split Conformal/Abstention، Online، Weighted Ensemble و قیود فیزیکی/گراف موجود و CI-tested؛ اتصال تولیدی و دادهٔ واقعی بازند |
 | ۷ | پایگاه داده | SQLite/PostgresStore، Alembic 0001/0002، Owner/Runtime، API بدون DDL، Backup/Restore و TimescaleDB Hypertable اختیاری روی PG16.16 در CI آزموده شده‌اند؛ Compression/Retention، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
@@ -1279,3 +1279,33 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **محدودهٔ باز:** ضرایب/قوانین هنوز روی Plant واقعی تأیید نشده‌اند؛ سناریوهای Operating Mode، مدل‌های غیرخطی/دینامیک/Delay، Timestamp Alignment، Sensor freshness، توپولوژی پویا و GNN انجام نشده‌اند. این ماژول فقط قیود خطی صریح و residual-based را اجرا می‌کند و Digital Twin یا کشف خودکار قانون فیزیکی نیست.
 
+
+
+## فاز تحلیل آماری و Benchmark ده‌Seedی — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] ماژول `evaluation/statistical_analysis.py` برای Percentile Bootstrap CI میانگین و مقایسه زوجی افزوده شد.
+- [x] اختلاف‌ها به‌صورت Candidate−Reference محاسبه می‌شوند؛ Cohen’s dz در انحراف معیار مؤثر صفر برابر null است.
+- [x] `positive_difference_rate` جهت‌خنثی است؛ جهت مطلوب هر معیار در گزارش Benchmark جداگانه ثبت می‌شود.
+- [x] برای هر Level/Detector، Mean، Standard Deviation و CI ۹۵٪ Bootstrap ثبت می‌شود.
+- [x] پنج Detector در برابر Majority Vote برای چهار معیار F1، Event-F1، False Alarm Rate و Detection Delay مقایسه زوجی می‌شوند.
+- [x] Workflow Benchmark از ۳ به ۱۰ Seed مستقل افزایش یافت.
+- [x] Validator برای تعداد Seed، اجرای پایه/Robustness، تعداد aggregateها، ۶۰ مقایسه زوجی و `n_pairs=10` کنترل دارد.
+- [x] Artifact شامل Run CSV، Aggregate CSV، Pairwise CSV، Summary JSON و دو خروجی Robustness تولید و Upload می‌شود.
+- [x] راهنمای `docs/STATISTICAL_ANALYSIS_FA.md` و README/coverage matrix به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `d32be4206bcaf7f9b315113b9e829bcbad1bc41af7a283a774459cac8a3719aa`
+
+- [x] Python CI #50838821210: هفت Job از هفت موفق.
+- [x] Unit Test Python 3.11: ۲۹۶ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۹۶ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] Timescale Integration: ۱۵ passed؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Synthetic/Robustness Benchmark #50838821197: موفق؛ ۱۸۰ اجرا پایه، ۱٬۲۶۰ اجرا Robustness، ۱۸ و ۴۲ aggregate و ۶۰ مقایسه زوجی؛ همه Validatorها موفق و Artifact آپلود شد.
+- [x] Clean OS acceptance #50838821082: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50838821374 و SBOM #50838821124 موفق.
+
+**محدودهٔ باز:** ده Seed فقط تنوع مصنوعی Generator را افزایش می‌دهد؛ Bootstrap خوشه‌ای روی Dataset/Device/Plant، Cross-Domain/Cross-Device، اصلاح آزمون‌های متعدد، Holdout واقعی، Effect Size میدانی و داده دارای مجوز هنوز لازم‌اند. این گزارش توصیفی است و ادعای تعمیم صنعتی ندارد.
