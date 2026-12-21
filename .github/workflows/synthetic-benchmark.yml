@@ -122,7 +122,7 @@ jobs:
               "random_spikes_1permille",
           ]
           assert summary["status"] == "completed"
-          assert summary["seeds"] == [7, 17, 29]
+          assert summary["seeds"] == [7, 17, 29, 41, 53, 67, 79, 83, 97, 101]
           assert summary["levels"] == [1, 2, 3]
           assert summary["scenarios"] == expected_scenarios
           assert summary["run_count"] == 30 * len(expected_scenarios) * 6
