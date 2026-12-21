@@ -17,7 +17,7 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite و PostgresStore؛ PostgreSQL 16 و Alembic baseline در CI تست می‌شوند؛ backup/restore عملیاتی، TimescaleDB/Hypertable، Revisionهای incremental و least privilege هنوز بازند |
+| ۷ | پایگاه داده | SQLite و PostgresStore، Alembic baseline، PostgreSQL 16 و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI آزموده شده‌اند؛ TimescaleDB/Hypertable، Revisionهای incremental، backup encryption/Off-site و DR عملیاتی بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
@@ -1053,4 +1053,33 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Synthetic benchmark #50749564148: اجرای تکرارپذیر و اعتبارسنجی Metadata موفق.
 
 این CI صحت مسیر نرم‌افزاری و سرویس‌های موقت آزمایش را تأیید می‌کند؛ معادل استقرار Broker یا Redis Production، داده/ترافیک واقعی، HIL و پذیرش میدانی نیست.
+
+## فاز Backup/Verify/Restore PostgreSQL — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] ماژول src/iot_sensor_integrity/database/maintenance.py و CLI با نام iot-integrity-db اضافه شد.
+- [x] Backup از نوع PostgreSQL custom با pg_dump، عدم overwrite و انتشار فایل/Manifest با مجوز owner-only.
+- [x] Manifest شامل نام دیتابیس، اندازه، SHA-256 و زمان UTC است؛ Verify علاوه بر اندازه/hash، آرشیو را با pg_restore --list بررسی می‌کند.
+- [x] Password از آرگومان فرایند حذف شد؛ در صورت URL دارای Password، PGPASSFILE موقت با mode 0600 برای libpq ساخته و پس از عملیات حذف می‌شود.
+- [x] Restore فقط به دیتابیس از پیش ساخته‌شده، خالی و با نام دقیق تأییدشده مجاز است؛ دیتابیس‌های رزروشده و مقصد دارای جدول/Schema کاربر رد می‌شوند.
+- [x] گزینه‌های مخرب --clean و --create استفاده نمی‌شوند؛ در صورت شکست میانی Restore، ابزار مقصد را خودکار پاک نمی‌کند و بازسازی آن به اپراتور واگذار می‌شود.
+- [x] سازگاری major نسخه‌های pg_dump و pg_restore با Server پیش از Backup/Restore کنترل می‌شود؛ ناسازگاری پیش از تغییر داده رد می‌گردد.
+- [x] آزمون واقعی با PostgreSQL 16.16 و Client 16.16 اجرا شد: Backup، Manifest/Hash، جلوگیری از overwrite، رد Restore به مقصد غیرخالی، Restore به دیتابیس خالی و تطبیق دو ردیف بازیابی‌شده.
+- [x] راهنمای database_schema_fa.md، ممیزی DB، README و ماتریس پوشش به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: 041e6d2d960c5053b0c1777814d4f5bde0fccd9f0bf2663172a52a9898220a4d
+
+- [x] Python CI #50752045829: شش Job موفق.
+- [x] PostgreSQL integration: ۱۶ passed، ۴ warnings؛ شامل Migration، Store، Backup/Verify/Restore و Ruff.
+- [x] API/OIDC/Redis/PostgreSQL integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge/Mosquitto mTLS/ACL: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Replay و Rate Limit توزیع‌شده با دو Client.
+- [x] Unit Test Python 3.11: ۲۰۷ passed، ۱۵ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۰۷ passed، ۱۵ skipped؛ Ruff موفق.
+- [x] Clean OS acceptance #50752045850: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50752045833: موفق.
+- [x] SBOM/vulnerability audit #50752045778: موفق.
+- [x] Synthetic benchmark #50752045898: موفق.
+
+**محدودهٔ باز:** Backup encryption، Object Storage/Off-site، retention، امضای کلیددار Manifest، PITR/WAL، Restore drill زمان‌دار، RPO/RTO، DR عملیاتی، PostgreSQL least privilege، TimescaleDB/Hypertable و load/scale benchmark هنوز تکمیل نشده‌اند. این فاز، تست نرم‌افزاری Backup/Restore در CI را تأیید می‌کند، نه استقرار DR در Production.
 
