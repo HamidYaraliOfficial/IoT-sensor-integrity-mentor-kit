@@ -13,7 +13,11 @@ import pandas as pd
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.detection import OnlineDetectorConfig, detect_robust_zscore
 from iot_sensor_integrity.reference_project import run_reference_project
-from iot_sensor_integrity.evaluation import point_metrics, run_cross_domain_online_evaluation
+from iot_sensor_integrity.evaluation import (
+    point_metrics,
+    prepare_piade_cross_device_frames,
+    run_cross_domain_online_evaluation,
+)
 from iot_sensor_integrity.evaluation.synthetic_benchmark import run_synthetic_benchmark
 from iot_sensor_integrity.evaluation.robustness_benchmark import (
     ROBUSTNESS_SCENARIOS,
@@ -47,6 +51,25 @@ def build_parser() -> argparse.ArgumentParser:
     dataset.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
     dataset.add_argument("--output-dir", type=Path, default=Path("data/generated"))
 
+    piade_prepare = subparsers.add_parser(
+        "piade-prepare",
+        help="تبدیل CSV خام PIADE به سه ورودی Cross-Device با Manifest و Hash",
+    )
+    piade_prepare.add_argument("--raw-csv", type=Path, required=True)
+    piade_prepare.add_argument("--source-device-id", required=True)
+    piade_prepare.add_argument("--target-device-id", required=True)
+    piade_prepare.add_argument(
+        "--channels", nargs="+", choices=("pi", "po", "speed"),
+        default=("pi", "po", "speed"),
+    )
+    piade_prepare.add_argument("--healthy-states", nargs="+", default=("production",))
+    piade_prepare.add_argument(
+        "--impairment-states", nargs="+",
+        default=("downtime", "performance_loss"),
+    )
+    piade_prepare.add_argument("--min-reference-samples", type=int, default=30)
+    piade_prepare.add_argument("--output-dir", type=Path, default=Path("data/derived/piade"))
+
     cross_domain = subparsers.add_parser(
         "cross-domain-evaluate",
         help="ارزیابی Online با کالیبراسیون سالم از دامنه مبدأ و آزمون دامنه مقصد",
@@ -59,6 +82,8 @@ def build_parser() -> argparse.ArgumentParser:
     cross_domain.add_argument("--target-dataset-id", required=True)
     cross_domain.add_argument("--source-domain", required=True)
     cross_domain.add_argument("--target-domain", required=True)
+    cross_domain.add_argument("--source-device-id", default=None)
+    cross_domain.add_argument("--target-device-id", default=None)
     cross_domain.add_argument("--source-license", required=True)
     cross_domain.add_argument("--target-license", required=True)
     cross_domain.add_argument("--source-citation", required=True)
@@ -236,6 +261,83 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
 
+    if args.command == "piade-prepare":
+        raw_path = args.raw_csv.expanduser().resolve()
+        if not raw_path.is_file():
+            raise SystemExit(f"PIADE raw CSV does not exist: {raw_path}")
+        raw_frame = pd.read_csv(raw_path)
+        source, target, truth, mapping, metadata = prepare_piade_cross_device_frames(
+            raw_frame,
+            source_device_id=args.source_device_id,
+            target_device_id=args.target_device_id,
+            channels=args.channels,
+            healthy_states=args.healthy_states,
+            impairment_states=args.impairment_states,
+            min_reference_samples=args.min_reference_samples,
+        )
+        output_dir = args.output_dir.expanduser().resolve()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        outputs = {
+            "source_reference": output_dir / "source_reference.csv",
+            "target_measurements": output_dir / "target_measurements.csv",
+            "target_ground_truth": output_dir / "target_ground_truth.csv",
+            "sensor_mapping": output_dir / "sensor_mapping.json",
+        }
+        source.to_csv(outputs["source_reference"], index=False)
+        target.to_csv(outputs["target_measurements"], index=False)
+        truth.to_csv(outputs["target_ground_truth"], index=False)
+        outputs["sensor_mapping"].write_text(
+            json.dumps(mapping, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        manifest = {
+            "adapter_version": "piade-cross-device-v1",
+            "raw_dataset": {
+                **metadata,
+                "raw_csv_path": str(raw_path),
+                "raw_csv_sha256": _sha256_file(raw_path),
+            },
+            "label_policy": {
+                "positive_states": list(args.impairment_states),
+                "healthy_reference_states": list(args.healthy_states),
+                "meaning": "operational impairment, not cybersecurity attack",
+            },
+            "outputs": {
+                key: {
+                    "path": str(path),
+                    "sha256": _sha256_file(path),
+                    "rows": (
+                        len(source) if key == "source_reference"
+                        else len(target) if key == "target_measurements"
+                        else len(truth) if key == "target_ground_truth"
+                        else len(mapping)
+                    ),
+                }
+                for key, path in outputs.items()
+            },
+            "next_command": (
+                "iot-integrity cross-domain-evaluate --source-reference "
+                f"{outputs['source_reference']} --target-measurements "
+                f"{outputs['target_measurements']} --target-ground-truth "
+                f"{outputs['target_ground_truth']} --sensor-mapping-json "
+                f"{outputs['sensor_mapping']} --source-dataset-id {metadata['dataset_id']} "
+                f"--target-dataset-id {metadata['dataset_id']} --source-domain "
+                f"'{metadata['domain']}' --target-domain '{metadata['domain']}' "
+                f"--source-device-id {metadata['source_device_id']} "
+                f"--target-device-id {metadata['target_device_id']} "
+                f"--source-license {metadata['license']} --target-license {metadata['license']} "
+                "--source-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746' "
+                "--target-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746'"
+            ),
+        }
+        manifest_path = output_dir / "piade_preparation_manifest.json"
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print(json.dumps(manifest, ensure_ascii=False, indent=2))
+        return 0
+
     if args.command == "cross-domain-evaluate":
         source_path = args.source_reference.expanduser().resolve()
         target_path = args.target_measurements.expanduser().resolve()
@@ -267,6 +369,8 @@ def main(argv: list[str] | None = None) -> int:
             target_dataset_id=args.target_dataset_id,
             source_domain=args.source_domain,
             target_domain=args.target_domain,
+            source_device_id=args.source_device_id,
+            target_device_id=args.target_device_id,
             source_license=args.source_license,
             target_license=args.target_license,
             source_citation=args.source_citation,

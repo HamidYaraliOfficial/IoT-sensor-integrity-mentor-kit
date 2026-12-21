@@ -1,0 +1,225 @@
+"""Deterministic adapter for the public PIADE packaging-machine dataset.
+
+This adapter labels operational loss states, not cyberattacks. The label policy
+is explicit and configurable so process-monitoring results cannot be confused
+with security-attack ground truth.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+_REQUIRED_COLUMNS = {
+    "interval_start",
+    "equipment_ID",
+    "alarm",
+    "type",
+    "start",
+    "end",
+    "elapsed",
+}
+
+
+def prepare_piade_cross_device_frames(
+    raw_data: pd.DataFrame,
+    *,
+    source_device_id: str,
+    target_device_id: str,
+    channels: Sequence[str] = ("pi", "po", "speed"),
+    healthy_states: Sequence[str] = ("production",),
+    impairment_states: Sequence[str] = ("downtime", "performance_loss"),
+    min_reference_samples: int = 30,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, str], dict[str, Any]]:
+    """Convert PIADE raw intervals into the three Cross-Domain runner inputs.
+
+    A source machine's healthy production intervals define calibration. The
+    target machine's operational-loss intervals form binary ground truth:
+    downtime and performance_loss are positive; scheduled_downtime and idle
+    remain negative. This is an operational anomaly definition, not an attack.
+    """
+    if not isinstance(raw_data, pd.DataFrame):
+        raise TypeError("raw_data must be a pandas DataFrame")
+    if raw_data.empty:
+        raise ValueError("PIADE raw_data cannot be empty")
+    missing = _REQUIRED_COLUMNS - set(raw_data.columns)
+    normalized_channels = tuple(str(channel).strip() for channel in channels)
+    if missing:
+        raise ValueError(f"PIADE raw data is missing columns: {', '.join(sorted(missing))}")
+    if not normalized_channels or len(set(normalized_channels)) != len(normalized_channels):
+        raise ValueError("channels must be a non-empty sequence of unique column names")
+    missing_channels = set(normalized_channels) - set(raw_data.columns)
+    if missing_channels:
+        raise ValueError(f"PIADE channels are missing: {', '.join(sorted(missing_channels))}")
+    if (
+        isinstance(min_reference_samples, bool)
+        or not isinstance(min_reference_samples, int)
+        or min_reference_samples < 5
+    ):
+        raise ValueError("min_reference_samples must be an integer of at least five")
+
+    source_id = str(source_device_id).strip()
+    target_id = str(target_device_id).strip()
+    if not source_id or not target_id:
+        raise ValueError("source_device_id and target_device_id must be non-empty")
+    if source_id == target_id:
+        raise ValueError("source and target device IDs must differ")
+
+    healthy = {str(item).strip().casefold() for item in healthy_states}
+    impaired = {str(item).strip().casefold() for item in impairment_states}
+    if not healthy or not impaired or healthy.intersection(impaired):
+        raise ValueError("healthy_states and impairment_states must be non-empty and disjoint")
+
+    frame = raw_data.copy(deep=True).reset_index(drop=True)
+    frame["raw_row_id"] = np.arange(len(frame), dtype=np.int64)
+    frame["equipment_ID"] = frame["equipment_ID"].astype(str).str.strip()
+    frame["state_normalized"] = frame["type"].astype(str).str.strip().str.casefold()
+    frame["interval_start"] = pd.to_datetime(
+        frame["interval_start"], utc=True, errors="coerce"
+    )
+    frame["start"] = pd.to_datetime(frame["start"], utc=True, errors="coerce")
+    frame["end"] = pd.to_datetime(frame["end"], utc=True, errors="coerce")
+    if frame["interval_start"].isna().any():
+        raise ValueError("PIADE interval_start must contain valid timestamps")
+    if frame["equipment_ID"].str.strip().eq("").any():
+        raise ValueError("PIADE equipment_ID must be non-empty")
+
+    devices = set(frame["equipment_ID"].unique())
+    if source_id not in devices or target_id not in devices:
+        raise ValueError(
+            f"source and target devices must exist in the data; available={sorted(devices)}"
+        )
+
+    for channel in normalized_channels:
+        if frame[channel].map(lambda value: isinstance(value, bool)).any():
+            raise ValueError(f"PIADE channel {channel!r} contains boolean values")
+        frame[channel] = pd.to_numeric(frame[channel], errors="coerce")
+
+    source_rows = frame.loc[
+        (frame["equipment_ID"] == source_id) & frame["state_normalized"].isin(healthy)
+    ].sort_values(["interval_start", "raw_row_id"], kind="stable")
+    target_rows = frame.loc[
+        frame["equipment_ID"] == target_id
+    ].sort_values(["interval_start", "raw_row_id"], kind="stable")
+    if source_rows.empty or target_rows.empty:
+        raise ValueError("source and target device selections cannot be empty")
+
+    target_is_impaired = target_rows["state_normalized"].isin(impaired).to_numpy(dtype=bool)
+    target_states = target_rows["state_normalized"].to_numpy(dtype=str)
+    target_alarms = target_rows["alarm"].fillna("").astype(str).str.strip().to_numpy()
+    event_ids: list[str | None] = []
+    event_number = 0
+    active_event: str | None = None
+    previous_positive = False
+    previous_state: str | None = None
+    previous_alarm: str | None = None
+
+    for is_positive, state, alarm in zip(
+        target_is_impaired, target_states, target_alarms, strict=True
+    ):
+        if not is_positive:
+            active_event = None
+            event_ids.append(None)
+            previous_positive = False
+            previous_state = state
+            previous_alarm = alarm or None
+            continue
+        alarm_changed = bool(alarm) and previous_alarm is not None and alarm != previous_alarm
+        if not previous_positive or state != previous_state or alarm_changed or active_event is None:
+            event_number += 1
+            active_event = f"{target_id}:operational-event-{event_number:06d}"
+        event_ids.append(active_event)
+        previous_positive = True
+        previous_state = state
+        if alarm:
+            previous_alarm = alarm
+
+    source_records: list[dict[str, Any]] = []
+    target_records: list[dict[str, Any]] = []
+    truth_records: list[dict[str, Any]] = []
+    sensor_mapping: dict[str, str] = {}
+
+    for channel in normalized_channels:
+        source_sensor = f"{source_id}.{channel}"
+        target_sensor = f"{target_id}.{channel}"
+        sensor_mapping[target_sensor] = source_sensor
+        source_values = source_rows[channel].replace([np.inf, -np.inf], np.nan).dropna()
+        if len(source_values) < min_reference_samples:
+            raise ValueError(
+                f"source device {source_id!r} channel {channel!r} has {len(source_values)} "
+                f"finite healthy samples; at least {min_reference_samples} are required"
+            )
+        source_records.extend(
+            {"sensor_id": source_sensor, "value": float(value), "label": 0}
+            for value in source_values.to_numpy(dtype=float)
+        )
+
+        for row, is_positive, event_id in zip(
+            target_rows.itertuples(index=False),
+            target_is_impaired,
+            event_ids,
+            strict=True,
+        ):
+            raw_id = int(row.raw_row_id)
+            record_id = f"{target_id}:{raw_id}:{channel}"
+            value = getattr(row, channel)
+            numeric_value = float(value) if pd.notna(value) and np.isfinite(value) else np.nan
+            target_records.append(
+                {
+                    "record_id": record_id,
+                    "sensor_id": target_sensor,
+                    "value": numeric_value,
+                    "event_time": row.interval_start,
+                    "scenario_id": f"PIADE:{target_id}",
+                }
+            )
+            truth_records.append(
+                {
+                    "record_id": record_id,
+                    "label": int(is_positive),
+                    "attack_event_id": event_id,
+                    "attack_type": row.state_normalized,
+                }
+            )
+
+    source_reference = pd.DataFrame(source_records)
+    target_measurements = pd.DataFrame(target_records)
+    target_ground_truth = pd.DataFrame(truth_records)
+    metadata = {
+        "dataset_id": "piade-doi-10.5281/zenodo.7071746",
+        "doi": "10.5281/zenodo.7071746",
+        "license": "CC-BY-4.0",
+        "domain": "industrial packaging process",
+        "source_device_id": source_id,
+        "target_device_id": target_id,
+        "channels": list(normalized_channels),
+        "healthy_states": sorted(healthy),
+        "impairment_states": sorted(impaired),
+        "excluded_operational_states": sorted(
+            set(frame["state_normalized"].unique()) - healthy - impaired
+        ),
+        "label_semantics": (
+            "operational impairment: downtime or performance_loss; "
+            "not a cybersecurity attack label"
+        ),
+        "source_raw_rows": int(len(source_rows)),
+        "target_raw_rows": int(len(target_rows)),
+        "source_reference_rows": int(len(source_reference)),
+        "target_measurement_rows": int(len(target_measurements)),
+        "target_positive_rows": int(target_ground_truth["label"].sum()),
+        "target_event_count": int(target_ground_truth["attack_event_id"].nunique()),
+        "event_grouping": (
+            "consecutive positive rows are one event until a non-positive state, "
+            "impairment-state change, or non-empty alarm-code change"
+        ),
+        "timestamp_basis": "interval_start",
+    }
+    return (
+        source_reference,
+        target_measurements,
+        target_ground_truth,
+        sensor_mapping,
+        metadata,
+    )

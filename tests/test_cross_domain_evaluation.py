@@ -66,7 +66,8 @@ def test_cross_domain_runner_uses_source_reference_and_reports_both_metric_level
     source, target, truth = _frames()
     report = _evaluate(source, target, truth)
 
-    assert report["scope"] == "source_domain_healthy_calibration_to_target_domain_holdout"
+    assert report["scope"] == "source_healthy_calibration_to_target_holdout"
+    assert report["transfer_axes"] == ["cross_domain", "cross_dataset"]
     assert report["ground_truth_used_for_fit_or_prediction"] is False
     assert report["source"]["dataset_id"] != report["target"]["dataset_id"]
     assert report["source"]["canonical_frame_sha256"]
@@ -98,9 +99,9 @@ def test_cross_domain_rejects_non_healthy_source_reference():
         _evaluate(source, target, truth)
 
 
-def test_cross_domain_rejects_same_domain_or_dataset():
+def test_cross_domain_rejects_identical_domain_dataset_and_device():
     source, target, truth = _frames()
-    with pytest.raises(ValueError, match="IDs must differ"):
+    with pytest.raises(ValueError, match="must differ by domain, dataset, or explicitly identified device"):
         run_cross_domain_online_evaluation(
             source,
             target,
@@ -108,13 +109,38 @@ def test_cross_domain_rejects_same_domain_or_dataset():
             source_dataset_id="same",
             target_dataset_id="same",
             source_domain="domain-a",
-            target_domain="domain-b",
+            target_domain="domain-a",
+            source_device_id="machine-01",
+            target_device_id="machine-01",
             source_license="CC0",
             target_license="CC0",
             source_citation="source",
             target_citation="target",
             sensor_mapping={"target-pressure": "source-pressure"},
         )
+
+
+def test_cross_device_holdout_can_use_same_dataset_and_domain():
+    source, target, truth = _frames()
+    report = run_cross_domain_online_evaluation(
+        source,
+        target,
+        truth,
+        source_dataset_id="piade-v1",
+        target_dataset_id="piade-v1",
+        source_domain="industrial packaging process",
+        target_domain="industrial packaging process",
+        source_device_id="machine-s1",
+        target_device_id="machine-s2",
+        source_license="CC-BY-4.0",
+        target_license="CC-BY-4.0",
+        source_citation="PIADE dataset DOI:10.5281/zenodo.7071746",
+        target_citation="PIADE dataset DOI:10.5281/zenodo.7071746",
+        sensor_mapping={"target-pressure": "source-pressure"},
+        config=OnlineDetectorConfig(min_reference_samples=30),
+    )
+    assert report["transfer_axes"] == ["cross_device"]
+    assert report["source"]["dataset_id"] == report["target"]["dataset_id"]
 
 
 def test_cross_domain_requires_complete_semantic_sensor_mapping():

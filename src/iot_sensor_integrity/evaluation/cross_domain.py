@@ -53,6 +53,8 @@ def run_cross_domain_online_evaluation(
     target_dataset_id: str,
     source_domain: str,
     target_domain: str,
+    source_device_id: str | None = None,
+    target_device_id: str | None = None,
     source_license: str,
     target_license: str,
     source_citation: str,
@@ -76,10 +78,28 @@ def run_cross_domain_online_evaluation(
     target_id = _required_text(target_dataset_id, name="target_dataset_id")
     source_domain_name = _required_text(source_domain, name="source_domain")
     target_domain_name = _required_text(target_domain, name="target_domain")
-    if source_id == target_id:
-        raise ValueError("source and target dataset IDs must differ")
-    if source_domain_name.casefold() == target_domain_name.casefold():
-        raise ValueError("source and target domains must differ for cross-domain evaluation")
+    source_device = (
+        _required_text(source_device_id, name="source_device_id")
+        if source_device_id is not None else None
+    )
+    target_device = (
+        _required_text(target_device_id, name="target_device_id")
+        if target_device_id is not None else None
+    )
+    if (source_device is None) != (target_device is None):
+        raise ValueError("source_device_id and target_device_id must be provided together")
+
+    transfer_axes: list[str] = []
+    if source_domain_name.casefold() != target_domain_name.casefold():
+        transfer_axes.append("cross_domain")
+    if source_id != target_id:
+        transfer_axes.append("cross_dataset")
+    if source_device is not None and target_device is not None and source_device != target_device:
+        transfer_axes.append("cross_device")
+    if not transfer_axes:
+        raise ValueError(
+            "source and target must differ by domain, dataset, or explicitly identified device"
+        )
     license_source = _required_text(source_license, name="source_license")
     license_target = _required_text(target_license, name="target_license")
     citation_source = _required_text(source_citation, name="source_citation")
@@ -245,10 +265,12 @@ def run_cross_domain_online_evaluation(
     ).tobytes()
     return {
         "protocol_version": "cross-domain-online-v1",
-        "scope": "source_domain_healthy_calibration_to_target_domain_holdout",
+        "scope": "source_healthy_calibration_to_target_holdout",
+        "transfer_axes": transfer_axes,
         "source": {
             "dataset_id": source_id,
             "domain": source_domain_name,
+            "device_id": source_device,
             "license": license_source,
             "citation": citation_source,
             "canonical_frame_sha256": _frame_sha256(source),
@@ -258,6 +280,7 @@ def run_cross_domain_online_evaluation(
         "target": {
             "dataset_id": target_id,
             "domain": target_domain_name,
+            "device_id": target_device,
             "license": license_target,
             "citation": citation_target,
             "measurements_sha256": _frame_sha256(target),
