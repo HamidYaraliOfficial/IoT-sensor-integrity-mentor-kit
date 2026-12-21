@@ -17,7 +17,7 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic baseline، تفکیک نقش Owner/Runtime، API بدون DDL در Production و Backup/Verify/Restore با PostgreSQL 16 در CI آزموده شده‌اند؛ TimescaleDB، Revisionهای incremental، backup encryption/Off-site و DR بازند |
+| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic baseline و Revision افزایشی 0002، تفکیک نقش Owner/Runtime، API بدون DDL در Production و Backup/Verify/Restore با PostgreSQL 16 در CI آزموده شده‌اند؛ Revisionهای بعدی، TimescaleDB، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
@@ -1108,4 +1108,28 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Gitleaks #50755797308، SBOM #50755797200 و Synthetic benchmark #50755797262 همگی موفق.
 
 **محدودهٔ باز:** Rotation/مدیریت رمزهای DB از طریق Secret Manager، IAM سازمانی، provisioning امن چندمحیطی، نقش‌های مجزای Read-only تحلیلی/مهاجرت‌های افزایشی و downgrade، TimescaleDB/Hypertable، Backup encryption و Off-site retention، PITR/WAL، DR/RPO/RTO و بار Production باقی‌اند. CI نقش‌ها را با PostgreSQL 16 موقت تأیید می‌کند؛ تنظیم DBA/Secret Manager و اعمال اسکریپت در محیط واقعی هنوز باید توسط مالک استقرار انجام شود.
+
+
+## فاز نخست Migration افزایشی Alembic — ۲۱ دسامبر ۲۰۲۶
+
+- [x] Revision مستقل `0002_audit_event_time_idx` به زنجیره Alembic افزوده شد؛ ایندکس `idx_system_logs_event_time` روی `system_logs(event_type, occurred_at DESC)` قرار می‌گیرد.
+- [x] Schemaهای تازه SQLite و PostgreSQL با ایندکس Revision هم‌تراز شدند؛ Upgrade افزایشی روی دیتابیس‌های قبلاً مهاجرت‌داده‌شده نیز با `CREATE INDEX IF NOT EXISTS` idempotent است.
+- [x] Downgrade فقط همین ایندکس را حذف می‌کند و Baseline/جداول داده را دست‌نخورده نگه می‌دارد.
+- [x] آزمون SQLite و PostgreSQL مسیر `0001 → head → 0001 → head` را اجرا و وجود/حذف/بازگشت ایندکس را بررسی می‌کند.
+- [x] تست جداگانه Alembic Owner URL و PostgreSQL Role acceptance با Revision 0002 همگام شدند.
+- [x] شناسه Revision از نام بلند به `0002_audit_event_time_idx` کوتاه شد تا محدودیت ۳۲ کاراکتری `alembic_version.version_num` در PostgreSQL رعایت شود.
+- [x] راهنمای DB، ممیزی DB و ماتریس پوشش به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `03b61ced9b78bf91330e9f3bf2436838e0b218aa13b676218a62819b22a3eeb4`
+
+- [x] Python CI #50757649614: شش Job از شش موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ شامل Baseline، Upgrade/Downgrade/Re-upgrade، Owner/Runtime Role، Backup/Restore، Store و Ruff.
+- [x] API/OIDC: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge/Mosquitto mTLS/ACL: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Unit Test Python 3.11: ۲۰۷ passed، ۱۶ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۰۷ passed، ۱۶ skipped؛ Ruff موفق.
+- [x] Clean OS acceptance #50757649548، Gitleaks #50757649680، SBOM #50757649665 و Synthetic benchmark #50757649802 همگی موفق.
+
+**محدودهٔ باز:** Revisionهای افزایشی آینده برای تغییرات دامنه‌ای، data backfillهای زمان‌بر، index creation بدون قفل در جدول‌های بزرگ، migrationهای چندمرحله‌ای و downgrade هر تغییر آتی هنوز باید با نیاز واقعی طراحی شوند. این Revision نخست فقط یک ایندکس Audit را اضافه می‌کند و شواهد آن معادل rollout بدون downtime روی Production حجیم نیست.
 
