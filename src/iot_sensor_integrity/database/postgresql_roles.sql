@@ -123,10 +123,8 @@ $runtime_grants$;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO iot_integrity_app;
 
--- Objects created by Alembic while connected as iot_integrity_owner receive
--- only the documented runtime SELECT/INSERT and sequence privileges.
-ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
-    GRANT SELECT ON TABLES TO iot_integrity_app;
+-- Future tables receive INSERT only by default. SELECT is granted explicitly
+-- above only on the tables/columns read by the current PostgresStore contract.
 ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
     GRANT INSERT ON TABLES TO iot_integrity_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
