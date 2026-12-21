@@ -1473,3 +1473,19 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] CAS از بازنویسی State نسخهٔ قدیمی جلوگیری می‌کند؛ Eventهای دو Worker را Merge نمی‌کند. Worker بازنده باید Snapshot تازه بخواند و منطق Reconciliation/Replay را در لایهٔ Stream اجرا کند.
 - [ ] تشخیص Sequence gap، replay/out-of-order، Consumer واقعی MQTT/HTTP، Backpressure و Recovery توزیع‌شده هنوز بسته نشده است.
 - [ ] Backup encryption/off-site، PITR/WAL، DR/RPO/RTO، Load/Scale و عملیات نگهداری PostgreSQL/Timescale در Production نیازمند آزمون است.
+
+
+## Snapshot پذیرش CAS هم‌زمان در SQLite/PostgreSQL — ۲۱ دسامبر ۲۰۲۶
+
+**Commit آزموده‌شده:** `aaffe337b85e184baa9b7caeda0ceeb14970559bdcd3993a6881a52f573e22c2`.
+
+- [x] تست CAS هم‌زمان SQLite: دو Thread با Revision=1 به‌صورت هم‌زمان می‌نویسند؛ دقیقاً یک Save موفق و یک `OnlineMonitorStateConflictError` رخ می‌دهد.
+- [x] تست CAS هم‌زمان PostgreSQL: دو اتصال مستقل با Revision=1 رقابت می‌کنند؛ دقیقاً یک Save موفق و یک Conflict ثبت می‌شود.
+- [x] Python CI #50913089133: هفت از هفت Job موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۳۲۱ passed و ۱۷ skipped؛ Ruff موفق.
+- [x] PostgreSQL integration: ۲۲ passed؛ شامل Migration 0003، role runtime، ذخیره State، CAS متوالی و رقابت هم‌زمان.
+- [x] API: ۵۳ passed؛ TimescaleDB: ۱۵ passed؛ MQTT Bridge: ۲۳ passed؛ Redis: ۲ passed.
+- [x] Clean OS acceptance #50913089210: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #50913089344 موفق.
+
+### محدودیت CAS
+CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eventهای دو Worker را با ترتیب زمانی Merge نمی‌کند؛ بعد از Conflict باید Snapshot جدید خوانده و Eventها طبق سیاست ترتیب/Replay در لایه Stream دوباره اعمال شوند. این Reconciliation هنوز پیاده‌سازی نشده است.

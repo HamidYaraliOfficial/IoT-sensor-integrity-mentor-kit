@@ -10,6 +10,10 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #50913089133](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089133) | aaffe337 | ۷ Job؛ ۳۲۱ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ PostgreSQL ۲۲ تست موفق** |
+| [Clean OS #50913089210](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089210) | aaffe337 | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Gitleaks #50913089344](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50913089344) | aaffe337 | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
+| [Benchmark #50902561473](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50902561473) | fb610c85 | ۱۰ Seed؛ ۱۸۰ اجرای پایه؛ ۱۲۶۰ Robustness؛ ۱۸/۴۲ تجمیع؛ ۶۰ Pairwise | **موفق؛ همه Validatorها و Artifact upload موفق** |
 | [Python CI #50911040835](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50911040835) | 24885e8d | ۷ Job؛ ۳۲۰ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ PostgreSQL ۲۱ تست موفق** |
 | [Clean OS #50911040750](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50911040750) | 24885e8d | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Gitleaks #50911040891](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50911040891) | 24885e8d | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
@@ -44,7 +48,7 @@
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `24885e8da28348c84e07112495127bdfcedec74920fdebf5a0844222b974e0d3`  
+**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `aaffe337b85e184baa9b7caeda0ceeb14970559bdcd3993a6881a52f573e22c2`  
 **Benchmark ده‌Seedی آخرین بار در Run:** `#50902561473` روی Commit `fb610c85`  
 **Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`  
 **گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
@@ -191,3 +195,14 @@
 - Online Monitor state در SQLite/PostgreSQL با Revision/CAS و SHA-256 ذخیره می‌شود؛ `expected_revision=0` فقط ایجاد اولیه است، Update باید Revision جاری را بدهد. نقش runtime حق تغییر `monitor_id` ندارد.
 - CAS از Lost Update جلوگیری می‌کند اما Eventهای چند Worker را Merge نمی‌کند؛ ordering/replay، stream consumer، Backpressure و Reconciliation همچنان بازند.
 - Benchmark #50902561473 آخرین اجرای کامل ده‌Seedی است و روی Commit `fb610c85` با ۱۸۰ پایه و ۱۲۶۰ Robustness موفق شد.
+
+
+## Snapshot پذیرش هم‌زمانی CAS — Commit aaffe337
+
+- Python CI #50913089133: هفت از هفت Job موفق؛ Python 3.11/3.12 هرکدام ۳۲۱ passed و ۱۷ skipped؛ Ruff سبز.
+- PostgreSQL integration: ۲۲ passed؛ دو اتصال هم‌زمان با Revision یکسان فقط یک Update را پذیرفتند و دیگری Conflict گرفت.
+- SQLite unit: دو Thread هم‌زمان با Revision یکسان فقط یک Update موفق داشتند و دیگری Conflict گرفت.
+- API ۵۳ passed، TimescaleDB ۱۵ passed، MQTT Bridge ۲۳ passed و Redis دو تست موفق.
+- Clean OS #50913089210: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #50913089344 موفق.
+- این آزمون‌ها Lost Update را می‌گیرند؛ Event streamهای مستقل را Merge/Order نمی‌کنند و جایگزین Consumer/Backpressure/Reconciliation چندWorker نیستند.

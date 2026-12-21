@@ -172,7 +172,7 @@ SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکا
 
 ## ۷. آزمون‌ها
 
-\`tests/test_online_detection.py\` موارد زیر را پوشش می‌دهد:
+آزمون‌های `tests/test_online_detection.py` و `tests/test_online_state_persistence.py`، به‌همراه تست‌های PostgreSQL در `tests/integration/test_postgres_store.py`، موارد زیر را پوشش می‌دهند:
 
 - شناسایی شیفت پایدار با چند رأی؛
 - ایزولاسیون State دما و فشار؛
@@ -181,7 +181,10 @@ SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکا
 - ثابت‌ماندن Baseline طی Streaming؛
 - Reset با حفظ Baseline؛
 - رد حسگر ناشناخته؛
-- محدودیت تعداد حسگر و رد تنظیمات نامعتبر.
+- محدودیت تعداد حسگر و رد تنظیمات نامعتبر؛
+- ذخیره/بازیابی Snapshot در SQLite و PostgreSQL؛
+- تشخیص SHA-256 mismatch و رد Revision قدیمی؛
+- رقابت دو نویسنده با Revision یکسان که دقیقاً یکی موفق می‌شود و دیگری Conflict می‌گیرد.
 
 ## ۸. وضعیت و کار باقی‌مانده
 

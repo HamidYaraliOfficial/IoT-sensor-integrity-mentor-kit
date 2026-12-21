@@ -144,7 +144,7 @@
 **محدوده پذیرش:** CUDA/GPU واقعی، Cross-Domain و داده واقعی مجاز، Production Security، HIL، Desktop/Office، Branch Protection و تصمیم مجوز مالک هنوز بازند.
 
 
-| GH-14 | Online Monitor State persistence | Partial / shared SQLite/PostgreSQL CAS CI-tested | Commit `ef009413` و اصلاح test import در `24885e8d`؛ جدول `online_monitor_states`، Migration `0003`، `save_online_monitor_state`/`load_online_monitor_state`، Revision/CAS و SHA-256؛ SQLite unit، PostgreSQL ۲۱ تست و role runtime موفق | CAS از overwrite جلوگیری می‌کند اما Eventها را Merge نمی‌کند؛ Multi-worker ordering/replay، Consumer MQTT/HTTP، Backpressure، Backup/DR و Edge/Gateway هنوز بازند |
+| GH-14 | Online Monitor State persistence | Partial / shared SQLite/PostgreSQL CAS and concurrency CI-tested | Commit `ef009413`؛ Migration `0003`؛ SQLite/Postgres `save_online_monitor_state`/`load_online_monitor_state` با Revision/CAS و SHA-256؛ Commit `aaffe337` تست هم‌زمان SQLite و PostgreSQL را با دقیقاً یک نویسنده موفق و یک Conflict گذراند | CAS از Lost Update جلوگیری می‌کند اما Eventها را Merge/Order نمی‌کند؛ Multi-worker Reconciliation، Consumer MQTT/HTTP، Backpressure، Backup/DR و Edge/Gateway هنوز بازند |
 
 ## الحاقیه پذیرش Commit کد c376f492 — ۲۱ دسامبر ۲۰۲۶
 
@@ -169,3 +169,15 @@
 - Clean OS #50911040750 چهار Runner موفق؛ Gitleaks #50911040891 موفق.
 
 **محدوده پذیرش:** CAS ذخیره مشترک نسخه را تأمین می‌کند، نه ادغام State/Event چند Worker؛ Cross-Domain، داده واقعی مجاز، Production services، Backup/DR، HIL، Desktop/Office، Branch Protection و مجوز دارایی‌ها هنوز بازند.
+
+
+| GH-16 | Concurrent writer CAS acceptance | PASS / SQLite + PostgreSQL | Commit `aaffe337`؛ دو Thread/اتصال مستقل با Revision یکسان رقابت می‌کنند؛ دقیقاً یک Save موفق و یک `OnlineMonitorStateConflictError`، Python CI #50913089133 سبز | ترتیب Stream، ادغام Eventها، replay/idempotency و Recovery بین Workerها هنوز لایهٔ جدا لازم دارند |
+
+## الحاقیه پذیرش Commit کد aaffe337 — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #50913089133: هفت از هفت Job؛ Python 3.11/3.12 هرکدام ۳۲۱ passed و ۱۷ skipped؛ Ruff موفق.
+- PostgreSQL integration: ۲۲ passed؛ Migration 0003، runtime role، DB CAS و دو نویسندهٔ هم‌زمان.
+- SQLite concurrency: دو Thread با Revision یکسان؛ یک Save و یک Conflict.
+- Clean OS #50913089210: چهار از چهار Runner موفق؛ Gitleaks #50913089344 موفق.
+
+**مرز پذیرش:** CAS هم‌زمانی نوشتن State را کنترل می‌کند، نه ترتیب Eventها، Reconciliation چندWorker، Consumer، Backpressure، Production، HIL یا داده واقعی.

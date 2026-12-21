@@ -224,3 +224,10 @@ Online Monitor state اکنون در SQLite و PostgreSQL از طریق جدول
 CI Commit `24885e8d`: Python CI #50911040835 هفت Job موفق؛ Unit هر دو نسخه ۳۲۰ passed و ۱۷ skipped؛ API ۵۳، PostgreSQL ۲۱، Timescale ۱۵، MQTT ۲۳ و Redis دو تست؛ Clean OS #50911040750 چهار Runner؛ Gitleaks #50911040891 موفق.
 
 **محدودیت:** CAS از Lost Update جلوگیری می‌کند؛ اما State/Eventهای چند Worker را ادغام نمی‌کند. Worker بازنده باید State تازه را بخواند و Reconciliation/Replay را در لایه Stream انجام دهد. ترتیب پیام، Consumer، Backpressure، Load/Scale، Backup/DR و تست عملیاتی همچنان لازم‌اند.
+
+
+## الحاقیه آزمون هم‌زمانی CAS — Commit aaffe337
+
+برای سنجش Lost Update، دو نویسنده مستقل با یک Revision مشترک به‌صورت هم‌زمان روی SQLite و PostgreSQL نوشتند. در هر دو موتور دقیقاً یک عملیات موفق شد و عملیات دیگر `OnlineMonitorStateConflictError` گرفت؛ Revision نهایی ۲ ماند و Payload نهایی یکی از دو مقدار پذیرفته‌شده بود. این آزمایش، کنترل optimistic concurrency را تأیید می‌کند، اما Event merge، ترتیب Stream و Reconciliation را اثبات نمی‌کند.
+
+CI Commit `aaffe337`: Python CI #50913089133 هفت از هفت Job؛ Unit در Python 3.11/3.12 هرکدام ۳۲۱ passed و ۱۷ skipped؛ PostgreSQL ۲۲، Timescale ۱۵، API ۵۳، MQTT ۲۳ و Redis دو تست؛ Clean OS #50913089210 چهار Runner؛ Gitleaks #50913089344 موفق.
