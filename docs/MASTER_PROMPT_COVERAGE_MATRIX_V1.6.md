@@ -137,9 +137,9 @@
 | ۱۱۵ | Ensemble/Hybrid | Implemented / partial CI-tested | `detection/ensemble.py`؛ Score Fusion وزن‌دار با Youden J غیرمنفی، آستانه Balanced Accuracy فقط روی Calibration، Uniform Fallback آشکار و تست‌های leakage/state | نرمال‌سازی Score خام، مدل‌های متنوع واقعی، Holdout Cross-Device/Cross-Time، ablation/CI/effect size و اتصال به inference/Registry باز است |
 | ۱۱۶ | Uncertainty Estimation | Implemented / partial CI-tested | `evaluation/conformal.py`؛ Split Conformal finite-sample، Prediction Sets، Singleton/Abstain decisions، Selective Coverage/Accuracy/Risk و تست‌های مرزی | Calibration مستقل روی دادهٔ واقعی، Conditional Coverage، پایش drift کالیبراسیون و اتصال به inference/registry تولیدی باز است |
 | ۱۱۷ | Online Detection و Edge AI | Partial / stateful CI-tested | `detection/online.py`؛ per-sensor frozen calibration، Robust Z-score/EWMA/CUSUM voting، Missing/Unknown sensor fail-closed، bounded sensor count و reset؛ آزمون چندحسگری | Consumer MQTT/HTTP، persistence/fanout چندWorker، ordering/replay integration، latency/throughput/RAM/Power روی Gateway واقعی و Edge deployment باقی است |
-| ۱۱۸ | Physics-Informed Detection | Partial | sensor dependency concepts | constraints معتبر و residual model |
+| ۱۱۸ | Physics-Informed Detection | Implemented / partial CI-tested | `detection/physical_constraints.py`؛ قیود خطی صریح با coefficientهای normalized، Calibration مقاوم، residual baseline، threshold sigma، Missing→Unscored و تست ناسازگاری | تأیید ضرایب/قوانین توسط مهندس فرایند، Operating Modeهای متعدد، Delay/Nonlinearity و داده واقعی مجاز باز است |
 | ۱۱۹ | Sensor Trust Scoring | Partial / پیاده‌سازی heuristic | detection/trust_score.py و tests/test_trust_score.py؛ hard veto برای شکست احراز اصالت، freshness و کیفیت/سازگاری در امتیاز | شاخص احتمال کالیبره‌شده نیست؛ calibration روی داده مجاز، ارزیابی فیزیکی و case study باز است |
-| ۱۲۰ | Graph-Based Sensor Relationships | Partial | cross-sensor chart/concept | graph construction و graph model tests |
+| ۱۲۰ | Graph-Based Sensor Relationships | Implemented / partial CI-tested | گراف وابستگی جهت‌دار Sensor→Target، DAG validation، رد چرخه‌ها، graph_edges و تست مستقل‌بودن قیدها | یادگیری/اعتبارسنجی روابط چندحسگری روی داده واقعی، توپولوژی پویای فرایند و GNN هنوز باز است |
 | ۱۲۱ | Baseline و Ablation | Partial | protocol template | اجرای baseline/ablation واقعی |
 | ۱۲۲ | تحلیل آماری نتایج | Partial | metric guides | CI، effect size و repeated-seed analysis |
 | ۱۲۳ | Robustness Testing | Implemented / synthetic CI pass | `evaluation/robustness_benchmark.py`؛ هفت Scenario، ۳ Seed × ۳ Level × ۶ Detector، ۳۷۸ اجرا، ۴۲ aggregation، Hash و leakage policy؛ Benchmark workflow PASS | کالیبراسیون روی Datasheet/Field Logs، ترکیب اغتشاش‌ها، adversarial variants، latency/load و validation واقعی باز است |
@@ -500,4 +500,16 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | Prediction isolation | Implemented / tests | API پیش‌بینی فقط Score و Calibration state می‌گیرد؛ Label Test ندارد | اتصال به Model Registry، API و Online Monitor |
 
 راهنما: `docs/ENSEMBLE_HYBRID_FA.md`. این پیاده‌سازی پایهٔ الگوریتم است و هنوز Benchmark مستقل Cross-Dataset یا ablation علمی Ensemble تولید نکرده است.
+## فاز Physics-Informed Residual و Sensor Dependency Graph — پیاده‌سازی پایه
+
+| کنترل | وضعیت | شاهد | محدودیت/کار باقی‌مانده |
+|---|---|---|---|
+| Explicit physical constraints | Implemented / CI tests | `LinearSensorConstraint` با Target، Source Coefficients، Intercept و Threshold؛ تنظیمات immutable | تعریف/تأیید ضرایب باید از مهندس فرایند و Datasheet/Plant Model بیاید |
+| Robust calibration | Implemented / CI tests | Median/MAD با fallback به IQR/Standard Deviation؛ فقط پنجره سالم هم‌زمان | تفکیک Operating Mode و تأخیر/غیرخطی‌بودن مدل نشده است |
+| Residual scoring | Implemented / CI tests | target z-score در برابر ترکیب خطی z-score منبع؛ residual MAD scale و threshold sigma | آستانه و residual باید روی Validation مستقل ارزیابی شود |
+| Sensor dependency graph | Implemented / CI tests | یال جهت‌دار Source→Target، DAG validation و رد Cycle | گراف از داده یاد گرفته نمی‌شود؛ GNN/graph inference وجود ندارد |
+| Missing handling | Implemented / CI tests | هر قید با وابستگی Missing به `scored=False`, `alarm=None` می‌رسد؛ سایر قیود مستقل ادامه می‌یابند | Time alignment، freshness، delay و out-of-order در ingestion باید اضافه شوند |
+| CI | PASS | Python CI #50832467378؛ ۲۸۱ passed در هر نسخه Python؛ Ruff موفق | ضرایب/روابط روی Plant واقعی تأیید نشده‌اند |
+
+راهنما: `docs/PHYSICS_INFORMED_DETECTION_FA.md`. این ماژول residual monitor با قیود اعلام‌شده است؛ Digital Twin یا استخراج خودکار قوانین فیزیکی محسوب نمی‌شود.
 
