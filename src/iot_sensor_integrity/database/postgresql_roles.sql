@@ -1,27 +1,28 @@
 -- PostgreSQL least-privilege role bootstrap for IoT Sensor Integrity.
 --
--- Run this file as a database administrator (or the current database owner
--- with CREATEROLE rights). It creates two separate login roles:
+-- Run this file as a PostgreSQL administrator with CREATEROLE and the ability
+-- to transfer ownership. It is intentionally safe before OR after Alembic:
+-- existing objects are transferred, and default privileges cover new objects.
+--
+-- Creates:
 --   iot_integrity_owner: schema owner used only by Alembic migrations.
 --   iot_integrity_app: runtime DML role used by the API.
 --
--- No passwords are embedded in this file. Set them interactively with:
+-- No passwords are embedded. Set them interactively with psql:
 --   \password iot_integrity_owner
 --   \password iot_integrity_app
 --
--- After provisioning, set:
---   IOT_POSTGRES_MIGRATION_URL=.../database (owner login; Alembic only)
---   IOT_POSTGRES_URL=.../database (runtime login; API only)
+-- Then:
+--   IOT_POSTGRES_MIGRATION_URL = owner login (alembic upgrade head only)
+--   IOT_POSTGRES_URL = runtime login (API only)
 
 DO $roles$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'iot_integrity_owner') THEN
-        CREATE ROLE iot_integrity_owner
-            LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+        EXECUTE 'CREATE ROLE iot_integrity_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'iot_integrity_app') THEN
-        CREATE ROLE iot_integrity_app
-            LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+        EXECUTE 'CREATE ROLE iot_integrity_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
     END IF;
 END
 $roles$;
@@ -31,15 +32,24 @@ ALTER ROLE iot_integrity_owner
 ALTER ROLE iot_integrity_app
     LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
 
-GRANT CONNECT ON DATABASE CURRENT_DATABASE() TO iot_integrity_owner;
-GRANT CONNECT ON DATABASE CURRENT_DATABASE() TO iot_integrity_app;
+DO $database_connect$
+BEGIN
+    EXECUTE format(
+        'GRANT CONNECT ON DATABASE %I TO iot_integrity_owner',
+        current_database()
+    );
+    EXECUTE format(
+        'GRANT CONNECT ON DATABASE %I TO iot_integrity_app',
+        current_database()
+    );
+END
+$database_connect$;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO iot_integrity_owner;
 GRANT USAGE ON SCHEMA public TO iot_integrity_app;
 
--- Existing tables become owned by the migration role. Future tables and
--- sequences created by this role inherit the application DML grants below.
+-- Transfer objects already present to the owner account.
 DO $ownership$
 DECLARE
     object_name text;
@@ -68,31 +78,53 @@ BEGIN
 END
 $ownership$;
 
--- Runtime permissions required by PostgresStore:
--- * sensor metadata is read to enforce immutable device/sensor ownership.
--- * measurement, prediction, monitoring and audit records are inserted/read
---   only where the Store exposes count/health operations.
-GRANT SELECT ON TABLE
-    public.sensors,
-    public.sensor_measurements,
-    public.detection_results,
-    public.model_monitoring_snapshots
-TO iot_integrity_app;
+-- Runtime access is limited to the operations used by PostgresStore.
+-- The loop makes this file usable both before and after the first migration.
+DO $runtime_grants$
+DECLARE
+    object_name text;
+BEGIN
+    FOREACH object_name IN ARRAY ARRAY[
+        'sensors',
+        'sensor_measurements',
+        'detection_results',
+        'model_monitoring_snapshots'
+    ]
+    LOOP
+        IF to_regclass(format('public.%I', object_name)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT ON TABLE public.%I TO iot_integrity_app',
+                object_name
+            );
+        END IF;
+    END LOOP;
 
-GRANT INSERT ON TABLE
-    public.devices,
-    public.sensors,
-    public.scenarios,
-    public.attack_events,
-    public.attack_event_sensors,
-    public.sensor_measurements,
-    public.detection_results,
-    public.system_logs,
-    public.model_monitoring_snapshots
-TO iot_integrity_app;
+    FOREACH object_name IN ARRAY ARRAY[
+        'devices',
+        'sensors',
+        'scenarios',
+        'attack_events',
+        'attack_event_sensors',
+        'sensor_measurements',
+        'detection_results',
+        'system_logs',
+        'model_monitoring_snapshots'
+    ]
+    LOOP
+        IF to_regclass(format('public.%I', object_name)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT INSERT ON TABLE public.%I TO iot_integrity_app',
+                object_name
+            );
+        END IF;
+    END LOOP;
+END
+$runtime_grants$;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO iot_integrity_app;
 
+-- Objects created by Alembic while connected as iot_integrity_owner receive
+-- only the documented runtime SELECT/INSERT and sequence privileges.
 ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
     GRANT SELECT ON TABLES TO iot_integrity_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
@@ -100,7 +132,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO iot_integrity_app;
 
--- Explicitly remove mutation/DDL permissions from the runtime role.
+-- Remove non-required mutation and schema-creation permissions if the script
+-- is rerun after manual grants. SELECT/INSERT above remain intact.
 REVOKE CREATE ON SCHEMA public FROM iot_integrity_app;
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
     ON ALL TABLES IN SCHEMA public FROM iot_integrity_app;
