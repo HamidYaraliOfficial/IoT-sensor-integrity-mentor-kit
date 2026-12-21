@@ -96,7 +96,7 @@ jobs:
           with (root / "benchmark_pairwise_comparisons.csv").open(newline="", encoding="utf-8") as handle:
               comparisons = list(csv.DictReader(handle))
           assert len(comparisons) == 60
-          assert all(row["n_pairs"] == "3" for row in comparisons)
+          assert all(row["n_pairs"] == "10" for row in comparisons)
           print("Scenario sets:", summary["dataset_scenario_count"])
           print("Detector runs:", summary["run_count"])
           print("Aggregated comparisons:", summary["aggregate_count"])
