@@ -14,7 +14,6 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
-from uuid import uuid4
 
 _MANIFEST_SUFFIX = ".manifest.json"
 _RESERVED_DATABASES = {"postgres", "template0", "template1"}
