@@ -28,7 +28,7 @@
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
 | SW-05 | Automated CI PASS / manual acceptance partial | Python CI پنج‌Job، API، Redis/PostgreSQL واقعی و ماتریس Windows/Ubuntu × Python 3.11/3.12 موفق؛ پذیرش دستی روی میزکار و HIL جداست |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial | اجزای پایه موجود؛ آزمون چنددامنه‌ای و عملیات تولیدی باز است |
-| SW-07 | چرخش و ابطال کلید دستگاه | Partial / file-based reload implemented | `DeviceKeyStore.reload_from_environment()` با تعویض اتمیک؛ دو تست چرخش، حذف کلید قدیمی و حفظ کلیدهای قبلی هنگام خطا؛ Runbook عملیاتی افزوده شد | هماهنگی Refresh همه Workerها/Hostها، endpoint مدیریتی، watcher خودکار و KMS/Vault/HSM باقی است |
+| SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/success/failure؛ تست‌های API برای مجوزها، Reload محلی و failure-safe اضافه شدند | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
 
 ## ۳. معیار دیتاست
 
