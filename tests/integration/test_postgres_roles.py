@@ -128,7 +128,31 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'iot_integrity_app',
                             'public',
                             'CREATE'
-                        ) AS can_create_objects
+                        ) AS can_create_objects,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.devices',
+                            'device_id',
+                            'SELECT'
+                        ) AS can_read_device_key,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.scenarios',
+                            'scenario_id',
+                            'SELECT'
+                        ) AS can_read_scenario_key,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.attack_events',
+                            'attack_event_id',
+                            'SELECT'
+                        ) AS can_read_event_key,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.system_logs',
+                            'log_id',
+                            'SELECT'
+                        ) AS can_read_audit_id
                     """
                 )
             ).mappings().one()
@@ -138,6 +162,11 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_update_measurement"] is False
             assert privileges["can_delete_measurement"] is False
             assert privileges["can_create_objects"] is False
+            assert privileges["can_read_device_key"] is True
+            assert privileges["can_read_scenario_key"] is True
+            assert privileges["can_read_event_key"] is True
+            assert privileges["can_read_audit_id"] is True
+            assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.
             connection.exec_driver_sql("SET ROLE iot_integrity_owner")
@@ -266,6 +295,10 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                     "unit": "degC",
                     "sequence_number": 1,
                     "source_record_id": f"{sensor_id}:1",
+                    "scenario_id": f"role-scenario-{uuid.uuid4().hex}",
+                    "label": 1,
+                    "attack_type": "FDI",
+                    "attack_event_id": f"role-event-{uuid.uuid4().hex}",
                 }
             ]
         )
