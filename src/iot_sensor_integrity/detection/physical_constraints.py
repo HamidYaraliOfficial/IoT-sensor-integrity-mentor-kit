@@ -129,7 +129,7 @@ def _validate_dag(constraints: Sequence[LinearSensorConstraint]) -> tuple[tuple[
             graph[source].add(target)
 
     indegree = {node: 0 for node in nodes}
-    for source, targets in graph.items():
+    for _source, targets in graph.items():
         for target in targets:
             indegree[target] += 1
     queue = deque(sorted(node for node, degree in indegree.items() if degree == 0))
