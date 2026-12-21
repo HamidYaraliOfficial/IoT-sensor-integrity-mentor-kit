@@ -733,8 +733,8 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 - [x] ممیزی واقعی وابستگی‌ها، نسخه `filelock 3.32.7` را دارای ۴۰ رکورد شناخته‌شده آسیب‌پذیری در یک بسته شناسایی کرد؛ جزئیات در Artifact اجرای supply-chain ثبت شدند.
 - [x] حداقل نسخه مستقیم `filelock` در `pyproject.toml` به `4.7.0` ارتقا یافت؛ این نسخه پس از نسخه‌های اصلاحی CVEهای ثبت‌شده منتشر شده است.
-- [ ] بازاجرای Python CI، پذیرش Windows/Ubuntu و pip-audit پس از ارتقا برای تأیید عدم وجود آسیب‌پذیری شناخته‌شده.
-- [ ] به‌روزرسانی SBOM/گزارش QA تنها پس از موفقیت اجرای ممیزی جدید انجام می‌شود.
+- [x] بازاجرای Python CI، پذیرش Windows/Ubuntu و pip-audit پس از ارتقا؛ Python 3.11/3.12، API، Redis و PostgreSQL موفق شدند و ممیزی ۷۱ وابستگی ثالث صفر CVE شناخته‌شده ثبت کرد (Run #50721683781).
+- [x] SBOM و گزارش QA با نتیجه ممیزی جدید به‌روزرسانی شدند؛ ۷۲ مؤلفه CycloneDX، ۷۱ وابستگی ثالث و صفر رکورد آسیب‌پذیری شناخته‌شده ثبت شد.
 
 **مرز فنی:** استفاده پروژه از API پایه `FileLock` است و آزمون‌های Model Registry رقابت چندفرایندی را بررسی می‌کنند؛ با وجود این، وابستگی آسیب‌پذیر ارتقا داده شد و استثنای CVE ثبت/نادیده گرفته نشده است.
 
@@ -751,3 +751,46 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] CLI فارسی Windows، Device Audit، Rollback اتمیک Measurement/Audit و تست چندفرایندی Registry پس از ارتقای FileLock اجرا شدند.
 
 **مرز باز:** Desktop شخصی کاربر، Gateway/HIL و داده فیزیکی واقعی به این Runnerها متصل نشده‌اند. IdP/MFA/Token lifecycle، MQTT/mTLS، TLS/KMS/Vault/HSM، SIEM/WORM، DR/Load و Cross-Domain واقعی همچنان خارج از پذیرش انجام‌شده‌اند.
+
+
+---
+
+## تثبیت وابستگی‌ها، انتشارهای قابل‌بازتولید و شواهد نهایی — ۲۱ دسامبر ۲۰۲۶
+
+### چرخه Dependabot و زنجیره تأمین
+
+- [x] تنظیم Dependabot هفتگی برای pip و GitHub Actions و مستندسازی سیاست بازبینی PR.
+- [x] نخستین چرخه چهار PR تولید کرد؛ checkout به v7.0.1، setup-python به v7 و Redis تا محدوده کمتر از ۹ ارتقا یافتند.
+- [x] Redis 8.2.1 در محیط SBOM واقعاً نصب شد؛ Redis/API integration، Python 3.11/3.12، پذیرش Windows/Ubuntu و pip-audit موفق بودند.
+- [x] پیشنهاد افزایش سقف pandas به کمتر از ۴ بازگردانده شد؛ چون آزمون‌ها فقط pandas 2.3.3 را نصب کردند و سازگاری pandas 3.x هنوز اثبات نشده است.
+- [x] هیچ PR وابستگی به‌صورت خودکار Merge نشد و پس از چرخه، PR باز باقی نماند.
+
+### اصلاح انتشار موازی نسخه‌های قدیمی
+
+- [x] Workflowهای انتشار v1.3، v1.4 و v1.5 دارای اجرای دستی و چرخه fetch/rebase/push با سه تلاش مجدد شدند.
+- [x] انتشار v1.3 بازساخته شد: ۲۹ PDF، ۲۷ DOCX و ۲ PPTX؛ خروجی در Commit `490d0ac`.
+- [x] انتشار v1.4 بازساخته شد: ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX؛ خروجی در Commit `e1d24d1`.
+- [x] انتشار v1.5 بازساخته شد: ۵۹ PDF، ۳۸ DOCX و ۲۱ PPTX؛ خروجی در Commit `5f30390`.
+- [x] هر سه انتشار در Runهای #50721395251، #50721395266 و #50721395249 موفق شدند؛ v1.4 و v1.5 پس از rebase روی main جاری Push شدند.
+- [ ] ZIP نسخه‌های v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار عبور از حد توصیه‌شده ۵۰ MB داد. مهاجرت به Git LFS یا تغییر نحوه توزیع، نیازمند تصمیم جداگانه است.
+
+### شواهد آزمون روی Commit کد 31c12fb
+
+- [x] Python CI #50721683933: پنج از پنج Job؛ Python 3.11/3.12، API، Redis و PostgreSQL.
+- [x] Clean OS acceptance #50721683935: چهار از چهار Runner؛ Windows و Ubuntu روی Python 3.11/3.12.
+- [x] Gitleaks #50721683965: اسکن کامل ۴۱۷ Commit و حدود ۹٫۶۸ MB؛ بدون Secret تازه.
+- [x] SBOM + pip-audit #50721683781: ۷۲ مؤلفه، ۷۱ وابستگی ثالث، صفر آسیب‌پذیری شناخته‌شده؛ شامل Redis 8.2.1، pandas 2.3.3 و FileLock 4.7.0.
+- [x] Benchmark #50721683736: ۵۴ اجرای Detector و ۱۸ تجمیع؛ محدودیت F1 پایین Baselineها همچنان برقرار است.
+- [x] Dashboard smoke #50721683859 و Deep Learning CPU #50721683957 موفق شدند.
+- [x] Workflowهای Python CI، OS، Gitleaks، SBOM و Benchmark پس از به‌روزرسانی اسناد نیز روی Commit مستنداتی #4ad8fb6 اجرا شدند؛ اجرای جدید Gitleaks موفق بود.
+
+### مرزهای باز و تصمیم‌های مالک مخزن
+
+- [ ] Branch protection و Required status checks هنوز فعال نیستند؛ API وضعیت main را با protected=false گزارش کرده است و اعمال آن به دسترسی مدیریتی GitHub نیاز دارد.
+- [ ] فعال‌بودن Dependabot alerts و Dependabot security updates از تنظیمات مخزن تأیید نشده است.
+- [ ] MQTT/mTLS، TLS termination و KMS/Vault/HSM، SIEM/WORM، چرخه عمر MFA/Token در IdP و پذیرش سخت‌افزاری Gateway/HIL به محیط و سرویس بیرونی نیاز دارند.
+- [ ] داده واقعی دارای مجوز، ارزیابی Cross-Domain و Benchmark میدانی هنوز موجود نیست.
+- [ ] Baselineهای Benchmark مصنوعی F1 ضعیفی دارند؛ threshold analysis مستقل، مدل process-aware و ارزیابی روی Dataset واقعیِ مجاز لازم است.
+- [ ] Backup/Restore عملیاتی، Load/DR، Desktop acceptance و آزمون بار در محیط واقعی همچنان بازند.
+
+**نتیجه:** چرخه CI، ممیزی وابستگی و انتشار باینری‌های v1.3 تا v1.6 شواهد قابل‌بازتولید دارند؛ این نتیجه معادل پذیرش میدانی یا Production readiness نیست.
