@@ -891,3 +891,45 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] کل پروژه آموزشی/پژوهشی طبق ماتریس ۱۷۱ الزام هنوز نهایی نیست؛ بخش‌های Partial/Blocked در ماتریس و سند پذیرش حفظ شده‌اند.
 
 **نتیجه:** کد Reload کلید، دو تست مرتبط، مستندات و Runbook روی `main` ثبت شده‌اند و تمام پنج Workflow اصلی به‌علاوه چهار Runner سیستم‌عامل روی Commit آزموده‌شده موفق شدند. این شواهد، تکمیل موارد داخل این فاز را ثابت می‌کنند؛ به معنی Production readiness یا تکمیل همه ۱۷۱ الزام نیست.
+
+---
+
+## افزودن Endpoint مدیریتی OIDC برای Reload کلید دستگاه — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+
+- [x] مسیر `POST /api/v1/admin/device-keys/reload` در FastAPI اضافه شد.
+- [x] اعتبارسنجی Bearer Access Token با OIDC/JWKS موجود انجام می‌شود؛ صدور Token همچنان در IdP خارجی است.
+- [x] Roleهای مجاز از `IOT_OIDC_KEY_ROTATION_ROLES` خوانده می‌شوند؛ مقدار پیش‌فرض فقط `administrator` است.
+- [x] Scope مستقل و دقیق `device-keys:rotate` اجباری است؛ `models:read` برای این عملیات کافی نیست.
+- [x] رویداد intent پیش از اجرای Reload در `system_logs` نوشته می‌شود؛ شکست Audit مانع شروع عملیات است.
+- [x] رویدادهای درخواست، موفقیت و شکست با `event_type=security.credential_management` ثبت می‌شوند؛ Token، Secret و مقدار کلید در پیام Audit قرار نمی‌گیرد.
+- [x] در صورت نامعتبر بودن Secret جدید، Reload شکست می‌خورد و Mapping فعال قبلی حفظ می‌شود.
+- [x] پاسخ موفق `scope=this_api_process` را اعلام می‌کند؛ این Endpoint فقط پردازه دریافت‌کننده را تغییر می‌دهد و به سایر Workerها/Hostها fan-out نمی‌کند.
+- [x] پنج تست API برای Role ناکافی، Scope ناکافی، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر و توقف عملیات در صورت خرابی Audit intent افزوده شدند.
+- [x] فایل نمونه محیط، Runbook، راهنمای کدبه‌کد، OIDC/RBAC، API guide، Security guide، README، ماتریس پوشش و سند پذیرش با Endpoint جدید همگام شدند.
+
+### Commitهای این فاز
+
+- `2602bc9d` — توسعه مدل Audit برای مدیریت Credential.
+- `faa72d54` — دو تست مدل Audit مدیریت Credential.
+- `53990904` — پیاده‌سازی Endpoint امن و OIDC-protected.
+- `cc0ade3f` — پنج تست یکپارچه Endpoint مدیریت کلید.
+- `3c20e995` — مستندسازی متغیر Role مجاز.
+- `87da48f4` — Runbook به‌روزشده.
+- `82059ff2` — Walkthrough کدبه‌کد به‌روزشده.
+- `0aebdb48` — راهنمای OIDC/RBAC به‌روزشده.
+- `4bf93547` — راهنمای API به‌روزشده.
+- `0e39b8a3` — راهنمای امنیت به‌روزشده.
+- `7f18fba9` — README به‌روزشده.
+- `45bc6471` — ماتریس ۱۷۱ الزام به‌روزشده.
+- `ff2e3f3f` — معیار پذیرش به‌روزشده.
+- `d7b859e3` — ممیزی امنیت احراز هویت به‌روزشده.
+
+### محدودیت و وضعیت تست
+
+- [x] Endpoint به‌صورت per-process پیاده‌سازی شده؛ مسیر fan-out چند Worker/Host، watcher، هماهنگی orchestrator و KMS/Vault/HSM همچنان خارج از محدوده کد است.
+- [ ] CI کامل آخرین Commit این فاز هنوز در حال اجراست؛ نتیجه تست‌های جدید و تمام Workflowها پس از پایان GitHub Actions ثبت می‌شود.
+- [ ] تست End-to-End با Identity Provider واقعی و چند Worker واقعی هنوز انجام نشده؛ تست‌های فعلی از Fake OIDC verifier برای API و CI استفاده می‌کنند.
+
+**قید امنیتی:** یک پاسخ موفق از Load Balancer، همه Workerها را Reload نمی‌کند. اپراتور باید هر پردازه را از مسیر مدیریتی داخلی هدف بگیرد یا Restart چرخشی اجرا کند. این Endpoint را بدون TLS و محدودیت شبکه مدیریتی در معرض اینترنت عمومی قرار ندهید.
