@@ -337,6 +337,8 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
+برای اجرای مرحله‌ای چرخش و ابطال کلید در محیط عملیاتی، محدودیت Refresh هر Worker و روش واکنش به افشای Secret، [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) را دنبال کنید.
+
 **جمع‌بندی:** مسیر دستگاه از Credential اختصاصی و HMAC درخواست‌محور استفاده می‌کند؛ Secret می‌تواند از Environment یا فایل Secret خوانده شود، Replay با Memory یا Redis کنترل می‌شود و داده پس از احراز هویت اعتبارسنجی و با Audit ذخیره می‌شود. مسیر انسانی یک Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope `models:read` اعتبارسنجی می‌کند. API هیچ Password، Login، MFA، Access/Refresh Token یا حساب کاربری صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، KMS/Vault/HSM، چرخش و ابطال متمرکز چند Worker/Host، Runbook و Audit عملیاتی، Rate Limiting، Redis Failover، ACL/TLS/Persistence و مانیتورینگ/آزمون بار لازم است.
 
 </div>
