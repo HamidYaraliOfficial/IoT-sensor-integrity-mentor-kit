@@ -62,7 +62,7 @@ def _run_role_bootstrap(database_url: str, script_path: Path) -> None:
     )
 
 
-def test_postgres_runtime_role_has_dml_only_permissions() -> None:
+def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
     database_url = os.environ.get("IOT_POSTGRES_URL")
     if not database_url:
         pytest.skip("IOT_POSTGRES_URL is not configured")
