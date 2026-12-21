@@ -17,11 +17,11 @@
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، نرخ تغییر، Isolation Forest و Random Forest در کد اختیاری؛ DL هنوز تکمیل نشده |
-| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic baseline و Revision افزایشی 0002، تفکیک نقش Owner/Runtime، API بدون DDL در Production و Backup/Verify/Restore با PostgreSQL 16 در CI آزموده شده‌اند؛ Revisionهای بعدی، TimescaleDB، backup encryption/Off-site و DR بازند |
+| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic 0001/0002، Owner/Runtime، API بدون DDL، Backup/Restore و TimescaleDB Hypertable اختیاری روی PG16.16 در CI آزموده شده‌اند؛ Compression/Retention، backup encryption/Off-site و DR بازند |
 | ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با شش Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، API و MQTT/Mosquitto؛ پذیرش Windows/Ubuntu، Gitleaks، SBOM و Benchmark نیز موفق‌اند |
+| ۱۱ | تضمین کیفیت | آخرین Python CI روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ پذیرش Windows/Ubuntu، Gitleaks، SBOM و Benchmark نیز موفق‌اند |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -1133,3 +1133,31 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **محدودهٔ باز:** Revisionهای افزایشی آینده برای تغییرات دامنه‌ای، data backfillهای زمان‌بر، index creation بدون قفل در جدول‌های بزرگ، migrationهای چندمرحله‌ای و downgrade هر تغییر آتی هنوز باید با نیاز واقعی طراحی شوند. این Revision نخست فقط یک ایندکس Audit را اضافه می‌کند و شواهد آن معادل rollout بدون downtime روی Production حجیم نیست.
 
+
+## فاز TimescaleDB Hypertable اختیاری — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] ماژول `src/iot_sensor_integrity/database/timescale.py` و فرمان مستقل `iot-integrity-db enable-timescale` اضافه شد.
+- [x] فرمان فقط با نقش Migration/Owner اجرا می‌شود؛ وجود Backup معتبر با Manifest/SHA از همان دیتابیس و تطبیق دقیق نام مقصد الزامی است.
+- [x] حداقل نسخهٔ TimescaleDB برابر 2.32.1 کنترل می‌شود؛ نسخه 2.32.0 روی PostgreSQL 16.16 پذیرفته نمی‌شود.
+- [x] Extension باید قبلاً توسط DBA نصب/Preload/فعال شده باشد؛ CLI خودکار Extension یا تغییر پیکربندی سرور را انجام نمی‌دهد.
+- [x] قبل از تبدیل، Foreign Keyهای ورودی به `sensor_measurements` بررسی و در صورت وجود فرمان متوقف می‌شود.
+- [x] Primary Key از `(measurement_id)` به `(measurement_id, event_time)` تبدیل می‌شود تا ستون Partition در کلید یکتا حضور داشته باشد؛ Sequence `BIGSERIAL` باقی می‌ماند.
+- [x] تبدیل با `migrate_data => TRUE` در یک تراکنش انجام می‌شود؛ نام جدول و قرارداد PostgresStore حفظ می‌شوند.
+- [x] اجرای دوباره فرمان idempotent است و `already_enabled` برمی‌گرداند.
+- [x] تست واقعی دادهٔ قبلی، Backup، تبدیل، تعداد Chunkها و درج Batch تازه با PostgresStore را کنترل می‌کند؛ تست دوم وجود FK ورودی را رد و حفظ PK را بررسی می‌کند.
+- [x] README، Database Guide، Coverage Matrix و راهنمای مستقل `docs/TIMESCALEDB_HYPERTABLE_FA.md` به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `8b5e4ca480c9f193b3cba1ff2c878898415137dbb8765ca093aa5a07c7b9ac6f`
+
+- [x] Python CI #50777292178: هفت Job از هفت موفق.
+- [x] Timescale Integration: ۱۵ passed روی `timescale/timescaledb:2.32.1-pg16` و PostgreSQL 16.16؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Unit Test Python 3.11: ۲۲۰ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۲۰ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Clean OS acceptance #50777292218، Gitleaks #50777292271، SBOM #50777292259 و Synthetic benchmark #50777292252 همگی موفق.
+
+**محدودهٔ باز:** اجرای DBA روی دیتابیس Production، maintenance window و انتقال دیتای حجیم، Compression/Columnstore، Retention Policy، Continuous Aggregate، chunk interval tuning و performance benchmark واقعی، PITR/DR و Backup encryption/Off-site هنوز انجام نشده‌اند. این CI تبدیل را روی سرویس موقت ثابت می‌کند، نه استقرار واقعی و پذیرش بار میدانی.
