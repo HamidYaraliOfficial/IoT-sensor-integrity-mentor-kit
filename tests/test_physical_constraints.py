@@ -184,3 +184,19 @@ def test_invalid_constraint_configuration_is_rejected(kwargs) -> None:
     values.update(kwargs)
     with pytest.raises(ValueError):
         LinearSensorConstraint(**values)
+
+def test_constraint_configuration_is_copied_and_immutable():
+    coefficients = {"flow": 1}
+    constraint = LinearSensorConstraint(
+        "temperature_from_flow",
+        "temperature",
+        coefficients,
+        threshold_sigma="4.0",
+    )
+    coefficients["flow"] = 99.0
+
+    assert constraint.source_coefficients["flow"] == 1.0
+    assert constraint.threshold_sigma == 4.0
+    with pytest.raises(TypeError):
+        constraint.source_coefficients["flow"] = 2.0
+
