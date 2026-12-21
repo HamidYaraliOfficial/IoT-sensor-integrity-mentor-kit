@@ -416,3 +416,52 @@ def test_device_key_reload_endpoint_does_not_reload_when_intent_audit_fails(
     assert client.device_key_store.get("device-test", "key-v1") == (
         b"a-long-test-secret-with-at-least-32-bytes"
     )
+
+
+def test_device_key_reload_endpoint_reports_uncertain_audit_after_reload(
+    monkeypatch,
+) -> None:
+    import json
+
+    administrator = UserPrincipal(
+        subject="admin-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"administrator"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "admin-01"},
+    )
+    new_secret = "device-key-v2-secret-with-at-least-32-bytes"
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON_FILE", raising=False)
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        json.dumps({"sensor-01": {"key-v2": new_secret}}),
+    )
+
+    class FailsOnFinalAudit(FakeMeasurementStore):
+        def record_security_event(self, event):
+            if self.audit_events:
+                raise RuntimeError("private audit persistence failure")
+            self.audit_events.append(event)
+            return len(self.audit_events)
+
+    audit_store = FailsOnFinalAudit()
+    client = build_client(
+        verifier=FakeOIDCVerifier(administrator),
+        registry=FakeRegistry(),
+        store=audit_store,
+    )
+
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 503
+    assert "reload completed" in response.json()["detail"]
+    assert client.device_key_store.get("sensor-01", "key-v2") == new_secret.encode("utf-8")
+    assert [event.reason for event in audit_store.audit_events] == [
+        "device_key_reload_requested"
+    ]
+    assert "valid-token" not in audit_store.audit_events[0].to_message()
