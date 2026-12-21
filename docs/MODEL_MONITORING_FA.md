@@ -123,11 +123,11 @@ store.close()
 
 ## ۷. تست و محدودیت‌ها
 
-`tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد.
+`tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد. `tests/test_model_monitor_persistence.py` ذخیره و اعتبارسنجی SQLite را بررسی می‌کند و `tests/integration/test_postgres_store.py::test_postgres_store_persists_model_monitoring_snapshots` مسیر PostgreSQL واقعی را در CI آزمایش می‌کند.
 
 **محدودیت‌های فعلی:**
-- ماژول، پنجره‌ای و محلی است؛ سرویس daemon، scheduler، ذخیره تاریخچه، Dashboard هشدار و Alert Routing توزیع‌شده ارائه نمی‌کند.
+- ماژول ارزیابی، پنجره‌ای است و اجرای خودکار دائمی ندارد؛ سرویس daemon و scheduler ارائه نمی‌کند. ذخیره Snapshotهای تاریخچه در SQLite و PostgreSQL پیاده‌سازی و آزمون شده، اما نمایش تاریخچه در Dashboard و Alert Routing توزیع‌شده هنوز وجود ندارد.
 - PSI تغییر توزیع را تخمین می‌زند و به‌تنهایی تشخیص Concept Drift یا افت کیفیت پیش‌بینی نیست.
 - برای اثبات افت کیفیت، به برچسب واقعیِ معتبر با تأخیر قابل کنترل و ارزیابی برون‌نمونه نیاز است.
 - Threshold defaults بدون کالیبراسیون روی داده واقعی، معیار پذیرش Production محسوب نمی‌شوند.
-- اتصال به Prometheus/Grafana، OpenTelemetry، ذخیره پنجره‌ها در DB و multi-worker coordination هنوز باقی است.
+- اتصال به Prometheus/Grafana و OpenTelemetry، scheduler/daemon، Alert Routing، داشبورد تاریخچه و هماهنگی چند Worker باقی است؛ ذخیره پنجره‌ها در SQLite/PostgreSQL موجود و CI-tested است.
