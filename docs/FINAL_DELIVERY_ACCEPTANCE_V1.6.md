@@ -65,15 +65,16 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | PASS — full-history secret scan | Gitleaks در Run #50721683965 تاریخچه کامل ۴۱۷ Commit/حدود ۹٫۶۸ MB را تا Commit آزموده‌شده اسکن کرد؛ Secret تازه‌ای یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق مستثنا شده است |
+| GH-02 | PASS — full-history secret scan | Gitleaks در Run #50723187187 تاریخچه کامل ۴۲۳ Commit/حدود ۹٫۹۳ MB را تا Commit آزموده‌شده اسکن کرد؛ Secret تازه‌ای یافت نشد. تنها false positive تاریخیِ کلید ساختگی تست با Fingerprint دقیق مستثنا شده است |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | PASS — CI, OS, Security and Benchmark workflows | Python CI #50721683933 پنج Job؛ OS #50721683935 چهار Runner؛ Gitleaks #50721683965؛ SBOM #50721683781؛ Benchmark #50721683736؛ Dashboard #50721683859 و Deep Learning CPU #50721683957 نیز موفق | پذیرش دستی Desktop، HIL و سرویس‌های Production جداست |
+| GH-04 | PASS — CI, OS, Security and Benchmark workflows | Python CI #50723187220 پنج Job؛ OS #50723187252 چهار Runner؛ Gitleaks #50723187187؛ SBOM #50723187239؛ Benchmark #50723187226؛ ML attack validation #50723187264 موفق؛ Dashboard #50721683859 و Deep Learning CPU #50721683957 نیز موفق | پذیرش دستی Desktop، HIL و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب venv، `pip check`، CLI فارسی، Benchmark smoke، تست‌ها و Ruff در Run #50721683935 موفق؛ اجرای دستی Desktop/HIL بررسی نشده است | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
-| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50721683781 روی Commit آزموده‌شده: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث Pin‌شده شامل Redis 8.2.1؛ صفر آسیب‌پذیری شناخته‌شده | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
+| GH-06 | PASS — hosted clean runners / manual desktop partial | Ubuntu و Windows روی Python 3.11 و 3.12؛ نصب venv، `pip check`، CLI فارسی، Benchmark smoke، تست‌ها و Ruff در Run #50723187252 موفق؛ اجرای دستی Desktop/HIL بررسی نشده است | اجرای دستی روی Desktop کاربر و HIL واقعی همچنان جداست |
+| GH-07 | PASS — SBOM و ممیزی CVE وابستگی ثالث | Run #50723187239 روی Commit آزموده‌شده: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث Pin‌شده شامل Redis 8.2.1؛ صفر آسیب‌پذیری شناخته‌شده | SBOM کامل OS/Container، Artifact signing و provenance/attestation هنوز پوشش داده نشده‌اند |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
 | GH-09 | BLOCKED — Branch protection | API در آخرین بررسی وضعیت protected=false را برای main گزارش کرد؛ Required checks اجباری نیستند | فعال‌سازی به مجوز مدیریتی تنظیمات GitHub نیاز دارد |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50721395251، #50721395266 و #50721395249 با موفقیت منتشر شدند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
+| GH-11 | PASS — آزمون مسیر طبقه‌بندی ML | Run #50723187264 تست‌های Group Split، طبقه‌بندی حمله، شبیه‌ساز و اجرای Synthetic v0.4 را موفق اجرا کرد؛ خروجی تغییری نداشت و Push جدیدی لازم نشد | مرحله Push این Workflow در این اجرا به‌علت نبود تغییر Artifact فعال نشد؛ retry loop در فایل Workflow ثبت شده است |
 
 ## ۷. قاعده بستن معیار
 

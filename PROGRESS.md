@@ -794,3 +794,16 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] Backup/Restore عملیاتی، Load/DR، Desktop acceptance و آزمون بار در محیط واقعی همچنان بازند.
 
 **نتیجه:** چرخه CI، ممیزی وابستگی و انتشار باینری‌های v1.3 تا v1.6 شواهد قابل‌بازتولید دارند؛ این نتیجه معادل پذیرش میدانی یا Production readiness نیست.
+
+
+---
+
+## تثبیت Workflow نتایج آزمایش ML — ۲۱ دسامبر ۲۰۲۶
+
+- [x] Workflow طبقه‌بندی Scikit-learn به مسیر fetch/rebase/push با سه تلاش مجدد مجهز شد تا هنگام حرکت هم‌زمان main از non-fast-forward جلوگیری کند.
+- [x] اجرای واقعی [ML attack validation #50723187264](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50723187264) موفق بود: تست‌های Group Split، طبقه‌بندی نوع حمله، شبیه‌ساز و اجرای آزمایش Synthetic v0.4 سبز شدند.
+- [x] در این اجرا خروجی آزمایش با فایل موجود یکسان بود و پیام «No experiment result changes to commit» ثبت شد؛ بنابراین Commit تولیدی جدیدی لازم نشد و مرحله rebase/push عملاً فعال نشد.
+- [x] روی Commit a180e68، Python CI پنج‌ازپنج، پذیرش Windows/Ubuntu چهارازچهار، Benchmark، Gitleaks و SBOM همگی موفق شدند؛ Gitleaks تاریخچه ۴۲۳ Commit/۹٫۹۳ MB را بدون Secret کشف‌شده اسکن کرد.
+- [x] ممیزی همان Commit ۷۲ مؤلفه SBOM، ۷۱ وابستگی ثالث و صفر آسیب‌پذیری شناخته‌شده ثبت کرد.
+
+**مرز:** اجرای ML v0.4 همچنان روی داده مصنوعی است؛ بهبود Macro-F1 ضعیف Benchmark، داده واقعی دارای مجوز، ارزیابی Cross-Domain و HIL هنوز انجام نشده‌اند.
