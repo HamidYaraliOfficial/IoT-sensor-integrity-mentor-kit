@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks، SBOM/CVE و CI/OS acceptance موفق؛ Reload اتمیک فایل Secret برای چرخش/ابطال پایه اضافه و تست شد | SAST عمیق، KMS lifecycle، هماهنگی چند Worker و Production hardening باز است |
 | ۱۳۳ | Software Supply Chain | Partial / SBOM + third-party audit PASS | CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث با pip-audit ممیزی و صفر CVE شناخته‌شده؛ Artifact در Run #50690503754 | provenance، SLSA attestation، SBOM signing و base-image inventory باقی‌اند |
-| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role allowlist، Scope models:read و Audit پایدار؛ Reload فایل‌محور کلید دستگاه با تست rotation/revocation | IdP/Login/MFA، Token issuance/refresh در IdP، SIEM مرکزی، TLS/Rate Limit عملیاتی، هماهنگی چند Worker و authorization per-model باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC + credential management endpoint | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role و `models:read`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result | IdP/Login/MFA، Token issuance/refresh در IdP، fan-out هماهنگ چند Worker/Host، KMS/Vault، SIEM مرکزی، TLS/Rate Limit عملیاتی و authorization per-model باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -232,15 +232,15 @@
 | موضوع | وضعیت v1.6 | شاهد | محدودیت/اقدام باز |
 |---|---|---|---|
 | امضای درخواست دستگاه | Implemented | `sign_request`، `canonical_request`، `verify_request` و `api/app.py` | KMS/Vault/HSM و عملیات Production باقی است |
-| اعتبارنامه دستگاه | Implemented / file-based reload | `DeviceKeyStore`، `IOT_DEVICE_KEYS_JSON(_FILE)` و `reload_from_environment()`؛ Reload اتمیک و تست rotation/revocation/failure-safe | KMS/HSM/Vault، endpoint/watch service و هماهنگی Refresh همه Workerها هنوز وجود ندارد |
+| اعتبارنامه دستگاه | Implemented / file reload + OIDC admin route | `DeviceKeyStore.reload_from_environment()` و `POST /api/v1/admin/device-keys/reload`؛ Reload اتمیک، Role `administrator` پیش‌فرض، Scope `device-keys:rotate` و Audit intent/success/failure؛ تست‌های API و failure-safe اضافه شده‌اند | KMS/HSM/Vault، watcher/fan-out، هماهنگی همه Workerها/Hostها و credential lifecycle مرکزی باقی است |
 | HMAC-SHA256 | Implemented | امضای وابسته به method/path/device/key/timestamp/nonce/body digest | HMAC درستی فیزیکی داده را اثبات نمی‌کند |
 | بررسی Timestamp | Implemented | پنجره Clock Skew و تبدیل خطا به AuthenticationError | همگام‌سازی NTP و پیکربندی Production نیازمند عملیات است |
 | Nonce TTL | Implemented | `AuthSettings` شرط حداقل (2 \times ClockSkew) را اعمال می‌کند | مقدار واقعی باید با latency و NTP محیط تنظیم شود |
 | Replay در یک پردازه | Implemented | `MemoryReplayGuard` با ظرفیت محدود | با restart پاک می‌شود و بین Workerها مشترک نیست |
 | Replay توزیع‌شده | Adapter Implemented | `RedisReplayGuard` با `SET NX EX` و fail-closed | تست Integration با Redis 7 و دو Client مستقل در CI موفق شد؛ ۱۶ تلاش هم‌زمان برای یک Nonce نیز فقط یک Claim موفق دارند؛ failover/ACL/TLS/persistence باقی است |
-| ورود/هویت کاربر انسانی | Partial / Resource Server implemented | `OIDCVerifier` با JWKS، issuer/audience/exp/iat و `GET /api/v1/admin/models` | Identity Provider، Login، MFA، Session/Password lifecycle و Token issuance external |
+| ورود/هویت کاربر انسانی | Partial / Resource Server + admin operations implemented | `OIDCVerifier` با JWKS، issuer/audience/exp/iat؛ Model Registry با `models:read`؛ مدیریت کلید با `device-keys:rotate` | Identity Provider، Login، MFA، Session/Password lifecycle و Token issuance external؛ fan-out همه Workerها باقی است |
 | JWT/Access/Refresh Token | Access validation implemented; issuance not implemented | OIDC JWT verifier و آزمون RSA/JWKS | Access/Refresh issuance در IdP خارجی؛ HMAC دستگاه Bearer Token نیست |
-| کنترل دسترسی API | Implemented baseline / Role + Scope + Audit | HMAC برای Device Ingestion؛ Model Registry با Role، models:read و ثبت پایدار تصمیم‌ها | Audit مرکزی/SIEM، per-model policies و hardening عملیاتی باقی است |
+| کنترل دسترسی API | Implemented baseline / Role + Scope + Audit | HMAC برای Device Ingestion؛ Model Registry با Role و `models:read`؛ key reload با administrator پیش‌فرض و `device-keys:rotate`؛ Audit در `system_logs` | Audit مرکزی/SIEM، fan-out همه Workerها، per-model policies و hardening عملیاتی باقی است |
 | TLS | Deployment Requirement | Production checklist | TLS server/config در این کتابخانه پیاده‌سازی نشده است |
 
 ### تست‌های امنیتی v1.6
@@ -296,7 +296,7 @@
 - Deep Learning در کد اختیاری PyTorch شامل MLP/CNN1D/LSTM/GRU/Autoencoder و CPU smoke tests است؛ benchmark پژوهشی چند Seed و دیتاست هنوز انجام نشده است.
 - داشبورد پایه Streamlit و آشکارسازهای Robust Z-score/EWMA/CUSUM/IQR/Stuck-at وجود دارند؛ اتصال زنده و production hardening باز است.
 - Sensor Trust Score یک شاخص heuristic توضیح‌پذیر با hard veto احراز اصالت است؛ calibrated probability یا اثبات صحت فیزیکی محسوب نمی‌شود.
-- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry در main پیاده‌سازی شده است؛ Role، Scope models:read و Audit محلی پایدار enforce می‌شوند. `DeviceKeyStore.reload_from_environment()` نیز چرخش/ابطال فایل‌محور را با تعویض اتمیک و حفظ کلیدهای قبلی در صورت شکست Reload پشتیبانی می‌کند. IdP، Login/MFA، صدور/تمدید Token، KMS/Vault، Refresh هماهنگ چند Worker، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
+- API دریافت دستگاه با HMAC و OIDC/JWT Resource Server برای Model Registry و مدیریت کلید در main پیاده‌سازی شده‌اند؛ Model Registry به Role و Scope `models:read` و Key Reload به Role مدیریتی (پیش‌فرض administrator) و Scope `device-keys:rotate` نیاز دارد. رویدادهای درخواست، موفقیت و شکست Reload در `system_logs` با `security.credential_management` ثبت می‌شوند. Reload فقط پردازه دریافت‌کننده را تغییر می‌دهد؛ fan-out همه Workerها، IdP/Login/MFA، صدور/تمدید Token، KMS/Vault، SIEM مرکزی و MQTT/mTLS خارج از پیاده‌سازی جاری‌اند.
 - قالب‌های Issue برای Bug، Dataset، Experiment و Documentation و سیاست منع Issue خالی فراهم شده‌اند.
 
 
