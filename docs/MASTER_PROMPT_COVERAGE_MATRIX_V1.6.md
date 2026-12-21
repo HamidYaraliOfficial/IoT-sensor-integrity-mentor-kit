@@ -41,7 +41,7 @@
 | ۱۹ | ماژول ده: آموزش مستقل شش حمله | Partial | شش attack guide | کد، dataset، notebook و خروجی مرجع مستقل برای هر حمله |
 | ۲۰ | ماژول یازده: Sensor Fusion | Partial | Module_11 و نمودار correlation | افزودن dependency graph و قیود فیزیکی تأییدشده |
 | ۲۱ | ماژول دوازده: Dataset/Data Engineering | Partial | Dataset Engineering Guide | کارت داده و پروفایل اجرایی برای هر دیتاست |
-| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic baseline، تفکیک Migration Owner/Runtime DML و CLI Backup/Verify/Restore با pg_dump/pg_restore در CI | Revisionهای incremental، backup encryption/Off-site retention، PITR/DR، TimescaleDB و benchmark باقی است |
+| ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | Database Guide، `PostgresStore`، PostgreSQL 16، Alembic `0001` + `0002_audit_event_time_idx`، تفکیک Migration Owner/Runtime DML و CLI Backup/Verify/Restore در CI | Revisionهای دامنه‌ای آینده، backup encryption/Off-site retention، PITR/DR، TimescaleDB و benchmark باقی است |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
 | ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ tests/test_reference_project.py | Classifier نوع/حسگر/زمان، چندSeed و داده واقعی مستقل باقی است |
@@ -72,9 +72,9 @@
 | ۵۰ | هدف آموزش پایگاه داده | Partial | Database Guide | آموزش transaction، index، isolation و backup عملی |
 | ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
 | ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
-| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql` | Alembic baseline و Revisionهای افزایشی آینده |
-| ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ PostgreSQL 16، Alembic baseline با `IOT_POSTGRES_MIGRATION_URL`، Runtime Store بدون DDL و آزمون واقعی CI | پوشش CRUD کامل، Revisionهای incremental، رمزنگاری/Off-site Backup و load/DR واقعی |
-| ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Storeها، `iot-integrity-db` برای Backup/Verify/Restore و Manifest/SHA-256 | revisionهای incremental، seed نسخه‌بندی‌شده، backup encryption، Off-site retention و DR drill |
+| ۵۳ | طراحی Schema شامل ۱۶ موجودیت | Partial / بهبود‌یافته در v1.6 | SQLite `schema.sql` و PostgreSQL `schema_postgres.sql`؛ Baseline `0001` و ایندکس Audit در Revision `0002` | Revisionهای افزایشی بعدی برای تغییرات دامنه‌ای و data backfillها |
+| ۵۴ | اتصال Python به DB | Partial / بهبود‌یافته در v1.6 | `SQLiteStore` و `PostgresStore`؛ PostgreSQL 16، Alembic `0001/0002` با `IOT_POSTGRES_MIGRATION_URL`، Runtime Store بدون DDL و تست واقعی CI | پوشش CRUD کامل، Revisionهای دامنه‌ای آینده، رمزنگاری/Off-site Backup و load/DR واقعی |
+| ۵۵ | فایل‌های موردنیاز Database | Partial / بهبود‌یافته در v1.6 | SQLite/PG schema، Alembic `0001/0002`، Storeها، `iot-integrity-db` برای Backup/Verify/Restore و Manifest/SHA-256 | Revisionهای بعدی، seed نسخه‌بندی‌شده، backup encryption، Off-site retention و DR drill |
 | ۵۶ | امنیت Database | Partial / بهبود‌یافته | Query پارامتری، نقش Owner برای DDL/Migration، Runtime DML محدود، رد UPDATE/DELETE/CREATE، PGPASSFILE موقت mode-0600، Backup owner-only و SHA-256؛ تست نقش واقعی روی PostgreSQL 16 | مدیریت/Rotation اسرار در Secret Manager، backup encryption، امضای Manifest، Off-site retention، SIEM مرکزی و DR |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
