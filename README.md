@@ -97,6 +97,7 @@ flowchart RL
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
 - [راهنمای PostgreSQL Least Privilege و جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md)
+- [راهنمای TimescaleDB Hypertable](docs/TIMESCALEDB_HYPERTABLE_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
@@ -179,7 +180,7 @@ SWaT، WADI، BATADAL، HAI، TON_IoT، Edge-IIoTset و Tennessee Eastman برر
 - برنامه اجرایی نسخهٔ نهایی: docs/PROJECT_PLAN_V1.4.md
 
 ### وضعیت علمی و فنی
-شبیه‌ساز پنج نوع حسگر مصنوعی و شش خانواده دستکاری را پوشش می‌دهد. SQLite و PostgreSQL 16 در CI آزمایش می‌شوند؛ Alembic Baseline و Revision افزایشی `0002_audit_event_time_idx` نیز Upgrade/Downgrade/Re-upgrade آزموده شده‌اند. Revisionهای دامنه‌ای بعدی، TimescaleDB/Hypertable، Backup encryption/Off-site/DR و Load Test عملیاتی باز هستند. داشبورد Streamlit آفلاین و ماژول‌های ML/DL موجودند؛ HMAC ingestion، OIDC/JWT Resource Server، Human RBAC، Device Audit، OIDC Audit و Secret-file support پیاده شده‌اند. پذیرش تمیز GitHub-hosted روی Windows/Ubuntu و Python 3.11/3.12 موفق است؛ آداپتور MQTT 5 با mTLS سمت پل، QoS 1، انتقال به API احرازشده و سیاست ACK کنترل‌شده پیاده شده و در CI آزمون می‌شود. اتصال به Broker واقعی، mTLS/ACL دستگاه‌ها، failover و آزمون بار MQTT هنوز بازند؛ مدیریت حساب/MFA/Token در IdP، SIEM مرکزی، HIL و اجرای دستی روی Desktop کاربر نیز تکمیل نشده‌اند. Benchmark مصنوعی فعلی F1 ضعیفی برای Baselineها نشان می‌دهد و نباید به‌عنوان عملکرد صنعتی معرفی شود.
+شبیه‌ساز پنج نوع حسگر مصنوعی و شش خانواده دستکاری را پوشش می‌دهد. SQLite و PostgreSQL 16 در CI آزمایش می‌شوند؛ Alembic Baseline و Revision افزایشی `0002_audit_event_time_idx` نیز Upgrade/Downgrade/Re-upgrade آزموده شده‌اند. Revisionهای دامنه‌ای بعدی، فعال‌سازی اختیاری TimescaleDB Hypertable با Image 2.32.1/PG16.16 در CI آزموده شده است؛ اجرای DBA روی Production، Compression/Retention/Continuous Aggregate، Backup encryption/Off-site/DR و Load Test عملیاتی باز هستند. داشبورد Streamlit آفلاین و ماژول‌های ML/DL موجودند؛ HMAC ingestion، OIDC/JWT Resource Server، Human RBAC، Device Audit، OIDC Audit و Secret-file support پیاده شده‌اند. پذیرش تمیز GitHub-hosted روی Windows/Ubuntu و Python 3.11/3.12 موفق است؛ آداپتور MQTT 5 با mTLS سمت پل، QoS 1، انتقال به API احرازشده و سیاست ACK کنترل‌شده پیاده شده و در CI آزمون می‌شود. اتصال به Broker واقعی، mTLS/ACL دستگاه‌ها، failover و آزمون بار MQTT هنوز بازند؛ مدیریت حساب/MFA/Token در IdP، SIEM مرکزی، HIL و اجرای دستی روی Desktop کاربر نیز تکمیل نشده‌اند. Benchmark مصنوعی فعلی F1 ضعیفی برای Baselineها نشان می‌دهد و نباید به‌عنوان عملکرد صنعتی معرفی شود.
 
 **وضعیت باینری‌ها:** تنها پس از موفقیت اجرای Workflow انتشار نسخهٔ ۱٫۴ و مشاهدهٔ فایل‌ها در مسیر بالا، نسخهٔ ۱٫۴ منتشرشده تلقی می‌شود.
 
@@ -332,7 +333,7 @@ streamlit run dashboard/app.py
 
 ### PostgreSQL اختیاری
 
-برای نصب مسیر PostgreSQL: `pip install -e ".[database]"`. در Production، Alembic را با `IOT_POSTGRES_MIGRATION_URL` و نقش `iot_integrity_owner` اجرا کنید؛ API فقط با `IOT_POSTGRES_URL` و نقش محدود `iot_integrity_app` اجرا می‌شود و DDL خودکار انجام نمی‌دهد. اسکریپت `src/iot_sensor_integrity/database/postgresql_roles.sql` مجوزهای owner/runtime را ایجاد می‌کند؛ آزمون CI، درج Measurement/Prediction/Audit با runtime role را بررسی می‌کند و UPDATE/DDL را رد می‌کند. ابزار `iot-integrity-db` برای Backup custom-format، Manifest/SHA-256، Verify و Restore ایمن فقط در دیتابیس خالی نیز موجود است. `pg_dump` و `pg_restore` هم‌نسخه PostgreSQL باید روی میزبان نصب باشند. راهنماها: [پایگاه داده](docs/database_schema_fa.md) و [جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md). CI، PostgreSQL 16 را با Migration، Role security و Backup/Restore واقعی بررسی می‌کند؛ TimescaleDB، رمزنگاری/نگهداری Off-site و DR عملیاتی هنوز جداگانه لازم‌اند.
+برای نصب مسیر PostgreSQL: `pip install -e ".[database]"`. در Production، Alembic را با `IOT_POSTGRES_MIGRATION_URL` و نقش `iot_integrity_owner` اجرا کنید؛ API فقط با `IOT_POSTGRES_URL` و نقش محدود `iot_integrity_app` اجرا می‌شود و DDL خودکار انجام نمی‌دهد. اسکریپت `src/iot_sensor_integrity/database/postgresql_roles.sql` مجوزهای owner/runtime را ایجاد می‌کند؛ آزمون CI، درج Measurement/Prediction/Audit با runtime role را بررسی می‌کند و UPDATE/DDL را رد می‌کند. ابزار `iot-integrity-db` برای Backup custom-format، Manifest/SHA-256، Verify و Restore ایمن فقط در دیتابیس خالی نیز موجود است. `pg_dump` و `pg_restore` هم‌نسخه PostgreSQL باید روی میزبان نصب باشند. راهنماها: [پایگاه داده](docs/database_schema_fa.md) و [جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md). CI، PostgreSQL 16 را با Migration، Role security و Backup/Restore واقعی بررسی می‌کند؛ TimescaleDB Hypertable نیز در Job مستقل با ۱۵ تست روی نسخه 2.32.1 آزموده شده است. راهنمای فعال‌سازی در [TimescaleDB Hypertable](docs/TIMESCALEDB_HYPERTABLE_FA.md) قرار دارد؛ اجرای Production، Compression/Retention، Backup encryption/Off-site و DR عملیاتی همچنان جداگانه لازم‌اند.
 
 
 ---
