@@ -141,3 +141,63 @@ def test_audit_event_rejects_ingestion_identity_without_authenticated_success() 
             http_status=201,
             records_accepted=None,
         )
+
+
+def test_sqlite_persists_device_key_reload_audit_without_credentials(tmp_path) -> None:
+    store = SQLiteStore(tmp_path / "device-key-audit.sqlite3")
+    store.initialize()
+    event = SecurityAuditEvent(
+        request_id="rotate-0123456789",
+        occurred_at=datetime(2026, 12, 20, tzinfo=timezone.utc),
+        outcome="allowed",
+        reason="device_key_reload_succeeded",
+        actor_sub="administrator-01",
+        actor_issuer="https://identity.example.test/",
+        roles=("administrator",),
+        scopes=("device-keys:rotate",),
+        action="rotate",
+        resource="device_keys",
+    )
+
+    row_id = store.record_security_event(event)
+
+    with store.connect() as connection:
+        row = connection.execute(
+            "SELECT event_type, device_id, request_id, level, message "
+            "FROM system_logs WHERE log_id = ?",
+            (row_id,),
+        ).fetchone()
+
+    payload = json.loads(row["message"])
+    assert row["event_type"] == "security.credential_management"
+    assert row["device_id"] is None
+    assert row["request_id"] == event.request_id
+    assert row["level"] == "INFO"
+    assert payload["action"] == "rotate"
+    assert payload["resource"] == "device_keys"
+    assert payload["actor_sub"] == "administrator-01"
+    assert payload["scopes"] == ["device-keys:rotate"]
+    assert "secret-value" not in row["message"]
+    assert "access-token" not in row["message"]
+
+
+def test_device_key_reload_audit_requires_verified_identity_for_operations() -> None:
+    with pytest.raises(ValueError, match="verified user identity"):
+        SecurityAuditEvent(
+            request_id="rotate-0123456789",
+            occurred_at=datetime.now(timezone.utc),
+            outcome="allowed",
+            reason="device_key_reload_requested",
+            action="rotate",
+            resource="device_keys",
+        )
+
+    with pytest.raises(ValueError, match="reload reason"):
+        SecurityAuditEvent(
+            request_id="rotate-0123456789",
+            occurred_at=datetime.now(timezone.utc),
+            outcome="denied",
+            reason="scope_denied",
+            action="rotate",
+            resource="device_keys",
+        )
