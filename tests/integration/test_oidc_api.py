@@ -88,6 +88,7 @@ def build_client(*, verifier=None, registry=None, store=None):
     )
     client = TestClient(app)
     client.audit_store = app.state.measurement_store
+    client.device_key_store = key_store
     return client
 
 
@@ -234,3 +235,184 @@ def test_human_model_registry_endpoint_fails_closed_when_audit_store_is_down() -
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Security audit storage is unavailable"
+
+
+def test_device_key_reload_endpoint_requires_admin_role_and_rotate_scope(
+    monkeypatch,
+) -> None:
+    from iot_sensor_integrity.security.audit import SecurityAuditEvent
+
+    participant = UserPrincipal(
+        subject="mentor-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"mentor"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "mentor-01"},
+    )
+    client = build_client(
+        verifier=FakeOIDCVerifier(participant),
+        registry=FakeRegistry(),
+    )
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 403
+    event = client.audit_store.audit_events[-1]
+    assert isinstance(event, SecurityAuditEvent)
+    assert event.reason == "device_key_reload_role_denied"
+    assert event.actor_sub == "mentor-01"
+    assert "valid-token" not in event.to_message()
+
+
+def test_device_key_reload_endpoint_rejects_admin_without_rotate_scope() -> None:
+    administrator = UserPrincipal(
+        subject="admin-without-scope",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"administrator"}),
+        scopes=frozenset({"models:read"}),
+        claims={"sub": "admin-without-scope"},
+    )
+    client = build_client(
+        verifier=FakeOIDCVerifier(administrator),
+        registry=FakeRegistry(),
+    )
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 403
+    assert client.audit_store.audit_events[-1].reason == "device_key_reload_scope_denied"
+
+
+def test_device_key_reload_endpoint_reloads_only_the_current_api_process(
+    monkeypatch,
+) -> None:
+    import json
+
+    administrator = UserPrincipal(
+        subject="admin-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"administrator"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "admin-01"},
+    )
+    new_secret = "device-key-v2-secret-with-at-least-32-bytes"
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON_FILE", raising=False)
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        json.dumps({"sensor-01": {"key-v2": new_secret}}),
+    )
+    client = build_client(
+        verifier=FakeOIDCVerifier(administrator),
+        registry=FakeRegistry(),
+    )
+
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 200
+    assert response.headers["x-request-id"] == response.json()["request_id"]
+    assert response.json()["scope"] == "this_api_process"
+    assert client.device_key_store.get("sensor-01", "key-v2") == new_secret.encode("utf-8")
+    from iot_sensor_integrity.security.auth import AuthenticationError
+    with pytest.raises(AuthenticationError, match="Unknown device or key"):
+        client.device_key_store.get("device-test", "key-v1")
+
+    assert [event.reason for event in client.audit_store.audit_events] == [
+        "device_key_reload_requested",
+        "device_key_reload_succeeded",
+    ]
+    assert all("valid-token" not in event.to_message() for event in client.audit_store.audit_events)
+    assert all(new_secret not in event.to_message() for event in client.audit_store.audit_events)
+
+
+def test_device_key_reload_endpoint_fails_closed_and_keeps_old_keys_on_invalid_config(
+    monkeypatch,
+) -> None:
+    import json
+
+    from iot_sensor_integrity.security.auth import AuthenticationError
+
+    administrator = UserPrincipal(
+        subject="admin-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"administrator"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "admin-01"},
+    )
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON_FILE", raising=False)
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        json.dumps({"sensor-01": {"key-v2": "too-short"}}),
+    )
+    client = build_client(
+        verifier=FakeOIDCVerifier(administrator),
+        registry=FakeRegistry(),
+    )
+
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 503
+    assert "existing active key mapping was retained" in response.json()["detail"]
+    assert client.device_key_store.get("device-test", "key-v1") == (
+        b"a-long-test-secret-with-at-least-32-bytes"
+    )
+    assert [event.reason for event in client.audit_store.audit_events] == [
+        "device_key_reload_requested",
+        "device_key_reload_failed",
+    ]
+    assert all("too-short" not in event.to_message() for event in client.audit_store.audit_events)
+
+
+def test_device_key_reload_endpoint_does_not_reload_when_intent_audit_fails(
+    monkeypatch,
+) -> None:
+    import json
+
+    administrator = UserPrincipal(
+        subject="admin-01",
+        issuer="https://identity.example.test/",
+        audience=("iot-api",),
+        roles=frozenset({"administrator"}),
+        scopes=frozenset({"device-keys:rotate"}),
+        claims={"sub": "admin-01"},
+    )
+    monkeypatch.delenv("IOT_DEVICE_KEYS_JSON_FILE", raising=False)
+    monkeypatch.setenv(
+        "IOT_DEVICE_KEYS_JSON",
+        json.dumps({"sensor-01": {"key-v2": "device-key-v2-secret-with-at-least-32-bytes"}}),
+    )
+    failing_store = FailingAuditStore()
+    client = build_client(
+        verifier=FakeOIDCVerifier(administrator),
+        registry=FakeRegistry(),
+        store=failing_store,
+    )
+
+    with client:
+        response = client.post(
+            "/api/v1/admin/device-keys/reload",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 503
+    assert "reload was not attempted" in response.json()["detail"]
+    assert client.device_key_store.get("device-test", "key-v1") == (
+        b"a-long-test-secret-with-at-least-32-bytes"
+    )
