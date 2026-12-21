@@ -169,7 +169,7 @@
 | ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
 | ۱۴۸ | GitHub Security | Partial / Gitleaks + SBOM automated | Gitleaks روی ۶۵۷ Commit و حدود ۱۰٫۷۷ MB تاریخچه بدون Secret یافته‌شده؛ SBOM با ۷۲ مؤلفه CycloneDX و ۷۱ وابستگی ممیزی‌شده بدون CVE شناخته‌شده؛ Actions با permissions حداقلی و SHA pin شده | Dependabot alerts، dependency review، branch protection و Secret Protection settings باید در حساب تأیید شوند |
 | ۱۴۹ | No fabricated results | Done | clear synthetic/actual separation in docs | enforce for every new chart/result |
-| ۱۵۰ | CPU/GPU variants | Partial / CPU CI and conditional CUDA test implemented | `deep_learning.py`؛ انتخاب `cpu`/`auto`/`cuda`، خطای صریح CUDA unavailable؛ تست Auto Device و CUDA path شرطی در `tests/test_deep_learning_models.py`؛ Workflow مستقل `deep-learning-validation.yml` برای PyTorch CPU | GPU runner واقعی، CUDA execution evidence، نسخه Driver/Wheel و profiling زمان/حافظه/توان روی سخت‌افزار هدف |
+| ۱۵۰ | CPU/GPU variants | Partial / CPU CI PASS؛ CUDA hardware pending | Workflow #50901498554 روی Commit `66158e2f`؛ PyTorch 2.16.0، ۹ تست موفق و یک CUDA test Skip به‌علت نبود GPU؛ انتخاب `cpu`/`auto`/`cuda` و خطای صریح CUDA unavailable | GPU runner واقعی، Driver/Wheel compatibility و profiling latency/throughput/RAM/VRAM/Power روی Gateway هدف |
 | ۱۵۱ | Staged code execution | Partial | Quickstart/CLI and workflows | new-user execution log with every step |
 | ۱۵۲ | Real error handling | Partial | Troubleshooting Handbook | implement/test every failure path |
 | ۱۵۳ | Execution sequence | Partial | Quickstart and lab manual | full mission run with logs and artifacts |

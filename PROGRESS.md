@@ -1387,3 +1387,25 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] راهنمای `docs/DEEP_LEARNING_BASELINES_V1.4.md` نصب CPU و Wheel سازگار GPU، کنترل `torch.cuda.is_available()` و مرز پذیرش را توضیح می‌دهد.
 - [x] Workflow موجود `deep-learning-validation.yml` با تغییر فایل تست PyTorch فعال می‌شود و مسیر CPU را روی GitHub-hosted Ubuntu اجرا می‌کند.
 - [ ] GPU واقعی، CUDA Driver/Wheel compatibility و latency/throughput/RAM/VRAM/Power روی Gateway هدف هنوز سخت‌افزاری تأیید نشده است.
+
+
+## Snapshot پذیرش Commit کد و CI تفکیک‌شده — ۲۱ دسامبر ۲۰۲۶
+
+**Commit بررسی‌شده:** `66158e2f464f6f2c6495433b381d28f9b08f5a0bccdb39f13510c07f2ee45b41`.
+
+- [x] Python CI #50901498685: هفت از هفت Job موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۲۹۸ passed و ۱۷ skipped؛ Ruff موفق. API: ۵۳ passed؛ PostgreSQL: ۲۰؛ TimescaleDB: ۱۵؛ MQTT: ۲۳؛ Redis: ۲ تست موفق.
+- [x] Clean OS acceptance #50901498792: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Deep Learning CPU validation #50901498554: ۹ passed و ۱ skipped؛ Auto Device، CUDA-unavailable guard، آموزش و inference روی CPU با PyTorch موفق‌اند. تست CUDA واقعی به‌دلیل نبود GPU در Runner Skip شد.
+- [x] SBOM #50901498611 و Gitleaks #50901498591 موفق؛ Snapshot ممیزی وابستگی‌ها بدون آسیب‌پذیری شناخته‌شده بود و اسکن تاریخچه Secret موفق شد.
+- [x] Triggerهای Python CI، پذیرش OS و SBOM بر اساس مسیر تغییرات محدود شدند؛ Benchmark فقط با تغییر Detector/Generator/Evaluation/Benchmark یا تست‌های مرتبط اجرا می‌شود. اسکن Gitleaks روی تمام Pushها فعال مانده است.
+- [x] Benchmark ده‌Seedی #50900435715 روی Commit `9050bbd3` پس از تکمیل اجرای پایه و Robustness، اعتبارسنجی Metadata/Leakage و Upload Artifact موفق شد. این Benchmark در Commit `66158e2f` دوباره اجرا نشد، چون Detector، Generator یا کد ارزیابی آن تغییر نکرده بود.
+
+### موانع باقی‌مانده
+- [ ] Cross-Dataset/Cross-Device/Cross-Domain با داده واقعی یا عمومی دارای مجوز و Ground Truth مستقل.
+- [ ] بهبود FPR، Macro-F1 و Event Recall؛ نتایج مصنوعی فعلی برای ادعای عملکرد صنعتی کافی نیستند.
+- [ ] استقرار IdP/MFA/Token lifecycle، TLS/KMS/Vault/HSM، Broker/PKI/ACL، SIEM/WORM و پایش چندWorker در محیط Stage/Production.
+- [ ] Backup encryption/off-site، PITR/WAL، DR/RPO/RTO، Load/Scale، Timescale Compression/Retention/Continuous Aggregate.
+- [ ] GPU واقعی و پروفایلینگ Gateway؛ CPU نرم‌افزاری CI شده، اما CUDA سخت‌افزاری تأیید نشده است.
+- [ ] پذیرش دستی Desktop، بازبینی Word/PowerPoint با Microsoft Office، HIL/Gateway واقعی و تکمیل آموزشی ۱۹ ماژول.
+- [ ] فعال‌سازی Branch Protection/Required Checks توسط مدیر مخزن؛ وضعیت API همچنان `protected=false` است.
+- [ ] تصمیم مالک درباره مجوز اسناد، تصاویر، فونت‌ها، داده‌ها و Binaryهای ثالث.

@@ -10,6 +10,12 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #50901498685](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498685) | 66158e2f | ۷ Job؛ ۲۹۸ تست موفق در هر Python؛ API، PostgreSQL، Timescale، MQTT و Redis | **۷ از ۷ موفق؛ Ruff سبز** |
+| [Clean OS #50901498792](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498792) | 66158e2f | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Deep Learning CPU #50901498554](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498554) | 66158e2f | PyTorch CPU training/inference، انتخاب auto، CUDA-unavailable guard | **۹ passed؛ یک CUDA test به‌دلیل نبود GPU Skip شد** |
+| [SBOM + pip-audit #50901498611](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498611) | 66158e2f | CycloneDX و ممیزی Dependency | **موفق؛ zero known CVEs در Snapshot** |
+| [Gitleaks #50901498591](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50901498591) | 66158e2f | اسکن تاریخچه Git | **موفق؛ بدون Secret یافته‌شده** |
+| [Benchmark #50900435715](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50900435715) | 9050bbd3 | ۱۰ Seed، ۱۸۰ اجرای پایه و ۱۲۶۰ Robustness؛ Validator و Artifact | **موفق؛ آخرین Benchmark کامل** |
 | [Python CI #50897740780](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740780) | 066a55d6 | ۷ Job؛ ۲۹۸ تست موفق در هر نسخه Python؛ API، PostgreSQL، Timescale، MQTT و Redis | **۷ از ۷ موفق؛ Ruff سبز** |
 | [Clean OS #50897740768](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740768) | 066a55d6 | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Benchmark #50897740799](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740799) | 066a55d6 | ده Seed، ۱۸۰ پایه، ۱۲۶۰ Robustness، Validator و Artifact | **موفق؛ Artifact تولید و Upload شد** |
@@ -28,7 +34,7 @@
 | [Validate v1.6 #50681240145](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50681240145) | fbfeaea | کنترل ساختار، تعداد فایل‌ها، فونت، RTL، ZIP و checksumها | **موفق** |
 
 **Commit انتشار باینری نسخه ۱٫۶:** `83baab257a13`  
-**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `066a55d6f1e48fd22b5c111dbd0671b8197598d48d6ba63e002a47cc99f88502`  
+**آخرین Commit کد/پیکربندی آزموده‌شده در `main`:** `66158e2f464f6f2c6495433b381d28f9b08f5a0bccdb39f13510c07f2ee45b41`  
 **Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`  
 **گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
 **Commit کد/پیکربندی مبنای انتشار v1.6:** `5f62b78ccf9cf12c9c6cecb055e05783256f2a8c61a2ff4934a903cd419d515e`  
@@ -137,3 +143,15 @@
 - محدودیت اصلی کیفیت مدل همچنان باز است: Macro-F1 ضعیف و FPR/False Alarm بالا در Baselineهای مصنوعی، و شکست جدی FDI/Gradual Drift در طبقه‌بندی Test.
 
 این نتایج پذیرش نرم‌افزاری روی Runnerهای GitHub-hosted را تأیید می‌کنند؛ داده واقعی، HIL، Desktop، Office واقعی و Production را تأیید نمی‌کنند.
+
+
+## Snapshot پذیرش CI تفکیک‌شده — Commit 66158e2f
+
+- Python CI #50901498685: هفت از هفت Job موفق؛ هر دو نسخه Python 3.11/3.12 هرکدام ۲۹۸ passed و ۱۷ skipped؛ Ruff موفق. API ۵۳ passed، PostgreSQL ۲۰، TimescaleDB ۱۵، MQTT ۲۳ و Redis دو تست موفق.
+- پذیرش OS #50901498792: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Deep Learning CPU #50901498554: ۹ passed، یک skipped؛ PyTorch 2.16.0، معماری‌ها و آموزش/پیش‌بینی CPU موفق و Ruff سبز. CUDA test تنها به علت نبود دستگاه CUDA روی Runner Skip شد؛ پس GPU واقعی PASS اعلام نمی‌شود.
+- SBOM #50901498611 و Gitleaks #50901498591 موفق‌اند.
+- Benchmark #50900435715 آخرین بار روی Commit `9050bbd3` اجرا و ۱۸۰ اجرای پایه و ۱۲۶۰ اجرای Robustness را با همه Validatorها و Upload موفق تکمیل کرد. به‌علت Path Filter جدید، Benchmark روی Commit `66158e2f` دوباره اجرا نشد چون تغییرات مربوط به Detector/Generator/Evaluation نداشت.
+- Path Filterهای CI از اجرای مکرر Benchmark و آزمون‌های سنگین در Pushهای صرفاً مستنداتی جلوگیری می‌کنند؛ Gitleaks همچنان روی تمام Pushها اجرا می‌شود.
+
+این Runها پذیرش نرم‌افزاری GitHub-hosted را تأیید می‌کنند، نه GPU واقعی، HIL، Desktop یا Production را.

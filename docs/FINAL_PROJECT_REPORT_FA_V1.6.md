@@ -191,3 +191,9 @@ SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic 
 README.md، PROGRESS.md، QUALITY_ASSURANCE_REPORT.md، docs/architecture_fa.md، docs/data_dictionary_fa.md، docs/evaluation_protocol_fa.md، docs/STATISTICAL_ANALYSIS_FA.md، docs/ROBUSTNESS_TESTING_FA.md، docs/SECURITY_AUTHENTICATION_FA.md، docs/ONLINE_DETECTION_FA.md، docs/ENSEMBLE_HYBRID_FA.md، docs/CONFORMAL_UNCERTAINTY_FA.md، docs/EXPLAINABILITY_FA.md و docs/DRIFT_MONITORING_FA.md.
 
 </div>
+
+## الحاقیه پذیرش CPU/GPU و CI — Commit 66158e2f
+
+در Commit `66158e2f464f6f2c6495433b381d28f9b08f5a0bccdb39f13510c07f2ee45b41` تست‌های انتخاب Device و رفتار CUDA unavailable اضافه شدند و راهنمای CPU/GPU تکمیل شد. Workflow مستقل Deep Learning CPU #50901498554 با PyTorch 2.16.0، **۹ passed و ۱ skipped** را ثبت کرد؛ تست Skip شده اجرای واقعی CUDA است، زیرا Runner GPU نداشت. بنابراین مسیر نرم‌افزاری CPU و fallback/guard در نبود CUDA آزموده شده، اما GPU واقعی هنوز پذیرفته نشده است.
+
+روی همین Commit، Python CI #50901498685 هفت Job، پذیرش Windows/Ubuntu #50901498792 چهار Runner، SBOM #50901498611 و Gitleaks #50901498591 موفق شدند. Benchmark ده‌Seedی #50900435715 آخرین بار روی Commit مستنداتی `9050bbd3` موفق شد؛ چون در `66158e2f` Detector، Generator یا Evaluation تغییر نکرده بود، Path Filter عمداً از اجرای مجدد آن جلوگیری کرد. این انتخاب مانع ادعای اجرای Benchmark روی Commit 661 می‌شود.

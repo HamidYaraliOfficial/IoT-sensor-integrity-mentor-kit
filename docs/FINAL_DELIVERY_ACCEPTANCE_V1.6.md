@@ -66,12 +66,12 @@
 | شناسه | معیار | وضعیت | شاهد یا مانع |
 |---|---|---|---|
 | GH-01 | README و نصب | Partial / بهبود‌یافته | README و Quickstart موجود؛ راهنمای نصب کامل افزوده شده |
-| GH-02 | اسکن Secret در تاریخچه | PASS برای Commit کد 066a55d6 | Gitleaks Run #50897740771؛ ۶۵۷ Commit و حدود ۱۰٫۷۷ MB بدون Secret یافته‌شده | اسکن باید در Push/PRهای آینده نیز ادامه یابد؛ این کنترل جایگزین مدیریت Secret نیست |
+| GH-02 | اسکن Secret در تاریخچه | PASS برای آخرین Commit 66158e2f | Gitleaks Run #50901498591 موفق؛ اسکن تاریخچه بدون Secret یافته‌شده | اسکن باید در Push/PRهای آینده نیز ادامه یابد؛ این کنترل جایگزین مدیریت Secret نیست |
 | GH-03 | License | Partial | GPL-3 در ریشه؛ حقوق مستندات و داده ثالث نیازمند بررسی است |
-| GH-04 | CI، OS و Integration Workflows | PASS روی Commit کد 066a55d6 | Python CI #50897740780 هفت Job؛ OS #50897740768 چهار Runner؛ Benchmark #50897740799؛ Scikit-learn #50897740855؛ SBOM #50897740831؛ Gitleaks #50897740771 همگی موفق | پذیرش دستی Desktop، HIL، داده واقعی و سرویس‌های Production جداست |
+| GH-04 | CI، OS و Integration Workflows | PASS روی Commit کد 66158e2f | Python CI #50901498685 هفت Job؛ OS #50901498792 چهار Runner؛ Deep Learning CPU #50901498554؛ SBOM #50901498611؛ Gitleaks #50901498591 موفق؛ Benchmark #50900435715 روی Commit `9050bbd3` آخرین اجرای کامل ده‌Seedی است | پذیرش دستی Desktop، GPU واقعی، HIL، داده واقعی و سرویس‌های Production جداست |
 | GH-05 | Commit و نسخه | Implemented baseline | تاریخچه Commit قابل بررسی |
-| GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50897740768: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
-| GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow اجراشده | Run #50897740831؛ Artifact دارای ۷۲ مؤلفه CycloneDX؛ ۷۱ Dependency در pip-audit و صفر یافته آسیب‌پذیری شناخته‌شده در Snapshot | SBOM کامل OS/Container، signing و provenance/attestation همچنان باز است |
+| GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50901498792: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
+| GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow اجراشده | Run #50901498611 روی Commit `66158e2f`؛ CycloneDX و ممیزی Dependency موفق، بدون آسیب‌پذیری شناخته‌شده در Snapshot | SBOM کامل OS/Container، signing و provenance/attestation همچنان باز است |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
 | GH-09 | Branch protection و Required status checks | BLOCKED / اقدام مدیریتی مخزن | API شاخه `main` در ۲۱ دسامبر ۲۰۲۶ وضعیت `protected=false` و enforcement خاموش را نشان می‌دهد | اتصال فعلی مجوز اعمال تنظیمات حفاظت شاخه را ندارد؛ باید از GitHub Repository Settings توسط مدیر فعال شود |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
@@ -129,3 +129,16 @@
 - توسعه Event Metrics شامل گزارش طبقه‌بندی مشروط روی رخدادهای تطبیق‌یافته و خطای مرز شروع/پایان در Commit `066a55d6` ثبت شده است.
 
 **محدوده پذیرش:** نتایج داده‌ای مصنوعی‌اند. Cross-Domain و داده واقعی مجاز، مدل عملیاتی کالیبره‌شده، Production Security/IdP/Broker/SIEM، Branch Protection، Office/Desktop acceptance و HIL/Gateway واقعی هنوز PASS نشده‌اند.
+
+
+| GH-13 | پشتیبانی نرم‌افزاری CPU/CUDA برای Deep Learning | Partial / CPU PASS | Run #50901498554: PyTorch 2.16.0، ۹ تست موفق؛ انتخاب `auto`، اجرای CPU، training/inference و خطای CUDA در نبود GPU تأیید شد | یک تست CUDA به‌دلیل نبود GPU Skip شد؛ پذیرش CUDA واقعی، Driver/Wheel compatibility و Edge profiling نیازمند سخت‌افزار CUDA است |
+
+## الحاقیه پذیرش Commit کد 66158e2f — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #50901498685: هفت از هفت Job موفق؛ Unit Python 3.11/3.12 هرکدام ۲۹۸ passed و ۱۷ skipped؛ Ruff موفق. API: ۵۳ passed؛ PostgreSQL: ۲۰؛ TimescaleDB: ۱۵؛ MQTT: ۲۳؛ Redis: دو تست.
+- Clean OS acceptance #50901498792: چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Deep Learning CPU validation #50901498554: ۹ passed، یک skipped؛ PyTorch CPU مسیرهای train/inference و انتخاب خودکار Device را اجرا کرد. تست واقعی CUDA به‌دلیل نبود GPU روی Runner Skip شد.
+- SBOM #50901498611 و Gitleaks #50901498591 موفق شدند.
+- Benchmark کامل #50900435715 آخرین بار روی Commit `9050bbd3` اجرا شد؛ به‌دلیل تغییرناکردن کد Detector/Generator/Evaluation، Path Filter باعث شد روی `66158e2f` تکرار نشود.
+
+**محدوده پذیرش:** CUDA/GPU واقعی، Cross-Domain و داده واقعی مجاز، Production Security، HIL، Desktop/Office، Branch Protection و تصمیم مجوز مالک هنوز بازند.
