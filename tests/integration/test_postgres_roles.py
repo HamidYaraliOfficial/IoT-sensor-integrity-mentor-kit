@@ -152,7 +152,29 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'public.system_logs',
                             'log_id',
                             'SELECT'
-                        ) AS can_read_audit_id
+                        ) AS can_read_audit_id,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.online_monitor_states',
+                            'SELECT'
+                        ) AS can_read_online_state,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.online_monitor_states',
+                            'INSERT'
+                        ) AS can_insert_online_state,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.online_monitor_states',
+                            'revision',
+                            'UPDATE'
+                        ) AS can_update_online_revision,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.online_monitor_states',
+                            'monitor_id',
+                            'UPDATE'
+                        ) AS can_update_online_identity
                     """
                 )
             ).mappings().one()
@@ -166,6 +188,10 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_read_scenario_key"] is True
             assert privileges["can_read_event_key"] is True
             assert privileges["can_read_audit_id"] is True
+            assert privileges["can_read_online_state"] is True
+            assert privileges["can_insert_online_state"] is True
+            assert privileges["can_update_online_revision"] is True
+            assert privileges["can_update_online_identity"] is False
             assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.
@@ -260,7 +286,7 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                         "WHERE schemaname = 'public' AND tablename = 'sensors'"
                     )
                 ).scalar_one()
-            assert migration_revision == "0002_audit_event_time_idx"
+            assert migration_revision == "0003_online_monitor_state"
             assert migrated_table_owner == "iot_integrity_owner"
         finally:
             if migration_owner_engine is not None:
@@ -325,7 +351,25 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
         ) == 1
         assert runtime_store.detection_count(sensor_id) == 1
 
-        # The runtime account can insert/select but cannot mutate/delete or DDL.
+        from iot_sensor_integrity.detection.online import (
+            OnlineDetectorConfig,
+            OnlineSensorIntegrityMonitor,
+        )
+        monitor = OnlineSensorIntegrityMonitor(
+            OnlineDetectorConfig(min_reference_samples=5)
+        ).fit({"temperature": np.linspace(18.0, 22.0, 20)})
+        monitor.update("temperature", 24.0)
+        monitor_id = f"role-online-monitor-{uuid.uuid4().hex}"
+        assert runtime_store.save_online_monitor_state(
+            monitor_id, monitor.state_dict(), expected_revision=0
+        ) == 1
+        persisted_state = runtime_store.load_online_monitor_state(monitor_id)
+        assert persisted_state is not None
+        assert persisted_state["revision"] == 1
+        assert persisted_state["state"] == monitor.state_dict()
+
+        # The runtime account can insert/select and perform narrow CAS updates,
+        # but cannot mutate identities, unrelated tables, delete or run DDL.
         runtime_engine = create_engine(runtime_url, pool_pre_ping=True)
         with runtime_engine.begin() as connection:
             connection.execute(
