@@ -538,3 +538,42 @@ def test_postgres_measurement_batch_and_device_audit_commit_atomically(
     assert row["event_type"] == "security.ingestion"
     assert row["device_id"] == device_id
     assert payload["records_accepted"] == 1
+
+
+def test_postgres_store_persists_device_key_management_audit(
+    postgres_store: PostgresStore,
+) -> None:
+    event = SecurityAuditEvent(
+        request_id=f"key-rotation-{uuid.uuid4().hex}",
+        occurred_at=datetime.now(timezone.utc),
+        outcome="allowed",
+        reason="device_key_reload_succeeded",
+        actor_sub="administrator-postgres-test",
+        actor_issuer="https://identity.example.test/",
+        roles=("administrator",),
+        scopes=("device-keys:rotate",),
+        action="rotate",
+        resource="device_keys",
+    )
+
+    log_id = postgres_store.record_security_event(event)
+    with postgres_store._engine.connect() as connection:
+        row = connection.execute(
+            postgres_store._text(
+                "SELECT level, event_type, request_id, device_id, message "
+                "FROM system_logs WHERE log_id = :log_id"
+            ),
+            {"log_id": log_id},
+        ).mappings().one()
+
+    payload = json.loads(row["message"])
+    assert row["level"] == "INFO"
+    assert row["event_type"] == "security.credential_management"
+    assert row["request_id"] == event.request_id
+    assert row["device_id"] is None
+    assert payload["action"] == "rotate"
+    assert payload["resource"] == "device_keys"
+    assert payload["actor_sub"] == "administrator-postgres-test"
+    assert payload["scopes"] == ["device-keys:rotate"]
+    assert "secret-value" not in row["message"]
+    assert "access-token" not in row["message"]
