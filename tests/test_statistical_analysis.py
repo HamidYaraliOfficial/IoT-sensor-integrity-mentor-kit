@@ -45,7 +45,7 @@ def test_paired_bootstrap_reports_candidate_minus_reference_and_effect_size() ->
     assert report["mean_difference_candidate_minus_reference"] == pytest.approx(0.073)
     assert report["ci_lower"] > 0.0
     assert report["cohens_dz"] > 0.0
-    assert report["candidate_win_rate"] == 1.0
+    assert report["positive_difference_rate"] == 1.0
     assert report["low_repeat_count"] is False
 
 
