@@ -226,11 +226,17 @@ replay_guard = RedisReplayGuard(
 | چند `key_id` برای یک دستگاه | پشتیبانی می‌شود |
 | حداقل طول Secret | ۳۲ بایت در UTF-8 بررسی می‌شود |
 | نگهداری محیطی | پشتیبانی می‌شود |
-| چرخش خودکار کلید | پیاده‌سازی نشده |
-| ابطال مرکزی و فوری | API مدیریتی ندارد |
+| چرخش/ابطال فایل‌محور | پیاده‌سازی پایه با `reload_from_environment()`؛ نیازمند فراخوانی صریح در هر Worker |
+| چرخش خودکار یا ابطال مرکزی | پیاده‌سازی نشده؛ endpoint مدیریتی و watcher وجود ندارد |
 | KMS/HSM/Vault integration | پیاده‌سازی نشده |
 
-برای چرخش دستی، Key ID جدید را کنار کلید فعلی در Key Provider منتشر کنید، دستگاه‌ها را به کلید جدید منتقل کنید، مصرف کلید قدیمی را پایش کنید و پس از پایان دوره سازگاری آن را حذف/ابطال کنید. این فرآیند باید با Audit و کنترل دسترسی انجام شود. بارگذاری مجدد کلیدها در پردازه‌های فعال، بسته به روش استقرار، نیازمند Restart امن یا سازوکار Refresh کنترل‌شده است.
+برای چرخش فایل‌محور کنترل‌شده، ابتدا Secret جدید را با `key_id` جدید در فایل اضافه کنید و نسخه قبلی را موقتاً نگه دارید؛ سپس دستگاه‌ها را به کلید جدید منتقل و مصرف نسخه قدیمی را پایش کنید. پس از پایان پنجره مهاجرت، کلید قدیمی را از فایل حذف کنید. فایل را با نوشتن فایل موقت و جایگزینی اتمیک (برای مثال `os.replace`) به‌روزرسانی کنید؛ سپس در هر پردازه API، متد زیر را از مسیر عملیاتی مورد اعتماد فراخوانی کنید:
+
+```python
+key_store.reload_from_environment()
+```
+
+این متد ابتدا کل پیکربندی جدید را می‌خواند و اعتبارسنجی می‌کند و تنها پس از موفقیت، Mapping فعال را به‌صورت اتمیک جایگزین می‌کند. اگر فایل خراب باشد یا Secret ضعیف داشته باشد، Reload شکست می‌خورد و کلیدهای فعال قبلی دست‌نخورده می‌مانند. پس از Reload موفق، کلید حذف‌شده دیگر پذیرفته نمی‌شود. همه Workerها باید جداگانه Refresh شوند؛ این متد endpoint مدیریتی، watcher خودکار، KMS/Vault یا مکانیزم هماهنگی چندمیزبانه ایجاد نمی‌کند. عملیات را با مجوز محدود، ثبت Audit عملیاتی و Runbook استقرار اجرا کنید.
 
 ## ۶. زمان و سیاست ضدبازپخش
 
@@ -312,6 +318,8 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 - Replay Guard حافظه‌ای از ظرفیت خود عبور نمی‌کند و در صورت پرشدن Fail-Closed است.
 - Redis Guard Claim اتمیک و مهلت انقضا را درخواست می‌کند.
 - در صورت قطعی Redis، درخواست رد می‌شود و به پذیرش ناامن fallback نمی‌کند.
+- Reload موفق، چرخش Key ID و حذف کلید قدیمی را اعمال می‌کند.
+- پیکربندی جدید نامعتبر باعث شکست Reload می‌شود و کلیدهای فعال قبلی را حفظ می‌کند.
 
 علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
@@ -319,16 +327,16 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \\
 
 - TLS اجباری و بررسی گواهی در همه اتصال‌ها؛ خود FastAPI در این مخزن TLS termination ندارد.
 - در Production، `IOT_OIDC_ISSUER` و `IOT_OIDC_JWKS_URL` باید HTTPS باشند؛ Issuer، Audience و JWKS باید هر سه با هم تنظیم شوند و Access Token باید Scope `models:read` داشته باشد.
-- انتقال کلیدها از Environment به KMS/Vault/HSM متناسب با ریسک.
+- انتقال کلیدها از Environment یا فایل ساده به KMS/Vault/HSM متناسب با ریسک؛ Secret-file reload فقط سازوکار عملیاتی پایه است و جای KMS را نمی‌گیرد.
 - Redis مشترک با احراز هویت، TLS، ACL و مانیتورینگ.
 - تنظیم NTP و Clock Skew متناسب با Gatewayها.
-- چرخش و ابطال کلید دارای Runbook و Audit.
+- برای فایل Secret، چرخش/ابطال کنترل‌شده با `reload_from_environment()` در هر Worker؛ Runbook عملیاتی، Audit مدیریتی و هماهنگی multi-worker/host هنوز باید تکمیل شوند.
 - محدودیت اندازه بدنه (۱ MB) و تعداد رکورد (۵۰۰۰) در API پیاده‌سازی شده؛ Rate Limiting توزیع‌شده در Gateway/Proxy هنوز لازم است.
 - عدم ثبت کلید، امضا، توکن یا داده حساس در Log.
 - جداسازی احراز هویت دستگاه از ورود کاربران انسانی.
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
-**جمع‌بندی:** مسیر دستگاه از Credential اختصاصی و HMAC درخواست‌محور استفاده می‌کند؛ Secret می‌تواند از Environment یا فایل Secret خوانده شود، Replay با Memory یا Redis کنترل می‌شود و داده پس از احراز هویت اعتبارسنجی و با Audit ذخیره می‌شود. مسیر انسانی یک Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope `models:read` اعتبارسنجی می‌کند. API هیچ Password، Login، MFA، Access/Refresh Token یا حساب کاربری صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، Secret Manager/KMS، چرخش/ابطال کلید، Rate Limiting، Redis Failover، ACL/TLS/Persistence و مانیتورینگ/آزمون بار لازم است.
+**جمع‌بندی:** مسیر دستگاه از Credential اختصاصی و HMAC درخواست‌محور استفاده می‌کند؛ Secret می‌تواند از Environment یا فایل Secret خوانده شود، Replay با Memory یا Redis کنترل می‌شود و داده پس از احراز هویت اعتبارسنجی و با Audit ذخیره می‌شود. مسیر انسانی یک Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope `models:read` اعتبارسنجی می‌کند. API هیچ Password، Login، MFA، Access/Refresh Token یا حساب کاربری صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، KMS/Vault/HSM، چرخش و ابطال متمرکز چند Worker/Host، Runbook و Audit عملیاتی، Rate Limiting، Redis Failover، ACL/TLS/Persistence و مانیتورینگ/آزمون بار لازم است.
 
 </div>
