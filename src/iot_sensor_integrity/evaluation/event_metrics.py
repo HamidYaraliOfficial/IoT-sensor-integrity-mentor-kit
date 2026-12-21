@@ -8,6 +8,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .metrics import multiclass_metrics
+
 
 def _mode_or_none(values: Sequence[Any]) -> Any | None:
     valid = [value for value in values if pd.notna(value)]
@@ -15,6 +17,31 @@ def _mode_or_none(values: Sequence[Any]) -> Any | None:
         return None
     counts = Counter(valid)
     return sorted(counts, key=lambda value: (-counts[value], str(value)))[0]
+
+
+def _matched_multiclass_report(
+    matches: list[dict[str, Any]],
+    *,
+    actual_key: str,
+    predicted_key: str,
+) -> dict[str, Any]:
+    """Summarize class labels only for detected events with both labels available."""
+    pairs = [
+        (str(item[actual_key]), str(item[predicted_key]))
+        for item in matches
+        if item.get(actual_key) is not None and item.get(predicted_key) is not None
+    ]
+    return {
+        "scope": "matched_events_with_non_null_ground_truth_and_model_prediction",
+        "evaluated_event_count": len(pairs),
+        "metrics": (
+            multiclass_metrics(
+                [actual for actual, _ in pairs],
+                [predicted for _, predicted in pairs],
+            )
+            if pairs else None
+        ),
+    }
 
 
 def _merge_intervals(intervals: list[tuple[pd.Timestamp, pd.Timestamp]]) -> float:
@@ -229,6 +256,8 @@ def event_metrics(
                 predicted_sensor is not None and predicted_sensor == gt["sensor_id"]
             )
 
+        start_error = float((episode["start"] - gt["start"]).total_seconds())
+        end_error = float((episode["end"] - gt["end"]).total_seconds())
         matches.append({
             "event_id": gt["event_id"],
             "sensor_id": str(gt["sensor_id"]),
@@ -240,7 +269,13 @@ def event_metrics(
             "sensor_id_correct": sensor_correct,
             "detection_delay_seconds": delay,
             "receive_event_start": gt["start"].isoformat(),
+            "receive_event_end": gt["end"].isoformat(),
             "device_event_start": gt["device_event_start"].isoformat(),
+            "device_event_end": gt["device_event_end"].isoformat(),
+            "predicted_event_start": episode["start"].isoformat(),
+            "predicted_event_end": episode["end"].isoformat(),
+            "start_boundary_error_seconds": start_error,
+            "end_boundary_error_seconds": end_error,
         })
 
     event_count = len(ground_truth)
@@ -309,14 +344,41 @@ def event_metrics(
         ),
         "event_matches": matches,
     }
+    def _boundary_summary(field: str) -> dict[str, float] | None:
+        errors = np.asarray([item[field] for item in matches], dtype=float)
+        if errors.size == 0:
+            return None
+        return {
+            "mean_signed_seconds": float(np.mean(errors)),
+            "mean_absolute_seconds": float(np.mean(np.abs(errors))),
+            "median_absolute_seconds": float(np.median(np.abs(errors))),
+        }
+
+    result["event_boundary_metrics"] = {
+        "time_basis": clock,
+        "scope": "matched_events_only",
+        "matched_event_count": len(matches),
+        "start": _boundary_summary("start_boundary_error_seconds"),
+        "end": _boundary_summary("end_boundary_error_seconds"),
+    }
     if predicted_attack_types is not None:
         type_results = [item["attack_type_correct"] for item in matches]
         result["attack_type_accuracy"] = (
             float(np.mean(type_results)) if type_results else 0.0
         )
+        result["attack_type_classification"] = _matched_multiclass_report(
+            matches,
+            actual_key="actual_attack_type",
+            predicted_key="predicted_attack_type",
+        )
     if predicted_sensor_ids is not None:
         sensor_results = [item["sensor_id_correct"] for item in matches]
         result["sensor_id_accuracy"] = (
             float(np.mean(sensor_results)) if sensor_results else 0.0
+        )
+        result["sensor_id_classification"] = _matched_multiclass_report(
+            matches,
+            actual_key="sensor_id",
+            predicted_key="predicted_sensor_id",
         )
     return result

@@ -8,7 +8,7 @@ from .conformal import (
     predict_conformal_sets,
 )
 from .event_metrics import event_metrics
-from .metrics import point_metrics
+from .metrics import multiclass_metrics, point_metrics
 from .robustness_benchmark import apply_sensor_perturbation, run_robustness_benchmark
 from .statistical_analysis import (
     bootstrap_mean_confidence_interval,
@@ -23,6 +23,7 @@ __all__ = [
     "event_metrics",
     "fit_split_conformal_classifier",
     "point_metrics",
+    "multiclass_metrics",
     "apply_sensor_perturbation",
     "run_robustness_benchmark",
     "bootstrap_mean_confidence_interval",

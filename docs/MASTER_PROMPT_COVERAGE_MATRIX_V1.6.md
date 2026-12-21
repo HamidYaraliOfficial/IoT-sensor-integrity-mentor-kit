@@ -220,7 +220,7 @@
 | استخراج ویژگی سری زمانی | Partial/بهبود‌یافته | features/temporal.py | rolling state اکنون به scenario_id محدود است؛ ویژگی‌های دامنه‌ای هنوز نیاز به توسعه دارند |
 | تشخیص نوع حمله | Partial/پیاده‌سازی پایه | detection/classical_ml.py، experiments/scripts/run_synthetic_attack_classification.py | فقط baseline مصنوعی؛ نه benchmark میدانی |
 | جلوگیری از Data Leakage | Partial/تقویت‌شده | evaluation/splitting.py | گروه‌بندی سناریویی فعال؛ ارزیابی بین‌دستگاهی/بین‌دامنه‌ای هنوز باز است |
-| ۶۴–۶۵ | ارزیابی Point/Event | Partial | evaluation/metrics.py و event_metrics.py | نوع حمله به‌صورت multiclass؛ Attribution حسگر از stream؛ زمان رخداد از Episode matching |
+| ۶۴–۶۵ | ارزیابی Point/Event | Partial / diagnostic metrics implemented and CI-tested | `evaluation/metrics.py`، `event_metrics.py`؛ تطبیق یک‌به‌یک رخداد، Event P/R/F1، Detection Delay؛ در صورت ورودی مدل مستقل، گزارش کلاس‌به‌کلاس نوع حمله و Sensor ID با Confusion Matrix و Macro/Weighted-F1؛ خطای علامت‌دار و قدرمطلق مرز شروع/پایان رخداد | اتصال پیش‌بینی‌گر مستقل نوع/حسگر/زمان، ارزیابی Holdout چنددیتاستی و داده واقعی مجاز؛ معیارهای classification شرطی بر رخدادهای تطبیق‌یافته‌اند |
 
 
 ---
