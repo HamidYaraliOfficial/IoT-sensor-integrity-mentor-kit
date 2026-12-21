@@ -260,7 +260,7 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                         "WHERE schemaname = 'public' AND tablename = 'sensors'"
                     )
                 ).scalar_one()
-            assert migration_revision == "0001_schema_baseline"
+            assert migration_revision == "0002_system_logs_event_time_index"
             assert migrated_table_owner == "iot_integrity_owner"
         finally:
             if migration_owner_engine is not None:
