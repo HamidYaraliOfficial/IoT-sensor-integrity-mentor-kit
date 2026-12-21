@@ -961,7 +961,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 - [x] نمودار `docs/diagrams/authentication_flow.mmd` با مسیر OIDC-protected key reload، ثبت intent، تعویض اتمیک و دو شاخه موفق/ناموفق همگام شد.
 - [x] این تغییر در Commit `b5db19d3` ثبت شد؛ کد اجرایی نسبت به Commit آزموده‌شده `5f6d2f7c` تغییر نکرده است.
-- [ ] Workflowهای خودکار که پس از Commit نمودار اجرا می‌شوند، باید روی SHA مستنداتی جدید نیز تکمیل شوند؛ PASS کد روی والد به‌عنوان نتیجه CI فایل نمودار معرفی نمی‌شود.
+- [x] اجرای کامل Workflowها روی Commit مستنداتی `87e63ec190b801ff7cec341b7acac978465668befadebd19f684674eb0b1e2df` نیز موفق شد: Python CI #50744737977، Windows/Ubuntu #50744737864، Gitleaks #50744737849، SBOM #50744737881 و Benchmark #50744737843.
 
 **نتیجه این فاز:** قابلیت OIDC-protected per-process key reload، Audit و آزمون‌های آن روی Commit کد با CI کامل موفق شدند. Branch protection، KMS/Vault/HSM، TLS/Rate Limiting عملیاتی، fan-out چند Worker/Host، SIEM/WORM، IdP واقعی، Gateway/HIL و پذیرش میدانی همچنان خارج از محدوده تکمیل‌شده‌اند.
 
