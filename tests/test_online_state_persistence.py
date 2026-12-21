@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import numpy as np
 import pytest
 
@@ -126,3 +129,40 @@ def test_sqlite_online_monitor_state_rejects_nonfinite_json_values(tmp_path):
             "gateway-04.temperature", invalid, expected_revision=0
         )
     assert store.load_online_monitor_state("gateway-04.temperature") is None
+
+
+
+def test_sqlite_online_monitor_state_allows_only_one_concurrent_cas_writer(tmp_path):
+    database_path = tmp_path / "online-state-concurrent.sqlite3"
+    setup_store = SQLiteStore(database_path)
+    setup_store.initialize()
+    _, snapshot = _snapshot()
+    monitor_id = "gateway-concurrent.temperature"
+    assert setup_store.save_online_monitor_state(
+        monitor_id, snapshot, expected_revision=0
+    ) == 1
+
+    changed_a = json.loads(json.dumps(snapshot))
+    changed_a["sensors"]["temperature"]["observations_seen"] += 1
+    changed_b = json.loads(json.dumps(snapshot))
+    changed_b["sensors"]["temperature"]["observations_seen"] += 2
+    barrier = Barrier(2)
+
+    def write(candidate):
+        worker_store = SQLiteStore(database_path)
+        barrier.wait(timeout=10)
+        try:
+            return ("saved", worker_store.save_online_monitor_state(
+                monitor_id, candidate, expected_revision=1
+            ))
+        except OnlineMonitorStateConflictError:
+            return ("conflict", None)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(write, (changed_a, changed_b)))
+
+    assert sorted(result for result, _ in outcomes) == ["conflict", "saved"]
+    final = setup_store.load_online_monitor_state(monitor_id)
+    assert final is not None
+    assert final["revision"] == 2
+    assert final["state"] in (changed_a, changed_b)

@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from threading import Barrier
 
 import numpy as np
 import pandas as pd
@@ -624,3 +626,52 @@ def test_postgres_store_persists_online_monitor_state_with_compare_and_swap(
     assert final is not None
     assert final["revision"] == 2
     assert final["state"] == updated_snapshot
+
+
+
+def test_postgres_online_monitor_state_allows_only_one_concurrent_cas_writer(
+    postgres_store: PostgresStore,
+) -> None:
+    from iot_sensor_integrity.database import OnlineMonitorStateConflictError
+    from iot_sensor_integrity.detection.online import (
+        OnlineDetectorConfig,
+        OnlineSensorIntegrityMonitor,
+    )
+
+    monitor_id = f"postgres-cas-concurrent-{uuid.uuid4().hex}"
+    rng = np.random.default_rng(42)
+    config = OnlineDetectorConfig(min_reference_samples=5)
+    monitor = OnlineSensorIntegrityMonitor(config).fit(
+        {"temperature": rng.normal(20.0, 0.5, 50)}
+    )
+    base = monitor.state_dict()
+    assert postgres_store.save_online_monitor_state(
+        monitor_id, base, expected_revision=0
+    ) == 1
+
+    changed_a = json.loads(json.dumps(base))
+    changed_a["sensors"]["temperature"]["observations_seen"] += 1
+    changed_b = json.loads(json.dumps(base))
+    changed_b["sensors"]["temperature"]["observations_seen"] += 2
+    barrier = Barrier(2)
+
+    def write(candidate):
+        worker_store = PostgresStore(os.environ["IOT_POSTGRES_URL"])
+        barrier.wait(timeout=10)
+        try:
+            return ("saved", worker_store.save_online_monitor_state(
+                monitor_id, candidate, expected_revision=1
+            ))
+        except OnlineMonitorStateConflictError:
+            return ("conflict", None)
+        finally:
+            worker_store.close()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(write, (changed_a, changed_b)))
+
+    assert sorted(result for result, _ in outcomes) == ["conflict", "saved"]
+    final = postgres_store.load_online_monitor_state(monitor_id)
+    assert final is not None
+    assert final["revision"] == 2
+    assert final["state"] in (changed_a, changed_b)
