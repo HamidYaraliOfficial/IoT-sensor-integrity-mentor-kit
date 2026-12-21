@@ -130,7 +130,7 @@ def _postgresql_tool_major_version(name: str) -> int:
         )
     except OSError as exc:
         raise PostgresMaintenanceError(f"Unable to inspect {name} version") from exc
-    match = re.search(r"\\(PostgreSQL\\)\\s+(\\d+)\\.", result.stdout)
+    match = re.search(r"\(PostgreSQL\)\s+(\d+)\.", result.stdout)
     if result.returncode != 0 or match is None:
         raise PostgresMaintenanceError(f"Unable to determine {name} major version")
     return int(match.group(1))
