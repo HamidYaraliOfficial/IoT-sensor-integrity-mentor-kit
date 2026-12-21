@@ -19,7 +19,7 @@
 | Parameterized SQL | در Store استفاده شده |
 | UTC timestamps | قرارداد و schema مستند شده |
 | Point/Event separation | مدل داده و مستندات جدا می‌کنند |
-| Backup/Restore | کد/راهنمای اولیه موجود؛ آزمون پذیرش کامل باید تکمیل شود |
+| Backup/Restore | SQLite Online Backup موجود؛ PostgreSQL custom backup/verify/restore با Manifest/SHA-256 و restore فقط به مقصد خالی پیاده شده؛ آزمون واقعی PostgreSQL 16 در CI افزوده شده است |
 | PostgreSQL connector | Implemented; PostgreSQL 16 CI integration and transaction tests |
 | TimescaleDB hypertables | Incomplete |
 | Alembic migrations | Baseline implemented; incremental revisions pending |
@@ -37,4 +37,15 @@
 5. queryهای زمان‌محور روی sensor_id/event_time با حجم افزایشی benchmark شوند.
 6. Retention، least privilege، credential rotation و audit ثبت شوند.
 
-**نتیجه ممیزی:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر پایهٔ HTTP ingestion→Redis Replay Guard→PostgreSQL نیز E2E آزموده شده است. Revisionهای incremental/downgrade کنترل‌شده، backup/restore، role security، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+**نتیجه ممیزی به‌روزشده:** SQLite مسیر پیش‌فرض محلی و PostgreSQL مسیر اختیاری با Integration Test واقعی CI است. مسیر HTTP→Redis Replay/Rate Limit→PostgreSQL و Backup/Verify/Restore PostgreSQL با pg_dump/pg_restore نیز دارای آزمون CI هستند. Revisionهای incremental/downgrade کنترل‌شده، role/least-privilege عملیاتی، Backup encryption و Off-site retention، PITR/DR، performance tests و TimescaleDB همچنان تکمیل نشده‌اند.
+
+## افزوده‌های Backup/Restore PostgreSQL
+
+- `src/iot_sensor_integrity/database/maintenance.py`: سه عملیات Backup، Verify و Restore به‌صورت API و CLI.
+- فرمت Archive از نوع PostgreSQL custom؛ انتشار فایل و Manifest بدون overwrite و با مجوز owner-only.
+- Manifest شامل Database Name، اندازه، SHA-256 و زمان UTC؛ Verify علاوه بر مقایسه checksum، ساختار Archive را با `pg_restore --list` می‌خواند.
+- URL و Password به‌عنوان آرگومان shell ارسال نمی‌شوند؛ Password از PGPASSFILE موقت mode-0600 در محیط Process به libpq داده می‌شود.
+- Restore فقط پس از تطبیق دقیق نام مقصد و خالی بودن دیتابیس انجام می‌شود؛ Schemaهای سیستمی PostgreSQL نادیده گرفته می‌شوند. `--clean` و `--create` استفاده نمی‌شوند.
+- در صورت شکست Restore، مقصد ممکن است نیمه‌پر باشد؛ پاک‌سازی خودکار انجام نمی‌شود و اپراتور باید مقصد را بازسازی کند.
+- محدودیت‌ها: Backup encryption، ذخیره Off-site، امضای Manifest، retention، PITR/WAL و Disaster Recovery کامل در این مخزن ادعا نمی‌شوند.
+
