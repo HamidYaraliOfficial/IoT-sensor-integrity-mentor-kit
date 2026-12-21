@@ -100,7 +100,7 @@ print(store.detection_count())
 
 در CI یک سرویس PostgreSQL 16 برای آزمون Schema، ذخیره ردیف‌ها، حفظ رکوردهای دارای Source/Sequence تکراری، نرمال‌سازی Scenario خالی و Rollback تراکنش در شکست Constraint فراهم شده است.
 
-**محدوده:** PostgreSQL 16، Alembic baseline، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و آزمون DML-only Runtime در CI پوشش داده شده‌اند. Revisionهای incremental، backup encryption/Off-site، PITR/DR، load/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
+**محدوده:** PostgreSQL 16، Alembic Baseline و Revision افزایشی 0002، تست Upgrade/Downgrade، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و آزمون DML-only Runtime در CI پوشش داده شده‌اند. Revisionهای آینده، backup encryption/Off-site، PITR/DR، load/throughput benchmark و TimescaleDB Hypertable هنوز انجام نشده‌اند.
 ## ۴. ذخیره تاریخچه پایش مدل
 
 خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
@@ -144,11 +144,11 @@ alembic upgrade head
 alembic current
 ```
 
-این نسخه یک Baseline idempotent دارد: فایل `schema.sql` برای SQLite و `schema_postgres.sql` برای PostgreSQL اجرا می‌شود؛ هر دو از `CREATE TABLE/INDEX IF NOT EXISTS` استفاده می‌کنند. بنابراین اجرای آن روی دیتابیس خالی جداول را می‌سازد و روی دیتابیسی که قبلاً با `SQLiteStore.initialize()` یا `PostgresStore.initialize()` ساخته شده، داده‌های موجود را حذف نمی‌کند و Revision را ثبت می‌کند.
+Revision `0001_schema_baseline` یک Baseline idempotent دارد: فایل `schema.sql` برای SQLite و `schema_postgres.sql` برای PostgreSQL اجرا می‌شود؛ هر دو از `CREATE TABLE/INDEX IF NOT EXISTS` استفاده می‌کنند. Revision افزایشی `0002_audit_event_time_idx` نیز ایندکس `idx_system_logs_event_time` را روی `(event_type, occurred_at DESC)` اضافه می‌کند تا جست‌وجو و مرتب‌سازی رویدادهای Audit بر اساس نوع و زمان بهتر پشتیبانی شود. اجرای Baseline روی دیتابیس خالی جداول را می‌سازد و روی دیتابیس قدیمی داده‌ها را حذف نمی‌کند.
 
-**نکته مهم:** Baseline نخستین عمداً downgrade مخرب ندارد، چون ممکن است روی دیتابیسی با داده قبلی اجرا شود. برای تست پاک‌سازی کامل، دیتابیس آزمایشی مستقل بسازید و آن را حذف کنید؛ روی دیتابیس عملیاتی `alembic downgrade base` اجرا نکنید. تغییرات Schema آینده باید با Revisionهای افزایشی و downgradeهای کنترل‌شده نوشته شوند.
+**نکته مهم:** Baseline نخستین عمداً downgrade مخرب ندارد، چون ممکن است روی دیتابیسی با داده قبلی اجرا شود. Revision `0002` فقط ایندکس خودش را حذف و دوباره ایجاد می‌کند؛ `downgrade 0001_schema_baseline` ایندکس Audit را حذف می‌کند، اما جداول داده را حذف نمی‌کند. برای پاک‌سازی کامل، دیتابیس آزمایشی مستقل را حذف کنید؛ روی دیتابیس عملیاتی `alembic downgrade base` اجرا نکنید. Revisionهای بعدی باید افزایشی و با downgrade محدود و قابل‌بازگشت طراحی شوند.
 
-CI، Migration را روی SQLite و یک Schema ایزوله در PostgreSQL 16 دو بار اجرا می‌کند و انتظار دارد اجرای دوم idempotent باشد و جدول `model_monitoring_snapshots` نیز حاضر بماند.
+CI اجرای دوبارهٔ Baseline و Upgrade/Downgrade/Re-upgrade Revision 0002 را روی SQLite و PostgreSQL 16 ایزوله آزمایش می‌کند؛ وجود/حذف ایندکس Audit و حفظ جداول داده بررسی می‌شوند. اجرای Migration با Owner URL نیز بدون Connection تزریقی آزموده می‌شود.
 
 ### Production: جداسازی حساب Migration و Runtime
 
