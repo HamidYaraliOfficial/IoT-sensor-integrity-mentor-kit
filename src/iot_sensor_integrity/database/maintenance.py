@@ -273,7 +273,8 @@ def _assert_empty_target(database_url: str, expected_database: str) -> None:
                         FROM pg_catalog.pg_class AS class
                         JOIN pg_catalog.pg_namespace AS namespace
                           ON namespace.oid = class.relnamespace
-                        WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema')
+                        WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema', 'public')
+                          AND left(namespace.nspname, 3) <> 'pg_'
                           AND class.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
                     )
                     """
@@ -286,6 +287,7 @@ def _assert_empty_target(database_url: str, expected_database: str) -> None:
                         SELECT 1
                         FROM pg_catalog.pg_namespace
                         WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'public')
+                          AND left(nspname, 3) <> 'pg_'
                     )
                     """
                 )
