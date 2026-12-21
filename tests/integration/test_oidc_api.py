@@ -497,7 +497,8 @@ def test_device_key_reload_endpoint_rejects_invalid_oidc_token() -> None:
     event = client.audit_store.audit_events[-1]
     assert event.reason == "device_key_reload_invalid_token"
     assert event.actor_sub is None
-    assert "invalid" not in event.to_message()
+    assert event.outcome == "denied"
+    assert "Authorization" not in event.to_message()
 
 
 def test_device_key_reload_endpoint_is_disabled_without_oidc_configuration(
