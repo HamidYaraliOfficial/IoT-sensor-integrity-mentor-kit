@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -112,6 +113,68 @@ def _run_tool(
         )
 
 
+def _postgresql_tool_major_version(name: str) -> int:
+    executable = shutil.which(name)
+    if executable is None:
+        raise PostgresMaintenanceError(
+            f"{name} is not installed; install PostgreSQL client utilities"
+        )
+    try:
+        result = subprocess.run(
+            [executable, "--version"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise PostgresMaintenanceError(f"Unable to inspect {name} version") from exc
+    match = re.search(r"\\(PostgreSQL\\)\\s+(\\d+)\\.", result.stdout)
+    if result.returncode != 0 or match is None:
+        raise PostgresMaintenanceError(f"Unable to determine {name} major version")
+    return int(match.group(1))
+
+
+def _require_matching_client_version(database_url: str) -> int:
+    """Require pg_dump and pg_restore major versions to match the server.
+
+    This avoids client-generated SQL unsupported by an older PostgreSQL server
+    and prevents starting a restore that would fail after partially applying DDL.
+    """
+    try:
+        from sqlalchemy import create_engine, text
+    except ImportError as exc:  # pragma: no cover - optional database dependency
+        raise PostgresMaintenanceError(
+            "Install the 'database' extra to inspect the PostgreSQL server version"
+        ) from exc
+
+    engine = create_engine(database_url, pool_pre_ping=True)
+    try:
+        with engine.connect() as connection:
+            server_version_num = int(
+                connection.execute(
+                    text("SELECT current_setting('server_version_num')::integer")
+                ).scalar_one()
+            )
+    except Exception as exc:  # noqa: BLE001 - don't leak server/URL details
+        raise PostgresMaintenanceError(
+            "Unable to determine PostgreSQL server version"
+        ) from exc
+    finally:
+        engine.dispose()
+
+    server_major = server_version_num // 10_000
+    for tool in ("pg_dump", "pg_restore"):
+        tool_major = _postgresql_tool_major_version(tool)
+        if tool_major != server_major:
+            raise PostgresMaintenanceError(
+                f"{tool} major version {tool_major} must match PostgreSQL server "
+                f"major version {server_major}; install postgresql-client-{server_major}"
+            )
+    return server_major
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -134,6 +197,7 @@ def backup_postgres_database(
     directory. Both files are created with owner-only permissions.
     """
     parsed, safe_url = _url_details(database_url)
+    _require_matching_client_version(database_url)
     target = Path(destination).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
     manifest = _manifest_path(target)
@@ -273,7 +337,7 @@ def _assert_empty_target(database_url: str, expected_database: str) -> None:
                         FROM pg_catalog.pg_class AS class
                         JOIN pg_catalog.pg_namespace AS namespace
                           ON namespace.oid = class.relnamespace
-                        WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema', 'public')
+                        WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema')
                           AND left(namespace.nspname, 3) <> 'pg_'
                           AND class.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
                     )
@@ -314,8 +378,9 @@ def restore_postgres_database(
     """
     if not confirm_database or not confirm_database.strip():
         raise PostgresMaintenanceError("confirm_database is required")
-    metadata = verify_postgres_backup(artifact)
     parsed, safe_url = _url_details(database_url)
+    _require_matching_client_version(database_url)
+    metadata = verify_postgres_backup(artifact)
     if parsed.database != confirm_database:
         raise PostgresMaintenanceError(
             "confirm_database must exactly match the target database name"
