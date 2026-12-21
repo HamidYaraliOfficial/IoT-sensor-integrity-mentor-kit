@@ -1252,3 +1252,30 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **محدودهٔ باز:** نرمال‌سازی Score خام باید روی Train/Calibration جدا ساخته و Fit/Transform آن ثبت شود؛ مقایسه با Majority Vote/Stacking واقعی، Cross-Validation، sensitivity to class imbalance/operating point، ablation، CI/effect size و ارزیابی Holdout چنددیتاستی باقی است. این ماژول فقط الگوریتم پایهٔ Weighted Fusion را پیاده می‌کند و هنوز به Model Registry، API یا Online Monitor وصل نشده است.
 
+## فاز Physics-Informed Residual و Sensor Dependency Graph — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] ماژول `src/iot_sensor_integrity/detection/physical_constraints.py` اضافه شد.
+- [x] قیود خطی صریح با Target، Source Coefficients، Intercept و آستانه تعریف می‌شوند؛ ضرایب/آستانه در زمان ساخت کپی و immutable می‌شوند.
+- [x] تمام حسگرهای موردنیاز با Median/MAD و fallback به IQR/Standard Deviation در فضای استانداردشدهٔ مقاوم Calibration می‌شوند.
+- [x] Residual هر قید نسبت به Baseline مقاوم خودش امتیازدهی و با Threshold Sigma به Alarm تبدیل می‌شود.
+- [x] گراف جهت‌دار Source→Target ساخته و چرخه‌ها قبل از Fit رد می‌شوند.
+- [x] ورودی Missing در قید مربوطه به Unscored/None تبدیل می‌شود و قیدهای مستقل می‌توانند ادامه دهند.
+- [x] score_one و score_frame برای امتیازدهی تک‌نمونه‌ای و جدولی افزوده شدند.
+- [x] تست‌های گراف، Residual، Missing، Cycle، Calibration کم‌نمونه، ورودی نامعتبر و immutable config اضافه شدند.
+- [x] راهنمای `docs/PHYSICS_INFORMED_DETECTION_FA.md`، README و Coverage Matrix به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `a5261f7765f7974a37e2594097f5742d0da4a78a94efb173c5637d229df045df`
+
+- [x] Python CI #50832467378: هفت Job از هفت موفق.
+- [x] Unit Test Python 3.11: ۲۸۱ passed، ۱۷ skipped، ۲ warnings؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۸۱ passed، ۱۷ skipped، ۲ warnings؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] Timescale Integration: ۱۵ passed؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Synthetic/Robustness Benchmark #50832467364، Clean OS acceptance #50832467624، Gitleaks #50832467545 و SBOM #50832467485 موفق.
+
+**محدودهٔ باز:** ضرایب/قوانین هنوز روی Plant واقعی تأیید نشده‌اند؛ سناریوهای Operating Mode، مدل‌های غیرخطی/دینامیک/Delay، Timestamp Alignment، Sensor freshness، توپولوژی پویا و GNN انجام نشده‌اند. این ماژول فقط قیود خطی صریح و residual-based را اجرا می‌کند و Digital Twin یا کشف خودکار قانون فیزیکی نیست.
+
