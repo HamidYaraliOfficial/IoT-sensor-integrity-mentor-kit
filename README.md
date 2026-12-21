@@ -96,6 +96,7 @@ flowchart RL
 - [Runbook چرخش و ابطال کلید دستگاه](docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
+- [راهنمای PostgreSQL Least Privilege و جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
@@ -331,7 +332,7 @@ streamlit run dashboard/app.py
 
 ### PostgreSQL اختیاری
 
-برای نصب مسیر PostgreSQL: `pip install -e ".[database]"` و سپس تنظیم `IOT_POSTGRES_URL` را در محیط اجرا انجام دهید. آداپتور `PostgresStore` و Alembic baseline موجودند. ابزار `iot-integrity-db` برای Backup custom-format، Manifest/SHA-256، Verify و Restore ایمن فقط در دیتابیس خالی اضافه شده است؛ `pg_dump` و `pg_restore` باید روی میزبان نصب باشند. راهنمای کامل و محدودیت‌ها در [راهنمای پایگاه داده](docs/database_schema_fa.md) آمده است. CI، PostgreSQL 16 و مسیر Backup/Restore را با ابزارهای واقعی PostgreSQL بررسی می‌کند؛ TimescaleDB، رمزنگاری/نگهداری Off-site و DR عملیاتی هنوز جداگانه لازم‌اند.
+برای نصب مسیر PostgreSQL: `pip install -e ".[database]"`. در Production، Alembic را با `IOT_POSTGRES_MIGRATION_URL` و نقش `iot_integrity_owner` اجرا کنید؛ API فقط با `IOT_POSTGRES_URL` و نقش محدود `iot_integrity_app` اجرا می‌شود و DDL خودکار انجام نمی‌دهد. اسکریپت `src/iot_sensor_integrity/database/postgresql_roles.sql` مجوزهای owner/runtime را ایجاد می‌کند؛ آزمون CI، درج Measurement/Prediction/Audit با runtime role را بررسی می‌کند و UPDATE/DDL را رد می‌کند. ابزار `iot-integrity-db` برای Backup custom-format، Manifest/SHA-256، Verify و Restore ایمن فقط در دیتابیس خالی نیز موجود است. `pg_dump` و `pg_restore` هم‌نسخه PostgreSQL باید روی میزبان نصب باشند. راهنماها: [پایگاه داده](docs/database_schema_fa.md) و [جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md). CI، PostgreSQL 16 را با Migration، Role security و Backup/Restore واقعی بررسی می‌کند؛ TimescaleDB، رمزنگاری/نگهداری Off-site و DR عملیاتی هنوز جداگانه لازم‌اند.
 
 
 ---
