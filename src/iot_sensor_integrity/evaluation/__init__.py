@@ -10,6 +10,10 @@ from .conformal import (
 from .event_metrics import event_metrics
 from .metrics import point_metrics
 from .robustness_benchmark import apply_sensor_perturbation, run_robustness_benchmark
+from .statistical_analysis import (
+    bootstrap_mean_confidence_interval,
+    paired_bootstrap_comparison,
+)
 
 __all__ = [
     "SplitConformalThreshold",
@@ -21,5 +25,7 @@ __all__ = [
     "point_metrics",
     "apply_sensor_perturbation",
     "run_robustness_benchmark",
+    "bootstrap_mean_confidence_interval",
+    "paired_bootstrap_comparison",
     "predict_conformal_sets",
 ]
