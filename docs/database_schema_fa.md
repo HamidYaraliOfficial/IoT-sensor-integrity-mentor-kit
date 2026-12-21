@@ -150,7 +150,7 @@ alembic current
 
 CI، Migration را روی SQLite و یک Schema ایزوله در PostgreSQL 16 دو بار اجرا می‌کند و انتظار دارد اجرای دوم idempotent باشد و جدول `model_monitoring_snapshots` نیز حاضر بماند.
 
-## ۷. پشتیبان‌گیری
+## ۷. پشتیبان‌گیری SQLite
 
 ```python
 from iot_sensor_integrity.database import SQLiteStore
@@ -161,15 +161,56 @@ backup_path = store.backup("backups/iot_integrity_backup.sqlite3")
 print(backup_path)
 ```
 
-## ۸. امنیت
+این روش از Online Backup API خود SQLite استفاده می‌کند و Snapshot سازگار می‌سازد.
 
-از Query پارامتری استفاده کنید؛ Secret و رمز دیتابیس را در متغیر محیطی یا Secret Manager قرار دهید. حساب برنامه در پایگاه داده عملیاتی نباید دسترسی مدیر داشته باشد. Backup حساس باید رمزنگاری و سیاست نگهداری/حذف مشخص داشته باشد.
+## ۸. پشتیبان‌گیری و بازیابی PostgreSQL
 
-## ۹. محدودیت‌ها
+ابزار خط فرمان `iot-integrity-db` برای PostgreSQL custom-format backup، بررسی Manifest/Checksum و Restore کنترل‌شده اضافه شده است.
+
+### پیش‌نیازها و Backup
+
+1. وابستگی‌های Python و ابزارهای رسمی PostgreSQL Client (`pg_dump` و `pg_restore`) را نصب کنید. نسخه Client باید با نسخه سرور سازگار باشد؛ مسیر CI از PostgreSQL 16 استفاده می‌کند.
+2. آدرس اتصال را از Secret Manager یا Environment تزریق کنید؛ URL یا Password را به‌عنوان آرگومان shell وارد نکنید.
+
+```bash
+pip install -e ".[database]"
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity'
+iot-integrity-db backup --destination backups/iot_integrity_2026-12-21.dump
+```
+
+فرمان Backup از `pg_dump --format=custom` استفاده می‌کند، فایل و Manifest را بدون overwrite منتشر می‌کند، برای هر دو مجوز owner-only اعمال می‌کند و SHA-256، اندازه، نام دیتابیس و زمان UTC را در فایل `.manifest.json` می‌نویسد. در صورت وجود Password در URL، رمز برای Process در آرگومان ظاهر نمی‌شود؛ فایل موقت libpq با مجوز محدود استفاده و پس از عملیات حذف می‌شود.
+
+### بررسی Integrity و Restore
+
+ابتدا Artifact را بررسی کنید:
+
+```bash
+iot-integrity-db verify --artifact backups/iot_integrity_2026-12-21.dump
+```
+
+Restore فقط در یک دیتابیس خالی و از قبل ساخته‌شده انجام می‌شود؛ ابزار دیتابیس ایجاد نمی‌کند و هیچ جدول یا دیتابیس موجود را پاک نمی‌کند:
+
+```bash
+createdb -h db.example.internal -U db_admin -O iot_app iot_integrity_restore
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity_restore'
+iot-integrity-db restore \
+  --artifact backups/iot_integrity_2026-12-21.dump \
+  --confirm-database iot_integrity_restore
+```
+
+نام `--confirm-database` باید دقیقاً با نام دیتابیس مقصد و نام موجود در URL برابر باشد. دیتابیس‌های رزروشده PostgreSQL و هر مقصدی که جدول، View، Sequence یا Schema غیرسیستمی از قبل داشته باشد، رد می‌شوند. Restore با `pg_restore --exit-on-error`، بدون گزینه‌های `--clean` و `--create` اجرا می‌شود. در صورت شکست میان Restore، ممکن است مقصد بخشی از داده را گرفته باشد؛ پیش از تلاش مجدد، اپراتور باید دیتابیس آزمایشی/مقصد را حذف و مجدداً از صفر بسازد.
+
+**محدوده امنیت:** ابزار SHA-256 و مجوز محدود فایل را فراهم می‌کند، اما رمزنگاری Artifact در حالت سکون، انتقال Off-site، امضای کلیددار Manifest، retention، WORM و آزمون Disaster Recovery را پیاده نمی‌کند. برای Backup حساس باید مقصد رمزنگاری‌شده و سیاست نگهداری/حذف مستقل داشته باشید.
+
+## ۹. امنیت
+
+از Query پارامتری استفاده کنید؛ Secret و رمز دیتابیس را در متغیر محیطی یا Secret Manager قرار دهید. حساب برنامه در پایگاه داده عملیاتی نباید دسترسی مدیر داشته باشد. ابزار Backup برای اجرای `pg_dump` به مجوزهای لازم در دیتابیس مبدأ نیاز دارد؛ حساب برنامه را بی‌دلیل Superuser نکنید.
+
+## ۱۰. محدودیت‌ها
 
 - این Schema نسخه آموزشی و پایه است.
 - Baseline نسخه‌بندی‌شده Alembic افزوده شده است؛ Revisionهای incremental آینده، schema diff و downgrade کنترل‌شده همچنان نیازمند توسعه‌اند.
 - تست عملکرد و Query Plan روی داده حجیم انجام نشده است.
-- PostgreSQL adapter و Integration/Migration CI روی PostgreSQL 16 وجود دارند؛ backup/restore، load benchmark و TimescaleDB هنوز باقی‌اند.
+- PostgreSQL backup/verify/restore اکنون در CI با PostgreSQL 16 و `pg_dump/pg_restore` آزموده می‌شود؛ TimescaleDB/Hypertable، Backup encryption، Off-site retention، Load benchmark و DR عملیاتی هنوز باز هستند.
 
 </div>
