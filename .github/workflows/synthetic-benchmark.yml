@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   benchmark:
-    name: 3 seeds × 3 levels × 6 detectors plus robustness scenarios
+    name: 10 seeds × 3 levels × 6 detectors plus robustness scenarios
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -43,12 +43,12 @@ jobs:
 
       - name: Run fixed multi-seed, multi-level detector benchmark
         run: |
-          .venv-benchmark/bin/iot-integrity benchmark             --seeds 7 17 29             --levels 1 2 3             --samples-per-sensor 1000             --calibration-samples 100             --output-dir artifacts/synthetic-benchmark
+          .venv-benchmark/bin/iot-integrity benchmark             --seeds 7 17 29 41 53 67 79 83 97 101             --levels 1 2 3             --samples-per-sensor 1000             --calibration-samples 100             --output-dir artifacts/synthetic-benchmark
 
       - name: Run controlled sensor robustness benchmark
         run: |
           .venv-benchmark/bin/iot-integrity robustness-benchmark \
-            --seeds 7 17 29 \
+            --seeds 7 17 29 41 53 67 79 83 97 101 \
             --levels 1 2 3 \
             --scenarios clean noise_0_25sigma noise_0_50sigma missing_1pct missing_5pct gradual_drift_0_50sigma random_spikes_1permille \
             --samples-per-sensor 1000 \
@@ -65,19 +65,19 @@ jobs:
           root = Path("artifacts/synthetic-benchmark")
           summary = json.loads((root / "benchmark_summary.json").read_text(encoding="utf-8"))
           assert summary["status"] == "completed"
-          assert summary["seeds"] == [7, 17, 29]
+          assert summary["seeds"] == [7, 17, 29, 41, 53, 67, 79, 83, 97, 101]
           assert summary["levels"] == [1, 2, 3]
-          assert summary["dataset_scenario_count"] == 9
-          assert summary["run_count"] == 54
+          assert summary["dataset_scenario_count"] == 30
+          assert summary["run_count"] == 180
           assert summary["aggregate_count"] == 18
           assert len(summary["detector_names"]) == 6
           assert summary["ground_truth_policy"]["labels_used_for_detector_selection"] is False
           assert summary["ground_truth_policy"]["ground_truth_used_only_for_metrics"] is True
-          assert len(summary["dataset_sha256"]) == 9
+          assert len(summary["dataset_sha256"]) == 30
           assert all(re.fullmatch(r"[a-f0-9]{64}", digest) for digest in summary["dataset_sha256"].values())
           stats = summary["statistical_analysis"]
           assert stats["status"] == "bootstrap_descriptive"
-          assert stats["repeat_count"] == 3
+          assert stats["repeat_count"] == 10
           assert stats["recommended_repeats_for_stronger_inference"] == 10
           assert stats["pairwise_reference"] == "majority_vote"
           assert stats["pairwise_comparison_count"] == 3 * 5 * 4
@@ -125,14 +125,14 @@ jobs:
           assert summary["seeds"] == [7, 17, 29]
           assert summary["levels"] == [1, 2, 3]
           assert summary["scenarios"] == expected_scenarios
-          assert summary["run_count"] == 9 * len(expected_scenarios) * 6
+          assert summary["run_count"] == 30 * len(expected_scenarios) * 6
           assert summary["aggregate_count"] == len(expected_scenarios) * 6
           policy = summary["ground_truth_policy"]
           assert policy["labels_used_for_perturbation"] is False
           assert policy["attack_metadata_used_for_perturbation"] is False
           assert policy["ground_truth_used_only_for_metrics"] is True
-          assert len(summary["dataset_sha256"]) == 9
-          assert len(summary["perturbation_sha256"]) == 9 * len(expected_scenarios)
+          assert len(summary["dataset_sha256"]) == 30
+          assert len(summary["perturbation_sha256"]) == 30 * len(expected_scenarios)
           assert all(
               re.fullmatch(r"[a-f0-9]{64}", digest)
               for digest in summary["perturbation_sha256"].values()
