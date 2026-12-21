@@ -342,8 +342,6 @@ def test_device_key_reload_endpoint_fails_closed_and_keeps_old_keys_on_invalid_c
 ) -> None:
     import json
 
-    from iot_sensor_integrity.security.auth import AuthenticationError
-
     administrator = UserPrincipal(
         subject="admin-01",
         issuer="https://identity.example.test/",
