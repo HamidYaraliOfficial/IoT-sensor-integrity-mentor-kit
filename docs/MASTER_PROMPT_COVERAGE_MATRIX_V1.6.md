@@ -440,8 +440,9 @@
 | Secret handling | Implemented baseline | حذف Password از آرگومان ابزار و استفاده از PGPASSFILE موقت با mode 0600 | اتصال مستقیم KMS/Vault و سخت‌سازی credential lifecycle |
 | Artifact integrity | Implemented / CI | Manifest حاوی size، SHA-256، Database Name و UTC؛ Verify با `pg_restore --list` | امضای کلیددار Manifest و attestation |
 | Safe restore | Implemented / CI passed | PostgreSQL 16.16؛ مقصد خالی و نام دقیق تأییدشده، رد system DB و مقصد دارای جدول/schema کاربر؛ عدم استفاده از `--clean`/`--create`؛ بازیابی دو ردیف و کنترل محتوا | Restore drill زمان‌دار، بازیابی PITR/WAL و DR |
-| Real PostgreSQL acceptance | PASS / CI | PostgreSQL 16.16 + Client 16.16؛ ۱۶ تست PostgreSQL موفق، شامل Backup/Verify/Restore و رد مقصد غیرخالی؛ Ruff موفق | آزمون زمان‌بندی‌شده Restore، PITR/WAL و RPO/RTO در محیط عملیاتی هنوز لازم است |
+| Real PostgreSQL acceptance | PASS / CI | PostgreSQL 16.16 + Client 16.16؛ ۲۰ تست PostgreSQL موفق، شامل Alembic upgrade/downgrade/re-upgrade، Role separation و Backup/Verify/Restore؛ Ruff موفق | آزمون زمان‌بندی‌شده Restore، PITR/WAL و RPO/RTO در محیط عملیاتی هنوز لازم است |
 | PostgreSQL role separation | Implementation + CI acceptance | `postgresql_roles.sql` دو نقش owner/runtime می‌سازد؛ Alembic از `IOT_POSTGRES_MIGRATION_URL` و API از `IOT_POSTGRES_URL` استفاده می‌کند؛ runtime insert/select موفق و UPDATE/DDL رد می‌شوند | Password rotation/Secret Manager، IAM سازمانی، provisioning چندمحیطی و hardening deployment باقی است |
+| Alembic incremental revision | PASS / CI | `0002_audit_event_time_idx`؛ Upgrade از 0001، downgrade فقط ایندکس و re-upgrade روی SQLite/PostgreSQL 16؛ `idx_system_logs_event_time` در Schemaهای تازه نیز موجود است | Revisionهای دامنه‌ای آینده، قرارداد data migration، rollout بدون lock و downgrade هر تغییر آتی باقی است |
 
 Restore در صورت شکست میانی ممکن است مقصد را جزئاً پر کند؛ ابزار آن را حذف یا پاک‌سازی خودکار نمی‌کند. اپراتور باید مقصد آزمایشی را حذف و از نو بسازد. وجود این CLI به‌معنی رمزنگاری فایل Backup، نگهداری Off-site، PITR یا DR کامل نیست.
 
