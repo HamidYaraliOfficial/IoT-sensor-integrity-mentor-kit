@@ -1226,3 +1226,29 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 **محدودهٔ باز:** Split Conformal هنوز به مدل inference/Registry تولیدی متصل نشده و فرض Exchangeability/Conditional Coverage روی داده واقعی بررسی نشده است. Online monitor نیز فعلاً State محلی Process دارد؛ Consumer MQTT/HTTP، persistence یا affinity توزیع‌شده، restart recovery، ordering/replay integration، و latency/throughput/RAM/Power روی Gateway واقعی باز هستند. این دو فاز پیاده‌سازی نرم‌افزاری را می‌بندند، نه استقرار Edge/Production.
 
+## فاز Ensemble/Hybrid کالیبره‌شده — ۲۱ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+- [x] ماژول `src/iot_sensor_integrity/detection/ensemble.py` اضافه شد.
+- [x] قرارداد ورودی Scoreهای متناهی در `[0,1]` و نام/ترتیب ثابت Detectorها اعتبارسنجی می‌شود.
+- [x] وزن‌های غیرمنفی از Youden J هر Detector در نقطهٔ پایهٔ 0.5 محاسبه و نرمال می‌شوند.
+- [x] اگر همهٔ Detectorها utility غیرمثبت داشته باشند، Uniform Fallback به‌صورت صریح علامت‌گذاری می‌شود.
+- [x] آستانهٔ Ensemble با Balanced Accuracy فقط روی Calibration Split انتخاب می‌شود؛ Prediction API هیچ Label دریافت نمی‌کند.
+- [x] نام Detectorها، وزن، Youden J، آستانه، تعداد نمونه Calibration و نتیجه fallback در State تغییرناپذیر ذخیره می‌شوند.
+- [x] تست‌ها وزن‌دهی Detector قوی‌تر، Prediction با State ثابت، fallback، ورودی نامعتبر و تغییر Detector set را بررسی می‌کنند.
+- [x] راهنمای `docs/ENSEMBLE_HYBRID_FA.md`، README و Coverage Matrix به‌روزرسانی شدند.
+
+### شواهد CI روی Commit کد: `d4207974db6c802d29361662cf4875218c9d098c10cc735f663d2cd52b282451`
+
+- [x] Python CI #50784262233: هفت Job از هفت موفق.
+- [x] Unit Test Python 3.11: ۲۶۶ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] Unit Test Python 3.12: ۲۶۶ passed، ۱۷ skipped؛ Ruff موفق.
+- [x] PostgreSQL Integration: ۲۰ passed، ۱۴ warnings؛ Ruff موفق.
+- [x] Timescale Integration: ۱۵ passed؛ Ruff موفق.
+- [x] API Integration: ۵۳ passed، ۵ warnings؛ Ruff موفق.
+- [x] MQTT Bridge: ۲۳ passed؛ Ruff موفق.
+- [x] Redis Integration: ۲ passed؛ Ruff موفق.
+- [x] Synthetic/Robustness Benchmark #50784261868، Clean OS acceptance #50784261997، Gitleaks #50784262060 و SBOM #50784262113 موفق.
+
+**محدودهٔ باز:** نرمال‌سازی Score خام باید روی Train/Calibration جدا ساخته و Fit/Transform آن ثبت شود؛ مقایسه با Majority Vote/Stacking واقعی، Cross-Validation، sensitivity to class imbalance/operating point، ablation، CI/effect size و ارزیابی Holdout چنددیتاستی باقی است. این ماژول فقط الگوریتم پایهٔ Weighted Fusion را پیاده می‌کند و هنوز به Model Registry، API یا Online Monitor وصل نشده است.
+
