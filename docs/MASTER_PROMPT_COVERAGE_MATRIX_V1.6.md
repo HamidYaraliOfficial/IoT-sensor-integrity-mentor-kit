@@ -418,9 +418,15 @@
 | Audit قبل از عملیات | Implemented / CI-tested | ثبت `device_key_reload_requested` پیش از اجرای Reload؛ نبود Audit مانع شروع عملیات است | SIEM/WORM و retention مرکزی باقی است |
 | Audit نتیجه عملیات | Implemented / CI-tested | `security.credential_management` برای موفقیت و شکست | اگر Audit نهایی بعد از Reload شکست بخورد، وضعیت پردازه باید بررسی شود |
 | Failure-safe key reload | Implemented / CI-tested | فایل جدید کامل اعتبارسنجی می‌شود؛ در صورت خطا Mapping قبلی حفظ می‌شود | KMS/Vault/HSM و صفرسازی امن حافظه پیاده‌سازی نشده‌اند |
-| API/OIDC tests | PASS | Python CI #50743134958: ۴۷ passed، ۵ warnings؛ شش تست مستقل مدیریت کلید | IdP واقعی و چند Worker واقعی در محیط CI آزمایش نشده‌اند |
+| API/OIDC tests | PASS | Python CI #50744168296: ۵۱ passed، ۵ warnings؛ ده تست مستقل مدیریت کلید | IdP واقعی و چند Worker واقعی در محیط CI آزمایش نشده‌اند |
 | Unit tests / lint | PASS | Python 3.11 و 3.12 هرکدام ۱۸۰ passed، ۱۲ skipped؛ Ruff موفق | تست‌های skip شده وابستگی‌های اختیاری دارند و در Jobهای تخصصی جداگانه بررسی می‌شوند |
-| Platform acceptance | PASS | #50743134887: چهار Runner Windows/Ubuntu × Python 3.11/3.12 | Desktop کاربر و HIL/Gateway واقعی خارج از CI هستند |
-| Secret scan / SBOM / benchmark | PASS | Gitleaks #50743134994؛ SBOM #50743134993 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50743134863 | نتایج Synthetic benchmark جایگزین داده میدانی نیستند |
+| Platform acceptance | PASS | #50744168378: چهار Runner Windows/Ubuntu × Python 3.11/3.12 | Desktop کاربر و HIL/Gateway واقعی خارج از CI هستند |
+| Secret scan / SBOM / benchmark | PASS | Gitleaks #50744168301؛ SBOM #50744168291 با ۷۲ مؤلفه و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50744168275 | نتایج Synthetic benchmark جایگزین داده میدانی نیستند |
 
 این الحاقیه فقط وضعیت Endpoint مدیریت کلید را می‌بندد؛ معیارهای دیگر ماتریس ۱۷۱ الزام، وضعیت Partial/Blocked قبلی خود را حفظ می‌کنند.
+
+### تکمیل آزمون مدیریت Credential در PostgreSQL
+
+- [x] `test_postgres_store_persists_device_key_management_audit` در PostgreSQL 16 اجرا شد و event type، Request ID، هویت مدیر، Role/Scope و نبود Secret/Token را کنترل کرد.
+- [x] PostgreSQL Integration روی Commit `37bf9b6c`: ۱۵ passed، ۴ warnings؛ Ruff موفق.
+- [x] API/OIDC Integration: ۵۱ passed؛ ده مسیر کلید مدیریتی شامل Bearer غایب، Token نامعتبر، OIDC غیرفعال، Role/Scope، Role سفارشی و وضعیت Audit قبل/بعد از Reload.
