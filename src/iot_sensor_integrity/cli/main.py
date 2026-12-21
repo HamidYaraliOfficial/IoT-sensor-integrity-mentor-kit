@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -10,9 +11,9 @@ from pathlib import Path
 import pandas as pd
 
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
-from iot_sensor_integrity.detection import detect_robust_zscore
+from iot_sensor_integrity.detection import OnlineDetectorConfig, detect_robust_zscore
 from iot_sensor_integrity.reference_project import run_reference_project
-from iot_sensor_integrity.evaluation import point_metrics
+from iot_sensor_integrity.evaluation import point_metrics, run_cross_domain_online_evaluation
 from iot_sensor_integrity.evaluation.synthetic_benchmark import run_synthetic_benchmark
 from iot_sensor_integrity.evaluation.robustness_benchmark import (
     ROBUSTNESS_SCENARIOS,
@@ -45,6 +46,33 @@ def build_parser() -> argparse.ArgumentParser:
     dataset.add_argument("--seed", type=int, default=42)
     dataset.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
     dataset.add_argument("--output-dir", type=Path, default=Path("data/generated"))
+
+    cross_domain = subparsers.add_parser(
+        "cross-domain-evaluate",
+        help="ارزیابی Online با کالیبراسیون سالم از دامنه مبدأ و آزمون دامنه مقصد",
+    )
+    cross_domain.add_argument("--source-reference", type=Path, required=True)
+    cross_domain.add_argument("--target-measurements", type=Path, required=True)
+    cross_domain.add_argument("--target-ground-truth", type=Path, required=True)
+    cross_domain.add_argument("--sensor-mapping-json", type=Path, required=True)
+    cross_domain.add_argument("--source-dataset-id", required=True)
+    cross_domain.add_argument("--target-dataset-id", required=True)
+    cross_domain.add_argument("--source-domain", required=True)
+    cross_domain.add_argument("--target-domain", required=True)
+    cross_domain.add_argument("--source-license", required=True)
+    cross_domain.add_argument("--target-license", required=True)
+    cross_domain.add_argument("--source-citation", required=True)
+    cross_domain.add_argument("--target-citation", required=True)
+    cross_domain.add_argument("--min-reference-samples", type=int, default=30)
+    cross_domain.add_argument("--zscore-threshold", type=float, default=3.5)
+    cross_domain.add_argument("--ewma-threshold", type=float, default=3.0)
+    cross_domain.add_argument("--cusum-threshold", type=float, default=5.0)
+    cross_domain.add_argument("--min-votes", type=int, default=2)
+    cross_domain.add_argument("--tolerance-seconds", type=float, default=0.0)
+    cross_domain.add_argument("--merge-gap-seconds", type=float, default=0.0)
+    cross_domain.add_argument(
+        "--output", type=Path, default=Path("reports/cross_domain_report.json")
+    )
 
     evaluate = subparsers.add_parser("evaluate", help="اجرای Baseline آماری روی CSV")
     evaluate.add_argument("csv_path", type=Path)
@@ -115,6 +143,15 @@ def _configure_console_encoding() -> None:
                 # Redirected streams may not support reconfiguration; keep
                 # output safe rather than preventing the CLI from starting.
                 continue
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash an input artifact without loading the complete file into memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -197,6 +234,72 @@ def main(argv: list[str] | None = None) -> int:
             calibration_samples=args.calibration_samples,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "cross-domain-evaluate":
+        source_path = args.source_reference.expanduser().resolve()
+        target_path = args.target_measurements.expanduser().resolve()
+        truth_path = args.target_ground_truth.expanduser().resolve()
+        mapping_path = args.sensor_mapping_json.expanduser().resolve()
+        for input_path in (source_path, target_path, truth_path, mapping_path):
+            if not input_path.is_file():
+                raise SystemExit(f"Input file does not exist: {input_path}")
+
+        mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+        if not isinstance(mapping, dict):
+            raise SystemExit("sensor mapping JSON must be an object: target_sensor -> source_sensor")
+
+        source_reference = pd.read_csv(source_path)
+        target_measurements = pd.read_csv(target_path)
+        target_ground_truth = pd.read_csv(truth_path)
+        config = OnlineDetectorConfig(
+            min_reference_samples=args.min_reference_samples,
+            zscore_threshold=args.zscore_threshold,
+            ewma_threshold=args.ewma_threshold,
+            cusum_threshold=args.cusum_threshold,
+            min_votes=args.min_votes,
+        )
+        report = run_cross_domain_online_evaluation(
+            source_reference,
+            target_measurements,
+            target_ground_truth,
+            source_dataset_id=args.source_dataset_id,
+            target_dataset_id=args.target_dataset_id,
+            source_domain=args.source_domain,
+            target_domain=args.target_domain,
+            source_license=args.source_license,
+            target_license=args.target_license,
+            source_citation=args.source_citation,
+            target_citation=args.target_citation,
+            sensor_mapping=mapping,
+            config=config,
+            tolerance_seconds=args.tolerance_seconds,
+            merge_gap_seconds=args.merge_gap_seconds,
+        )
+        report["input_files"] = {
+            "source_reference": {
+                "path": str(source_path),
+                "sha256": _sha256_file(source_path),
+            },
+            "target_measurements": {
+                "path": str(target_path),
+                "sha256": _sha256_file(target_path),
+            },
+            "target_ground_truth": {
+                "path": str(truth_path),
+                "sha256": _sha256_file(truth_path),
+            },
+            "sensor_mapping_json": {
+                "path": str(mapping_path),
+                "sha256": _sha256_file(mapping_path),
+            },
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
+            encoding="utf-8",
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
 
     if args.command == "evaluate":

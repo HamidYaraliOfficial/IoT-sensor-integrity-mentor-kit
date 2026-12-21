@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from iot_sensor_integrity.cli.main import main
 from iot_sensor_integrity.detection.online import OnlineDetectorConfig
 from iot_sensor_integrity.evaluation.cross_domain import run_cross_domain_online_evaluation
 
@@ -155,3 +156,47 @@ def test_cross_domain_rejects_ground_truth_fields_in_target_measurements():
 
     with pytest.raises(ValueError, match="must not contain ground-truth fields"):
         _evaluate(source, target, truth)
+
+
+
+def test_cross_domain_cli_writes_hash_manifest_and_metrics(tmp_path):
+    source, target, truth = _frames()
+    source_path = tmp_path / "source.csv"
+    target_path = tmp_path / "target.csv"
+    truth_path = tmp_path / "truth.csv"
+    mapping_path = tmp_path / "mapping.json"
+    output_path = tmp_path / "report.json"
+    source.to_csv(source_path, index=False)
+    target.to_csv(target_path, index=False)
+    truth.to_csv(truth_path, index=False)
+    mapping_path.write_text(
+        '{"target-pressure": "source-pressure"}',
+        encoding="utf-8",
+    )
+
+    result = main([
+        "cross-domain-evaluate",
+        "--source-reference", str(source_path),
+        "--target-measurements", str(target_path),
+        "--target-ground-truth", str(truth_path),
+        "--sensor-mapping-json", str(mapping_path),
+        "--source-dataset-id", "iot-source-v1",
+        "--target-dataset-id", "process-target-v1",
+        "--source-domain", "IoT sensor simulation",
+        "--target-domain", "chemical process benchmark",
+        "--source-license", "CC0-1.0",
+        "--target-license", "CC0-1.0",
+        "--source-citation", "source fixture",
+        "--target-citation", "target fixture",
+        "--min-votes", "1",
+        "--output", str(output_path),
+    ])
+
+    assert result == 0
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert report["input_files"]["source_reference"]["sha256"]
+    assert report["input_files"]["target_measurements"]["sha256"]
+    assert report["input_files"]["target_ground_truth"]["sha256"]
+    assert report["input_files"]["sensor_mapping_json"]["sha256"]
+    assert report["ground_truth_used_for_fit_or_prediction"] is False
+    assert "event_f1" in report["event_metrics"]
