@@ -253,6 +253,8 @@ jobs:
           acl_file /mosquitto/config/acl
           EOF
 
+          chmod 755 "$MQTT_DIR"
+          chmod 644 ca.crt server.crt server.key bridge.crt bridge.key device.crt device.key mosquitto.conf acl
           docker run -d --name iot-mqtt-mtls-ci \
             -p 8883:8883 \
             -v "$MQTT_DIR:/mosquitto/config:ro" \
