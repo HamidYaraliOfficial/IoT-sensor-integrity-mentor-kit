@@ -13,6 +13,12 @@ import pandas as pd
 
 from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
 from .monitoring_records import normalize_monitoring_report
+from .online_state_records import (
+    OnlineMonitorStateConflictError,
+    decode_online_monitor_state,
+    normalize_expected_revision,
+    prepare_online_monitor_state,
+)
 
 
 class SQLiteStore:
@@ -356,6 +362,101 @@ class SQLiteStore:
         with self.connect() as connection:
             row = connection.execute(query, params).fetchone()
         return int(row["count"])
+
+    def save_online_monitor_state(
+        self,
+        monitor_id: str,
+        snapshot: Any,
+        *,
+        expected_revision: int = 0,
+    ) -> int:
+        """Create/update one shared monitor snapshot using optimistic CAS.
+
+        Revision zero is create-only. Updates must provide the revision most
+        recently read; a stale writer receives OnlineMonitorStateConflictError.
+        """
+        expected = normalize_expected_revision(expected_revision)
+        record = prepare_online_monitor_state(monitor_id, snapshot)
+        updated_at = record["updated_at"].isoformat()
+
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            current = connection.execute(
+                "SELECT revision FROM online_monitor_states WHERE monitor_id = ?",
+                (record["monitor_id"],),
+            ).fetchone()
+
+            if expected == 0:
+                if current is not None:
+                    raise OnlineMonitorStateConflictError(
+                        f"online monitor {record['monitor_id']!r} already exists"
+                    )
+                revision = 1
+                connection.execute(
+                    """INSERT INTO online_monitor_states
+                    (monitor_id, schema_version, revision, state_json, state_sha256, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)""",
+                    (
+                        record["monitor_id"],
+                        record["schema_version"],
+                        revision,
+                        record["state_json"],
+                        record["state_sha256"],
+                        updated_at,
+                    ),
+                )
+                return revision
+
+            if current is None or int(current["revision"]) != expected:
+                actual = None if current is None else int(current["revision"])
+                raise OnlineMonitorStateConflictError(
+                    f"stale online monitor revision: expected {expected}, found {actual}"
+                )
+            revision = expected + 1
+            cursor = connection.execute(
+                """UPDATE online_monitor_states
+                SET schema_version = ?, revision = ?, state_json = ?,
+                    state_sha256 = ?, updated_at = ?
+                WHERE monitor_id = ? AND revision = ?""",
+                (
+                    record["schema_version"],
+                    revision,
+                    record["state_json"],
+                    record["state_sha256"],
+                    updated_at,
+                    record["monitor_id"],
+                    expected,
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise OnlineMonitorStateConflictError(
+                    f"online monitor {record['monitor_id']!r} changed during update"
+                )
+        return revision
+
+    def load_online_monitor_state(self, monitor_id: str) -> dict[str, Any] | None:
+        """Load and SHA-256 verify a shared online-monitor state snapshot."""
+        normalized = prepare_online_monitor_state(
+            monitor_id,
+            {"schema_version": 1, "config": {}, "sensors": {}},
+        )["monitor_id"]
+        with self.connect() as connection:
+            row = connection.execute(
+                """SELECT monitor_id, schema_version, revision, state_json,
+                          state_sha256, updated_at
+                   FROM online_monitor_states WHERE monitor_id = ?""",
+                (normalized,),
+            ).fetchone()
+        if row is None:
+            return None
+        return decode_online_monitor_state(
+            monitor_id=str(row["monitor_id"]),
+            schema_version=int(row["schema_version"]),
+            revision=int(row["revision"]),
+            state_json=str(row["state_json"]),
+            state_sha256=str(row["state_sha256"]),
+            updated_at=str(row["updated_at"]),
+        )
 
     def backup(self, destination: str | Path) -> Path:
         """Create a consistent SQLite backup using the online backup API."""

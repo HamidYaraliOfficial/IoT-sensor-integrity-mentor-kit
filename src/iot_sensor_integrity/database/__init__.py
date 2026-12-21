@@ -9,6 +9,10 @@ from .maintenance import (
     verify_postgres_backup,
 )
 from .timescale import enable_sensor_measurements_hypertable
+from .online_state_records import (
+    OnlineMonitorStateConflictError,
+    OnlineMonitorStateCorruptError,
+)
 
 __all__ = [
     "SQLiteStore",
@@ -18,4 +22,6 @@ __all__ = [
     "restore_postgres_database",
     "verify_postgres_backup",
     "enable_sensor_measurements_hypertable",
+    "OnlineMonitorStateConflictError",
+    "OnlineMonitorStateCorruptError",
 ]

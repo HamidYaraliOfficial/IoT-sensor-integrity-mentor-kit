@@ -16,6 +16,12 @@ import numpy as np
 import pandas as pd
 
 from .monitoring_records import normalize_monitoring_report
+from .online_state_records import (
+    OnlineMonitorStateConflictError,
+    decode_online_monitor_state,
+    normalize_expected_revision,
+    prepare_online_monitor_state,
+)
 
 
 _REQUIRED_COLUMNS = {
@@ -83,6 +89,7 @@ class PostgresStore:
             "detection_results",
             "system_logs",
             "model_monitoring_snapshots",
+            "online_monitor_states",
         )
         with self._engine.connect() as connection:
             version = connection.execute(
@@ -101,6 +108,7 @@ class PostgresStore:
                         AND to_regclass('public.detection_results') IS NOT NULL
                         AND to_regclass('public.system_logs') IS NOT NULL
                         AND to_regclass('public.model_monitoring_snapshots') IS NOT NULL
+                        AND to_regclass('public.online_monitor_states') IS NOT NULL
                     """
                 )
             ).scalar_one()
@@ -532,6 +540,82 @@ class PostgresStore:
         )
         with self._engine.connect() as connection:
             return int(connection.execute(self._text(query), params).scalar_one())
+
+    def save_online_monitor_state(
+        self,
+        monitor_id: str,
+        snapshot: Any,
+        *,
+        expected_revision: int = 0,
+    ) -> int:
+        """Create/update one shared monitor snapshot using optimistic CAS.
+
+        Revision zero is create-only. Updates must provide the revision most
+        recently read; a stale writer receives OnlineMonitorStateConflictError.
+        """
+        expected = normalize_expected_revision(expected_revision)
+        record = prepare_online_monitor_state(monitor_id, snapshot)
+        params = {
+            **record,
+            "updated_at": record["updated_at"],
+        }
+
+        with self._engine.begin() as connection:
+            if expected == 0:
+                statement = self._text(
+                    """INSERT INTO online_monitor_states
+                    (monitor_id, schema_version, revision, state_json, state_sha256, updated_at)
+                    VALUES (:monitor_id, :schema_version, 1, :state_json, :state_sha256, :updated_at)
+                    ON CONFLICT (monitor_id) DO NOTHING
+                    RETURNING revision"""
+                )
+                row = connection.execute(statement, params).first()
+            else:
+                statement = self._text(
+                    """UPDATE online_monitor_states
+                    SET schema_version = :schema_version,
+                        revision = revision + 1,
+                        state_json = :state_json,
+                        state_sha256 = :state_sha256,
+                        updated_at = :updated_at
+                    WHERE monitor_id = :monitor_id AND revision = :expected_revision
+                    RETURNING revision"""
+                )
+                row = connection.execute(
+                    statement,
+                    {**params, "expected_revision": expected},
+                ).first()
+        if row is None:
+            raise OnlineMonitorStateConflictError(
+                f"online monitor {record['monitor_id']!r} does not match expected revision {expected}"
+            )
+        return int(row[0])
+
+    def load_online_monitor_state(self, monitor_id: str) -> dict[str, Any] | None:
+        """Load and SHA-256 verify a shared online-monitor state snapshot."""
+        normalized = prepare_online_monitor_state(
+            monitor_id,
+            {"schema_version": 1, "config": {}, "sensors": {}},
+        )["monitor_id"]
+        with self._engine.connect() as connection:
+            row = connection.execute(
+                self._text(
+                    """SELECT monitor_id, schema_version, revision, state_json,
+                              state_sha256, updated_at
+                       FROM online_monitor_states WHERE monitor_id = :monitor_id"""
+                ),
+                {"monitor_id": normalized},
+            ).mappings().one_or_none()
+        if row is None:
+            return None
+        return decode_online_monitor_state(
+            monitor_id=str(row["monitor_id"]),
+            schema_version=int(row["schema_version"]),
+            revision=int(row["revision"]),
+            state_json=str(row["state_json"]),
+            state_sha256=str(row["state_sha256"]).strip(),
+            updated_at=row["updated_at"],
+        )
 
     def close(self) -> None:
         """Release the SQLAlchemy connection pool."""

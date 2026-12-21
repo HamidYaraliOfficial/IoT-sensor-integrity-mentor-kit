@@ -102,7 +102,8 @@ BEGIN
         'sensors',
         'sensor_measurements',
         'detection_results',
-        'model_monitoring_snapshots'
+        'model_monitoring_snapshots',
+        'online_monitor_states'
     ]
     LOOP
         IF to_regclass(format('public.%I', object_name)) IS NOT NULL THEN
@@ -127,7 +128,8 @@ BEGIN
         'sensor_measurements',
         'detection_results',
         'system_logs',
-        'model_monitoring_snapshots'
+        'model_monitoring_snapshots',
+        'online_monitor_states'
     ]
     LOOP
         IF to_regclass(format('public.%I', object_name)) IS NOT NULL THEN
@@ -154,3 +156,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE iot_integrity_owner IN SCHEMA public
 REVOKE CREATE ON SCHEMA public FROM iot_integrity_app;
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
     ON ALL TABLES IN SCHEMA public FROM iot_integrity_app;
+
+
+-- Allow compare-and-swap updates only on versioned online-monitor state fields.
+-- Run this role script after migrations so the table and these column grants exist.
+DO $online_state_grants$
+BEGIN
+    IF to_regclass('public.online_monitor_states') IS NOT NULL THEN
+        EXECUTE 'GRANT UPDATE (schema_version, revision, state_json, state_sha256, updated_at) ON TABLE public.online_monitor_states TO iot_integrity_app';
+    END IF;
+END
+$online_state_grants$;

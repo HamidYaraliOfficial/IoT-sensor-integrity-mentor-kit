@@ -33,17 +33,19 @@ def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp
         }
         assert "idx_system_logs_event_time" in indexes_after_upgrade
 
-        command.downgrade(config, "0001_schema_baseline")
+        command.downgrade(config, "0002_audit_event_time_idx")
         indexes_after_downgrade = {
             index["name"] for index in inspect(engine).get_indexes("system_logs")
         }
-        assert "idx_system_logs_event_time" not in indexes_after_downgrade
+        assert "idx_system_logs_event_time" in indexes_after_downgrade
+        assert "online_monitor_states" not in inspect(engine).get_table_names()
 
         command.upgrade(config, "head")
         indexes_after_reupgrade = {
             index["name"] for index in inspect(engine).get_indexes("system_logs")
         }
         assert "idx_system_logs_event_time" in indexes_after_reupgrade
+        assert "online_monitor_states" in inspect(engine).get_table_names()
     finally:
         engine.dispose()
 
@@ -77,6 +79,7 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         assert "alembic_version" in tables
         assert "sensor_measurements" in tables
         assert "model_monitoring_snapshots" in tables
+        assert "online_monitor_states" in tables
         assert "idx_system_logs_event_time" in {
             index["name"] for index in inspector.get_indexes("system_logs")
         }
@@ -90,6 +93,6 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
         assert preserved == "keep-me"
-        assert revision == "0002_audit_event_time_idx"
+        assert revision == "0003_online_monitor_state"
     finally:
         engine.dispose()

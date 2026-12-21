@@ -577,3 +577,50 @@ def test_postgres_store_persists_device_key_management_audit(
     assert payload["scopes"] == ["device-keys:rotate"]
     assert "secret-value" not in row["message"]
     assert "access-token" not in row["message"]
+
+
+
+def test_postgres_store_persists_online_monitor_state_with_compare_and_swap(
+    postgres_store: PostgresStore,
+) -> None:
+    from iot_sensor_integrity.detection.online import (
+        OnlineDetectorConfig,
+        OnlineSensorIntegrityMonitor,
+    )
+    from iot_sensor_integrity.database import OnlineMonitorStateConflictError
+
+    suffix = uuid.uuid4().hex
+    monitor_id = f"postgres-monitor-{suffix}"
+    config = OnlineDetectorConfig(min_reference_samples=5)
+    monitor = OnlineSensorIntegrityMonitor(config).fit(
+        {"temperature": np.linspace(18.0, 22.0, 20)}
+    )
+    monitor.update("temperature", 24.0)
+    snapshot = monitor.state_dict()
+
+    assert postgres_store.load_online_monitor_state(monitor_id) is None
+    assert postgres_store.save_online_monitor_state(
+        monitor_id, snapshot, expected_revision=0
+    ) == 1
+
+    loaded = postgres_store.load_online_monitor_state(monitor_id)
+    assert loaded is not None
+    assert loaded["revision"] == 1
+    assert loaded["state"] == snapshot
+    restored = OnlineSensorIntegrityMonitor(config).load_state_dict(loaded["state"])
+    assert restored.state_dict() == snapshot
+
+    restored.update("temperature", 25.0)
+    updated_snapshot = restored.state_dict()
+    assert postgres_store.save_online_monitor_state(
+        monitor_id, updated_snapshot, expected_revision=1
+    ) == 2
+
+    with pytest.raises(OnlineMonitorStateConflictError, match="expected revision 1"):
+        postgres_store.save_online_monitor_state(
+            monitor_id, snapshot, expected_revision=1
+        )
+    final = postgres_store.load_online_monitor_state(monitor_id)
+    assert final is not None
+    assert final["revision"] == 2
+    assert final["state"] == updated_snapshot

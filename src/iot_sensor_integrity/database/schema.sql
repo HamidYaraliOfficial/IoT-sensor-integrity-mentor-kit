@@ -152,6 +152,18 @@ CREATE TABLE IF NOT EXISTS model_monitoring_snapshots (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS online_monitor_states (
+    monitor_id TEXT PRIMARY KEY,
+    schema_version INTEGER NOT NULL CHECK(schema_version > 0),
+    revision INTEGER NOT NULL CHECK(revision > 0),
+    state_json TEXT NOT NULL,
+    state_sha256 TEXT NOT NULL CHECK(length(state_sha256) = 64),
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_online_monitor_states_updated_at
+    ON online_monitor_states(updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS sensor_health (
     sensor_id TEXT PRIMARY KEY REFERENCES sensors(sensor_id),
     health_score REAL CHECK(health_score BETWEEN 0 AND 1),
