@@ -1,0 +1,193 @@
+<div dir="rtl" align="right">
+
+# گزارش فنی و پژوهشی پروژه یکپارچگی داده حسگرهای اینترنت اشیا
+
+**نسخه سند:** ۱٫۶ — گزارش شواهد فنی و وضعیت پذیرش  
+**تاریخ مبنا:** ۲۱ دسامبر ۲۰۲۶  
+**Commit کد مبنا:** `066a55d6f1e48fd22b5c111dbd0671b8197598d48d6ba63e002a47cc99f88502`  
+**Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`
+
+> **دامنه اعتبار:** این گزارش از کد، تست‌ها، Workflowها و Artifactهای مخزن استخراج شده است. نتایج داده‌ای این نسخه مصنوعی‌اند و هیچ ادعای اعتبارسنجی کارخانه، Gateway صنعتی یا شرایط میدانی ندارند. موفقیت CI به معنی پذیرش Production نیست.
+
+## ۱. خلاصه اجرایی
+
+هدف سامانه ساخت زنجیره‌ای برای ارزیابی اصالت پیام، اعتبار ساختاری و زمانی، سلامت رفتاری اندازه‌گیری حسگر و ردیابی شواهد است. این پروژه با تشخیص نفوذ شبکه عمومی یا سامانه ایمنی تأییدشده برای کنترل PLC یکسان نیست.
+
+مخزن شامل شبیه‌ساز چندحسگری، شش خانواده سناریوی دستکاری، ویژگی‌های زمانی و چندحسگری، Detectorهای آماری و جریانی، مسیرهای اختیاری ML/DL، ارزیابی Point/Event، API، HMAC و OIDC Resource Server، Redis Replay/Rate Limit، پل MQTT 5، SQLite/PostgreSQL، TimescaleDB اختیاری، پایش و Registry مدل و داشبورد آموزشی آفلاین است.
+
+بسته آموزشی فارسی نسخه ۱٫۶ شامل ۵۹ PDF و ۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX است. QA ماشینی، RTL، فونت، صفحات خالی، Manifest و Checksumها را بررسی کرده است؛ بازبینی کامل در Microsoft Office روی رایانه کاربر هنوز پذیرش جداگانه می‌خواهد.
+
+Commit کد مبنای گزارش تمام شش Workflow خودکار را گذرانده است: Python CI، پذیرش Windows/Ubuntu، Benchmark ده‌Seedی، Scikit-learn validation، SBOM/dependency audit و Gitleaks. در عین حال، نتایج Benchmark ضعف Baselineها و محدودیت طبقه‌بندی چندکلاسه را نشان می‌دهد؛ بنابراین پروژه هنوز برای ادعای عملکرد صنعتی آماده نیست.
+
+## ۲. مسئله و مدل تهدید
+
+پیام ممکن است با کلید معتبر امضا شده باشد، اما مقدار اندازه‌گیری دستگاه همچنان نادرست باشد. HMAC تمامیت انتقال و اصالت دارنده کلید را کنترل می‌کند، نه صحت فیزیکی اندازه‌گیری را. سامانه سه مسئله را جدا می‌کند:
+
+۱. اصالت پیام و جلوگیری از تغییر یا بازپخش در مسیر انتقال؛
+۲. اعتبار Schema، ترتیب، تازگی و Timestamp؛
+۳. سلامت رفتاری مقدار از نظر الگوی تاریخی، تغییرات زمانی و زمینه چندحسگری.
+
+شش خانواده دستکاری در Generator وجود دارد: False Data Injection، Replay، Sensor Freezing/Stuck-at، Gradual Drift، Spike Injection و Cross-Sensor Inconsistency. این‌ها سناریوهای آموزشی آفلاین‌اند، نه شواهد حمله واقعی.
+
+## ۳. معماری و جریان داده
+
+جریان منطقی شامل Sensor/Simulator، دریافت و ثبت زمان Gateway، احراز هویت پیام، اعتبارسنجی Schema، ذخیره‌سازی، استخراج ویژگی، تشخیص، تحلیل رخداد، Registry/Monitoring و گزارش است. زمان دریافت پیام `received_at` مبنای ترتیب عملیاتی و Replay است؛ `event_time` زمان ادعایی دستگاه یا فرایند است و باید جداگانه حفظ شود.
+
+داشبورد Streamlit فعلی ابزار آفلاین بارگذاری CSV و نمایش نمونه و مقایسه Detectorهاست؛ اتصال زنده و تأییدشده به API Production نیست. Online Monitor دارای State محلی پردازه است؛ اتصال Consumer واقعی، Backpressure، هماهنگی چند Worker و بازیابی State پس از Restart پذیرش عملیاتی نشده است.
+
+## ۴. داده و حقیقت مبنا
+
+Simulator پنج نوع حسگر پایه را فراهم می‌کند: دما، فشار، رطوبت نسبی، دبی و سطح مایع. رابطه‌های محیط و فرایند تقریب‌های آموزشی‌اند و مدل کالیبره‌شده یک Plant نیستند.
+
+Generator سه Level دارد: Level 1 با مدت رخداد ۴۰ و شدت ۱۴؛ Level 2 با مدت ۶۰ و شدت ۶؛ Level 3 با مدت ۸۰ و شدت ۳. حسگر هدف و موقعیت زمانی سناریو با Seed تصادفی می‌شوند. Metadata شامل Dataset/Scenario ID، Seed، سطح، نسخه Generator، توزیع کلاس و اطلاعات رخداد است.
+
+ستون‌های `label`، `attack_type`، `attack_event_id` و `original_value` حقیقت مبنا هستند و نباید Feature ورودی مدل باشند. Split باید سناریو، دستگاه یا رخداد را گروه‌بندی کند تا نمونه‌های یک رخداد در Train و Test پخش نشوند.
+
+## ۵. روش‌ها و پیاده‌سازی موجود
+
+### ۵.۱ ویژگی‌ها و تشخیص
+
+استخراج ویژگی زمانی با ترتیب دریافت پیام، پنجره‌های گذشته‌نگر، اختلاف مقدار، پیوستگی توالی، نشانه‌های Replay و زمینه آماری Peer انجام می‌شود. از شیفت پنجره استفاده می‌شود تا مشاهده جاری مرجع خودش را آلوده نکند. Peer residualها زمینه آماری‌اند، نه اثبات رابطه علّی یا مدل فیزیکی.
+
+Baselineهای پیاده‌شده شامل Robust Z-score، EWMA، CUSUM، IQR، Stuck-at و Majority Vote هستند. مسیر اختیاری Scikit-learn شامل Isolation Forest، Random Forest دودویی و Random Forest چندکلاسه است. ستون‌های Ground Truth به‌عنوان Feature رد می‌شوند.
+
+### ۵.۲ یادگیری عمیق، Ensemble و عدم‌قطعیت
+
+ماژول اختیاری PyTorch ساخت MLP، CNN1D، LSTM، GRU و Sequence Autoencoder را فراهم می‌کند. مسیر CPU در تست نرم‌افزاری بررسی شده؛ این موضوع به معنی Benchmark منصفانه DL، برتری بر ML، GPU acceptance یا پروفایلینگ Gateway نیست.
+
+Ensemble/Hybrid، Split Conformal و Drift Monitor به‌صورت ماژول‌های مستقل موجودند. اتصال کامل آن‌ها به Inference/Registry/Online Consumer و سیاست عملیاتی Abstention هنوز باز است. Drift Monitor فعلی Mean/Level Shift را می‌سنجد، نه تمام انواع Concept Drift. Explainability فعلی Permutation Feature Importance است؛ SHAP و توضیح محلی در این نسخه پیاده نشده‌اند.
+
+### ۵.۳ قیود فیزیکی و توضیح‌پذیری
+
+Physics-informed residual از قیود خطی صریح و گراف DAG استفاده می‌کند. ضرایب و آستانه‌ها باید توسط مهندس فرایند یا اسناد معتبر تأیید شوند؛ تأیید Plant واقعی وجود ندارد. این ماژول Digital Twin کالیبره‌شده یا کشف خودکار قانون فیزیکی نیست.
+
+## ۶. ارزیابی کمی
+
+### ۶.۱ Benchmark آماری ده‌Seedی
+
+Artifact اجرای موفق `#50897740799` این پیکربندی را ثبت کرده است:
+- Seedها: ۷، ۱۷، ۲۹، ۴۱، ۵۳، ۶۷، ۷۹، ۸۳، ۹۷ و ۱۰۱؛
+- سه سطح دشواری، پنج حسگر و ۱۰۰۰ نمونه برای هر حسگر و سناریو؛
+- ۳۰ Dataset/Scenario، شش Detector، ۱۸۰ اجرای پایه و ۱۸ تجمیع؛
+- ۶۰ مقایسه زوجی در برابر Majority Vote؛
+- Bootstrap صدکی ۹۵٪ با ۵۰۰۰ بازنمونه در سطح Seed؛
+- آزمون استحکام هفت‌سناریویی، ۱۲۶۰ اجرا و ۴۲ تجمیع.
+
+جدول زیر میانگین ساده سه Level از Aggregateهای ده Seed است؛ Point F1 و Event F1 جدا هستند و اعداد، میانگین روی داده‌های واقعی نیستند:
+
+| Detector | Point F1 | Point FPR | Event F1 | هشدار کاذب/حسگر-ساعت | تأخیر متوسط (ثانیه) |
+|---|---:|---:|---:|---:|---:|
+| Robust Z-score | ۰٫۱۳۰۰ | ۰٫۴۷۳۹ | ۰٫۰۳۹۷ | ۲٫۵۸۸ | ۲۹۴٫۶ |
+| EWMA | ۰٫۱۱۰۳ | ۰٫۳۲۹۷ | ۰٫۰۱۰۸ | ۱۲٫۵۴۰ | ۶۷٫۷ |
+| CUSUM | ۰٫۱۱۸۲ | ۰٫۹۶۳۴ | ۰٫۵۴۱۱ | ۰٫۰۷۰ | ۰ |
+| IQR | ۰٫۱۲۱۹ | ۰٫۵۶۶۴ | ۰٫۰۳۸۳ | ۲٫۸۹۶ | ۳۶۰٫۲ |
+| Stuck-at | ۰٫۲۸۲۹ | ۰ | ۰٫۲۸۵۷ | ۰ | ۵۴۰ |
+| Majority Vote | ۰٫۱۲۸۱ | ۰٫۵۰۳۳ | ۰٫۰۳۸۵ | ۲٫۸۹۹ | ۳۰۶٫۲ |
+
+تفسیر:
+- CUSUM در این تنظیم Event F1 بالاتری دارد، اما Point FPR حدود ۰٫۹۶۳ آن غیرقابل‌قبول است.
+- EWMA حدود ۱۲٫۵۴ هشدار کاذب رخدادی در هر حسگر-ساعت تولید کرده است.
+- Stuck-at با FPR صفر، Event F1 حدود ۰٫۲۸۶ و Recall رخدادی حدود یک‌ششم دارد؛ هشدار کم به‌معنی پوشش خوب رخدادها نیست.
+- سایر Baselineها نیز Point F1 پایین و هشدار کاذب قابل توجه دارند.
+
+بنابراین هیچ‌یک از این تنظیم‌ها آستانه Production نیست. کار بعدی باید بهبود F1/FPR و Event Recall با Calibration فقط روی Validation و هدف عملیاتی ازپیش‌تعریف‌شده باشد.
+
+### ۶.۲ Robustness
+
+سناریوهای آزموده‌شده شامل clean، نویز ۰٫۲۵ و ۰٫۵ سیگما، Missingness یک و پنج درصد، Drift تدریجی ۰٫۵ سیگما و Spike تصادفی یک در هزار هستند. هر سناریو با ده Seed، سه سطح و شش Detector اجرا شده است. آزمون نشت کنترل می‌کند که Detector و Perturbation فقط ویژگی‌های مجاز را ببینند و Ground Truth فقط پس از Prediction برای Metric خوانده شود.
+
+این Robustness یک آزمایش کنترل‌شده روی Generator مصنوعی است؛ توزیع نویز، خرابی یا Drift یک تجهیز واقعی را نمایندگی نمی‌کند.
+
+### ۶.۳ طبقه‌بندی مستقل نوع حمله — آزمایش جداگانه v0.4
+
+Artifact طبقه‌بندی v0.4 یک Random Forest چندکلاسه را مستقل از Benchmark Baseline ده‌Seedی ارزیابی می‌کند:
+- ده سناریو با Seedهای ۴۲ تا ۵۱، Level 2؛
+- پنج حسگر × ۱۰۰۰ نمونه × ده سناریو = ۵۰٬۰۰۰ ردیف؛
+- Group Split بر اساس Scenario: Train برابر ۳۰٬۰۰۰، Validation برابر ۱۰٬۰۰۰ و Test برابر ۱۰٬۰۰۰ ردیف؛
+- Imputation فقط روی Train برازش شده؛ ۳۰۰ درخت؛
+- انتخاب حداقل طول Run فقط روی Validation و مقدار منتخب ۸؛
+- SHA-256 نمایش CSV برابر `8c411085996f8ebf12c55fb020a91f0a457ca459b77845481d0d4978fa6c2cbf`.
+
+نتایج Test خام: Accuracy برابر ۰٫۹۶۲۵، Macro-F1 برابر ۰٫۵۱۷۸ و Weighted-F1 برابر ۰٫۹۴۵۱. F1 کلاس FDI و Gradual Drift صفر، Recall ناسازگاری بین‌حسگری حدود ۰٫۰۰۸ و Spike فقط ده نمونه Test دارد. Accuracy بالا به‌شدت از کلاس عادی پرتعداد تأثیر می‌گیرد و معیار کافی برای سلامت مدل نیست.
+
+در سطح رخداد، خروجی خام Event Precision=۰٫۵۳۸، Recall=۰٫۵۸۳ و F1=۰٫۵۶۰ دارد؛ شش هشدار کاذب و پنج رخداد ازدست‌رفته گزارش شده است. انتخاب `min_run=8` هشدار کاذب را صفر و Precision را ۱ می‌کند، اما Recall را به ۰٫۳۳۳ و تعداد رخدادهای ازدست‌رفته را به ۸ می‌رساند؛ Event F1 به ۰٫۵ کاهش می‌یابد. این یک Trade-off است، نه بهبود مطلق.
+
+Sensor attribution در این آزمایش از Stream مبدأ می‌آید و یک مدل مستقل چندکلاسه برای پیش‌بینی حسگر متأثر نیست.
+
+### ۶.۴ محدودیت استنباط
+
+Bootstrap ده Seed، پراکندگی Seedهای یک Generator را خلاصه می‌کند؛ عدم‌قطعیت تعمیم به Dataset، دستگاه، کارخانه یا شرایط بهره‌برداری جدید را پوشش نمی‌دهد. Cross-Dataset، Cross-Device، Cross-Domain، Holdout واقعی، Bootstrap خوشه‌ای Dataset/Plant و کنترل آزمون‌های متعدد باقی‌اند.
+
+### ۶.۵ ارزیابی رخداد
+
+در Commit کد `066a55d6`، گزارش رخداد توسعه یافته است: علاوه بر Event Precision/Recall/F1 و Detection Delay، در صورت ارائه خروجی مستقل مدل، گزارش کلاس‌به‌کلاس نوع حمله و Sensor ID همراه Confusion Matrix و Macro/Weighted-F1 تولید می‌شود. خطای علامت‌دار و قدرمطلق مرز شروع و پایان Episode پیش‌بینی‌شده نیز جداگانه محاسبه می‌شود. معیار طبقه‌بندی رخدادی فقط روی رخدادهای تطبیق‌یافته با هر دو برچسب معتبر محاسبه می‌شود؛ رخدادهای ازدست‌رفته و هشدارهای کاذب همچنان در Event P/R/F1 باقی می‌مانند.
+
+## ۷. API، امنیت، MQTT و پایگاه داده
+
+### ۷.۱ API و احراز هویت
+
+FastAPI مسیر `POST /api/v1/measurements` را فراهم می‌کند. احراز هویت دستگاه از HMAC-SHA256، Timestamp، Nonce و Hash بدنه استفاده می‌کند. Redis Replay Guard و Rate Limiting توزیع‌شده با Lua پیاده شده‌اند. OIDC/JWT/JWKS به‌عنوان Resource Server برای اعتبارسنجی هویت و Role/Scope کاربر وجود دارد؛ صدور Token، Login، MFA، مدیریت حساب و Refresh Token برعهده IdP خارجی است.
+
+### ۷.۲ MQTT
+
+پل MQTT 5 به HTTP از QoS 1، ACK و نگاشت Metadata کنترل‌شده پشتیبانی می‌کند. CI آن را با Mosquitto موقت و mTLS سمت پل آزموده است. Broker Production، گواهی واقعی همه دستگاه‌ها، PKI سازمانی، ACL نهایی و Failover در محیط واقعی هنوز راه‌اندازی نشده‌اند.
+
+### ۷.۳ پایگاه داده
+
+SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic برای ذخیره‌سازی فراهم است. Backup/Verify/Restore و نقش‌های Owner/Runtime تست شده‌اند. TimescaleDB Hypertable اختیاری است. Encryption و Off-site Backup، امضای Manifest، PITR/WAL، RPO/RTO، DR Drill، Compression/Retention/Continuous Aggregate و Load/Scale Production بازند.
+
+### ۷.۴ Monitoring و Registry
+
+شاخص‌های پایش شامل PSI، Missing Rate، Anomaly Rate، Latency و در صورت وجود Label معیار عملکردی‌اند. Snapshot در SQLite/PostgreSQL ذخیره می‌شود. Scheduler دائمی، داشبورد تاریخچه، alert routing چند Worker، SIEM و اتصال کامل Prometheus/Grafana/OpenTelemetry پذیرش عملیاتی نشده‌اند.
+
+## ۸. شواهد CI روی Commit کد مبنا
+
+| کنترل | Run | نتیجه |
+|---|---|---|
+| Python CI | [#50897740780](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740780) | ۷/۷ Job موفق؛ Unit در هر Python: ۲۹۸ passed و ۱۷ skipped؛ API ۵۳ passed، PostgreSQL ۲۰، Timescale ۱۵، MQTT ۲۳، Redis ۲؛ Ruff موفق |
+| Clean OS acceptance | [#50897740768](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740768) | چهار Runner: Windows/Ubuntu × Python 3.11/3.12 موفق |
+| Benchmark | [#50897740799](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740799) | ۱۸۰ پایه، ۱۲۶۰ Robustness، ۱۸ و ۴۲ تجمیع، ۶۰ مقایسه؛ تمام Validatorها و Upload موفق |
+| Scikit-learn validation | [#50897740855](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740855) | موفق |
+| SBOM + pip-audit | [#50897740831](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740831) | CycloneDX با ۷۲ مؤلفه؛ ۷۱ وابستگی ممیزی‌شده و صفر یافته آسیب‌پذیری شناخته‌شده در Snapshot |
+| Gitleaks | [#50897740771](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50897740771) | ۶۵۷ Commit، حدود ۱۰٫۷۷ MB تاریخچه؛ بدون Secret یافته‌شده |
+
+۱۷ تست Skip شده در دو Job پایه Unit به وابستگی‌های اختیاری نصب‌نشده مربوط‌اند؛ مسیرهای تخصصی Scikit-learn، PostgreSQL، TimescaleDB، Redis، API و MQTT در Workflowهای مستقل نیز آزموده شده‌اند. Warningهای وابستگی و محیط در چند Job ثبت شده‌اند، اما هیچ Workflow بالا شکست نخورده است. این کنترل‌ها جایگزین SAST جامع، ممیزی محیط Production یا تضمین نبود هر آسیب‌پذیری نیستند.
+
+## ۹. بازتولیدپذیری
+
+برای اجرای محیط محلی، نسخه Python و Dependencyها را از فایل‌های پروژه نصب کنید، سپس pytest و دستورات Benchmark را مطابق راهنماهای مخزن اجرا کنید. برای هر نتیجه باید Commit SHA، نسخه ابزار، Seed، Dataset ID و Hash، Split، پیکربندی Detector، خروجی CSV/JSON و محدودیت‌ها نگهداری شوند. آزمون مجدد روی نسخه کتابخانه یا سخت‌افزار متفاوت ممکن است به کنترل محیط بیشتری نیاز داشته باشد.
+
+## ۱۰. کارهای لازم برای پذیرش نهایی
+
+| اولویت | کار | معیار بسته‌شدن |
+|---|---|---|
+| P0 | دیتاست واقعی یا عمومی دارای مجوز و Ground Truth معتبر | Dataset Card، مجوز قابل استناد، Hash، برچسب‌ها و Split مستقل |
+| P0 | Cross-Dataset/Cross-Device/Cross-Domain | Holdout بین دامنه‌ای، Macro/Per-class/Event metrics، CI و تحلیل خطا |
+| P0 | بهبود Detectorها و طبقه‌بندی | کاهش FPR/False Alarms، بهبود Macro-F1 و Event Recall، Calibration فقط روی Validation |
+| P0 | اتصال Online/Ensemble/Conformal به Inference و Registry | تست سرتاسری، restart/state recovery، versioning و no-leakage |
+| P1 | Scheduler، تاریخچه Monitoring و Alert Routing | چند Worker، دوام پس از Restart، Audit و آزمون بار |
+| P1 | IdP واقعی، MFA، Token lifecycle، TLS و KMS/Vault/HSM | Stage امن و آزمون end-to-end با اسرار مدیریت‌شده |
+| P1 | Broker واقعی، PKI/ACL دستگاه و HIL | گواهی دستگاه، Failover و آزمون Gateway/حسگر واقعی |
+| P1 | SIEM/WORM، Backup encryption/off-site و DR/PITR | Restore Drill و RPO/RTO اندازه‌گیری‌شده |
+| P1 | Branch protection و Required Checks | فعال‌سازی Rule روی main و بررسی enforcement؛ آخرین وضعیت بررسی‌شده protected=false |
+| P1 | تعیین مجوز اسناد، تصاویر، فونت‌ها، داده و Binaryها | تصمیم مکتوب مالک و ممیزی حقوق منبع هر دارایی |
+| P2 | تکمیل عمق علمی ۱۹ ماژول، Script مدرس، تمرین و پاسخ‌نامه | بازبینی هر زیرموضوع و تکمیل Rubric و حل تشریحی |
+| P2 | Office/Visual acceptance | بازکردن Word/PowerPoint و بازبینی دستی تمام فایل‌های اصلی روی Windows |
+| P2 | CPU/GPU و Edge profiling | CPU/GPU، latency، throughput، RAM/Power و HIL با ثبت سخت‌افزار/درایور |
+| P2 | گزارش پژوهشی نهایی برای ارسال رسمی | جایگزینی نتایج مصنوعی با داده مجاز و ارزیابی مستقل |
+
+## ۱۱. مجوز و انتشار
+
+مجوز ریشه مخزن GPL-3.0-only برای کد است و به‌تنهایی حق بازتوزیع اسناد، تصاویر، فونت‌ها، دیتاست‌ها و محتوای ثالث را ثابت نمی‌کند. تصمیم مالک برای دامنه هر دارایی و ممیزی مجوزها هنوز لازم است.
+
+## ۱۲. نتیجه‌گیری
+
+مخزن یک بسته نرم‌افزاری و آموزشی با CI چندمحیطی، API، احراز هویت پیام، ذخیره‌سازی، MQTT، Detectorها، تحلیل رخداد و Artifactهای بازتولیدپذیر فراهم کرده است. گزارش رخداد و آزمون‌های خودکار روی Commit مبنا موفق‌اند؛ اما Benchmarkها ضعف Baseline و طبقه‌بندی در چند کلاس را آشکار می‌کنند. نبود داده مستقل، اعتبارسنجی میدانی، سرویس‌های Production، HIL و تصمیم‌های مالک مانع اعلام محصول صنعتی نهایی است.
+
+**وضعیت صحیح نسخه:** پیاده‌سازی نرم‌افزاری و بسته آموزشی قابل‌آزمون؛ پذیرش میدانی و Production در انتظار. این گزارش ردیف ۱۵۵ ماتریس را از Pending به Partial ارتقا می‌دهد؛ تکمیل آن نیازمند داده مستقل، آزمایش معتبر و بازبینی نهایی است.
+
+## مراجع داخلی
+
+README.md، PROGRESS.md، QUALITY_ASSURANCE_REPORT.md، docs/architecture_fa.md، docs/data_dictionary_fa.md، docs/evaluation_protocol_fa.md، docs/STATISTICAL_ANALYSIS_FA.md، docs/ROBUSTNESS_TESTING_FA.md، docs/SECURITY_AUTHENTICATION_FA.md، docs/ONLINE_DETECTION_FA.md، docs/ENSEMBLE_HYBRID_FA.md، docs/CONFORMAL_UNCERTAINTY_FA.md، docs/EXPLAINABILITY_FA.md و docs/DRIFT_MONITORING_FA.md.
+
+</div>
