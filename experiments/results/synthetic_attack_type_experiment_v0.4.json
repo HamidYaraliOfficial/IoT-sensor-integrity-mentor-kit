@@ -537,7 +537,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-04T11:40:05+00:00",
-        "device_event_start": "2025-01-04T11:40:00+00:00"
+        "receive_event_end": "2025-01-04T12:39:05+00:00",
+        "device_event_start": "2025-01-04T11:40:00+00:00",
+        "device_event_end": "2025-01-04T12:39:00+00:00",
+        "predicted_event_start": "2025-01-04T11:40:05+00:00",
+        "predicted_event_end": "2025-01-04T11:40:05+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": -3540.0
       },
       {
         "event_id": "evt-replay-L2-seed45",
@@ -550,7 +556,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-04T07:30:02+00:00",
-        "device_event_start": "2025-01-04T06:30:00+00:00"
+        "receive_event_end": "2025-01-04T08:29:02+00:00",
+        "device_event_start": "2025-01-04T06:30:00+00:00",
+        "device_event_end": "2025-01-04T07:29:00+00:00",
+        "predicted_event_start": "2025-01-04T07:30:02+00:00",
+        "predicted_event_end": "2025-01-04T08:29:02+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed45",
@@ -563,7 +575,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 120.0,
         "receive_event_start": "2025-01-04T03:20:01+00:00",
-        "device_event_start": "2025-01-04T03:20:00+00:00"
+        "receive_event_end": "2025-01-04T04:19:01+00:00",
+        "device_event_start": "2025-01-04T03:20:00+00:00",
+        "device_event_end": "2025-01-04T04:19:00+00:00",
+        "predicted_event_start": "2025-01-04T03:22:01+00:00",
+        "predicted_event_end": "2025-01-04T04:19:01+00:00",
+        "start_boundary_error_seconds": 120.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-cross_sensor_inconsistency-L2-seed49",
@@ -576,7 +594,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-08T03:20:04+00:00",
-        "device_event_start": "2025-01-08T03:20:00+00:00"
+        "receive_event_end": "2025-01-08T04:19:04+00:00",
+        "device_event_start": "2025-01-08T03:20:00+00:00",
+        "device_event_end": "2025-01-08T04:19:00+00:00",
+        "predicted_event_start": "2025-01-08T03:20:04+00:00",
+        "predicted_event_end": "2025-01-08T03:20:04+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": -3540.0
       },
       {
         "event_id": "evt-spike_injection-L2-seed49",
@@ -589,7 +613,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-08T05:25:05+00:00",
-        "device_event_start": "2025-01-08T05:25:00+00:00"
+        "receive_event_end": "2025-01-08T06:23:05+00:00",
+        "device_event_start": "2025-01-08T05:25:00+00:00",
+        "device_event_end": "2025-01-08T06:23:00+00:00",
+        "predicted_event_start": "2025-01-08T05:25:05+00:00",
+        "predicted_event_end": "2025-01-08T05:25:05+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": -3480.0
       },
       {
         "event_id": "evt-replay-L2-seed49",
@@ -602,7 +632,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-08T07:30:02+00:00",
-        "device_event_start": "2025-01-08T06:30:00+00:00"
+        "receive_event_end": "2025-01-08T08:29:02+00:00",
+        "device_event_start": "2025-01-08T06:30:00+00:00",
+        "device_event_end": "2025-01-08T07:29:00+00:00",
+        "predicted_event_start": "2025-01-08T07:30:02+00:00",
+        "predicted_event_end": "2025-01-08T08:29:02+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed49",
@@ -615,7 +651,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 420.0,
         "receive_event_start": "2025-01-08T09:35:01+00:00",
-        "device_event_start": "2025-01-08T09:35:00+00:00"
+        "receive_event_end": "2025-01-08T10:34:01+00:00",
+        "device_event_start": "2025-01-08T09:35:00+00:00",
+        "device_event_end": "2025-01-08T10:34:00+00:00",
+        "predicted_event_start": "2025-01-08T09:42:01+00:00",
+        "predicted_event_end": "2025-01-08T10:34:01+00:00",
+        "start_boundary_error_seconds": 420.0,
+        "end_boundary_error_seconds": 0.0
       }
     ],
     "aggregation": "per-scenario; inter-scenario time gaps are excluded from exposure"
@@ -649,7 +691,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-04T07:30:02+00:00",
-        "device_event_start": "2025-01-04T06:30:00+00:00"
+        "receive_event_end": "2025-01-04T08:29:02+00:00",
+        "device_event_start": "2025-01-04T06:30:00+00:00",
+        "device_event_end": "2025-01-04T07:29:00+00:00",
+        "predicted_event_start": "2025-01-04T07:30:02+00:00",
+        "predicted_event_end": "2025-01-04T08:29:02+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed45",
@@ -662,7 +710,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 120.0,
         "receive_event_start": "2025-01-04T03:20:01+00:00",
-        "device_event_start": "2025-01-04T03:20:00+00:00"
+        "receive_event_end": "2025-01-04T04:19:01+00:00",
+        "device_event_start": "2025-01-04T03:20:00+00:00",
+        "device_event_end": "2025-01-04T04:19:00+00:00",
+        "predicted_event_start": "2025-01-04T03:22:01+00:00",
+        "predicted_event_end": "2025-01-04T04:19:01+00:00",
+        "start_boundary_error_seconds": 120.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-replay-L2-seed49",
@@ -675,7 +729,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 0.0,
         "receive_event_start": "2025-01-08T07:30:02+00:00",
-        "device_event_start": "2025-01-08T06:30:00+00:00"
+        "receive_event_end": "2025-01-08T08:29:02+00:00",
+        "device_event_start": "2025-01-08T06:30:00+00:00",
+        "device_event_end": "2025-01-08T07:29:00+00:00",
+        "predicted_event_start": "2025-01-08T07:30:02+00:00",
+        "predicted_event_end": "2025-01-08T08:29:02+00:00",
+        "start_boundary_error_seconds": 0.0,
+        "end_boundary_error_seconds": 0.0
       },
       {
         "event_id": "evt-sensor_freezing-L2-seed49",
@@ -688,7 +748,13 @@
         "sensor_id_correct": null,
         "detection_delay_seconds": 420.0,
         "receive_event_start": "2025-01-08T09:35:01+00:00",
-        "device_event_start": "2025-01-08T09:35:00+00:00"
+        "receive_event_end": "2025-01-08T10:34:01+00:00",
+        "device_event_start": "2025-01-08T09:35:00+00:00",
+        "device_event_end": "2025-01-08T10:34:00+00:00",
+        "predicted_event_start": "2025-01-08T09:42:01+00:00",
+        "predicted_event_end": "2025-01-08T10:34:01+00:00",
+        "start_boundary_error_seconds": 420.0,
+        "end_boundary_error_seconds": 0.0
       }
     ],
     "aggregation": "per-scenario; inter-scenario time gaps are excluded from exposure"
