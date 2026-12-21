@@ -45,6 +45,30 @@ sequenceDiagram
     API->>DB: Persist authorization audit decision
     API-->>U: 200 / 401 / 403 / 503
 
+    U->>API: POST /api/v1/admin/device-keys/reload + Bearer token
+    API->>OIDC: Verify JWT + required administrator role
+    OIDC-->>API: Verified subject + device-keys:rotate scope
+    API->>API: Enforce role allowlist + exact device-keys:rotate scope
+    API->>DB: Persist device_key_reload_requested
+    alt Intent audit persisted
+        DB-->>API: Audit committed
+        API->>K: reload_from_environment() in this process
+        K->>K: Read + validate complete key map
+        alt Candidate valid
+            K->>K: Atomic in-process key-map replacement
+            API->>DB: Persist device_key_reload_succeeded
+            DB-->>API: Result audit committed
+            API-->>U: 200 + X-Request-ID + scope=this_api_process
+        else Candidate invalid
+            K-->>API: Error; old key map retained
+            API->>DB: Persist device_key_reload_failed
+            API-->>U: 503 + old key map retained
+        end
+    else Intent audit unavailable
+        API-->>U: 503; reload was not attempted
+    end
+
     Note over U,IdP: Login, passwords, MFA, token issuance/refresh/revocation belong to the external IdP.
     Note over API,H: Device HMAC and human Bearer-token authentication are separate.
+    Note over API,K: Key reload affects only the receiving API process; there is no worker/host fan-out.
     Note over API,DB: TLS termination, KMS/Vault integration, MQTT and production operations remain deployment work.
