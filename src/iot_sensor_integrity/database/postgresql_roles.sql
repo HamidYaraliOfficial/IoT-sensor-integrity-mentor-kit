@@ -84,6 +84,20 @@ DO $runtime_grants$
 DECLARE
     object_name text;
 BEGIN
+    -- ON CONFLICT DO NOTHING needs SELECT on the unique key columns.
+    IF to_regclass('public.devices') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT (device_id) ON TABLE public.devices TO iot_integrity_app';
+    END IF;
+    IF to_regclass('public.scenarios') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT (scenario_id) ON TABLE public.scenarios TO iot_integrity_app';
+    END IF;
+    IF to_regclass('public.attack_events') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT (attack_event_id) ON TABLE public.attack_events TO iot_integrity_app';
+    END IF;
+    IF to_regclass('public.attack_event_sensors') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT (attack_event_id, sensor_id) ON TABLE public.attack_event_sensors TO iot_integrity_app';
+    END IF;
+
     FOREACH object_name IN ARRAY ARRAY[
         'sensors',
         'sensor_measurements',
