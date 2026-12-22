@@ -207,7 +207,7 @@ def test_missing_token_configuration_is_case_insensitive(tmp_path):
 
 
 def test_expected_columns_reject_names_that_duplicate_after_trimming(tmp_path):
-    source = _write_csv(tmp_path, "sensor,value\\ns1,1.0\\n")
+    source = _write_csv(tmp_path, "sensor,value\ns1,1.0\n")
     with pytest.raises(ValueError, match="unique non-empty strings"):
         profile_csv_dataset(
             source,
@@ -218,7 +218,7 @@ def test_expected_columns_reject_names_that_duplicate_after_trimming(tmp_path):
 def test_duplicate_detection_includes_cells_beyond_expected_header_width(tmp_path):
     source = _write_csv(
         tmp_path,
-        "sensor,value\\ns1,1.0,extra-a\\ns1,1.0,extra-b\\n",
+        "sensor,value\ns1,1.0,extra-a\ns1,1.0,extra-b\n",
     )
     report = profile_csv_dataset(
         source,
@@ -236,6 +236,6 @@ def test_duplicate_detection_includes_cells_beyond_expected_header_width(tmp_pat
 
 
 def test_duplicate_detection_caps_memory_bound(tmp_path):
-    source = _write_csv(tmp_path, "value\\n1\\n")
+    source = _write_csv(tmp_path, "value\n1\n")
     with pytest.raises(ValueError, match="supports max_rows up to 1000000"):
         profile_csv_dataset(source, check_duplicates=True, max_rows=1_000_001)
