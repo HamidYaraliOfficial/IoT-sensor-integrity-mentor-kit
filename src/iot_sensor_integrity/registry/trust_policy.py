@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -27,6 +28,18 @@ _ARTIFACT_SCHEMA_VERSION = 1
 _POLICY_ALGORITHM = "sensor-trust-calibration"
 _POLICY_FRAMEWORK = "native-json"
 _MAX_POLICY_BYTES = 1024 * 1024
+
+
+@dataclass(frozen=True)
+class RegisteredSensorTrustPolicy:
+    """A policy and the exact immutable Registry identity verified with it."""
+
+    policy: _CalibratedSensorTrustPolicy
+    model_name: str
+    version: str
+    sha256: str
+    dataset_fingerprint: str
+    label_policy_fingerprint: str
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -130,12 +143,12 @@ def register_sensor_trust_policy(
         )
 
 
-def load_sensor_trust_policy(
+def load_registered_sensor_trust_policy(
     registry: ModelArtifactRegistry,
     *,
     model_name: str,
     version: str,
-) -> _CalibratedSensorTrustPolicy:
+) -> RegisteredSensorTrustPolicy:
     """Verify immutable policy bytes, then strictly parse the supported schema.
 
     Hash/size/path checks are completed before JSON parsing. The bytes are
@@ -165,17 +178,15 @@ def load_sensor_trust_policy(
             "valid dataset and label-policy fingerprints"
         )
 
-    if not registry.verify(model_name, version):
-        raise ValueError(f"registered trust policy {model_name}@{version} failed SHA-256 verification")
-
     relative = record.get("artifact_path")
     if not isinstance(relative, str) or not relative:
         raise ValueError("registered trust policy artifact_path is invalid")
     relative_path = Path(relative)
     if relative_path.is_absolute() or ".." in relative_path.parts:
         raise ValueError("registered trust policy artifact_path is unsafe")
-    artifact = (registry.root / relative_path).resolve()
-    if registry.root not in artifact.parents or not artifact.is_file():
+    registry_root = Path(registry.root).resolve()
+    artifact = (registry_root / relative_path).resolve()
+    if registry_root not in artifact.parents or not artifact.is_file():
         raise ValueError("registered trust policy artifact escapes the registry root")
 
     expected_size = record.get("size_bytes")
@@ -189,6 +200,14 @@ def load_sensor_trust_policy(
         or any(character not in "0123456789abcdef" for character in expected_digest)
     ):
         raise ValueError("registered trust policy checksum metadata is invalid")
+    try:
+        actual_size = artifact.stat().st_size
+    except OSError as exc:
+        raise ValueError("registered trust policy artifact cannot be inspected") from exc
+    if actual_size != expected_size:
+        raise ValueError("registered trust policy artifact size differs from Registry metadata")
+    if not registry.verify(model_name, version):
+        raise ValueError(f"registered trust policy {model_name}@{version} failed SHA-256 verification")
 
     try:
         with artifact.open("rb") as stream:
@@ -246,4 +265,26 @@ def load_sensor_trust_policy(
         CalibratedSensorTrustPolicy,
     )
 
-    return CalibratedSensorTrustPolicy.from_dict(decoded["policy"])
+    policy = CalibratedSensorTrustPolicy.from_dict(decoded["policy"])
+    return RegisteredSensorTrustPolicy(
+        policy=policy,
+        model_name=model_name,
+        version=version,
+        sha256=expected_digest,
+        dataset_fingerprint=artifact_dataset_fingerprint,
+        label_policy_fingerprint=artifact_label_fingerprint,
+    )
+
+
+def load_sensor_trust_policy(
+    registry: ModelArtifactRegistry,
+    *,
+    model_name: str,
+    version: str,
+) -> _CalibratedSensorTrustPolicy:
+    """Load and return only the policy from a verified Registry artifact."""
+    return load_registered_sensor_trust_policy(
+        registry,
+        model_name=model_name,
+        version=version,
+    ).policy
