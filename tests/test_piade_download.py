@@ -295,3 +295,28 @@ def test_piade_redirect_handler_allows_zenodo_https_subdomain():
 def test_piade_download_rejects_non_https_or_unapproved_urls(url):
     with pytest.raises(ValueError, match="approved credential-free HTTPS"):
         piade_download._require_https_url(url)
+
+
+def test_public_piade_downloader_import_does_not_load_numpy_or_pandas():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; "
+                "from iot_sensor_integrity.evaluation import PIADE_FILES, download_piade_dataset; "
+                "assert PIADE_FILES; "
+                "assert callable(download_piade_dataset); "
+                "assert 'numpy' not in sys.modules; "
+                "assert 'pandas' not in sys.modules"
+            ),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr or result.stdout
