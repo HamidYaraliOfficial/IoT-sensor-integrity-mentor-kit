@@ -220,7 +220,7 @@ def load_registered_sensor_trust_policy(
         raise ValueError("registered trust policy artifact size differs from registry metadata")
     actual_digest = hashlib.sha256(payload).hexdigest()
     if actual_digest != expected_digest:
-        raise ValueError("registered trust policy artifact SHA-256 changed after verification")
+        raise ValueError("registered trust policy SHA-256 verification failed: artifact bytes changed")
 
     try:
         decoded = json.loads(
