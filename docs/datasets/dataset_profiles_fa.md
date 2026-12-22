@@ -143,4 +143,65 @@ HAI بر پایه تست‌بد صنعتی همراه با Hardware-in-the-Loop 
 }
 ```
 
+## ۶. ثبت نسخه Immutable و کنترل یکپارچگی
+
+پروفایل بالا می‌تواند به‌عنوان Metadata ورودی رجیستری Dataset استفاده شود. برای ثبت، یک JSON object بسازید و حداقل این فیلدها را با مقدار واقعی جایگزین کنید:
+
+~~~json
+{
+  "data_origin": "external",
+  "license": "VERIFY_BEFORE_USE",
+  "usage_rights_verified": false,
+  "provider": "REPLACE",
+  "domain": "REPLACE",
+  "source_url": null,
+  "doi": null,
+  "citation": null,
+  "download_date_utc": "YYYY-MM-DD",
+  "sensor_columns": [],
+  "actuator_columns": [],
+  "timestamp_columns": [],
+  "label_columns": [],
+  "attack_types": [],
+  "sampling_frequency": "UNKNOWN",
+  "relevance_to_sensor_tampering": "UNASSESSED",
+  "limitations": []
+}
+~~~
+
+فیلد `data_origin` باید یکی از `synthetic`، `external`، `field` یا `user_provided` باشد. مقدار License باید صریح باشد؛ اگر مشخص نیست، `unknown` بنویسید. `usage_rights_verified` به‌صورت پیش‌فرض false است و فقط پس از بررسی واقعی مجوز، Terms of Use و شرایط بازتوزیع آن را true کنید. این مقدار صرفاً اظهار ثبت‌کننده است؛ ابزار License یا DOI را اعتبارسنجی حقوقی/آنلاین نمی‌کند.
+
+### ثبت و بررسی از CLI
+
+پس از نصب پکیج، فایل خام و Metadata را ثبت کنید:
+
+~~~bash
+iot-integrity-datasets register \
+  --registry ./dataset-registry \
+  --file ./data/raw_measurements.csv \
+  --dataset-id swat-a1 \
+  --version 1.0.0 \
+  --metadata-json ./data/dataset-profile.json
+~~~
+
+سپس فهرست و جزئیات را بخوانید و Hash فایل ذخیره‌شده را بررسی کنید:
+
+~~~bash
+iot-integrity-datasets list --registry ./dataset-registry
+
+iot-integrity-datasets show \
+  --registry ./dataset-registry \
+  --dataset-id swat-a1 \
+  --version 1.0.0
+
+iot-integrity-datasets verify \
+  --registry ./dataset-registry \
+  --dataset-id swat-a1 \
+  --version 1.0.0
+~~~
+
+رجیستری فایل را در مسیر content-addressed بر اساس SHA-256 ذخیره و رکورد Metadata را در `registry.json` نگهداری می‌کند. ثبت دوبارهٔ همان شناسه/نسخه با همان bytes و Metadata idempotent است؛ تغییر bytes یا Metadata همان نسخه با خطا رد می‌شود. برای فایل یا Metadata جدید، نسخهٔ جدید تعریف کنید. فرمان Verify در صورت تغییر یا خرابی فایل کد خروج ۲ می‌دهد.
+
+رجیستری از FileLock بین‌پردازه‌ای روی همان فایل‌سیستم استفاده می‌کند؛ این یک سرویس Registry توزیع‌شده برای چند Host نیست. پوشهٔ Registry باید دسترسی نوشتن محدود، Backup و سیاست نگهداری مستقل داشته باشد. دادهٔ خام با ثبت رجیستری رمزنگاری یا Off-site نمی‌شود. فایل مبنا همچنان باید در محیط مجاز نگهداری شود و رکورد SHA-256 به‌تنهایی اثبات منشأ یا مجوز نیست.
+
 </div>
