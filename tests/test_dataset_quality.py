@@ -210,7 +210,7 @@ def test_missing_token_configuration_is_case_insensitive(tmp_path):
     assert report["missing_values"]["value"]["missing_count"] == 2
     assert report["status"] == "pass"
 
-    source_with_blank = _write_csv(tmp_path, "value\\nNA\\nunknown\\n\\n", "blank.csv")
+    source_with_blank = _write_csv(tmp_path, "value\nNA\nunknown\n\n", "blank.csv")
     blank_report = profile_csv_dataset(
         source_with_blank,
         missing_tokens=["NA", "unknown"],
