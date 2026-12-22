@@ -266,3 +266,58 @@ Hash گزارش که در کارت نوشته می‌شود، بایت‌های 
 رجیستری از FileLock بین‌پردازه‌ای روی همان فایل‌سیستم استفاده می‌کند؛ این یک سرویس Registry توزیع‌شده برای چند Host نیست. پوشهٔ Registry باید دسترسی نوشتن محدود، Backup و سیاست نگهداری مستقل داشته باشد. دادهٔ خام با ثبت رجیستری رمزنگاری یا Off-site نمی‌شود. فایل مبنا همچنان باید در محیط مجاز نگهداری شود و رکورد SHA-256 به‌تنهایی اثبات منشأ یا مجوز نیست.
 
 </div>
+
+## ۷. Manifest یکپارچگی برای دیتاست مصنوعی تولیدشده
+
+تابع `write_dataset()` در `src/iot_sensor_integrity/simulation/dataset_builder.py` بعد از نوشتن CSV و Metadata، فایل سومی با پسوند `.manifest.json` ایجاد می‌کند. قرارداد قبلی تابع حفظ شده است: همچنان فقط دو مقدار `(csv_path, metadata_path)` برمی‌گرداند و مسیر Manifest از نام CSV قابل محاسبه است.
+
+برای نمونه:
+
+~~~python
+from pathlib import Path
+from iot_sensor_integrity.simulation import write_dataset
+
+csv_path, metadata_path = write_dataset(
+    Path("data/generated"),
+    samples_per_sensor=1000,
+    seed=73,
+    level=2,
+)
+manifest_path = csv_path.with_suffix(".manifest.json")
+print(csv_path, metadata_path, manifest_path)
+~~~
+
+Manifest شامل این موارد است:
+
+- `schema_version` و نوع Manifest: `iot-sensor-integrity-synthetic-dataset`.
+- شناسه دیتاست و `data_origin` صریح؛ داده تولیدشده همچنان Synthetic است و نباید داده Plant واقعی معرفی شود.
+- پارامترهای بازتولید شامل تعداد نمونه، Seed، Level، نسخه Generator و استاندارد Timestamp.
+- برای هر دو فایل CSV و Metadata: نام فایل، اندازه دقیق به بایت و SHA-256 محاسبه‌شده با خواندن Streaming.
+- `manifest_self_hash: null`؛ فایل Manifest عمداً خودش را Hash نمی‌کند تا چرخه خودارجاعی ایجاد نشود.
+
+### کنترل مستقل Hash و اندازه فایل
+
+~~~python
+import hashlib
+import json
+from pathlib import Path
+
+csv_path = Path("data/generated/iot_sensor_integrity_L2_seed73.csv")
+metadata_path = csv_path.with_suffix(".metadata.json")
+manifest_path = csv_path.with_suffix(".manifest.json")
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+expected = {
+    "dataset_csv": csv_path,
+    "metadata_json": metadata_path,
+}
+for name, path in expected.items():
+    record = manifest["artifacts"][name]
+    assert record["size_bytes"] == path.stat().st_size
+    assert record["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+
+print("Synthetic dataset and metadata hashes are valid.")
+~~~
+
+تست `tests/test_dataset_writer_manifest.py` موارد زیر را بررسی می‌کند: وجود سه خروجی، تطبیق Dataset ID و تنظیمات با Metadata، صحت اندازه و SHA-256 هر دو فایل، خوانایی CSV و تکرارپذیری Hashها با Seed/Level یکسان. تکرارپذیری فقط در محیط و نسخه وابستگی‌های آزموده‌شده معنا دارد؛ Manifest جایگزین کنترل نسخه Python، وابستگی‌ها، مجوز یا اعتبار علمی داده نیست.
+
