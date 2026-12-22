@@ -198,12 +198,38 @@ iot-integrity-model-monitor \
 
 خروجی موفق JSON شامل `monitoring_id`، مدل/نسخه، تعداد نمونه، نرخ خروجی مثبت، latency، Alertها و معیارهای برچسب‌دار اختیاری است. خطاها عمداً فقط نوع Exception را به stderr می‌فرستند تا DSN، اطلاعات اتصال یا دادهٔ حساس در خروجی CLI افشا نشود. برای PostgreSQL این فرمان DDL یا Migration اجرا نمی‌کند؛ نصب `database` extra و اجرای قبلی Migrationها الزامی است.
 
-## ۹. تست و محدودیت‌ها
+## ۹. مشاهده تاریخچه در داشبورد Streamlit
+
+داشبورد محلی علاوه بر آزمایشگاه آفلاین، صفحهٔ «تاریخچه پایش مدل» دارد. این صفحه داده‌های ذخیره‌شده را می‌خواند و مدل را دوباره اجرا نمی‌کند.
+
+نصب و اجرای SQLite:
+
+~~~bash
+pip install -e ".[dashboard]"
+export IOT_SQLITE_PATH='./data/model-monitoring.sqlite3'
+streamlit run dashboard/app.py
+~~~
+
+در Sidebar صفحهٔ «تاریخچه پایش مدل» را انتخاب کنید. مسیر SQLite باید به فایل موجودی اشاره کند که قبلاً با فرمان `iot-integrity-model-monitor --sqlite-path ...` Snapshot در آن ذخیره شده است. این صفحه Schema یا فایل پایگاه داده را ایجاد نمی‌کند.
+
+برای PostgreSQL ابتدا Extra پایگاه داده را نیز نصب و Migrationها را اجرا کنید:
+
+~~~bash
+pip install -e ".[dashboard,database]"
+export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+streamlit run dashboard/app.py
+~~~
+
+صفحهٔ PostgreSQL فقط از Runtime Role استفاده می‌کند و متدهای SELECT را فراخوانی می‌کند. نام مدل و نسخه را می‌توان با هم فیلتر کرد؛ انتخاب تعداد Snapshot حداکثر به ۱۰۰۰ محدود است. جدول، میانگین Missing Rate، بیشینه PSI، تعداد Alert و نمودار نرخ خروجی مثبت/latency را نمایش می‌دهد.
+
+متغیرهای محیطی برای اتصال هستند و در UI چاپ نمی‌شوند. داشبورد برای اجرای محلی طراحی شده است؛ پورت Streamlit را بدون احراز هویت سازمانی و TLS در شبکه عمومی منتشر نکنید. اگر از PostgreSQL استفاده می‌کنید، دسترسی Runtime Role را به خواندن و درج ضروری محدود نگه دارید.
+
+## ۱۰. تست و محدودیت‌ها
 
 `tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد. `tests/test_model_monitor_persistence.py` ذخیره و اعتبارسنجی SQLite را بررسی می‌کند و `tests/integration/test_postgres_store.py::test_postgres_store_persists_model_monitoring_snapshots` مسیر PostgreSQL واقعی را در CI آزمایش می‌کند.
 
 **محدودیت‌های فعلی:**
-- ماژول ارزیابی، پنجره‌ای است و اجرای خودکار دائمی ندارد؛ سرویس daemon و scheduler ارائه نمی‌کند. ذخیره Snapshotهای تاریخچه در SQLite و PostgreSQL پیاده‌سازی و آزمون شده، اما نمایش تاریخچه در Dashboard و Alert Routing توزیع‌شده هنوز وجود ندارد.
+- ماژول ارزیابی، پنجره‌ای است و اجرای خودکار دائمی ندارد؛ سرویس daemon و scheduler ارائه نمی‌کند. ذخیره Snapshotهای تاریخچه در SQLite و PostgreSQL پیاده‌سازی و آزمون شده، اما تاریخچهٔ Snapshot در داشبورد محلی به‌صورت read-only نمایش داده می‌شود؛ Dashboard مرکزی/چندکاربره، کنترل دسترسی، Alert Routing توزیع‌شده و OpenTelemetry هنوز وجود ندارد.
 - PSI تغییر توزیع را تخمین می‌زند و به‌تنهایی تشخیص Concept Drift یا افت کیفیت پیش‌بینی نیست.
 - برای اثبات افت کیفیت، به برچسب واقعیِ معتبر با تأخیر قابل کنترل و ارزیابی برون‌نمونه نیاز است.
 - Threshold defaults بدون کالیبراسیون روی داده واقعی، معیار پذیرش Production محسوب نمی‌شوند.
