@@ -39,6 +39,8 @@ def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp
         }
         assert "idx_system_logs_event_time" in indexes_after_downgrade
         assert "online_monitor_states" not in inspect(engine).get_table_names()
+        assert "online_stream_states" not in inspect(engine).get_table_names()
+        assert "online_stream_events" not in inspect(engine).get_table_names()
 
         command.upgrade(config, "head")
         indexes_after_reupgrade = {
@@ -46,6 +48,8 @@ def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp
         }
         assert "idx_system_logs_event_time" in indexes_after_reupgrade
         assert "online_monitor_states" in inspect(engine).get_table_names()
+        assert "online_stream_states" in inspect(engine).get_table_names()
+        assert "online_stream_events" in inspect(engine).get_table_names()
     finally:
         engine.dispose()
 
@@ -93,6 +97,6 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
         assert preserved == "keep-me"
-        assert revision == "0003_online_monitor_state"
+        assert revision == "0004_online_stream_processing"
     finally:
         engine.dispose()

@@ -48,13 +48,15 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
             assert "detection_results" in tables
             assert "model_monitoring_snapshots" in tables
             assert "online_monitor_states" in tables
+            assert "online_stream_states" in tables
+            assert "online_stream_events" in tables
             assert "idx_system_logs_event_time" in {
                 index["name"] for index in inspect(connection).get_indexes("system_logs")
             }
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0003_online_monitor_state"
+            assert revision == "0004_online_stream_processing"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
@@ -89,6 +91,8 @@ def test_postgres_incremental_audit_index_upgrade_downgrade() -> None:
             }
             command.downgrade(config, "0002_audit_event_time_idx")
             assert "online_monitor_states" not in inspect(connection).get_table_names()
+            assert "online_stream_states" not in inspect(connection).get_table_names()
+            assert "online_stream_events" not in inspect(connection).get_table_names()
             assert "idx_system_logs_event_time" in {
                 index["name"] for index in inspect(connection).get_indexes("system_logs")
             }
@@ -145,6 +149,8 @@ def test_postgres_alembic_uses_dedicated_migration_owner_url(monkeypatch) -> Non
             assert "alembic_version" in tables
             assert "sensor_measurements" in tables
             assert "online_monitor_states" in tables
+            assert "online_stream_states" in tables
+            assert "online_stream_events" in tables
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
