@@ -112,12 +112,13 @@ def main(argv: list[str] | None = None) -> int:
             output.parent.mkdir(parents=True, exist_ok=True)
             with output.open("x", encoding="utf-8") as stream:
                 stream.write(markdown)
+            written_bytes = output.read_bytes()
             _emit(
                 {
                     "status": "card_exported",
                     "output": str(output),
-                    "sha256": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
-                    "size_bytes": len(markdown.encode("utf-8")),
+                    "sha256": hashlib.sha256(written_bytes).hexdigest(),
+                    "size_bytes": len(written_bytes),
                     "dataset_id": args.dataset_id,
                     "version": args.version,
                 }
