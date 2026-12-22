@@ -1,0 +1,176 @@
+"""Versioned, checksum-verified storage for calibrated sensor-trust policies.
+
+Policies are stored as strict JSON artifacts in ModelArtifactRegistry. The
+registry verifies file bytes; this module validates the policy schema before
+returning an executable policy object. It never uses pickle or model loaders.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from iot_sensor_integrity.detection.trust_calibration import (
+    CalibratedSensorTrustPolicy,
+)
+
+from .model_registry import ModelArtifactRegistry
+
+_POLICY_ARTIFACT_TYPE = "sensor_trust_calibration_policy"
+_POLICY_METHOD = "group_disjoint_youden_weights_platt_scaling"
+_POLICY_SCHEMA_VERSION = 1
+_POLICY_ALGORITHM = "sensor-trust-calibration"
+_POLICY_FRAMEWORK = "native-json"
+_MAX_POLICY_BYTES = 1024 * 1024
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"policy JSON contains duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"policy JSON contains unsupported numeric constant {value}")
+
+
+def register_sensor_trust_policy(
+    registry: ModelArtifactRegistry,
+    policy: CalibratedSensorTrustPolicy,
+    *,
+    model_name: str,
+    version: str,
+    dataset_fingerprint: str | None = None,
+) -> dict[str, Any]:
+    """Register a calibrated trust policy as an immutable SHA-256 JSON artifact.
+
+    The registry version is the policy identity. Re-registering the same
+    model_name/version with identical bytes and metadata is idempotent; changing
+    the policy requires a new version. Holdout metrics are stored as descriptive
+    registry metadata, not used to fit or modify the policy.
+    """
+    if not isinstance(registry, ModelArtifactRegistry):
+        raise TypeError("registry must be a ModelArtifactRegistry")
+    if not isinstance(policy, CalibratedSensorTrustPolicy):
+        raise TypeError("policy must be a CalibratedSensorTrustPolicy")
+
+    payload = json.dumps(
+        policy.to_dict(),
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    if not 0 < len(payload) <= _MAX_POLICY_BYTES:
+        raise ValueError("serialized trust policy size is outside the supported range")
+
+    holdout_metrics = dict(policy.holdout_metrics)
+    parameters = {
+        "acceptance_threshold": policy.acceptance_threshold,
+        "max_false_accept_rate": policy.max_false_accept_rate,
+        "min_trusted_recall": policy.min_trusted_recall,
+        "platt_intercept": policy.platt_intercept,
+        "platt_slope": policy.platt_slope,
+        "feature_weights": list(policy.feature_weights),
+    }
+    tags = {
+        "artifact_type": _POLICY_ARTIFACT_TYPE,
+        "policy_schema_version": _POLICY_SCHEMA_VERSION,
+        "method": _POLICY_METHOD,
+        "label_contract": "trusted-vs-untrusted-operational-label",
+        "probability_scope": "operational-label-only",
+    }
+
+    with tempfile.TemporaryDirectory(prefix="iot-trust-policy-") as directory:
+        source = Path(directory) / "sensor-trust-policy.json"
+        source.write_bytes(payload)
+        return registry.register(
+            source,
+            model_name=model_name,
+            version=version,
+            algorithm=_POLICY_ALGORITHM,
+            framework=_POLICY_FRAMEWORK,
+            metrics=holdout_metrics,
+            parameters=parameters,
+            dataset_fingerprint=dataset_fingerprint,
+            tags=tags,
+        )
+
+
+def load_sensor_trust_policy(
+    registry: ModelArtifactRegistry,
+    *,
+    model_name: str,
+    version: str,
+) -> CalibratedSensorTrustPolicy:
+    """Verify immutable policy bytes, then strictly parse the supported schema.
+
+    Hash/size/path checks are completed before JSON parsing. The bytes are
+    re-hashed after reading to close the verify-then-read replacement window.
+    Duplicate object keys, NaN/Infinity, unknown fields and unsupported schema
+    versions are rejected.
+    """
+    if not isinstance(registry, ModelArtifactRegistry):
+        raise TypeError("registry must be a ModelArtifactRegistry")
+    record = registry.get(model_name, version)
+
+    tags = record.get("tags")
+    if (
+        record.get("algorithm") != _POLICY_ALGORITHM
+        or record.get("framework") != _POLICY_FRAMEWORK
+        or not isinstance(tags, dict)
+        or tags.get("artifact_type") != _POLICY_ARTIFACT_TYPE
+        or tags.get("policy_schema_version") != _POLICY_SCHEMA_VERSION
+        or tags.get("method") != _POLICY_METHOD
+    ):
+        raise ValueError("registered artifact is not a supported sensor-trust policy")
+
+    if not registry.verify(model_name, version):
+        raise ValueError(f"registered trust policy {model_name}@{version} failed SHA-256 verification")
+
+    relative = record.get("artifact_path")
+    if not isinstance(relative, str) or not relative:
+        raise ValueError("registered trust policy artifact_path is invalid")
+    relative_path = Path(relative)
+    if relative_path.is_absolute() or ".." in relative_path.parts:
+        raise ValueError("registered trust policy artifact_path is unsafe")
+    artifact = (registry.root / relative_path).resolve()
+    if registry.root not in artifact.parents or not artifact.is_file():
+        raise ValueError("registered trust policy artifact escapes the registry root")
+
+    expected_size = record.get("size_bytes")
+    expected_digest = record.get("sha256")
+    if (
+        isinstance(expected_size, bool)
+        or not isinstance(expected_size, int)
+        or not 0 < expected_size <= _MAX_POLICY_BYTES
+        or not isinstance(expected_digest, str)
+        or len(expected_digest) != 64
+        or any(character not in "0123456789abcdef" for character in expected_digest)
+    ):
+        raise ValueError("registered trust policy checksum metadata is invalid")
+
+    try:
+        payload = artifact.read_bytes()
+    except OSError as exc:
+        raise ValueError("registered trust policy artifact cannot be read") from exc
+    if len(payload) != expected_size:
+        raise ValueError("registered trust policy artifact size differs from registry metadata")
+    actual_digest = hashlib.sha256(payload).hexdigest()
+    if actual_digest != expected_digest:
+        raise ValueError("registered trust policy artifact SHA-256 changed after verification")
+
+    try:
+        decoded = json.loads(
+            payload.decode("utf-8"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_json_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError("registered trust policy JSON is invalid") from exc
+    return CalibratedSensorTrustPolicy.from_dict(decoded)
