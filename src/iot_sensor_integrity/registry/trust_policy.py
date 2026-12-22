@@ -10,13 +10,12 @@ import hashlib
 import json
 import tempfile
 from pathlib import Path
-from typing import Any
-
-from iot_sensor_integrity.detection.trust_calibration import (
-    CalibratedSensorTrustPolicy,
-)
+from typing import TYPE_CHECKING, Any
 
 from .model_registry import ModelArtifactRegistry
+
+if TYPE_CHECKING:
+    from iot_sensor_integrity.detection.trust_calibration import CalibratedSensorTrustPolicy
 
 _POLICY_ARTIFACT_TYPE = "sensor_trust_calibration_policy"
 _POLICY_METHOD = "group_disjoint_youden_weights_platt_scaling"
@@ -56,6 +55,10 @@ def register_sensor_trust_policy(
     """
     if not isinstance(registry, ModelArtifactRegistry):
         raise TypeError("registry must be a ModelArtifactRegistry")
+    from iot_sensor_integrity.detection.trust_calibration import (
+        CalibratedSensorTrustPolicy,
+    )
+
     if not isinstance(policy, CalibratedSensorTrustPolicy):
         raise TypeError("policy must be a CalibratedSensorTrustPolicy")
     # Validate manually constructed dataclass instances with the same strict
@@ -179,4 +182,8 @@ def load_sensor_trust_policy(
         )
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise ValueError("registered trust policy JSON is invalid") from exc
+    from iot_sensor_integrity.detection.trust_calibration import (
+        CalibratedSensorTrustPolicy,
+    )
+
     return CalibratedSensorTrustPolicy.from_dict(decoded)
