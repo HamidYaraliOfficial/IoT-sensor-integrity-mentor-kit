@@ -5,10 +5,14 @@ Install optional dependencies with: pip install -e ".[dashboard]".
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
 from dashboard.detectors import METHODS, run_detector
+from dashboard.monitoring import load_monitoring_history, monitoring_history_frame
 from iot_sensor_integrity.simulation.dataset_builder import build_synthetic_dataset
 
 
@@ -37,8 +41,106 @@ def _read_uploaded(file) -> pd.DataFrame:
     return frame.sort_values(["sensor_id", sort_column]).reset_index(drop=True)
 
 
+def _render_monitoring_history() -> None:
+    st.title("تاریخچه پایش و کیفیت مدل")
+    st.caption(
+        "نمای فقط‌خواندنی از Snapshotهای ذخیره‌شده؛ این صفحه مدل را دوباره اجرا نمی‌کند."
+    )
+    backend = st.radio(
+        "منبع داده پایش",
+        ["SQLite محلی", "PostgreSQL"],
+        horizontal=True,
+    )
+    limit = st.slider("تعداد Snapshot", min_value=1, max_value=1000, value=100, step=1)
+    model_name = st.text_input("نام مدل (اختیاری)")
+    model_version = st.text_input("نسخه مدل (اختیاری)")
+    normalized_name = model_name.strip() or None
+    normalized_version = model_version.strip() or None
+    if (normalized_name is None) != (normalized_version is None):
+        st.info("برای فیلتر، نام مدل و نسخه را هر دو وارد کنید؛ در غیر این صورت هر دو را خالی بگذارید.")
+        return
+
+    try:
+        if backend == "SQLite محلی":
+            default_path = os.getenv(
+                "IOT_SQLITE_PATH",
+                "data/model-monitoring.sqlite3",
+            )
+            sqlite_path = st.text_input("مسیر فایل SQLite", value=default_path)
+            reports = load_monitoring_history(
+                sqlite_path=Path(sqlite_path).expanduser(),
+                limit=limit,
+                model_name=normalized_name,
+                model_version=normalized_version,
+            )
+        else:
+            postgres_url = os.getenv("IOT_POSTGRES_URL", "").strip()
+            if not postgres_url:
+                st.info(
+                    "برای PostgreSQL، متغیر محیطی IOT_POSTGRES_URL را با Runtime Role تنظیم کنید."
+                )
+                return
+            reports = load_monitoring_history(
+                postgres_url=postgres_url,
+                limit=limit,
+                model_name=normalized_name,
+                model_version=normalized_version,
+            )
+    except FileNotFoundError:
+        st.info(
+            "فایل پایگاه داده پیدا نشد. ابتدا یک Snapshot با "
+            "iot-integrity-model-monitor ذخیره کنید و مسیر SQLite را وارد کنید."
+        )
+        return
+    except Exception as exc:  # noqa: BLE001 - do not expose connection details
+        st.error(f"خواندن تاریخچه ناموفق بود؛ نوع خطا: {type(exc).__name__}")
+        return
+
+    frame = monitoring_history_frame(reports)
+    if frame.empty:
+        st.info("برای فیلتر و پایگاه داده انتخاب‌شده Snapshotی ثبت نشده است.")
+        return
+
+    metric_columns = st.columns(3)
+    metric_columns[0].metric("تعداد Snapshot", f"{len(frame):,}")
+    metric_columns[1].metric("نسخه‌های مدل", f"{frame[['model_name', 'model_version']].drop_duplicates().shape[0]:,}")
+    metric_columns[2].metric("هشدارهای ثبت‌شده", f"{int(frame['alert_count'].sum()):,}")
+
+    st.subheader("روند پنجره‌های ارزیابی")
+    st.dataframe(frame, use_container_width=True, hide_index=True)
+    if normalized_name is not None:
+        trend = frame.sort_values("observed_at").set_index("observed_at")
+        st.line_chart(
+            trend[["anomaly_rate", "latency_p95_ms"]],
+            use_container_width=True,
+        )
+    else:
+        st.caption("برای مشاهده نمودار روند یک مدل، نام و نسخه آن را در فیلتر وارد کنید.")
+
+    options = list(range(len(reports)))
+    selected = st.selectbox(
+        "جزئیات Snapshot",
+        options=options,
+        format_func=lambda index: (
+            f"{reports[index]['model_name']}@{reports[index]['model_version']} — "
+            f"{reports[index]['observed_at']}"
+        ),
+    )
+    st.json(reports[selected])
+    st.warning(
+        "PSI و نرخ خروجی مثبت شاخص پایش توزیع/پیش‌بینی هستند و به‌تنهایی اثبات حمله یا افت کیفیت برون‌نمونه نیستند."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="IoT Sensor Integrity Lab", page_icon="🛡️", layout="wide")
+    page = st.sidebar.radio(
+        "بخش داشبورد",
+        ["آزمایشگاه آفلاین", "تاریخچه پایش مدل"],
+    )
+    if page == "تاریخچه پایش مدل":
+        _render_monitoring_history()
+        return
     st.markdown(
         """
         <style>
