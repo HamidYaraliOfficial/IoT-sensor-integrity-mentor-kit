@@ -380,8 +380,12 @@ def _make_request_handler(
 
         def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler interface
             if not self._authorized():
-                self.send_header("WWW-Authenticate", "Bearer")
-                self._respond(401, b"unauthorized\n", "text/plain; charset=utf-8")
+                self._respond(
+                    401,
+                    b"unauthorized\n",
+                    "text/plain; charset=utf-8",
+                    extra_headers={"WWW-Authenticate": "Bearer"},
+                )
                 return
 
             route = urlsplit(self.path).path
