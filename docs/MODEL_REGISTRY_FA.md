@@ -50,6 +50,64 @@ model-registry/
             └── <sha256>.bin
 ```
 
+## ثبت و بازیابی Policy کالیبره‌شدهٔ Sensor Trust
+
+Policy کالیبره‌شده نیز به‌صورت یک Artifact JSON نسخه‌دار در همان Registry ذخیره می‌شود. هیچ فایل اجرایی، pickle یا joblib برای این نوع Artifact استفاده نمی‌شود؛ فایل JSON فقط پس از Verify کردن SHA-256 و سپس اعتبارسنجی Schema نسخه ۱ به شیء Policy تبدیل می‌شود.
+
+~~~python
+from iot_sensor_integrity.registry import (
+    ModelArtifactRegistry,
+    register_sensor_trust_policy,
+    load_sensor_trust_policy,
+)
+
+registry = ModelArtifactRegistry("artifacts/model-registry")
+
+# policy از چهار Split مستقل و Labelهای دارای Ground Truth ساخته شده است.
+record = register_sensor_trust_policy(
+    registry,
+    policy,
+    model_name="sensor-trust",
+    version="1.0.0",
+    dataset_fingerprint="<sha256-of-approved-calibration-bundle>",
+)
+
+# Verify + strict JSON/schema validation before use.
+loaded_policy = load_sensor_trust_policy(
+    registry,
+    model_name="sensor-trust",
+    version="1.0.0",
+)
+print(record["sha256"])
+~~~
+
+قواعد این مسیر:
+
+- زوج `model_name@version` immutable است؛ تغییر هر وزن، Platt parameter یا Operating Threshold مستلزم Version جدید است.
+- Metadata رجیستری، نوع Artifact، Schema Version و Method را مشخص می‌کند؛ payload Policy شامل Label Contract، Split/Group Counts، Operating Metrics، Holdout Reliability Metrics و Decision Threshold است.
+- Load ابتدا Metadata و مسیر/اندازه/Hash را بررسی می‌کند؛ سپس JSON duplicate-key و ثابت‌های عددی غیرمجاز را رد کرده و فقط Schema شناخته‌شده را می‌پذیرد.
+- امضای دیجیتال یا provenance مستقل همچنان وجود ندارد؛ کنترل Hash در برابر تغییر فایل با index معتبر است و Registry محلی باید مورد اعتماد و محافظت‌شده باشد.
+
+### اجرای آنلاین
+
+`OnlineSensorIntegrityMonitor` می‌تواند Policy تأییدشده را مستقیماً از Registry بارگذاری کند:
+
+~~~python
+from iot_sensor_integrity.detection import OnlineSensorIntegrityMonitor
+
+monitor = OnlineSensorIntegrityMonitor()
+monitor.load_trust_policy(
+    registry,
+    model_name="sensor-trust",
+    version="1.0.0",
+)
+result = monitor.predict_trust(feature_batch)
+print(result["calibrated_trust_probability"])
+print(result["trust_policy"])  # model_name, version, SHA-256
+~~~
+
+اگر Policy بارگذاری نشده باشد، Prediction با خطا متوقف می‌شود. پس از Restart نیز Policy از Snapshot متغیر جریان بازیابی نمی‌شود؛ باید همان Version دوباره از Registry Verify و Load شود. در نتیجه هویت Policy همراه هر خروجی online قابل ممیزی است. نتیجهٔ Trust فقط نسبت به Label عملیاتی کالیبره‌شده معنا دارد و اثبات صحت فیزیکی حسگر نیست.
+
 ## محدوده و الزامات استقرار
 
 این نسخه local metadata registry با قفل فایل cross-platform است؛ چند Thread/Process روی یک پوشه محلی به‌ترتیب ثبت می‌کنند و به‌روزرسانی `registry.json` با یک Lock مشترک انجام می‌شود. زمان انتظار قفل به‌صورت پیش‌فرض ۳۰ ثانیه است و در Constructor قابل تنظیم است. کنترل دسترسی رجیستری، artifact signing با کلید مستقل، SBOM، امضای provenance، promotion/rollback، deployment orchestration و retention policy در این نسخه پیاده نشده‌اند. این قفل برای Processهای روی یک میزبان و فایل‌سیستم محلی طراحی شده است؛ برای چند میزبان/چند Region به Object Storage و سرویس قفل/Metadata تراکنشی نیاز دارید. برای Production پوشه باید دسترسی محدود، backup، audit و کنترل تغییر داشته باشد.
