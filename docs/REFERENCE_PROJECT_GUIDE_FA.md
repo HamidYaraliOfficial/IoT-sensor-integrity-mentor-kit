@@ -29,7 +29,8 @@ flowchart TD
  F --> G["Point-Level metrics"]
  F --> H["Event-Level interval matching"]
  C --> I["SQLite storage"]
- G --> J["JSON experiment report"]
+ G --> J["JSON experiment report"] --> K["Human-readable Markdown report"]
+ J --> L["SHA-256 run manifest"]
  H --> J
  I --> J
 ~~~
@@ -56,13 +57,36 @@ R پنجره کالیبراسیون و x مشاهده ارزیابی است. ا�
 | dataset_metadata.json | Dataset ID، Seed، حملات، نسخه Generator و SHA-256 |
 | detector_predictions.csv | Prediction و Score روی بخش ارزیابی |
 | evaluation_report.json | معیار Point-Level و Event-Level، روش و محدودیت‌ها |
+| evaluation_report.md | گزارش قابل‌خواندن شامل تنظیمات، معیارها، وضعیت SQLite و محدودیت Detector |
+| run_manifest.json | پیکربندی اجرا و SHA-256/اندازه بایت تمام Artifactهای خروجی به‌جز خود Manifest |
 | reference_project.sqlite3 | جداول دیتابیس و Measurements |
 
 ## ۶. تفسیر گزارش
 
 - Point-Level: Precision، Recall، F1، Accuracy و نرخ هشدار کاذب نمونه‌ای.
-- Event-Level: تعداد رخداد واقعی/پیش‌بینی‌شده، کشف، Miss، False Alarm، Event-F1 و Detection Delay.
+- Event-Level: تعداد رخداد واقعی/پیش‌بینی‌شده، کشف، Miss، False Alarm، Event-F1، Detection Delay و واحد Exposure برای نرخ هشدار.
 - Database: تعداد رکورد ذخیره‌شده و Health Check.
+- Reproducibility: Seed، سطح سناریو، تعداد نمونه کالیبراسیون، آستانه، نسخه Python/NumPy/Pandas و اطلاعات Platform در بخش reproducibility گزارش JSON ثبت می‌شوند.
+- Artifact integrity: Manifest برای CSV داده، Metadata، Prediction، JSON/Markdown report و فایل SQLite، مسیر، اندازه بایت و SHA-256 ثبت می‌کند. Manifest عمداً Hash خودش را درون خود قرار نمی‌دهد تا چرخه‌ای نشود.
+- Markdown report عمداً Synthetic-only بودن آزمایش و محدودیت‌های Z-score تک‌متغیره را برجسته می‌کند؛ مقادیر گزارش‌شده شواهد عملکرد صنعتی یا میدانی نیستند.
+
+برای بررسی مستقل Hashها می‌توان از پایتون استفاده کرد:
+
+~~~bash
+python - <<'PY'
+import hashlib, json
+from pathlib import Path
+
+root = Path("artifacts/reference_project")
+manifest = json.loads((root / "run_manifest.json").read_text(encoding="utf-8"))
+for item in manifest["artifacts"].values():
+    path = Path(item["path"])
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert digest == item["sha256"], path
+    assert path.stat().st_size == item["size_bytes"], path
+print("All reference-project artifact hashes are valid.")
+PY
+~~~
 
 پیش‌بینی این نمونه نوع حمله را استنتاج نمی‌کند. نوع حمله و شناسه رخداد در CSV به‌عنوان Ground Truth مصنوعی برای ارزیابی موجودند؛ از آن‌ها ادعای Attack Classification واقعی استخراج نکنید. برای امتیاز تشخیص نوع/حسگر/زمان، یک طبقه‌بند و موتور همبستگی مستقل باید توسعه و روی Split بدون Leakage ارزیابی شوند.
 
@@ -74,7 +98,9 @@ R پنجره کالیبراسیون و x مشاهده ارزیابی است. ا�
 - [ ] کالیبراسیون پیش از اولین حمله و بدون استفاده از Label.
 - [ ] فایل پیش‌بینی مستقل.
 - [ ] Point-Level و Event-Level گزارش شده‌اند.
-- [ ] SQLite Health Check موفق و تعداد رکوردها با Dataset برابر است.
+- [ ] SQLite Health Check موفق و تعداد رکوردهای درج‌شده با Dataset برابر است.
+- [ ] گزارش Markdown و JSON تولید شده‌اند.
+- [ ] Manifest شامل Hash و اندازه فایل‌های Dataset، Metadata، Prediction، گزارش‌ها و SQLite است و همه Hashها مستقلاً Verify می‌شوند.
 - [ ] محدودیت‌های Synthetic، Univariate، Replay و Domain Shift در ارائه ذکر شده‌اند.
 
 آزمون CI این گردش در `tests/test_reference_project.py` قرار دارد. خروجی اجرای محلی را با نتایج CI یکی فرض نکنید؛ هر دو باید Artifact و Commit مشخص خود را داشته باشند.
