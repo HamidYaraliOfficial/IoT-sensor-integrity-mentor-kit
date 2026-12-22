@@ -234,6 +234,8 @@ def process_inbox_once(
             raise ValueError("archive directory must differ from inbox directory")
     if not reference.is_file():
         raise FileNotFoundError("reference CSV does not exist")
+    if reference == inbox or inbox in reference.parents:
+        raise ValueError("reference CSV must be outside the incoming inbox")
     if policy is not None and not policy.is_file():
         raise FileNotFoundError("policy JSON does not exist")
     if postgres == (database is not None):
