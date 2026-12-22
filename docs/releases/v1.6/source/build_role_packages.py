@@ -76,7 +76,8 @@ def sanitize_docx(source: Path, destination: Path, course_book: bool = False) ->
         label = paragraph.text.strip()
         if course_book and label == "تمرین و پاسخ راهبردی":
             set_paragraph_text(paragraph, "تمرین پایان فصل")
-        if label.startswith("پاسخ راهبردی:"):
+        if "پاسخ راهبردی:" in label:
+            # The DOCX builder stores this cue after a literal bullet character.
             paragraph._p.getparent().remove(paragraph._p)
             continue
         if not course_book and label == "۱۰. آزمون پایان جلسه و پاسخ تشریحی":
@@ -251,10 +252,10 @@ def build_participant_package(root: Path, temp_root: Path) -> tuple[Path, list[s
 ۵. گزارش نهایی و ارائه را با قالب‌های موجود آماده کنید.
 
 ## محتویات
-- 19_modules/: نوزده جزوه Word/PDF؛ بدون پاسخ تشریحی آزمون.
-- module_decks/: نوزده ارائه مستقل PPTX/PDF؛ بدون متن پاسخ راهبردی و یادداشت مدرس.
+- 19_modules/: نوزده جزوه Word/PDF؛ نسخه تمرین و پرسش‌های پایانی.
+- module_decks/: نوزده ارائه مستقل PPTX/PDF؛ نسخه ارائه برای شرکت‌کننده.
 - attack_guides/: شش راهنمای مستقل خانواده‌های دستکاری.
-- exercises/: تمرین‌های نوزده ماژول، بدون پاسخ‌نامه.
+- exercises/: تمرین‌های نوزده ماژول برای انجام و تحویل.
 - templates/: قالب‌های گزارش، آزمایش، دیتاست، مدل و پوشش حملات.
 - راهنماهای کتاب جامع، آزمایشگاه، کدنویسی، داده، پایگاه داده و گزارش مسابقه.
 
