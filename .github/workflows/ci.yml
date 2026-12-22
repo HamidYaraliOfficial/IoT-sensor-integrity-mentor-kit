@@ -50,22 +50,29 @@ jobs:
           python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Run unit tests
         run: pytest -q
-      - name: Dataset and PIADE branch coverage gate
-        run: >-
-          pytest -q
-          --cov=iot_sensor_integrity.registry.dataset_registry
-          --cov=iot_sensor_integrity.registry.dataset_quality
-          --cov=iot_sensor_integrity.registry.dataset_card
-          --cov=iot_sensor_integrity.registry.dataset_cli
-          --cov=iot_sensor_integrity.evaluation.piade_download
-          --cov-branch
-          --cov-report=term-missing:skip-covered
-          --cov-fail-under=75
-          tests/test_dataset_registry.py
-          tests/test_dataset_quality.py
-          tests/test_dataset_card.py
-          tests/test_dataset_registry_cli.py
-          tests/test_piade_download.py
+      - name: Dataset Registry and Quality branch coverage gate
+        run: |
+          pytest -q \
+            --cov=iot_sensor_integrity.registry.dataset_registry \
+            --cov=iot_sensor_integrity.registry.dataset_quality \
+            --cov=iot_sensor_integrity.registry.dataset_card \
+            --cov=iot_sensor_integrity.registry.dataset_cli \
+            --cov-branch \
+            --cov-report=term-missing:skip-covered \
+            --cov-fail-under=75 \
+            tests/test_dataset_registry.py \
+            tests/test_dataset_quality.py \
+            tests/test_dataset_card.py \
+            tests/test_dataset_registry_cli.py
+
+      - name: PIADE downloader branch coverage gate
+        run: |
+          pytest -q \
+            --cov=iot_sensor_integrity.evaluation.piade_download \
+            --cov-branch \
+            --cov-report=term-missing:skip-covered \
+            --cov-fail-under=75 \
+            tests/test_piade_download.py
       - name: Type-check Dataset Registry and Quality modules
         run: >-
           mypy
