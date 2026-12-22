@@ -228,12 +228,17 @@ def test_piade_downloader_rejects_non_https_or_credential_bearing_urls(
         "raw_data.csv",
         {**original, "url": url},
     )
+    monkeypatch.setattr(
+        piade_download,
+        "PIADE_ALLOWED_HOSTS",
+        frozenset({"zenodo.example.test"}),
+    )
     with pytest.raises(ValueError, match="credential-free HTTPS"):
         piade_download.download_piade_dataset(tmp_path, files=("raw_data.csv",))
     assert not list(tmp_path.glob(".*.part"))
 
 
-def test_piade_redirect_handler_rejects_downgrade_and_non_https_targets():
+def test_piade_redirect_handler_rejects_downgrade_and_untrusted_hosts():
     from urllib.request import Request
 
     handler = piade_download._HTTPSOnlyRedirectHandler()
@@ -241,7 +246,10 @@ def test_piade_redirect_handler_rejects_downgrade_and_non_https_targets():
     for destination in (
         "http://zenodo.org/records/7071747/files/raw_data.csv",
         "file:///etc/passwd",
-        "https://user:password@cdn.example.test/file.csv",
+        "https://user:password@cdn.zenodo.org/file.csv",
+        "https://attacker.example/file.csv",
+        "https://zenodo.org.attacker.example/file.csv",
+        "https://zenodo.org:8443/file.csv",
     ):
         with pytest.raises(ValueError, match="credential-free HTTPS"):
             handler.redirect_request(
@@ -254,7 +262,7 @@ def test_piade_redirect_handler_rejects_downgrade_and_non_https_targets():
             )
 
 
-def test_piade_redirect_handler_allows_https_target():
+def test_piade_redirect_handler_allows_zenodo_https_subdomain():
     from urllib.request import Request
 
     handler = piade_download._HTTPSOnlyRedirectHandler()
@@ -265,10 +273,10 @@ def test_piade_redirect_handler_allows_https_target():
         302,
         "Found",
         {},
-        "https://cdn.example.test/files/raw_data.csv",
+        "https://cdn.zenodo.org/files/raw_data.csv",
     )
     assert redirected is not None
-    assert redirected.full_url == "https://cdn.example.test/files/raw_data.csv"
+    assert redirected.full_url == "https://cdn.zenodo.org/files/raw_data.csv"
 
 
 @pytest.mark.parametrize(
@@ -284,40 +292,5 @@ def test_piade_redirect_handler_allows_https_target():
     ],
 )
 def test_piade_download_rejects_non_https_or_unapproved_urls(url):
-    with pytest.raises(ValueError, match="HTTPS on an approved Zenodo host"):
-        piade_download._validate_download_url(url)
-
-
-def test_piade_download_rejects_untrusted_redirect_before_second_connection(
-    monkeypatch,
-):
-    connections = []
-
-    class FakeConnection:
-        def __init__(self, host, *, port, timeout, context):
-            connections.append({"host": host, "port": port, "timeout": timeout})
-            self.response = FakeResponse(
-                status=302,
-                location="https://attacker.example/payload.csv",
-            )
-
-        def request(self, method, target, *, headers):
-            assert method == "GET"
-            assert target == "/records/7071747/file.csv"
-
-        def getresponse(self):
-            return self.response
-
-        def close(self):
-            pass
-
-    monkeypatch.setattr(piade_download, "HTTPSConnection", FakeConnection)
-    with pytest.raises(ValueError, match="HTTPS on an approved Zenodo host"):
-        with piade_download._open_verified_https(
-            "https://zenodo.org/records/7071747/file.csv",
-            timeout=5,
-            headers={"User-Agent": piade_download.USER_AGENT},
-        ):
-            pytest.fail("untrusted redirect must not be followed")
-
-    assert connections == [{"host": "zenodo.org", "port": 443, "timeout": 5}]
+    with pytest.raises(ValueError, match="approved credential-free HTTPS"):
+        piade_download._require_https_url(url)
