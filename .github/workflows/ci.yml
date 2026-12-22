@@ -83,7 +83,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,auth-distributed]"
       - name: Run real Redis replay and distributed rate-limit integration tests
-        run: pytest -q tests/integration/test_redis_replay_guard.py tests/integration/test_redis_rate_limiter.py
+        run: pytest -q tests/integration/test_redis_replay_guard.py tests/integration/test_redis_rate_limiter.py tests/integration/test_redis_online_stream_queue.py
       - name: Lint
         run: ruff check src tests
 
