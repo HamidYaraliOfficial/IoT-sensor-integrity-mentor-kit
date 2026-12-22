@@ -1,7 +1,9 @@
 """Tests for preparing PIADE machine-separated data for cross-device validation."""
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -176,3 +178,22 @@ def test_piade_evaluate_cli_runs_complete_cross_device_protocol(tmp_path):
     assert report["label_policy"]["meaning"] == "operational impairment, not cybersecurity attack"
     assert report["derived_inputs"]["target_measurements"]["rows"] == 28 * 3
     assert "event_f1" in report["event_metrics"]
+    assert report["outputs"]["report_markdown"] == "piade_report.md"
+    assert report["outputs"]["run_manifest"] == "piade_report_manifest.json"
+
+    markdown = (tmp_path / "piade_report.md").read_text(encoding="utf-8")
+    assert "PIADE Cross-Device Evaluation Report" in markdown
+    assert "operational impairment, not cybersecurity attack" in markdown
+
+    manifest = json.loads(
+        (tmp_path / "piade_report_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["manifest_type"] == "iot-sensor-integrity-cross-domain-evaluation"
+    assert manifest["dataset"]["raw_csv_sha256"] if "dataset" in manifest else manifest["inputs"]["raw_csv"]["sha256"]
+    assert set(manifest["inputs"]) == {"raw_csv"}
+    assert set(manifest["artifacts"]) == {"report_json", "report_markdown"}
+    for entry in [*manifest["inputs"].values(), *manifest["artifacts"].values()]:
+        artifact_path = Path(entry["path"])
+        assert artifact_path.is_file()
+        assert entry["size_bytes"] == artifact_path.stat().st_size
+        assert entry["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
