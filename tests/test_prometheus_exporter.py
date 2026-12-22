@@ -25,6 +25,7 @@ def _snapshot() -> dict:
         "redis_consumer_group_exists": True,
         "redis_dead_letter_entries": 0,
         "redis_stream_capacity": 100,
+        "model_monitoring_reports": [],
     }
 
 
@@ -105,6 +106,10 @@ def test_metrics_collector_reads_postgres_and_redis_and_closes_connections(monke
 
         def outbox_expired_lease_count(self):
             return 1
+
+        def latest_monitoring_reports(self, *, limit):
+            assert limit == 100
+            return []
 
         def close(self):
             self.closed = True
@@ -263,3 +268,45 @@ def test_non_loopback_bind_rejects_short_bearer_token(monkeypatch, capsys) -> No
         exporter.main(["--host", "0.0.0.0"])
     assert error.value.code == 2
     assert "at least 32 characters" in capsys.readouterr().err
+
+
+def test_prometheus_render_exports_model_health_without_feature_labels() -> None:
+    snapshot = _snapshot()
+    snapshot["model_monitoring_reports"] = [
+        {
+            "model_name": 'sensor"detector\\nalpha',
+            "model_version": "v1.2.0",
+            "observed_at": "2026-12-22T12:00:00+00:00",
+            "sample_count": 250,
+            "anomaly_rate": 0.12,
+            "latency_p50_ms": 8.5,
+            "latency_p95_ms": 24.0,
+            "missing_rates": {"temperature_z": 0.1, "pressure_delta": 0.2},
+            "psi_by_feature": {"temperature_z": 0.3, "pressure_delta": None},
+            "alerts": ["feature_drift:temperature_z", "missing_rate:pressure_delta"],
+            "labelled_metrics": {
+                "precision": 0.91,
+                "recall": 0.82,
+                "private_metric": 999,
+            },
+        }
+    ]
+    rendered = exporter.render_prometheus_metrics(
+        snapshot,
+        scrape_success=True,
+        last_success_timestamp=1_700_000_000.0,
+    )
+    assert 'iot_model_monitor_latest_sample_count{model_name="sensor\\"detector\\nalpha",model_version="v1.2.0"} 250' in rendered
+    assert "iot_model_monitor_latest_anomaly_rate" in rendered
+    assert "iot_model_monitor_latest_latency_p95_ms" in rendered
+    assert "iot_model_monitor_mean_missing_rate" in rendered
+    assert 'iot_model_monitor_max_feature_psi{model_name="sensor\\"detector\\nalpha",model_version="v1.2.0"} 0.3' in rendered
+    assert "iot_model_monitor_active_alerts" in rendered
+    assert 'category="feature_drift"} 1' in rendered
+    assert 'category="missing_rate"} 1' in rendered
+    assert "iot_model_monitor_labelled_precision" in rendered
+    assert "iot_model_monitor_labelled_recall" in rendered
+    assert "private_metric" not in rendered
+    assert "temperature_z" not in rendered
+    assert "pressure_delta" not in rendered
+    assert rendered.count("# HELP iot_model_monitor_alerts_by_category ") == 1
