@@ -207,6 +207,9 @@ def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsy
         def __init__(self):
             self.closed = False
 
+        def ping(self):
+            return True
+
         def close(self):
             self.closed = True
 
@@ -221,6 +224,7 @@ def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsy
             return {
                 "stream_name": "iot:test:events",
                 "consumer_group": "iot-test",
+                "consumer_group_exists": True,
                 "dead_letter_stream": "iot:test:dead",
                 "stream_entries": 5,
                 "pending_entries": 4,
@@ -292,6 +296,9 @@ def test_online_status_exits_nonzero_when_configured_threshold_is_exceeded(
             pass
 
     class FakeClient:
+        def ping(self):
+            return True
+
         def close(self):
             pass
 
@@ -304,6 +311,7 @@ def test_online_status_exits_nonzero_when_configured_threshold_is_exceeded(
 
         def status_snapshot(self):
             return {
+                "consumer_group_exists": True,
                 "pending_entries": 0,
                 "dead_letter_entries": 0,
             }
@@ -335,3 +343,59 @@ def test_online_status_rejects_negative_threshold(monkeypatch):
     with pytest.raises(SystemExit) as error:
         redis_worker.status_main(["--max-dead-letter", "-1"])
     assert error.value.code == 2
+
+
+def test_online_status_degrades_when_consumer_group_is_missing(monkeypatch, capsys):
+    import sys
+    from types import SimpleNamespace
+
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    class FakeStore:
+        def __init__(self, _url):
+            pass
+
+        def health_check(self):
+            return {"status": "ok", "postgres_version": "PostgreSQL test"}
+
+        def outbox_count(self, _status):
+            return 0
+
+        def close(self):
+            pass
+
+    class FakeClient:
+        def ping(self):
+            return True
+
+        def close(self):
+            pass
+
+    class FakeQueue:
+        def __init__(self, _client):
+            pass
+
+        def status_snapshot(self):
+            return {
+                "consumer_group_exists": False,
+                "pending_entries": 0,
+                "dead_letter_entries": 0,
+            }
+
+    monkeypatch.setattr(redis_worker, "PostgresStore", FakeStore)
+    monkeypatch.setattr(redis_worker, "_create_queue", lambda client: FakeQueue(client))
+    monkeypatch.setitem(
+        sys.modules,
+        "redis",
+        SimpleNamespace(Redis=SimpleNamespace(from_url=lambda *args, **kwargs: FakeClient())),
+    )
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://redis/db")
+
+    result = redis_worker.status_main([])
+    report = json.loads(capsys.readouterr().out)
+    assert result == 2
+    assert report["status"] == "degraded"
+    assert report["violations"] == [
+        {"metric": "consumer_group_exists", "actual": False, "expected": True}
+    ]
