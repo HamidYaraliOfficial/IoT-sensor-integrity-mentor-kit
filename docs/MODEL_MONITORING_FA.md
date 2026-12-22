@@ -121,7 +121,33 @@ store.close()
 
 اعتبارسنجی پیش از Insert اجرا می‌شود: Timestamp باید timezone-aware باشد، نرخ‌ها و تأخیرها باید finite و در محدوده باشند و JSON فیلدهای ویژگی/هشدار نباید مقدار نامعتبر داشته باشد. ثبت در هر دو Backend با Query پارامتری و یک تراکنش انجام می‌شود.
 
-## ۷. تست و محدودیت‌ها
+## ۷. خواندن Snapshotهای اخیر و Export به Prometheus
+
+دو Store متد `latest_monitoring_reports(limit=100)` را ارائه می‌کنند. این متد با رتبه‌بندی در پایگاه داده، آخرین پنجرهٔ هر زوج `model_name@model_version` را برمی‌گرداند؛ تاریخچهٔ کامل در جدول باقی می‌ماند. مقدار `limit` باید بین ۱ تا ۱۰۰۰ باشد. فیلدهای Missing Rate، PSI، Alerts و Labelled Metrics از JSON به ساختار Python تبدیل می‌شوند.
+
+~~~python
+from iot_sensor_integrity.database import PostgresStore
+
+store = PostgresStore()  # IOT_POSTGRES_URL با Runtime Role
+try:
+    latest = store.latest_monitoring_reports(limit=100)
+    for window in latest:
+        print(
+            window["model_name"],
+            window["model_version"],
+            window["observed_at"],
+            window["anomaly_rate"],
+            window["alerts"],
+        )
+finally:
+    store.close()
+~~~
+
+فرمان جداگانهٔ `iot-integrity-online-exporter` آخرین Snapshot ذخیره‌شده برای هر مدل/نسخه را نیز به Prometheus صادر می‌کند. متریک‌های مدل شامل Sample Count، Anomaly Rate، p50/p95 Latency، Age آخرین Snapshot، Mean Missing Rate، Maximum PSI، تعداد Alert و Alert Count به تفکیک دسته است. در صورت ثبت Ground Truth مستقل، برخی معیارهای برچسب‌دار معتبر مانند Precision/Recall/F1 نیز به‌صورت Whitelist صادر می‌شوند.
+
+نام Feature و متن Alert خام در Labelهای Prometheus قرار نمی‌گیرند؛ دسته‌های ثابت مانند `feature_drift` و `missing_rate` استفاده می‌شوند. Exporter دادهٔ ذخیره‌شده را می‌خواند و مدل را دوباره اجرا نمی‌کند. بنابراین تا زمانی که یک Scheduler/Daemon پنجره‌های جدید را با `store_monitoring_report` ذخیره نکند، Metricها به آخرین Snapshot موجود اشاره می‌کنند و با گذشت زمان `snapshot_age_seconds` افزایش می‌یابد.
+
+## ۸. تست و محدودیت‌ها
 
 `tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد. `tests/test_model_monitor_persistence.py` ذخیره و اعتبارسنجی SQLite را بررسی می‌کند و `tests/integration/test_postgres_store.py::test_postgres_store_persists_model_monitoring_snapshots` مسیر PostgreSQL واقعی را در CI آزمایش می‌کند.
 
@@ -130,4 +156,4 @@ store.close()
 - PSI تغییر توزیع را تخمین می‌زند و به‌تنهایی تشخیص Concept Drift یا افت کیفیت پیش‌بینی نیست.
 - برای اثبات افت کیفیت، به برچسب واقعیِ معتبر با تأخیر قابل کنترل و ارزیابی برون‌نمونه نیاز است.
 - Threshold defaults بدون کالیبراسیون روی داده واقعی، معیار پذیرش Production محسوب نمی‌شوند.
-- اتصال به Prometheus/Grafana و OpenTelemetry، scheduler/daemon، Alert Routing، داشبورد تاریخچه و هماهنگی چند Worker باقی است؛ ذخیره پنجره‌ها در SQLite/PostgreSQL موجود و CI-tested است.
+- Exporter Prometheus برای آخرین Snapshot ذخیره‌شدهٔ هر مدل/نسخه اضافه شده است؛ اما scheduler/daemon برای تولید خودکار پنجره‌ها، نمایش تاریخچه در Dashboard، OpenTelemetry/SIEM، Alert Routing و هماهنگی چند Worker هنوز باقی است. Exporter معادل اجرای دوره‌ای ModelMonitor نیست.
