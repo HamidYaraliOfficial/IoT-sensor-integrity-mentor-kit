@@ -128,6 +128,8 @@ def profile_csv_dataset(
         raise TypeError("check_duplicates must be boolean")
     if check_duplicates and max_rows is None:
         raise ValueError("check_duplicates requires max_rows to bound memory use")
+    if check_duplicates and max_rows is not None and max_rows > 1_000_000:
+        raise ValueError("check_duplicates supports max_rows up to 1000000")
     if expected_row_count is not None and (
         isinstance(expected_row_count, bool)
         or not isinstance(expected_row_count, int)
@@ -199,10 +201,9 @@ def profile_csv_dataset(
                 rows_scanned += 1
                 if len(row) != len(columns):
                     malformed_rows += 1
-                normalized = tuple(
-                    row[index].strip() if index < len(row) else ""
-                    for index in range(len(columns))
-                )
+                # Duplicate identity includes every CSV cell, even when
+                # a malformed row contains columns beyond the declared header.
+                normalized = tuple(value.strip() for value in row)
                 if seen_rows is not None:
                     if normalized in seen_rows:
                         duplicate_rows += 1
