@@ -203,3 +203,194 @@ def write_benchmark_bundle(
     }
     _write_json(manifest_path, manifest)
     return summary
+
+def write_cross_domain_report_bundle(
+    report: dict[str, Any],
+    report_json_path: Path,
+    input_paths: Mapping[str, Path],
+    *,
+    report_markdown_path: Path,
+    manifest_path: Path,
+    title: str = "Cross-Domain Evaluation Report",
+) -> dict[str, Any]:
+    """Write a provenance-aware JSON/Markdown report and input/output manifest.
+
+    Input files are hashed from disk at report time. The manifest covers every
+    input plus the JSON and Markdown outputs, but intentionally excludes itself.
+    """
+    report_json_path.parent.mkdir(parents=True, exist_ok=True)
+    report_markdown_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+
+    input_metadata: dict[str, dict[str, Any]] = {}
+    for name, path in input_paths.items():
+        if not path.is_file():
+            raise FileNotFoundError(f"Cross-domain input file does not exist: {path}")
+        input_metadata[name] = {
+            "path": str(path),
+            "sha256": sha256_file(path),
+            "size_bytes": path.stat().st_size,
+        }
+
+    report["input_files"] = input_metadata
+    report["outputs"] = {
+        "report_json": report_json_path.name,
+        "report_markdown": report_markdown_path.name,
+        "run_manifest": manifest_path.name,
+    }
+    _write_json(report_json_path, report)
+
+    lines = [
+        f"# {title}",
+        "",
+        "> This report describes one configured source-to-target evaluation. Its",
+        "> validity depends on the source/target data provenance, license, semantic",
+        "> sensor mapping, units, split policy, and the limitations stated below.",
+        "",
+        "## Evaluation scope",
+        "",
+        f"- Protocol: {_display(report.get('protocol_version'))}",
+        f"- Scope: {_display(report.get('scope'))}",
+        f"- Transfer axes: {_display(report.get('transfer_axes'))}",
+        f"- Prediction time basis: {_display(report.get('time_basis'))}",
+        f"- Ground Truth used for fit/prediction: {_display(report.get('ground_truth_used_for_fit_or_prediction'))}",
+        f"- Prediction SHA-256: {_display(report.get('prediction_sha256'))}",
+        "",
+        "## Source and target provenance",
+        "",
+        "| Field | Source | Target |",
+        "|---|---|---|",
+    ]
+    source = report.get("source", {})
+    target = report.get("target", {})
+    for key in ("dataset_id", "domain", "device_id", "license", "citation"):
+        lines.append(
+            f"| {key.replace('_', ' ')} | {_display(source.get(key))} | {_display(target.get(key))} |"
+        )
+
+    lines.extend(["", "## Point-level metrics", "", "| Metric | Value |", "|---|---:|"])
+    for key, value in report.get("point_metrics", {}).items():
+        lines.append(f"| {key.replace('_', ' ')} | {_display(value)} |")
+    lines.extend(["", "## Event-level metrics", "", "| Metric | Value |", "|---|---:|"])
+    for key, value in report.get("event_metrics", {}).items():
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            lines.append(f"| {key.replace('_', ' ')} | {_display(value)} |")
+
+    per_sensor = report.get("per_sensor", {})
+    lines.extend([
+        "",
+        "## Per-sensor transfer mapping and coverage",
+        "",
+        "| Target sensor | Source reference sensor | Reference rows | Target rows | Scored | Unscored | Point F1 |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ])
+    for sensor_id, details in sorted(per_sensor.items()):
+        metrics = details.get("point_metrics", {})
+        lines.append(
+            "| "
+            + " | ".join(
+                _display(value)
+                for value in (
+                    sensor_id,
+                    details.get("source_reference_sensor_id"),
+                    details.get("source_reference_count"),
+                    details.get("target_row_count"),
+                    details.get("scored_count"),
+                    details.get("unscored_count"),
+                    metrics.get("f1"),
+                )
+            )
+            + " |"
+        )
+
+    lines.extend([
+        "",
+        "## Sensor mapping",
+        "",
+        "| Target sensor | Source sensor |",
+        "|---|---|",
+    ])
+    for target_sensor, source_sensor in sorted(report.get("sensor_mapping", {}).items()):
+        lines.append(f"| {target_sensor} | {source_sensor} |")
+
+    if report.get("dataset"):
+        dataset = report["dataset"]
+        lines.extend(["", "## Dataset metadata", "", "| Field | Value |", "|---|---|"])
+        for key in ("name", "version", "doi", "license", "record_url", "raw_csv_rows", "raw_csv_sha256"):
+            if key in dataset:
+                lines.append(f"| {key.replace('_', ' ')} | {_display(dataset[key])} |")
+
+    if report.get("label_policy"):
+        lines.extend(["", "## Label semantics", "", "| Field | Value |", "|---|---|"])
+        for key, value in report["label_policy"].items():
+            lines.append(f"| {key.replace('_', ' ')} | {_display(value)} |")
+
+    lines.extend([
+        "",
+        "## Input-file integrity",
+        "",
+        "| Input | Path | Size (bytes) | SHA-256 |",
+        "|---|---|---:|---|",
+    ])
+    for name, metadata in input_metadata.items():
+        lines.append(
+            f"| {name} | {metadata['path']} | {metadata['size_bytes']} | {metadata['sha256']} |"
+        )
+
+    lines.extend(["", "## Limitations", ""])
+    for limitation in report.get("limitations", []):
+        lines.append(f"- {limitation}")
+    if report.get("reproducibility"):
+        lines.extend(["", "## Reproducibility configuration", "", "| Field | Value |", "|---|---|"])
+        for key, value in report["reproducibility"].items():
+            lines.append(f"| {key.replace('_', ' ')} | {_display(value)} |")
+    lines.extend([
+        "",
+        "## Output files",
+        "",
+        f"- JSON report: {report_json_path.name}",
+        f"- Markdown report: {report_markdown_path.name}",
+        f"- Run manifest: {manifest_path.name}",
+        "",
+        "The manifest stores hashes and byte sizes for all input files and both",
+        "report outputs. It intentionally does not hash itself.",
+        "",
+    ])
+    report_markdown_path.write_text("\n".join(lines), encoding="utf-8")
+
+    manifest = {
+        "schema_version": 1,
+        "manifest_type": "iot-sensor-integrity-cross-domain-evaluation",
+        "protocol_version": report.get("protocol_version"),
+        "scope": report.get("scope"),
+        "transfer_axes": report.get("transfer_axes", []),
+        "source": source,
+        "target": target,
+        "sensor_mapping": report.get("sensor_mapping", {}),
+        "time_basis": report.get("time_basis"),
+        "ground_truth_used_for_fit_or_prediction": report.get(
+            "ground_truth_used_for_fit_or_prediction"
+        ),
+        "prediction_sha256": report.get("prediction_sha256"),
+        "derived_inputs": report.get("derived_inputs", {}),
+        "reproducibility": report.get("reproducibility", {}),
+        "label_policy": report.get("label_policy", {}),
+        "inputs": input_metadata,
+        "artifacts": {
+            "report_json": {
+                "path": str(report_json_path),
+                "sha256": sha256_file(report_json_path),
+                "size_bytes": report_json_path.stat().st_size,
+            },
+            "report_markdown": {
+                "path": str(report_markdown_path),
+                "sha256": sha256_file(report_markdown_path),
+                "size_bytes": report_markdown_path.stat().st_size,
+            },
+        },
+        "manifest_self_hash": None,
+        "manifest_note": "The manifest intentionally excludes its own hash.",
+    }
+    _write_json(manifest_path, manifest)
+    return report
+
