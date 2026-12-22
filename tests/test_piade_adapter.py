@@ -189,7 +189,7 @@ def test_piade_evaluate_cli_runs_complete_cross_device_protocol(tmp_path):
         (tmp_path / "piade_report_manifest.json").read_text(encoding="utf-8")
     )
     assert manifest["manifest_type"] == "iot-sensor-integrity-cross-domain-evaluation"
-    assert manifest["dataset"]["raw_csv_sha256"] if "dataset" in manifest else manifest["inputs"]["raw_csv"]["sha256"]
+    assert manifest["dataset"]["raw_csv_sha256"] == report["dataset"]["raw_csv_sha256"]
     assert set(manifest["inputs"]) == {"raw_csv"}
     assert set(manifest["artifacts"]) == {"report_json", "report_markdown"}
     for entry in [*manifest["inputs"].values(), *manifest["artifacts"].values()]:
