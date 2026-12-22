@@ -212,7 +212,29 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'iot_integrity_app',
                             'public.online_stream_events',
                             'UPDATE'
-                        ) AS can_update_online_stream_events
+                        ) AS can_update_online_stream_events,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.online_event_outbox',
+                            'SELECT'
+                        ) AS can_read_outbox,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.online_event_outbox',
+                            'INSERT'
+                        ) AS can_insert_outbox,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.online_event_outbox',
+                            'status',
+                            'UPDATE'
+                        ) AS can_update_outbox_status,
+                        has_column_privilege(
+                            'iot_integrity_app',
+                            'public.online_event_outbox',
+                            'event_json',
+                            'UPDATE'
+                        ) AS can_update_outbox_payload
                     """
                 )
             ).mappings().one()
@@ -237,6 +259,10 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_read_online_stream_events"] is True
             assert privileges["can_insert_online_stream_events"] is True
             assert privileges["can_update_online_stream_events"] is False
+            assert privileges["can_read_outbox"] is True
+            assert privileges["can_insert_outbox"] is True
+            assert privileges["can_update_outbox_status"] is True
+            assert privileges["can_update_outbox_payload"] is False
             assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.

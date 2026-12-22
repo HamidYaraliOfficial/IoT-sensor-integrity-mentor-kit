@@ -675,3 +675,65 @@ def test_postgres_online_monitor_state_allows_only_one_concurrent_cas_writer(
     assert final is not None
     assert final["revision"] == 2
     assert final["state"] in (changed_a, changed_b)
+
+
+
+def test_postgres_measurement_audit_and_outbox_share_one_transaction(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    sensor_id = f"pg-outbox-sensor-{suffix}"
+    device_id = f"pg-outbox-device-{suffix}"
+    scenario_id = f"pg-outbox-scenario-{suffix}"
+    outbox_id = f"pg-outbox-{suffix}"
+    frame = pd.DataFrame([{
+        "timestamp": now,
+        "received_at": now,
+        "event_time": now,
+        "sensor_id": sensor_id,
+        "device_id": device_id,
+        "sensor_type": "temperature",
+        "value": 22.5,
+        "unit": "degC",
+        "sequence_number": 1,
+        "source_record_id": f"{sensor_id}:1",
+        "scenario_id": scenario_id,
+    }])
+    event = {
+        "outbox_id": outbox_id,
+        "event": {
+            "device_id": device_id,
+            "sensor_id": sensor_id,
+            "sequence_number": 1,
+            "source_record_id": f"{sensor_id}:1",
+            "value": 22.5,
+        },
+    }
+    audit = SecurityAuditEvent(
+        request_id=uuid.uuid4().hex,
+        occurred_at=now,
+        outcome="allowed",
+        reason="measurement_batch_accepted",
+        action="ingest",
+        resource="measurements",
+        actor_device_id=device_id,
+        http_status=201,
+        records_received=1,
+        records_accepted=1,
+    )
+    assert postgres_store.store_dataframe(
+        frame, security_event=audit, outbox_events=[event]
+    ) == 1
+    assert postgres_store.outbox_count("pending") >= 1
+
+    claimed = postgres_store.claim_online_event_outbox(
+        f"worker-{suffix}", limit=10, lease_seconds=60
+    )
+    selected = next(item for item in claimed if item["outbox_id"] == outbox_id)
+    assert selected["event"]["sensor_id"] == sensor_id
+    assert selected["attempt_count"] == 1
+    worker_id = f"worker-{suffix}"
+    assert postgres_store.mark_online_event_outbox_published(outbox_id, worker_id) is True
+    assert postgres_store.mark_online_event_outbox_published(outbox_id, worker_id) is False
+    assert postgres_store.outbox_count("published") >= 1
