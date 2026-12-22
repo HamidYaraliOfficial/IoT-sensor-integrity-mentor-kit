@@ -352,3 +352,12 @@ Commit 43aa49a5 با شواهد زیر آزموده شد:
 ### ۶. محدودیت‌های باقی‌مانده
 
 Outbox اتمیک بودن ثبت Measurement/Audit/پیام قابل انتشار در PostgreSQL را تأمین می‌کند، نه exactly-once انتقال Redis. Redis HA/ACL/TLS، persistence، Backup/DR، مانیتورینگ backlog، retention/partition واقعی، stress/load، throughput، latency p50/p95، failover چندمیزبانه و HIL/Gateway هنوز باید در Stage/Production تأیید شوند. اجرای PIADE خام و Dataset مستقل Cross-Domain دارای مجوز، ارزیابی مدل روی Holdout واقعی و GPU/HIL نیز باز هستند.
+
+
+## الحاقیه شواهد E2E و PostgreSQL Lease Fencing — Commit 7fe13b8d — ۲۲ دسامبر ۲۰۲۶
+
+آزمون جدید E2E در Redis واقعی، مسیر Outbox را از DB تا Detection می‌بندد: Measurement و Outbox در SQLite ذخیره می‌شوند؛ Dispatcher آن را در Redis Streams منتشر می‌کند؛ Outbox به published تغییر می‌کند؛ Detection Consumer پیام را می‌خواند، OnlineStreamProcessor را اجرا می‌کند، State و Replay Ledger را Commit و پیام را ACK می‌کند. آزمون تأیید می‌کند Redis Stream و Pending خالی شوند، State روی Sequence 11 باشد و Outbox در وضعیت published بماند. یک Poll بعدی Dispatcher نباید پیام دیگری منتشر کند.
+
+در PostgreSQL، دو اتصال مستقل با Barrier هم‌زمان برای یک Outbox Claim می‌کنند؛ دقیقاً یک Worker Lease می‌گیرد. پس از انقضای Lease، Worker دوم پیام را Reclaim می‌کند. Worker قدیمی به‌علت Lease fencing اجازهٔ Mark Published ندارد و تنها مالک جدید موفق می‌شود. آزمون Runtime Role نیز درج/Claim/Published را با حساب عملیاتی واقعی انجام می‌دهد و عدم دسترسی DELETE را تأیید می‌کند.
+
+شواهد: Python CI #51063594834، ۳۷۰ passed و ۱۸ skipped برای هر دو Python 3.11/3.12؛ API ۶۲؛ PostgreSQL ۲۴؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۱۰؛ Ruff موفق. Clean OS #51063594931 چهار Runner موفق و Gitleaks #51063594859 نیز موفق‌اند.

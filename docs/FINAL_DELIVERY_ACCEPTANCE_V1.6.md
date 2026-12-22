@@ -245,3 +245,12 @@
 - Dashboard smoke #51061240749: هفت تست موفق.
 
 **مرز پذیرش:** تحویل Redis at-least-once است. Outbox اتمیک بودن ثبت Measurement/Audit/پیام قابل انتشار را تضمین می‌کند، نه exactly-once در شبکه. HA/ACL/TLS، Backup/DR، اجرای زمان‌بندی‌شده Retention، backlog alerting، throughput/latency، failover و Gateway/HIL باید در محیط هدف پذیرفته شوند.
+
+
+## الحاقیه پذیرش آزمون‌های Outbox انتهابه‌انتها — Commit 7fe13b8d — ۲۲ دسامبر ۲۰۲۶
+
+- Redis Integration اکنون یک سناریوی کامل واقعی دارد: Outbox SQLite ثبت می‌شود، Dispatcher آن را در Redis Stream منتشر می‌کند، Outbox به published می‌رود، Detection Worker پیام را پردازش و State+Replay Ledger را Commit می‌کند و سپس Redis ACK می‌شود؛ آزمون خالی‌شدن Stream و Pending و جلوگیری از انتشار مجدد Outbox را هم بررسی می‌کند.
+- PostgreSQL integration دو Dispatcher هم‌زمان را با Barrier و اتصال‌های مستقل اجرا می‌کند؛ دقیقاً یک Lease برنده می‌شود، پس از انقضا Worker دوم Reclaim می‌کند و مالک قبلی اجازهٔ Mark Published ندارد.
+- PostgreSQL least-privilege test با Runtime Role ثبت/Claim/Published را انجام می‌دهد؛ Runtime Role اجازهٔ DELETE روی online_event_outbox ندارد.
+- Python CI #51063594834: Python 3.11/3.12 هرکدام ۳۷۰ passed و ۱۸ skipped؛ API ۶۲، PostgreSQL ۲۴، TimescaleDB ۱۵، MQTT ۲۳ و Redis ۱۰؛ Ruff موفق.
+- Clean OS #51063594931 چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51063594859 موفق.

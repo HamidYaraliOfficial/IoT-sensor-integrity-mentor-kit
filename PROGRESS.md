@@ -1537,7 +1537,7 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 - [x] صف bounded، backpressure و اتصال HMAC HTTP؛ MQTT bridge از همان مسیر HTTP استفاده می‌کند.
 - [x] HMAC nonce release برای 425/429/503 پیش از ذخیره Measurement؛ retry همان پیام با همان Nonce پس از رفع Gap در تست API سبز است.
 - [x] PostgreSQL runtime grants/Migration؛ CI کامل Python 3.11/3.12، API، PostgreSQL، Timescale، MQTT، Redis، Windows/Ubuntu و Gitleaks موفق.
-- [ ] Queue مرکزی توزیع‌شده، reorder buffer، retention/partition event ledger، real broker PKI/ACL/HA، stress/load، p50/p95 latency و HIL/Gateway profiling باز است.
+- [x] Queue مرکزی Redis Streams و Transactional Outbox با API/Dispatcher/Detection Worker، بازیابی Pending و آزمون E2E واقعی SQLite→Redis→Detector، رقابت Lease PostgreSQL و Runtime least-privilege روی CI پیاده‌سازی و آزموده شده است؛ [ ] Reorder Buffer اختصاصی چند Host، Redis/Broker Production با PKI/ACL/HA، retention/partition Ledger/DLQ، stress/load، p50/p95 latency و HIL/Gateway profiling هنوز باز هستند.
 
 ### آخرین شواهد
 - Python CI #51008674128: ۷/۷؛ هر دو Python 3.11 و 3.12 هرکدام 353 passed و 17 skipped؛ API 56، PostgreSQL 22، Timescale 15، MQTT 23، Redis 3؛ Ruff موفق.
@@ -1571,8 +1571,8 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 
 - [ ] Redis/Broker Production با ACL/TLS، persistence، replication/failover و HA واقعی.
 - [ ] Reorder Buffer و ترتیب تضمین‌شده بین چند میزبان مستقل؛ رفتار Sequence Gap در این نسخه با Pending و Retry/AUTOCLAIM مدیریت می‌شود، نه با Buffer توزیع‌شده اختصاصی.
-- [ ] Transactional Outbox برای اتمیک‌کردن ذخیره Measurement/Audit و انتشار Redis؛ فعلاً دو مرحله مستقل‌اند و Retry می‌تواند رکورد خام تکراری ایجاد کند، هرچند Replay Ledger از تغییر دوباره State Detector جلوگیری می‌کند.
-- [ ] Retention/partition/archive دفتر ثبت Replay و Dead-Letter، پایش رشد و سیاست حذف/نگهداری تأییدشده.
+- [x] Transactional Outbox برای ثبت اتمیک Measurement/Audit/پیام قابل انتشار در PostgreSQL با Migration 0005، Dispatcher Lease-based، Retry و آزمون PostgreSQL/Redis پیاده‌سازی شد؛ انتشار Redis همچنان at-least-once است و Crash پس از XADD پیش از Mark Published می‌تواند پیام تکراری بسازد، درحالی‌که Replay Ledger از تغییر دوباره State Detector جلوگیری می‌کند.
+- [x] فرمان Owner-only با Retention اجباری برای پاک‌سازی صرفاً Outboxهای published قدیمی اضافه و تست شد؛ [ ] Retention/partition/archive دفتر Replay و Dead-Letter، زمان‌بندی عملیاتی Job، پایش رشد و سیاست نگهداری تأییدشده هنوز باز هستند.
 - [ ] آزمون بار و مقیاس چندWorker؛ throughput، latency p50/p95، concurrency، failover و recovery در Stage واقعی.
 - [ ] پروفایل CPU/RAM/Power و HIL روی Gateway واقعی.
 - [ ] دریافت و اجرای دیتاست مستقل دارای مجوز و Ground Truth مرتبط با دستکاری حسگر؛ اجرای واقعی PIADE یا داده میدانی هنوز انجام نشده است.
@@ -1620,3 +1620,14 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 ### مرز تضمین
 
 Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکنش Measurement/Audit را Commit کرد، پیام قابل انتشار نیز در DB وجود دارد. Redis delivery همچنان at-least-once است؛ در صورت توقف پس از XADD و پیش از Mark Published، پیام ممکن است دوباره منتشر شود. Replay Ledger از اجرای دوباره تغییر State Detector جلوگیری می‌کند؛ ادعای exactly-once شبکه‌ای یا حذف کامل رکورد خام تکراری مطرح نیست.
+
+
+## تکمیل آزمون‌های انتهابه‌انتها و تطبیق ماتریس — Commit 7fe13b8d — ۲۲ دسامبر ۲۰۲۶
+
+- [x] آزمون واقعی Redis + SQLite Outbox + Detection Worker: ثبت Measurement/Outbox، انتشار به Redis، جلوگیری از انتشار دوباره پس از published، پردازش Event، ثبت Replay Ledger و ACK؛ پس از پردازش صف و Pending هر دو خالی‌اند.
+- [x] آزمون PostgreSQL برای دو Dispatcher هم‌زمان: دقیقاً یک Worker Lease را می‌گیرد؛ پس از انقضا Worker دوم Reclaim می‌کند؛ Worker قدیمی نمی‌تواند Outbox را published علامت بزند.
+- [x] آزمون Runtime Role روی PostgreSQL: Runtime می‌تواند Outbox را درج/Claim/Published کند؛ UPDATE payload و DELETE مجاز نیست.
+- [x] Python CI #51063594834: هر Python 3.11/3.12 برابر ۳۷۰ passed و ۱۸ skipped؛ API ۶۲، PostgreSQL ۲۴، TimescaleDB ۱۵، MQTT ۲۳، Redis ۱۰؛ Ruff موفق.
+- [x] Clean OS #51063594931: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #51063594859 موفق.
+- [ ] پذیرش Production هنوز شامل Redis HA/PKI/ACL/TLS، Backup/DR، مانیتورینگ backlog، retention عملیاتی، load/latency/failover و HIL/Gateway است.
