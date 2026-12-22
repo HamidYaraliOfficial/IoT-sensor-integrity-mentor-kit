@@ -1,11 +1,17 @@
 {
   "dataset_name": "REPLACE",
-  "dataset_version": "REPLACE",
+  "dataset_id": "REPLACE_SAFE_ID",
+  "dataset_version": "1.0.0",
+  "data_origin": "external",
   "provider": "REPLACE",
   "domain": "REPLACE",
+  "source_url": null,
+  "doi": null,
+  "citation": null,
   "download_date_utc": "YYYY-MM-DD",
   "license": "VERIFY_BEFORE_USE",
   "license_url": null,
+  "usage_rights_verified": false,
   "sensor_columns": [],
   "actuator_columns": [],
   "timestamp_columns": [],
@@ -15,5 +21,5 @@
   "raw_file_sha256": null,
   "relevance_to_sensor_tampering": "UNASSESSED",
   "limitations": [],
-  "notes": "Network intrusion labels are not automatically sensor-forgery labels."
+  "notes": "Network intrusion labels are not automatically sensor-forgery labels. Set usage_rights_verified=true only after a real license and terms review."
 }
