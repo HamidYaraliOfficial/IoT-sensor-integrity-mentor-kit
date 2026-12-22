@@ -21,6 +21,76 @@ _FEATURE_NAMES = (
     "history_reliability",
 )
 _REQUIRED_FEATURES = frozenset((*_FEATURE_NAMES, "message_authentic"))
+_POLICY_SCHEMA_VERSION = 1
+_POLICY_METHOD = "group_disjoint_youden_weights_platt_scaling"
+_LABEL_CONTRACT = {
+    "1": "trusted observation under the approved labeling protocol",
+    "0": "untrusted, compromised, invalid, or out-of-spec observation",
+}
+_PROBABILITY_SCOPE = (
+    "calibrated estimate of the supplied trusted/untrusted label only; "
+    "not proof of physical correctness or sensor authenticity"
+)
+_OPERATING_METRIC_NAMES = frozenset({
+    "accuracy", "precision", "trusted_recall", "false_accept_rate",
+    "specificity", "balanced_accuracy", "f1",
+})
+_HOLDOUT_METRIC_NAMES = frozenset({
+    "sample_count", "accuracy", "precision", "trusted_recall",
+    "false_accept_rate", "specificity", "balanced_accuracy", "f1",
+    "brier_score", "log_loss", "expected_calibration_error",
+    "maximum_calibration_error", "calibration_prevalence_brier_baseline",
+    "mean_predicted_trust_probability", "observed_trusted_rate",
+})
+
+
+def _policy_number(
+    value: Any,
+    name: str,
+    *,
+    minimum: float,
+    maximum: float,
+    minimum_exclusive: bool = False,
+) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite JSON number")
+    number = float(value)
+    lower_ok = number > minimum if minimum_exclusive else number >= minimum
+    if not isfinite(number) or not lower_ok or number > maximum:
+        left = "(" if minimum_exclusive else "["
+        raise ValueError(
+            f"{name} must lie in {left}{minimum}, {maximum}] and be finite"
+        )
+    return number
+
+
+def _policy_count(value: Any, name: str, *, minimum: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"{name} must be an integer >= {minimum}")
+    return value
+
+
+def _policy_metric_map(
+    value: Any,
+    expected_names: frozenset[str],
+    name: str,
+    *,
+    non_negative: frozenset[str] = frozenset(),
+) -> tuple[tuple[str, float], ...]:
+    if not isinstance(value, Mapping) or set(value) != expected_names:
+        raise ValueError(f"{name} must contain exactly {sorted(expected_names)}")
+    normalized: list[tuple[str, float]] = []
+    for key in sorted(expected_names):
+        if key in non_negative:
+            number = _policy_number(
+                value[key], f"{name}.{key}", minimum=0.0, maximum=1e12
+            )
+        else:
+            number = _policy_number(
+                value[key], f"{name}.{key}", minimum=0.0, maximum=1.0
+            )
+        normalized.append((key, number))
+    return tuple(normalized)
 
 
 @dataclass(frozen=True)
@@ -54,7 +124,8 @@ class CalibratedSensorTrustPolicy:
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe policy and holdout evaluation summary."""
         return {
-            "method": "group_disjoint_youden_weights_platt_scaling",
+            "schema_version": _POLICY_SCHEMA_VERSION,
+            "method": _POLICY_METHOD,
             "label_contract": {
                 "1": "trusted observation under the approved labeling protocol",
                 "0": "untrusted, compromised, invalid, or out-of-spec observation",
@@ -94,11 +165,199 @@ class CalibratedSensorTrustPolicy:
                 }
                 for count, mean_probability, observed_rate in self.reliability_bins
             ],
-            "probability_scope": (
-                "calibrated estimate of the supplied trusted/untrusted label only; "
-                "not proof of physical correctness or sensor authenticity"
-            ),
+            "probability_scope": _PROBABILITY_SCOPE,
         }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> "CalibratedSensorTrustPolicy":
+        """Reconstruct a policy only from a complete, supported JSON schema."""
+        if not isinstance(payload, Mapping):
+            raise TypeError("policy payload must be a mapping")
+        expected_fields = {
+            "schema_version", "method", "label_contract", "feature_names",
+            "feature_weights", "feature_youden_j", "feature_thresholds",
+            "authenticity_weight", "platt_intercept", "platt_slope",
+            "acceptance_threshold", "decision_rule", "max_false_accept_rate",
+            "min_trusted_recall", "sample_counts", "independent_group_counts",
+            "calibration_prevalence", "operating_metrics",
+            "uniform_weight_fallback", "holdout_metrics", "reliability_bins",
+            "probability_scope",
+        }
+        if set(payload) != expected_fields:
+            raise ValueError("policy payload has missing or unsupported fields")
+        version = payload["schema_version"]
+        if isinstance(version, bool) or version != _POLICY_SCHEMA_VERSION:
+            raise ValueError("policy schema_version is unsupported")
+        if payload["method"] != _POLICY_METHOD:
+            raise ValueError("policy method is unsupported")
+        if payload["label_contract"] != _LABEL_CONTRACT:
+            raise ValueError("policy label_contract is unsupported")
+        if payload["decision_rule"] != (
+            "calibrated_trust_probability > acceptance_threshold"
+        ):
+            raise ValueError("policy decision_rule is unsupported")
+        if payload["probability_scope"] != _PROBABILITY_SCOPE:
+            raise ValueError("policy probability_scope is unsupported")
+
+        feature_names = payload["feature_names"]
+        if not isinstance(feature_names, list) or tuple(feature_names) != _FEATURE_NAMES:
+            raise ValueError("policy feature_names are unsupported")
+
+        def numeric_list(name: str, *, minimum: float, maximum: float) -> tuple[float, ...]:
+            values = payload[name]
+            if not isinstance(values, list) or len(values) != len(_FEATURE_NAMES):
+                raise ValueError(f"policy {name} must contain four numbers")
+            return tuple(
+                _policy_number(
+                    item, f"{name}[{index}]", minimum=minimum, maximum=maximum
+                )
+                for index, item in enumerate(values)
+            )
+
+        weights = numeric_list("feature_weights", minimum=0.0, maximum=1.0)
+        if not np.isclose(sum(weights), 1.0, rtol=0.0, atol=1e-9):
+            raise ValueError("policy feature_weights must sum to one")
+        utilities = numeric_list("feature_youden_j", minimum=0.0, maximum=1.0)
+        thresholds = numeric_list("feature_thresholds", minimum=0.0, maximum=1.0)
+
+        authenticity_weight = _policy_number(
+            payload["authenticity_weight"],
+            "authenticity_weight",
+            minimum=0.25,
+            maximum=0.25,
+        )
+        intercept = _policy_number(
+            payload["platt_intercept"], "platt_intercept", minimum=-40.0, maximum=40.0
+        )
+        slope = _policy_number(
+            payload["platt_slope"], "platt_slope", minimum=0.0, maximum=100.0
+        )
+        acceptance_threshold = _policy_number(
+            payload["acceptance_threshold"],
+            "acceptance_threshold",
+            minimum=0.0,
+            maximum=1.0,
+        )
+        maximum_false_accept = _policy_number(
+            payload["max_false_accept_rate"],
+            "max_false_accept_rate",
+            minimum=0.0,
+            maximum=1.0,
+        )
+        minimum_recall = _policy_number(
+            payload["min_trusted_recall"],
+            "min_trusted_recall",
+            minimum=0.0,
+            maximum=1.0,
+        )
+        calibration_prevalence = _policy_number(
+            payload["calibration_prevalence"],
+            "calibration_prevalence",
+            minimum=0.0,
+            maximum=1.0,
+            minimum_exclusive=True,
+        )
+
+        count_names = {"weight_fit", "calibration", "operating", "holdout"}
+        raw_counts = payload["sample_counts"]
+        raw_groups = payload["independent_group_counts"]
+        if not isinstance(raw_counts, Mapping) or set(raw_counts) != count_names:
+            raise ValueError("policy sample_counts are incomplete or unsupported")
+        if not isinstance(raw_groups, Mapping) or set(raw_groups) != count_names:
+            raise ValueError("policy independent_group_counts are incomplete or unsupported")
+        counts = {
+            name: _policy_count(raw_counts[name], f"sample_counts.{name}", minimum=8)
+            for name in sorted(count_names)
+        }
+        groups = {
+            name: _policy_count(
+                raw_groups[name], f"independent_group_counts.{name}", minimum=2
+            )
+            for name in sorted(count_names)
+        }
+        if any(groups[name] > counts[name] for name in count_names):
+            raise ValueError("policy independent group counts exceed sample counts")
+
+        operating_metrics = _policy_metric_map(
+            payload["operating_metrics"],
+            _OPERATING_METRIC_NAMES,
+            "operating_metrics",
+        )
+        operating = dict(operating_metrics)
+        if operating["false_accept_rate"] > maximum_false_accept + 1e-12:
+            raise ValueError("policy operating false_accept_rate violates its constraint")
+        if operating["trusted_recall"] < minimum_recall - 1e-12:
+            raise ValueError("policy operating trusted_recall violates its constraint")
+
+        holdout_metrics = _policy_metric_map(
+            payload["holdout_metrics"],
+            _HOLDOUT_METRIC_NAMES,
+            "holdout_metrics",
+            non_negative=frozenset({"sample_count", "log_loss"}),
+        )
+        holdout = dict(holdout_metrics)
+        if holdout["sample_count"] != counts["holdout"]:
+            raise ValueError("policy holdout sample_count differs from sample_counts")
+        if holdout["log_loss"] > 1e12:
+            raise ValueError("policy holdout log_loss is outside the supported range")
+
+        raw_bins = payload["reliability_bins"]
+        if not isinstance(raw_bins, list) or not 2 <= len(raw_bins) <= 100:
+            raise ValueError("policy reliability_bins must contain between 2 and 100 bins")
+        bins: list[tuple[int, float, float]] = []
+        for index, item in enumerate(raw_bins):
+            if not isinstance(item, Mapping) or set(item) != {
+                "count", "mean_predicted_probability", "observed_trusted_rate"
+            }:
+                raise ValueError(f"policy reliability_bins[{index}] has unsupported fields")
+            count = _policy_count(item["count"], f"reliability_bins[{index}].count", minimum=0)
+            mean_probability = _policy_number(
+                item["mean_predicted_probability"],
+                f"reliability_bins[{index}].mean_predicted_probability",
+                minimum=0.0,
+                maximum=1.0,
+            )
+            observed_rate = _policy_number(
+                item["observed_trusted_rate"],
+                f"reliability_bins[{index}].observed_trusted_rate",
+                minimum=0.0,
+                maximum=1.0,
+            )
+            if count == 0 and (mean_probability != 0.0 or observed_rate != 0.0):
+                raise ValueError("empty reliability bins must have zero means")
+            bins.append((count, mean_probability, observed_rate))
+        if sum(item[0] for item in bins) != counts["holdout"]:
+            raise ValueError("policy reliability bin counts do not match holdout size")
+
+        fallback = payload["uniform_weight_fallback"]
+        if not isinstance(fallback, bool):
+            raise ValueError("policy uniform_weight_fallback must be boolean")
+
+        return cls(
+            feature_names=_FEATURE_NAMES,
+            feature_weights=weights,
+            feature_youden_j=utilities,
+            feature_thresholds=thresholds,
+            authenticity_weight=authenticity_weight,
+            platt_intercept=intercept,
+            platt_slope=slope,
+            acceptance_threshold=acceptance_threshold,
+            max_false_accept_rate=maximum_false_accept,
+            min_trusted_recall=minimum_recall,
+            n_weight_fit=counts["weight_fit"],
+            n_calibration=counts["calibration"],
+            n_operating=counts["operating"],
+            n_holdout=counts["holdout"],
+            n_weight_fit_groups=groups["weight_fit"],
+            n_calibration_groups=groups["calibration"],
+            n_operating_groups=groups["operating"],
+            n_holdout_groups=groups["holdout"],
+            calibration_prevalence=calibration_prevalence,
+            operating_metrics=operating_metrics,
+            uniform_weight_fallback=fallback,
+            holdout_metrics=holdout_metrics,
+            reliability_bins=tuple(bins),
+        )
 
 
 def _validate_binary_labels(labels: Any, n_samples: int, name: str) -> np.ndarray:
