@@ -36,6 +36,14 @@ def _string_list(value: Any, field: str) -> list[str]:
     return [item.strip() for item in value]
 
 
+def _normalize_columns(value: Sequence[str] | None, field: str) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        raise ValueError(f"{field} must be a sequence of unique non-empty strings")
+    return _string_list(list(value), field)
+
+
 def _thresholds(value: Mapping[str, Any] | None) -> dict[str, float]:
     if value is None:
         return {}
@@ -125,10 +133,10 @@ def profile_csv_dataset(
     ):
         raise ValueError("expected_row_count must be a non-negative integer")
 
-    expected = _string_list(list(expected_columns) if expected_columns is not None else None, "expected_columns")
-    required = _string_list(list(required_columns) if required_columns is not None else None, "required_columns")
-    numeric = _string_list(list(numeric_columns) if numeric_columns is not None else None, "numeric_columns")
-    timestamps = _string_list(list(timestamp_columns) if timestamp_columns is not None else None, "timestamp_columns")
+    expected = _normalize_columns(expected_columns, "expected_columns")
+    required = _normalize_columns(required_columns, "required_columns")
+    numeric = _normalize_columns(numeric_columns, "numeric_columns")
+    timestamps = _normalize_columns(timestamp_columns, "timestamp_columns")
     if missing_tokens is not None and (
         not isinstance(missing_tokens, Sequence)
         or isinstance(missing_tokens, (str, bytes))
