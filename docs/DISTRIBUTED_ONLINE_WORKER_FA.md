@@ -245,3 +245,8 @@ Exporter برای هر زوج مدل/نسخه فقط آخرین گزارش ذخ�
 CI با PostgreSQL 16 و Redis 7 رفتار نرم‌افزاری را بررسی می‌کند. این شواهد به‌تنهایی پذیرش Production را اثبات نمی‌کنند. Redis ACL/TLS، persistence، replication/failover، HA، Backup/DR، retention/partition، load/throughput، latency p50/p95، چندWorker روی میزبان‌های مستقل، مانیتورینگ و آزمون Gateway/HIL باید در محیط هدف جداگانه بررسی شوند.
 
 </div>
+
+### ارتباط احراز هویت Exporter با معماری مرکزی
+
+Bearer متغیر `IOT_METRICS_BEARER_TOKEN` فقط متعلق به HTTP Exporter است و با OIDC Access Token یا HMAC دستگاه مشترک نیست. Token برای Bind غیرمحلی الزامی و حداقل ۳۲ نویسه است؛ در صورت تنظیم، هم `/metrics` و هم `/healthz` محافظت می‌شوند. Bearer Token رمزنگاری انتقال نیست؛ برای Scrape خارج از Loopback از شبکه خصوصی یا Reverse Proxy دارای TLS استفاده کنید. جدول جامع Credentialها و مسئولیت چرخش در `AUTHENTICATION_CREDENTIALS_MATRIX.md` و معماری کامل در `AUTHENTICATION_ARCHITECTURE.md` ثبت شده‌اند.
+
