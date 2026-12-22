@@ -17,6 +17,11 @@ from typing import Any
 import numpy as np
 from filelock import FileLock, Timeout
 
+from .trust_calibration import (
+    CalibratedSensorTrustPolicy,
+    predict_sensor_trust_policy,
+)
+
 
 @dataclass(frozen=True)
 class OnlineDetectorConfig:
@@ -96,6 +101,65 @@ class OnlineSensorIntegrityMonitor:
     def __init__(self, config: OnlineDetectorConfig | None = None) -> None:
         self.config = config or OnlineDetectorConfig()
         self._states: dict[str, _SensorState] = {}
+        self._trust_policy: CalibratedSensorTrustPolicy | None = None
+        self._trust_policy_reference: dict[str, str] | None = None
+
+    @property
+    def trust_policy_reference(self) -> dict[str, str] | None:
+        """Return the immutable Registry identity of the attached trust policy."""
+        return (
+            dict(self._trust_policy_reference)
+            if self._trust_policy_reference is not None
+            else None
+        )
+
+    def load_trust_policy(
+        self,
+        registry: Any,
+        *,
+        model_name: str,
+        version: str,
+    ) -> OnlineSensorIntegrityMonitor:
+        """Verify and attach one versioned trust policy from ModelArtifactRegistry.
+
+        The online stream-state snapshot deliberately does not embed policy
+        bytes. After a process restart, load the same immutable name/version
+        again so the policy identity is explicit and checksum-verified.
+        """
+        from iot_sensor_integrity.registry.trust_policy import load_sensor_trust_policy
+
+        record = registry.get(model_name, version)
+        policy = load_sensor_trust_policy(
+            registry,
+            model_name=model_name,
+            version=version,
+        )
+        digest = record.get("sha256")
+        if (
+            not isinstance(digest, str)
+            or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+        ):
+            raise ValueError("registered trust policy has invalid SHA-256 metadata")
+        self._trust_policy = policy
+        self._trust_policy_reference = {
+            "model_name": model_name,
+            "version": version,
+            "sha256": digest,
+        }
+        return self
+
+    def predict_trust(self, features: Mapping[str, Any]) -> dict[str, Any]:
+        """Run calibrated online trust inference without labels.
+
+        A policy must first be loaded from the Registry. Authentication failure
+        remains a non-overridable hard veto inside the calibrated policy.
+        """
+        if self._trust_policy is None or self._trust_policy_reference is None:
+            raise RuntimeError("load_trust_policy(registry, model_name, version) must be called first")
+        result = predict_sensor_trust_policy(features, self._trust_policy)
+        result["trust_policy"] = dict(self._trust_policy_reference)
+        return result
 
     def state_dict(self) -> dict[str, Any]:
         """Return a versioned, JSON-compatible snapshot of baselines and stream state.
