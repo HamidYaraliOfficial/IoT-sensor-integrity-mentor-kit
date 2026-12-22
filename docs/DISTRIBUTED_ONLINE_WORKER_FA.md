@@ -164,7 +164,38 @@ iot-integrity-online-outbox-prune --retention-days 30
 
 --retention-days اجباری است و باید بر اساس نیاز Audit، قوانین نگهداری و سیاست Backup سازمان تعیین شود. فرمان فقط Outboxهای published قدیمی‌تر از Cutoff را حذف می‌کند و تعداد ردیف‌های حذف‌شده و Cutoff UTC را گزارش می‌دهد. این فرمان به‌صورت خودکار زمان‌بندی نمی‌شود؛ آن را در Job نگهداری کنترل‌شده اجرا کنید.
 
-## ۹. پایش، ظرفیت و محدودیت Production
+## ۹. پایش عملیاتی صف و Outbox
+
+فرمان `iot-integrity-online-status` یک Snapshot فقط‌خواندنی از سه بخش می‌گیرد: شمار Outbox در PostgreSQL، وضعیت Stream/Consumer Group و شمار DLQ در Redis. این فرمان با نقش Runtime اجرا می‌شود و به مجوز حذف، Migration یا تغییر payload نیاز ندارد.
+
+پیش‌نیازها: نصب Extraهای `database` و `auth-distributed`، تنظیم `IOT_POSTGRES_URL` با Runtime Role و `IOT_REDIS_URL` با مجوزهای خواندن لازم برای `PING`، `XLEN`، `XPENDING` و `XINFO GROUPS`.
+
+نمونه اجرا:
+
+~~~bash
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+IOT_REDIS_URL='rediss://...' \
+iot-integrity-online-status \
+  --max-outbox-pending 500 \
+  --max-outbox-leased 200 \
+  --max-redis-pending 500 \
+  --max-dead-letter 0
+~~~
+
+اعداد این مثال صرفاً نمونه‌اند و حد عملیاتی پیشنهادی نیستند؛ آستانه‌ها باید از SLO، نرخ ورودی، ظرفیت پایگاه داده/Redis و دوره مجاز بازیابی همان استقرار استخراج شوند. هر آستانه اختیاری است؛ اگر تعیین نشود، فرمان مقدار آن شاخص را فقط گزارش می‌کند و درباره ظرفیت آن قضاوت نمی‌کند.
+
+خروجی JSON شامل موارد زیر است:
+
+- Outbox: تعداد `pending`، `leased`، `published` و مجموع.
+- Redis Stream: طول Stream اصلی، تعداد Pending، کمینه/بیشینه شناسه Pending، تفکیک Pending بر اساس Consumer، Lag گروه در صورت پشتیبانی سرور و سقف ظرفیت.
+- Dead-Letter: تعداد پیام‌های نگهداری‌شده در Stream مربوط به DLQ.
+- آستانه‌های ارسال‌شده و فهرست نقض‌ها با مقدار واقعی و حد تعیین‌شده.
+
+وضعیت خروجی `connected` است اگر اتصال‌ها برقرار باشند و هیچ Threshold ارسال نشده باشد؛ `healthy` یعنی آستانه‌های پیکربندی‌شده رعایت شده‌اند؛ `degraded` یعنی حدی رد شده یا Consumer Group مورد انتظار وجود ندارد. کد خروج ۰ برای connected/healthy و ۲ برای degraded است. خطای اتصال یا خطای پایگاه داده نیز با خروج غیرصفر و خطای اجرایی گزارش می‌شود.
+
+فرمان پیام‌ها را نمی‌خواند، ACK نمی‌کند، Consumer Group جدید نمی‌سازد و داده‌ای را حذف نمی‌کند. برای پایش پیوسته، آن را در Job زمان‌بندی‌شده اجرا و کد خروج/JSON را به سیستم مانیتورینگ سازمان منتقل کنید؛ این ابزار به‌تنهایی سرویس ارسال ایمیل، پیامک یا SIEM نیست. در دوره استقرار اولیه، نبود Consumer Group نیز degraded محسوب می‌شود تا پردازشگری که راه‌اندازی نشده پنهان نماند.
+
+## ۱۰. پایش، ظرفیت و محدودیت Production
 
 حداقل این موارد را پایش کنید: تعداد Outboxهای pending و leased، سن قدیمی‌ترین Outbox، تعداد پیام‌های Pending در Redis، طول DLQ، نرخ Retry/Duplicate، تعداد Sequence Gap، زمان پردازش و خطاهای PostgreSQL/Redis.
 
