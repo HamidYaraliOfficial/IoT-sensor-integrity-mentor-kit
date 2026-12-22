@@ -52,6 +52,17 @@ def _split(prefix: str):
     return features, labels, groups
 
 
+def _fingerprints() -> dict[str, str]:
+    return {
+        "dataset_fingerprint": hashlib.sha256(
+            b"approved-four-split-calibration-bundle-v1"
+        ).hexdigest(),
+        "label_policy_fingerprint": hashlib.sha256(
+            b"trusted-observation-label-protocol-v1"
+        ).hexdigest(),
+    }
+
+
 def _policy() -> CalibratedSensorTrustPolicy:
     arguments = {}
     for split_name in ("weight_fit", "calibration", "operating", "holdout"):
@@ -94,6 +105,28 @@ def test_trust_policy_schema_rejects_unsupported_or_malformed_fields(mutation, m
         CalibratedSensorTrustPolicy.from_dict(payload)
 
 
+def test_trust_policy_registration_requires_data_and_label_fingerprints(tmp_path) -> None:
+    registry = ModelArtifactRegistry(tmp_path / "fingerprint-registry")
+    policy = _policy()
+    with pytest.raises(TypeError):
+        register_sensor_trust_policy(
+            registry,
+            policy,
+            model_name="sensor-trust",
+            version="1.0.0",
+        )
+    with pytest.raises(ValueError, match="label_policy_fingerprint"):
+        register_sensor_trust_policy(
+            registry,
+            policy,
+            model_name="sensor-trust",
+            version="1.0.0",
+            dataset_fingerprint=_fingerprints()["dataset_fingerprint"],
+            label_policy_fingerprint="not-a-digest",
+        )
+    assert registry.list_models() == []
+
+
 def test_registry_registration_is_immutable_and_round_trips_policy(tmp_path) -> None:
     registry = ModelArtifactRegistry(tmp_path / "model-registry")
     policy = _policy()
@@ -103,6 +136,7 @@ def test_registry_registration_is_immutable_and_round_trips_policy(tmp_path) -> 
         model_name="sensor-trust",
         version="1.0.0",
         dataset_fingerprint=hashlib.sha256(b"approved-validation-bundle").hexdigest(),
+        label_policy_fingerprint=_fingerprints()["label_policy_fingerprint"],
     )
 
     assert record["algorithm"] == "sensor-trust-calibration"
@@ -119,6 +153,7 @@ def test_registry_registration_is_immutable_and_round_trips_policy(tmp_path) -> 
         model_name="sensor-trust",
         version="1.0.0",
         dataset_fingerprint=hashlib.sha256(b"approved-validation-bundle").hexdigest(),
+        label_policy_fingerprint=_fingerprints()["label_policy_fingerprint"],
     ) == record
     assert len(registry.list_models()) == 1
 
@@ -131,6 +166,7 @@ def test_registered_policy_drives_online_prediction_without_labels(tmp_path) -> 
         policy,
         model_name="sensor-trust",
         version="2.0.0",
+        **_fingerprints(),
     )
     restored = load_sensor_trust_policy(
         registry, model_name="sensor-trust", version="2.0.0"
@@ -157,6 +193,7 @@ def test_online_monitor_loads_versioned_policy_and_emits_policy_identity(tmp_pat
         policy,
         model_name="online-trust",
         version="3.1.0",
+        **_fingerprints(),
     )
     monitor = OnlineSensorIntegrityMonitor()
 
@@ -198,6 +235,7 @@ def test_model_monitoring_persists_registered_trust_policy_identity(tmp_path) ->
         _policy(),
         model_name="monitored-trust",
         version="4.0.0",
+        **_fingerprints(),
     )
     monitor = ModelMonitor(
         "monitored-trust",
@@ -232,6 +270,7 @@ def test_online_monitor_requires_policy_reload_after_state_restore(tmp_path) -> 
         _policy(),
         model_name="online-trust",
         version="1.0.0",
+        **_fingerprints(),
     )
     monitor = OnlineSensorIntegrityMonitor().load_trust_policy(
         registry,
@@ -260,7 +299,11 @@ def test_online_monitor_requires_policy_reload_after_state_restore(tmp_path) -> 
 def test_registry_loader_fails_closed_after_policy_artifact_tampering(tmp_path) -> None:
     registry = ModelArtifactRegistry(tmp_path / "tampered-registry")
     record = register_sensor_trust_policy(
-        registry, _policy(), model_name="sensor-trust", version="1.0.0"
+        registry,
+        _policy(),
+        model_name="sensor-trust",
+        version="1.0.0",
+        **_fingerprints(),
     )
     artifact = registry.root / record["artifact_path"]
     artifact.write_bytes(artifact.read_bytes() + b"tamper")
@@ -312,10 +355,12 @@ def test_registry_loader_rejects_invalid_policy_json(tmp_path, name, payload) ->
         version="1.0.0",
         algorithm="sensor-trust-calibration",
         framework="native-json",
+        dataset_fingerprint=_fingerprints()["dataset_fingerprint"],
         tags={
             "artifact_type": "sensor_trust_calibration_policy",
             "policy_schema_version": 1,
             "method": "group_disjoint_youden_weights_platt_scaling",
+            "label_policy_fingerprint": _fingerprints()["label_policy_fingerprint"],
         },
     )
     with pytest.raises(ValueError, match="JSON|schema_version|duplicate"):
