@@ -42,7 +42,7 @@ w_i = \frac{\max(0,J_i)}{\sum_j \max(0,J_j)}
 s_{ens}(x) = \sum_i w_i s_i(x)
 \]
 
-آستانهٔ نهایی با بیشینه‌کردن Balanced Accuracy روی امتیازهای Calibration انتخاب می‌شود. در تساوی، آستانهٔ نزدیک‌تر به ۰٫۵ و سپس آستانهٔ بزرگ‌تر انتخاب می‌شود تا انتخاب deterministic باشد.
+برای هر Detector، بهترین نقطهٔ Youden J روی Scoreهای Calibration انتخاب می‌شود؛ وزن‌ها از J غیرمنفی همان نقطه محاسبه می‌شوند. آستانهٔ نهایی با بیشینه‌کردن Balanced Accuracy روی Score ترکیبی Calibration انتخاب می‌شود. در تساوی، F1 و Recall بهتر، FPR کمتر، نزدیکی به ۰٫۵ و سپس آستانهٔ بزرگ‌تر مبنای انتخاب قطعی هستند. می‌توان حداکثر FPR و حداقل Recall را نیز به‌صورت قید عملیاتی اعمال کرد؛ اگر هیچ آستانه‌ای قیود را برآورده نکند، Fit با خطا متوقف می‌شود.
 
 ## ۳. استفاده
 
@@ -64,6 +64,8 @@ calibration_labels = np.asarray([0, 0, 0, 0, 1, 1, 1, 1])
 calibration = fit_calibrated_weighted_ensemble(
     calibration_scores,
     calibration_labels,
+    max_false_positive_rate=0.05,  # قید نمونه؛ فقط بر اساس Calibration
+    min_recall=0.80,
 )
 
 test_scores = {
@@ -92,7 +94,7 @@ print(result["threshold"])
 
 ## ۵. کنترل‌ها و خروجی Calibration
 
-ساختار \`CalibratedWeightedEnsemble\` موارد زیر را نگه می‌دارد: نام Detectorها و ترتیب قطعی آن‌ها؛ وزن هر Detector؛ Youden J هر Detector؛ آستانهٔ نهایی؛ تعداد نمونه‌های Calibration؛ Balanced Accuracy روی Calibration؛ و استفاده یا عدم استفاده از Uniform Fallback.
+ساختار \`CalibratedWeightedEnsemble\` موارد زیر را نگه می‌دارد: نام Detectorها و ترتیب قطعی آن‌ها؛ وزن هر Detector؛ Youden J هر Detector؛ آستانهٔ نهایی؛ تعداد نمونه‌های Calibration؛ آستانه‌های نقطه‌ای هر Detector؛ Balanced Accuracy/Precision/Recall/F1/FPR روی Calibration؛ سیاست آستانه؛ و استفاده یا عدم استفاده از Uniform Fallback. مقادیر گزارش‌شده فقط متعلق به Calibration هستند.
 
 در Prediction، تغییر نام/تعداد Detectorها یا Score خارج از \`[0,1]\` رد می‌شود. وزن‌ها باید غیرمنفی و مجموع آن‌ها برابر ۱ باشد.
 
@@ -105,10 +107,10 @@ Balanced Accuracy انتخاب‌شده، معیار Calibration است و بر�
 ## ۷. محدودیت‌های فعلی
 
 - Score Calibration باید از قبل به \`[0,1]\` نگاشت شود؛ خود این ماژول نرمال‌ساز آموزش‌دیده ندارد.
-- وزن Youden J در نقطهٔ پایهٔ ۰٫۵ محاسبه می‌شود؛ بررسی حساسیت وزن به Operating Threshold و Class Imbalance باز است.
+- وزن Youden J با جست‌وجوی آستانه روی Calibration محاسبه می‌شود؛ با این حال کالیبراسیون مجزا، کلاس نامتوازن، اندازهٔ کافی نمونه‌ها و پایداری بین دستگاه‌ها همچنان باید در پروتکل ارزیابی گزارش شوند.
 - این نسخه از وزن‌های غیرمنفی و ثابت استفاده می‌کند؛ Online/Adaptive weights ندارد.
 - مدل به Model Registry یا API/Online Monitor متصل نشده است.
-- Calibration روی داده‌های واقعی دارای مجوز، Split ضدنشت Cross-Device/Cross-Time، ablation و مقایسه آماری هنوز لازم است.
+- قید FPR تضمین تجربی روی Test یا Production نیست؛ فقط رفتار روی Calibration را محدود می‌کند. Calibration روی داده‌های واقعی دارای مجوز، Split ضدنشت Cross-Device/Cross-Time، ablation و مقایسه آماری هنوز لازم است.
 - Uniform Fallback نباید بدون بررسی اپراتوری به‌عنوان Ensemble معتبر منتشر شود.
 
 </div>

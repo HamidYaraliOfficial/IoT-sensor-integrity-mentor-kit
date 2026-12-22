@@ -21,9 +21,15 @@ class CalibratedWeightedEnsemble:
     detector_names: tuple[str, ...]
     weights: tuple[float, ...]
     detector_youden_j: tuple[float, ...]
+    detector_thresholds: tuple[float, ...]
     threshold: float
     n_calibration: int
     calibration_balanced_accuracy: float
+    calibration_precision: float
+    calibration_recall: float
+    calibration_f1: float
+    calibration_false_positive_rate: float
+    threshold_policy: str
     uniform_weight_fallback: bool
 
 
@@ -50,8 +56,7 @@ def _validate_score_matrix(
         if (values < 0.0).any() or (values > 1.0).any():
             raise ValueError(f"scores for {name!r} must lie in [0, 1]")
         columns.append(values)
-    matrix = np.column_stack(columns)
-    return names, matrix
+    return names, np.column_stack(columns)
 
 
 def _validate_binary_labels(labels: Any, n_samples: int) -> np.ndarray:
@@ -69,43 +74,83 @@ def _validate_binary_labels(labels: Any, n_samples: int) -> np.ndarray:
     return integer
 
 
-def _balanced_accuracy(labels: np.ndarray, predictions: np.ndarray) -> float:
+def _binary_rates(labels: np.ndarray, predictions: np.ndarray) -> dict[str, float]:
     positive = labels == 1
     negative = labels == 0
-    true_positive_rate = float(np.mean(predictions[positive] == 1))
-    true_negative_rate = float(np.mean(predictions[negative] == 0))
-    return 0.5 * (true_positive_rate + true_negative_rate)
+    tp = int(np.sum(positive & (predictions == 1)))
+    fp = int(np.sum(negative & (predictions == 1)))
+    fn = int(np.sum(positive & (predictions == 0)))
+    tn = int(np.sum(negative & (predictions == 0)))
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    fpr = fp / (fp + tn) if fp + tn else 0.0
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    f1 = (
+        2.0 * precision * recall / (precision + recall)
+        if precision + recall else 0.0
+    )
+    return {
+        "precision": float(precision),
+        "recall": float(recall),
+        "f1": float(f1),
+        "false_positive_rate": float(fpr),
+        "balanced_accuracy": float(0.5 * (recall + (1.0 - fpr))),
+    }
+
+
+def _validate_rate_constraint(value: float | None, name: str) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite value in [0, 1]")
+    converted = float(value)
+    if not isfinite(converted) or not 0.0 <= converted <= 1.0:
+        raise ValueError(f"{name} must be a finite value in [0, 1]")
+    return converted
 
 
 def fit_calibrated_weighted_ensemble(
     calibration_scores: Mapping[str, Sequence[float] | np.ndarray],
     calibration_labels: Sequence[int] | np.ndarray,
+    *,
+    max_false_positive_rate: float | None = None,
+    min_recall: float | None = None,
 ) -> CalibratedWeightedEnsemble:
-    """Fit non-negative Youden-J weights and a balanced-accuracy threshold.
+    """Fit non-negative Youden-J weights and a validation-only operating threshold.
 
-    Each base detector receives weight max(TPR - FPR, 0), computed only on the
-    supplied calibration partition. If all detectors have non-positive
-    discriminative utility, uniform weights are used rather than silently
-    assigning a negative contribution. The final ensemble threshold maximizes
-    balanced accuracy over the calibration ensemble scores. Ties prefer a
-    threshold nearest 0.5 and then the higher threshold to reduce false alarms.
+    Each base detector receives weight max(best empirical TPR - FPR, 0), where
+    its operating point is selected from that detector's calibration scores.
+    The final ensemble threshold maximizes balanced accuracy on the calibration
+    partition. Optional false-positive and recall constraints are enforced on
+    that same partition; if no threshold satisfies them, fitting fails closed.
 
     The caller must keep this calibration partition separate from model
-    training and final evaluation/test data.
+    training and final evaluation/test data. Reported calibration metrics are
+    descriptive values on the calibration split, not test-performance estimates.
     """
+    maximum_fpr = _validate_rate_constraint(
+        max_false_positive_rate, "max_false_positive_rate"
+    )
+    minimum_recall = _validate_rate_constraint(min_recall, "min_recall")
     names, matrix = _validate_score_matrix(calibration_scores)
     labels = _validate_binary_labels(calibration_labels, matrix.shape[0])
     if matrix.shape[0] < 4:
         raise ValueError("at least four calibration samples are required")
 
     youden_values: list[float] = []
+    detector_thresholds: list[float] = []
     for column in range(matrix.shape[1]):
-        predictions = matrix[:, column] >= 0.5
-        positive = labels == 1
-        negative = labels == 0
-        tpr = float(np.mean(predictions[positive]))
-        fpr = float(np.mean(predictions[negative]))
-        youden_values.append(max(0.0, tpr - fpr))
+        detector_values = matrix[:, column]
+        candidates = np.unique(np.concatenate(([0.0, 1.0], detector_values)))
+        operating_points: list[tuple[float, float]] = []
+        for threshold in candidates:
+            rates = _binary_rates(labels, detector_values >= float(threshold))
+            youden_j = rates["recall"] - rates["false_positive_rate"]
+            operating_points.append((youden_j, float(threshold)))
+        best_j, best_detector_threshold = max(
+            operating_points, key=lambda item: (item[0], item[1])
+        )
+        youden_values.append(max(0.0, float(best_j)))
+        detector_thresholds.append(best_detector_threshold)
 
     total_weight = float(sum(youden_values))
     uniform_fallback = total_weight <= 1e-12
@@ -115,30 +160,57 @@ def fit_calibrated_weighted_ensemble(
         weights = np.asarray(youden_values, dtype=float) / total_weight
 
     ensemble_scores = matrix @ weights
-    candidates = np.unique(
-        np.concatenate(
-            (
-                np.asarray([0.0, 1.0]),
-                ensemble_scores,
-            )
-        )
-    )
-    scored_candidates: list[tuple[float, float, float]] = []
+    candidates = np.unique(np.concatenate(([0.0, 1.0], ensemble_scores)))
+    feasible: list[tuple[tuple[float, ...], float, dict[str, float]]] = []
     for threshold in candidates:
-        predictions = ensemble_scores >= float(threshold)
-        balanced = _balanced_accuracy(labels, predictions)
-        scored_candidates.append(
-            (balanced, -abs(float(threshold) - 0.5), float(threshold))
+        rates = _binary_rates(labels, ensemble_scores >= float(threshold))
+        if maximum_fpr is not None and rates["false_positive_rate"] > maximum_fpr:
+            continue
+        if minimum_recall is not None and rates["recall"] < minimum_recall:
+            continue
+        key = (
+            rates["balanced_accuracy"],
+            rates["f1"],
+            rates["recall"],
+            -rates["false_positive_rate"],
+            -abs(float(threshold) - 0.5),
+            float(threshold),
         )
-    best_balanced, _proximity, best_threshold = max(scored_candidates)
+        feasible.append((key, float(threshold), rates))
+    if not feasible:
+        constraints = []
+        if maximum_fpr is not None:
+            constraints.append(f"FPR <= {maximum_fpr:g}")
+        if minimum_recall is not None:
+            constraints.append(f"recall >= {minimum_recall:g}")
+        raise ValueError(
+            "no calibration threshold satisfies the requested operating constraints: "
+            + " and ".join(constraints)
+        )
+    _key, best_threshold, best_rates = max(feasible, key=lambda item: item[0])
+    if maximum_fpr is None and minimum_recall is None:
+        policy = "max_balanced_accuracy"
+    else:
+        policy_parts = []
+        if maximum_fpr is not None:
+            policy_parts.append(f"FPR<={maximum_fpr:g}")
+        if minimum_recall is not None:
+            policy_parts.append(f"recall>={minimum_recall:g}")
+        policy = "max_balanced_accuracy_subject_to_" + "_and_".join(policy_parts)
 
     return CalibratedWeightedEnsemble(
         detector_names=names,
         weights=tuple(float(value) for value in weights),
         detector_youden_j=tuple(float(value) for value in youden_values),
+        detector_thresholds=tuple(detector_thresholds),
         threshold=float(best_threshold),
         n_calibration=int(matrix.shape[0]),
-        calibration_balanced_accuracy=float(best_balanced),
+        calibration_balanced_accuracy=best_rates["balanced_accuracy"],
+        calibration_precision=best_rates["precision"],
+        calibration_recall=best_rates["recall"],
+        calibration_f1=best_rates["f1"],
+        calibration_false_positive_rate=best_rates["false_positive_rate"],
+        threshold_policy=policy,
         uniform_weight_fallback=uniform_fallback,
     )
 
@@ -169,4 +241,5 @@ def predict_calibrated_weighted_ensemble(
         "detector_names": calibration.detector_names,
         "detector_weights": calibration.weights,
         "uniform_weight_fallback": calibration.uniform_weight_fallback,
+        "threshold_policy": calibration.threshold_policy,
     }

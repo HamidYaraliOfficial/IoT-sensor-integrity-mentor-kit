@@ -103,3 +103,46 @@ def test_prediction_rejects_changed_detector_set_and_invalid_score_range() -> No
             {"strong": [0.1, 1.2], "weak": [0.2, 0.3]},
             calibration,
         )
+
+
+
+def test_false_positive_constraint_is_enforced_using_calibration_only():
+    scores, labels = _calibration_data()
+    calibration = fit_calibrated_weighted_ensemble(
+        scores,
+        labels,
+        max_false_positive_rate=0.0,
+        min_recall=0.8,
+    )
+
+    assert calibration.calibration_false_positive_rate == 0.0
+    assert calibration.calibration_recall >= 0.8
+    assert "FPR<=0" in calibration.threshold_policy
+    result = predict_calibrated_weighted_ensemble(scores, calibration)
+    assert result["threshold_policy"] == calibration.threshold_policy
+
+
+def test_infeasible_operating_constraints_fail_closed():
+    with pytest.raises(ValueError, match="no calibration threshold satisfies"):
+        fit_calibrated_weighted_ensemble(
+            {"constant": [0.4, 0.4, 0.4, 0.4]},
+            [0, 0, 1, 1],
+            max_false_positive_rate=0.0,
+            min_recall=1.0,
+        )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"max_false_positive_rate": -0.1},
+        {"max_false_positive_rate": 1.1},
+        {"max_false_positive_rate": float("nan")},
+        {"min_recall": -0.1},
+        {"min_recall": True},
+    ],
+)
+def test_operating_constraints_are_validated(kwargs):
+    scores, labels = _calibration_data()
+    with pytest.raises(ValueError, match="must be a finite value in"):
+        fit_calibrated_weighted_ensemble(scores, labels, **kwargs)
