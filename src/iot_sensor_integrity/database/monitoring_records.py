@@ -140,3 +140,42 @@ def normalize_monitoring_report(report: Any) -> dict[str, Any]:
         ),
         "created_at": created_at,
     }
+
+
+def decode_monitoring_snapshot(row: Any) -> dict[str, Any]:
+    """Decode one persisted monitoring snapshot into JSON-compatible fields."""
+    try:
+        record = dict(row)
+    except (TypeError, ValueError) as exc:
+        raise TypeError("monitoring snapshot row must be mapping-like") from exc
+
+    for field in ("missing_rates_json", "psi_by_feature_json", "alerts_json"):
+        try:
+            record[field.removesuffix("_json")] = json.loads(record.pop(field))
+        except (KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"persisted monitoring snapshot has invalid {field}") from exc
+
+    raw_labelled = record.pop("labelled_metrics_json", None)
+    if raw_labelled is None:
+        record["labelled_metrics"] = None
+    else:
+        try:
+            record["labelled_metrics"] = json.loads(raw_labelled)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("persisted monitoring snapshot has invalid labelled_metrics_json") from exc
+
+    for field in ("observed_at", "created_at"):
+        value = record.get(field)
+        if isinstance(value, datetime):
+            record[field] = value.astimezone(timezone.utc).isoformat()
+        elif value is not None:
+            timestamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            if timestamp.tzinfo is None:
+                raise ValueError(f"persisted monitoring snapshot {field} is timezone-naive")
+            record[field] = timestamp.astimezone(timezone.utc).isoformat()
+
+    for field in ("anomaly_rate", "latency_p50_ms", "latency_p95_ms"):
+        record[field] = float(record[field])
+    record["sample_count"] = int(record["sample_count"])
+    record["monitoring_id"] = int(record["monitoring_id"])
+    return record
