@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+import pandas as pd
+
 
 def sha256_file(path: Path) -> str:
     """Return a streaming SHA-256 digest without loading the complete file."""
@@ -35,6 +37,109 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
         json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
+
+
+def write_generated_dataset_bundle(
+    data: Any,
+    output_csv_path: Path,
+    *,
+    run_configuration: Mapping[str, Any],
+    generator_version: str = "0.2.0",
+) -> dict[str, Any]:
+    """Write synthetic CLI data, metadata, and a hash manifest.
+
+    The output CSV path remains the caller's primary artifact. Sibling
+    .metadata.json and .manifest.json files describe its provenance,
+    generation configuration, attack events, byte size, and SHA-256.
+    """
+    output_csv_path = output_csv_path.expanduser().resolve()
+    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    metadata_path = output_csv_path.with_suffix(".metadata.json")
+    manifest_path = output_csv_path.with_suffix(".manifest.json")
+
+    data.to_csv(output_csv_path, index=False)
+    dataset_sha256 = sha256_file(output_csv_path)
+
+    attack_records: list[dict[str, Any]] = []
+    if {"label", "attack_event_id", "attack_type", "sensor_id"}.issubset(data.columns):
+        labeled = data.loc[
+            data["label"].astype(int).eq(1),
+            ["attack_event_id", "attack_type", "sensor_id"],
+        ].drop_duplicates()
+        for row in labeled.sort_values(
+            ["attack_event_id", "sensor_id"], kind="stable"
+        ).itertuples(index=False):
+            event_id = str(row.attack_event_id)
+            event_rows = data.loc[data["attack_event_id"].astype(str) == event_id]
+            event_times = (
+                pd.to_datetime(event_rows["event_time"], utc=True, errors="coerce")
+                if "event_time" in event_rows.columns
+                else pd.Series(dtype="datetime64[ns, UTC]")
+            )
+            attack_records.append({
+                "attack_event_id": event_id,
+                "attack_type": str(row.attack_type),
+                "sensor_id": str(row.sensor_id),
+                "point_count": int(len(event_rows)),
+                "start_time": event_times.min().isoformat() if not event_times.empty else None,
+                "end_time": event_times.max().isoformat() if not event_times.empty else None,
+            })
+
+    metadata = {
+        "schema_version": 1,
+        "dataset_id": f"iot-sensor-integrity-generated-{dataset_sha256[:16]}",
+        "generator_version": generator_version,
+        "data_origin": "synthetic educational data; not a physical plant measurement",
+        "timestamp_standard": "UTC",
+        "run_configuration": dict(run_configuration),
+        "row_count": int(len(data)),
+        "sensor_count": int(data["sensor_id"].nunique()) if "sensor_id" in data.columns else None,
+        "sensor_ids": sorted(str(value) for value in data["sensor_id"].dropna().unique())
+        if "sensor_id" in data.columns else [],
+        "sensor_types": sorted(str(value) for value in data["sensor_type"].dropna().unique())
+        if "sensor_type" in data.columns else [],
+        "label_distribution": {
+            str(key): int(value)
+            for key, value in data["label"].value_counts(dropna=False).items()
+        } if "label" in data.columns else {},
+        "attack_records": attack_records,
+        "csv_sha256": dataset_sha256,
+        "csv_size_bytes": output_csv_path.stat().st_size,
+    }
+    _write_json(metadata_path, metadata)
+
+    manifest = {
+        "schema_version": 1,
+        "manifest_type": "iot-sensor-integrity-cli-generated-dataset",
+        "dataset_id": metadata["dataset_id"],
+        "data_origin": metadata["data_origin"],
+        "generator_version": generator_version,
+        "run_configuration": dict(run_configuration),
+        "artifacts": {
+            "dataset_csv": {
+                "path": output_csv_path.name,
+                "sha256": sha256_file(output_csv_path),
+                "size_bytes": output_csv_path.stat().st_size,
+            },
+            "metadata_json": {
+                "path": metadata_path.name,
+                "sha256": sha256_file(metadata_path),
+                "size_bytes": metadata_path.stat().st_size,
+            },
+        },
+        "manifest_self_hash": None,
+        "manifest_note": "The manifest intentionally excludes its own hash.",
+    }
+    _write_json(manifest_path, manifest)
+    return {
+        "dataset_csv": str(output_csv_path),
+        "metadata_json": str(metadata_path),
+        "manifest_json": str(manifest_path),
+        "dataset_id": metadata["dataset_id"],
+        "rows": metadata["row_count"],
+        "sensors": metadata["sensor_count"],
+        "csv_sha256": dataset_sha256,
+    }
 
 
 def write_benchmark_bundle(
