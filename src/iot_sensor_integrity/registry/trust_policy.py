@@ -58,9 +58,12 @@ def register_sensor_trust_policy(
         raise TypeError("registry must be a ModelArtifactRegistry")
     if not isinstance(policy, CalibratedSensorTrustPolicy):
         raise TypeError("policy must be a CalibratedSensorTrustPolicy")
+    # Validate manually constructed dataclass instances with the same strict
+    # contract used by the loader before any artifact is written.
+    validated_policy = CalibratedSensorTrustPolicy.from_dict(policy.to_dict())
 
     payload = json.dumps(
-        policy.to_dict(),
+        validated_policy.to_dict(),
         ensure_ascii=False,
         allow_nan=False,
         sort_keys=True,
@@ -156,9 +159,12 @@ def load_sensor_trust_policy(
         raise ValueError("registered trust policy checksum metadata is invalid")
 
     try:
-        payload = artifact.read_bytes()
+        with artifact.open("rb") as stream:
+            payload = stream.read(_MAX_POLICY_BYTES + 1)
     except OSError as exc:
         raise ValueError("registered trust policy artifact cannot be read") from exc
+    if len(payload) > _MAX_POLICY_BYTES:
+        raise ValueError("registered trust policy artifact exceeds the size limit")
     if len(payload) != expected_size:
         raise ValueError("registered trust policy artifact size differs from registry metadata")
     actual_digest = hashlib.sha256(payload).hexdigest()
