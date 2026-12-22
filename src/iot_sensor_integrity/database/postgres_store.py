@@ -16,6 +16,15 @@ import numpy as np
 import pandas as pd
 
 from .monitoring_records import normalize_monitoring_report
+from .online_stream_records import (
+    OnlineStreamSequenceConflictError,
+    OnlineStreamStateConflictError,
+    decode_online_stream_event,
+    decode_online_stream_state,
+    prepare_online_stream_event,
+    prepare_online_stream_state,
+)
+
 from .online_state_records import (
     OnlineMonitorStateConflictError,
     decode_online_monitor_state,
@@ -90,6 +99,8 @@ class PostgresStore:
             "system_logs",
             "model_monitoring_snapshots",
             "online_monitor_states",
+            "online_stream_states",
+            "online_stream_events",
         )
         with self._engine.connect() as connection:
             version = connection.execute(
@@ -109,6 +120,8 @@ class PostgresStore:
                         AND to_regclass('public.system_logs') IS NOT NULL
                         AND to_regclass('public.model_monitoring_snapshots') IS NOT NULL
                         AND to_regclass('public.online_monitor_states') IS NOT NULL
+                        AND to_regclass('public.online_stream_states') IS NOT NULL
+                        AND to_regclass('public.online_stream_events') IS NOT NULL
                     """
                 )
             ).scalar_one()
@@ -616,6 +629,178 @@ class PostgresStore:
             state_sha256=str(row["state_sha256"]).strip(),
             updated_at=row["updated_at"],
         )
+
+
+    def create_online_stream_state(
+        self,
+        stream_id: str,
+        device_id: str,
+        snapshot: Any,
+        *,
+        initial_sequence: int = 0,
+    ) -> int:
+        """Register a device stream with a frozen fitted monitor and initial cursor."""
+        record = prepare_online_stream_state(
+            stream_id, device_id, snapshot, last_sequence=initial_sequence
+        )
+        with self._engine.begin() as connection:
+            row = connection.execute(
+                self._text(
+                    """INSERT INTO online_stream_states
+                    (stream_id, device_id, schema_version, revision, last_sequence,
+                     last_event_id, state_json, state_sha256, updated_at)
+                    VALUES (:stream_id, :device_id, :schema_version, 1, :last_sequence,
+                            :last_event_id, :state_json, :state_sha256, :updated_at)
+                    ON CONFLICT (stream_id) DO NOTHING
+                    RETURNING revision"""
+                ),
+                record,
+            ).first()
+        if row is None:
+            raise OnlineStreamStateConflictError(
+                f"online stream {record['stream_id']!r} already exists"
+            )
+        return int(row[0])
+
+    def load_online_stream_state(self, stream_id: str) -> dict[str, Any] | None:
+        """Load and verify one device stream's monitor snapshot and sequence cursor."""
+        from .online_state_records import normalize_monitor_id
+
+        normalized = normalize_monitor_id(stream_id)
+        with self._engine.connect() as connection:
+            row = connection.execute(
+                self._text(
+                    """SELECT stream_id, device_id, schema_version, revision, last_sequence,
+                              last_event_id, state_json, state_sha256, updated_at
+                       FROM online_stream_states WHERE stream_id = :stream_id"""
+                ),
+                {"stream_id": normalized},
+            ).mappings().one_or_none()
+        if row is None:
+            return None
+        return decode_online_stream_state(
+            stream_id=str(row["stream_id"]),
+            device_id=str(row["device_id"]),
+            schema_version=int(row["schema_version"]),
+            revision=int(row["revision"]),
+            last_sequence=int(row["last_sequence"]),
+            last_event_id=str(row["last_event_id"]),
+            state_json=str(row["state_json"]),
+            state_sha256=str(row["state_sha256"]).strip(),
+            updated_at=row["updated_at"],
+        )
+
+    def find_online_stream_events(
+        self, stream_id: str, sequence_number: int, source_record_id: str
+    ) -> dict[str, Any]:
+        """Find a replay by either sequence or source identity, verifying its digest."""
+        from .online_state_records import normalize_monitor_id
+
+        normalized = normalize_monitor_id(stream_id)
+        with self._engine.connect() as connection:
+            by_sequence = connection.execute(
+                self._text(
+                    """SELECT stream_id, sequence_number, source_record_id, result_json,
+                              result_sha256, processed_at
+                       FROM online_stream_events
+                       WHERE stream_id = :stream_id AND sequence_number = :sequence_number"""
+                ),
+                {"stream_id": normalized, "sequence_number": sequence_number},
+            ).mappings().one_or_none()
+            by_source = connection.execute(
+                self._text(
+                    """SELECT stream_id, sequence_number, source_record_id, result_json,
+                              result_sha256, processed_at
+                       FROM online_stream_events
+                       WHERE stream_id = :stream_id AND source_record_id = :source_record_id"""
+                ),
+                {"stream_id": normalized, "source_record_id": source_record_id},
+            ).mappings().one_or_none()
+        def decode(row):
+            if row is None:
+                return None
+            return decode_online_stream_event(
+                stream_id=str(row["stream_id"]),
+                sequence_number=int(row["sequence_number"]),
+                source_record_id=str(row["source_record_id"]),
+                result_json=str(row["result_json"]),
+                result_sha256=str(row["result_sha256"]).strip(),
+                processed_at=row["processed_at"],
+            )
+        return {"by_sequence": decode(by_sequence), "by_source_record_id": decode(by_source)}
+
+    def commit_online_stream_event(
+        self,
+        stream_id: str,
+        device_id: str,
+        sequence_number: int,
+        source_record_id: str,
+        snapshot: Any,
+        result: Any,
+        *,
+        expected_revision: int,
+    ) -> int:
+        """Atomically advance monitor state and append the event's replay record."""
+        from .online_state_records import normalize_expected_revision
+
+        expected = normalize_expected_revision(expected_revision)
+        if expected < 1:
+            raise ValueError("expected_revision must be positive for stream event commits")
+        state = prepare_online_stream_state(
+            stream_id, device_id, snapshot,
+            last_sequence=sequence_number,
+            last_event_id=source_record_id,
+        )
+        event = prepare_online_stream_event(
+            state["stream_id"], sequence_number, source_record_id, result
+        )
+        with self._engine.begin() as connection:
+            updated = connection.execute(
+                self._text(
+                    """UPDATE online_stream_states
+                       SET schema_version = :schema_version,
+                           revision = revision + 1,
+                           last_sequence = :last_sequence,
+                           last_event_id = :last_event_id,
+                           state_json = :state_json,
+                           state_sha256 = :state_sha256,
+                           updated_at = :updated_at
+                       WHERE stream_id = :stream_id
+                         AND device_id = :device_id
+                         AND revision = :expected_revision
+                         AND last_sequence = :previous_sequence
+                       RETURNING revision"""
+                ),
+                {
+                    **state,
+                    "expected_revision": expected,
+                    "previous_sequence": sequence_number - 1,
+                },
+            ).first()
+            if updated is None:
+                with connection.begin_nested():
+                    current = connection.execute(
+                        self._text(
+                            "SELECT revision, last_sequence FROM online_stream_states "
+                            "WHERE stream_id = :stream_id"
+                        ),
+                        {"stream_id": state["stream_id"]},
+                    ).mappings().one_or_none()
+                actual = None if current is None else int(current["revision"])
+                raise OnlineStreamStateConflictError(
+                    f"stale online stream revision: expected {expected}, found {actual}"
+                )
+            connection.execute(
+                self._text(
+                    """INSERT INTO online_stream_events
+                    (stream_id, sequence_number, source_record_id, result_json,
+                     result_sha256, processed_at)
+                    VALUES (:stream_id, :sequence_number, :source_record_id, :result_json,
+                            :result_sha256, :processed_at)"""
+                ),
+                event,
+            )
+        return int(updated[0])
 
     def close(self) -> None:
         """Release the SQLAlchemy connection pool."""
