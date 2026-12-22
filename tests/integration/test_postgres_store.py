@@ -826,3 +826,75 @@ def test_postgres_outbox_lease_is_exclusive_and_expired_lease_is_reclaimable(
     assert postgres_store.mark_online_event_outbox_published(outbox_id, owner) is False
     assert postgres_store.mark_online_event_outbox_published(outbox_id, next_owner) is True
     assert postgres_store.outbox_count("published") >= 1
+
+
+def test_postgres_outbox_age_and_expired_lease_metrics(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    device_id = f"pg-outbox-monitor-device-{suffix}"
+    sensor_id = f"pg-outbox-monitor-sensor-{suffix}"
+    outbox_id = f"pg-outbox-monitor-{suffix}"
+    frame = pd.DataFrame([{
+        "timestamp": now,
+        "received_at": now,
+        "event_time": now,
+        "sensor_id": sensor_id,
+        "device_id": device_id,
+        "sensor_type": "temperature",
+        "value": 20.5,
+        "unit": "degC",
+        "sequence_number": 1,
+        "source_record_id": f"{sensor_id}:1",
+        "scenario_id": f"pg-outbox-monitor-scenario-{suffix}",
+    }])
+    envelope = {
+        "outbox_id": outbox_id,
+        "event": {
+            "device_id": device_id,
+            "sensor_id": sensor_id,
+            "sequence_number": 1,
+            "source_record_id": f"{sensor_id}:1",
+            "value": 20.5,
+        },
+    }
+
+    assert postgres_store.outbox_oldest_age_seconds("pending") is None
+    assert postgres_store.outbox_expired_lease_count() == 0
+    assert postgres_store.store_dataframe(frame, outbox_events=[envelope]) == 1
+    pending_age = postgres_store.outbox_oldest_age_seconds("pending")
+    assert pending_age is not None and 0.0 <= pending_age < 5.0
+
+    worker_id = f"pg-monitor-worker-{suffix}"
+    claimed = postgres_store.claim_online_event_outbox(worker_id, limit=1, lease_seconds=60)
+    assert len(claimed) == 1
+    assert claimed[0]["outbox_id"] == outbox_id
+    leased_age = postgres_store.outbox_oldest_age_seconds("leased")
+    assert leased_age is not None and leased_age >= 0.0
+    assert postgres_store.outbox_oldest_age_seconds("pending") is None
+
+    with postgres_store._engine.begin() as connection:
+        connection.execute(
+            postgres_store._text(
+                """UPDATE online_event_outbox
+                SET lease_expires_at = now() - interval '1 second'
+                WHERE outbox_id = :outbox_id"""
+            ),
+            {"outbox_id": outbox_id},
+        )
+    assert postgres_store.outbox_expired_lease_count() == 1
+
+    reclaimed = postgres_store.claim_online_event_outbox(
+        f"{worker_id}-retry", limit=1, lease_seconds=60
+    )
+    assert len(reclaimed) == 1
+    assert reclaimed[0]["outbox_id"] == outbox_id
+    assert postgres_store.outbox_expired_lease_count() == 0
+    assert postgres_store.mark_online_event_outbox_published(
+        outbox_id, f"{worker_id}-retry"
+    )
+    assert postgres_store.outbox_oldest_age_seconds("leased") is None
+
+    with pytest.raises(ValueError, match="status must be pending or leased"):
+        postgres_store.outbox_oldest_age_seconds("published")
