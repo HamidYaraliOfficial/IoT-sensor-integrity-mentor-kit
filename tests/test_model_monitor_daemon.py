@@ -220,3 +220,36 @@ def test_daemon_once_command_reports_summary_and_lock_contention(
         locked_args = [*args, "--lock-path", str(lock_path)]
         assert daemon.main(locked_args) == 1
     assert "Another model monitoring daemon holds the lock" in capsys.readouterr().err
+
+
+def test_archive_rejects_bytes_changed_after_monitoring_and_returns_input_to_inbox(
+    tmp_path: Path,
+) -> None:
+    inbox = tmp_path / "inbox"
+    archive = tmp_path / "processed"
+    inbox.mkdir()
+    source = inbox / "window.csv"
+    source.write_text("value\\n1\\n", encoding="utf-8")
+    incorrect_digest = "0" * 64
+
+    with pytest.raises(RuntimeError, match="changed while being archived"):
+        daemon._move_and_verify(source, archive, incorrect_digest)
+
+    assert source.is_file()
+    assert source.read_text(encoding="utf-8") == "value\\n1\\n"
+    assert list(archive.glob("*.csv")) == []
+
+
+def test_once_command_returns_json_error_for_corrupt_manifest(tmp_path: Path, capsys) -> None:
+    reference, _ = _write_inputs(tmp_path)
+    inbox = tmp_path / "inbox"
+    archive = tmp_path / "processed"
+    database = tmp_path / "monitoring.sqlite3"
+    inbox.mkdir()
+    archive.mkdir()
+    (archive / daemon._MANIFEST_NAME).write_text("{invalid", encoding="utf-8")
+
+    result = daemon.main(_run_once_args(reference, inbox, archive, database))
+    error = json.loads(capsys.readouterr().err)
+    assert result == 1
+    assert error == {"status": "error", "error_type": "RuntimeError"}
