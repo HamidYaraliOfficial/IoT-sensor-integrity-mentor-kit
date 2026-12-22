@@ -9,6 +9,7 @@ import pytest
 
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.monitoring import cli
+from iot_sensor_integrity.registry import ModelArtifactRegistry
 
 
 def _write_inputs(tmp_path, *, include_labels: bool = True):
@@ -71,6 +72,87 @@ def test_model_monitor_cli_persists_window_and_keeps_ground_truth_separate(
     assert latest[0]["sample_count"] == 80
     assert latest[0]["labelled_metrics"] is not None
     store.close()
+
+
+def test_model_monitor_cli_verifies_model_registry_and_persists_digest(
+    tmp_path, capsys
+) -> None:
+    reference_path, window_path = _write_inputs(tmp_path, include_labels=False)
+    artifact = tmp_path / "weights.bin"
+    artifact.write_bytes(b"registered-monitoring-model")
+    registry_path = tmp_path / "model-registry"
+    registry = ModelArtifactRegistry(registry_path)
+    registered = registry.register(
+        artifact,
+        model_name="sensor-detector",
+        version="1.2.0",
+        algorithm="isolation-forest",
+        framework="scikit-learn",
+    )
+    db_path = tmp_path / "monitor-registered.sqlite3"
+
+    result = cli.main(
+        _args(
+            reference_path,
+            window_path,
+            db_path,
+            "--model-registry-dir",
+            str(registry_path),
+        )
+    )
+    output = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert output["model_artifact_sha256"] == registered["sha256"]
+
+    store = SQLiteStore(db_path)
+    try:
+        latest = store.latest_monitoring_reports()
+        assert len(latest) == 1
+        assert latest[0]["model_artifact_sha256"] == registered["sha256"]
+        assert store.monitoring_history()[0]["model_artifact_sha256"] == registered["sha256"]
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("tamper", [False, True])
+def test_model_monitor_cli_fails_closed_for_unregistered_or_tampered_model(
+    tmp_path, capsys, tamper
+) -> None:
+    reference_path, window_path = _write_inputs(tmp_path, include_labels=False)
+    registry_path = tmp_path / "model-registry"
+    registry = ModelArtifactRegistry(registry_path)
+    if tamper:
+        artifact = tmp_path / "weights.bin"
+        artifact.write_bytes(b"registered-monitoring-model")
+        record = registry.register(
+            artifact,
+            model_name="sensor-detector",
+            version="1.2.0",
+            algorithm="isolation-forest",
+            framework="scikit-learn",
+        )
+        (registry_path / record["artifact_path"]).write_bytes(b"tampered-model")
+
+    db_path = tmp_path / "monitor-rejected.sqlite3"
+    result = cli.main(
+        _args(
+            reference_path,
+            window_path,
+            db_path,
+            "--model-registry-dir",
+            str(registry_path),
+        )
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 1
+    assert error["status"] == "error"
+    assert error["error_type"] in {"KeyError", "RuntimeError"}
+
+    store = SQLiteStore(db_path)
+    try:
+        assert store.monitoring_count() == 0
+    finally:
+        store.close()
 
 
 def test_model_monitor_cli_supports_unlabelled_windows(tmp_path, capsys) -> None:
