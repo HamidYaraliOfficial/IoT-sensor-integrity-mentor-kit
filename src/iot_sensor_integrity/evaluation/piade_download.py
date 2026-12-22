@@ -18,6 +18,8 @@ PIADE_VERSION = "1.0.0"
 USER_AGENT = "iot-sensor-integrity-mentor-kit/1.6"
 CHUNK_SIZE = 1024 * 1024
 MAX_FILE_BYTES = 128 * 1024 * 1024
+MAX_REDIRECTS = 5
+PIADE_ALLOWED_HOSTS = frozenset({"zenodo.org"})
 
 PIADE_FILES: dict[str, dict[str, str]] = {
     "raw_data.csv": {
@@ -91,6 +93,85 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
         raise
 
 
+def _validate_download_url(url: str) -> Any:
+    """Accept only HTTPS URLs hosted by Zenodo or one of its subdomains."""
+    if not isinstance(url, str) or not url:
+        raise ValueError("PIADE download URL must be a non-empty HTTPS URL")
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").casefold()
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("PIADE download URL is malformed") from exc
+
+    approved_host = any(
+        hostname == allowed.casefold()
+        or hostname.endswith("." + allowed.casefold())
+        for allowed in PIADE_ALLOWED_HOSTS
+    )
+    if (
+        parsed.scheme.casefold() != "https"
+        or not hostname
+        or not approved_host
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "PIADE download URL must use HTTPS on an approved Zenodo host"
+        )
+    return parsed
+
+
+@contextmanager
+def _open_verified_https(
+    url: str,
+    *,
+    timeout: float,
+    headers: dict[str, str],
+) -> Iterator[http.client.HTTPResponse]:
+    """Open an HTTPS URL and revalidate every redirect before connecting."""
+    current_url = url
+    redirect_statuses = {301, 302, 303, 307, 308}
+
+    for redirect_number in range(MAX_REDIRECTS + 1):
+        parsed = _validate_download_url(current_url)
+        hostname = parsed.hostname
+        assert hostname is not None
+        connection = http.client.HTTPSConnection(
+            hostname,
+            port=parsed.port or 443,
+            timeout=timeout,
+            context=ssl.create_default_context(),
+        )
+        request_target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+        try:
+            connection.request("GET", request_target, headers=headers)
+            response = connection.getresponse()
+        except Exception:
+            connection.close()
+            raise
+
+        location = response.getheader("Location")
+        if response.status in redirect_statuses and location:
+            response.close()
+            connection.close()
+            if redirect_number >= MAX_REDIRECTS:
+                raise OSError("PIADE download exceeded the redirect limit")
+            current_url = urljoin(current_url, location)
+            continue
+
+        try:
+            yield response
+        finally:
+            response.close()
+            connection.close()
+        return
+
+    raise OSError("PIADE download exceeded the redirect limit")
+
+
 def _download_one(
     filename: str,
     destination: Path,
@@ -120,13 +201,11 @@ def _download_one(
             "source_url": metadata["url"],
         }
 
-    request = Request(
-        metadata["url"],
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/csv,application/octet-stream;q=0.9,*/*;q=0.8",
-        },
-    )
+    request_headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "text/csv,application/octet-stream;q=0.9,*/*;q=0.8",
+    }
+    _validate_download_url(metadata["url"])
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{filename}.", suffix=".part", dir=destination.parent
     )
