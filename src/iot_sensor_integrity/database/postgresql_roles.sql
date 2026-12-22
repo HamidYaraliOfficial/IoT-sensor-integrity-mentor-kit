@@ -103,7 +103,9 @@ BEGIN
         'sensor_measurements',
         'detection_results',
         'model_monitoring_snapshots',
-        'online_monitor_states'
+        'online_monitor_states',
+        'online_stream_states',
+        'online_stream_events'
     ]
     LOOP
         IF to_regclass(format('public.%I', object_name)) IS NOT NULL THEN
@@ -167,3 +169,19 @@ BEGIN
     END IF;
 END
 $online_state_grants$;
+
+
+-- Online stream runtime grants: append-only event ledger plus CAS cursor updates.
+DO $online_stream_grants$
+BEGIN
+    IF to_regclass('public.online_stream_states') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT ON TABLE public.online_stream_states TO iot_integrity_app';
+        EXECUTE 'GRANT INSERT ON TABLE public.online_stream_states TO iot_integrity_app';
+        EXECUTE 'GRANT UPDATE (schema_version, revision, last_sequence, last_event_id, state_json, state_sha256, updated_at) ON TABLE public.online_stream_states TO iot_integrity_app';
+    END IF;
+    IF to_regclass('public.online_stream_events') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT ON TABLE public.online_stream_events TO iot_integrity_app';
+        EXECUTE 'GRANT INSERT ON TABLE public.online_stream_events TO iot_integrity_app';
+    END IF;
+END
+$online_stream_grants$;

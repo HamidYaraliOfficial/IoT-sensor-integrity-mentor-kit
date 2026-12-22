@@ -13,6 +13,11 @@ from .online_state_records import (
     OnlineMonitorStateConflictError,
     OnlineMonitorStateCorruptError,
 )
+from .online_stream_records import (
+    OnlineStreamStateConflictError,
+    OnlineStreamStateCorruptError,
+    OnlineStreamSequenceConflictError,
+)
 
 __all__ = [
     "SQLiteStore",
@@ -24,4 +29,7 @@ __all__ = [
     "enable_sensor_measurements_hypertable",
     "OnlineMonitorStateConflictError",
     "OnlineMonitorStateCorruptError",
+    "OnlineStreamStateConflictError",
+    "OnlineStreamStateCorruptError",
+    "OnlineStreamSequenceConflictError",
 ]
