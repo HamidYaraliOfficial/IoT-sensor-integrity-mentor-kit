@@ -55,6 +55,10 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
     version = _display(record["version"])
     license_value = metadata.get("license", "unknown")
     rights_verified = metadata.get("usage_rights_verified", False)
+    if not isinstance(license_value, str):
+        raise ValueError("record metadata license must be a string")
+    if not isinstance(rights_verified, bool):
+        raise ValueError("record metadata usage_rights_verified must be boolean")
 
     fields = [
         ("provider", "Provider"),
