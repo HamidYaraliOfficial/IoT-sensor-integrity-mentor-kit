@@ -1,0 +1,54 @@
+{
+  "version": "1.6",
+  "language": "fa",
+  "build_script": "build_role_packages.py",
+  "created_from": "docs/releases/v1.6/files",
+  "archives": {
+    "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip": {
+      "sha256": "151a64901e312922e6c8f22bd79c36f57a5d23e8f4902628ceec1b44947fc3e5",
+      "size_bytes": 59585933,
+      "member_count": 231
+    },
+    "01_MENTOR_PACKAGE_FA_v1.6.zip": {
+      "sha256": "1a68ac46d475997595660f81adfe326f42c791e9cbed421d7d1ad828d279696a",
+      "size_bytes": 59593233,
+      "member_count": 233
+    },
+    "02_PARTICIPANT_PACKAGE_FA_v1.6.zip": {
+      "sha256": "096ff99fdd436efdadd84be9534e633c3fdbf316d4d0cee74e08159de1d95895",
+      "size_bytes": 42889736,
+      "member_count": 134
+    }
+  },
+  "mentor_package": {
+    "file": "01_MENTOR_PACKAGE_FA_v1.6.zip",
+    "member_count": 233,
+    "contains_instructor_notes": true,
+    "contains_answer_keys": true,
+    "contains_judging_material": true
+  },
+  "participant_package": {
+    "file": "02_PARTICIPANT_PACKAGE_FA_v1.6.zip",
+    "member_count": 134,
+    "file_count": 134,
+    "pdf_count": 54,
+    "docx_count": 34,
+    "pptx_count": 20,
+    "module_handouts": 19,
+    "module_decks": 19,
+    "answer_leak_scan": "PASS",
+    "mentor_path_scan": "PASS"
+  },
+  "all_in_one_package": {
+    "file": "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip",
+    "description": "Existing complete release archive; includes the full mentor and participant source material."
+  },
+  "quality": {
+    "all_zip_crc_checks": "PASS",
+    "participant_answer_leak_scan": "PASS",
+    "participant_mentor_path_scan": "PASS",
+    "module_handouts_in_participant_package": 19,
+    "module_decks_in_participant_package": 19,
+    "participant_pdf_regenerated_from_sanitized_office_sources": true
+  }
+}
