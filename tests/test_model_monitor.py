@@ -172,6 +172,14 @@ def test_registered_model_artifact_is_verified_before_each_monitoring_window(
 
     artifact_copy = tmp_path / "registry" / registered["artifact_path"]
     assert registry.verify("detector", "v1")
+    report = monitor.evaluate(
+        reference_frame(),
+        np.zeros(300),
+        np.ones(300),
+    )
+    assert report.model_artifact_sha256 == registered["sha256"]
+    assert report.to_dict()["model_artifact_sha256"] == registered["sha256"]
+
     artifact_copy.write_bytes(b"tampered-model")
     with pytest.raises(RuntimeError, match="failed verification"):
         monitor.evaluate(
