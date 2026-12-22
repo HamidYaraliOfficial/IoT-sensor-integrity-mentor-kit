@@ -134,13 +134,6 @@ def _render_monitoring_history() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="IoT Sensor Integrity Lab", page_icon="🛡️", layout="wide")
-    page = st.sidebar.radio(
-        "بخش داشبورد",
-        ["آزمایشگاه آفلاین", "تاریخچه پایش مدل"],
-    )
-    if page == "تاریخچه پایش مدل":
-        _render_monitoring_history()
-        return
     st.markdown(
         """
         <style>
@@ -151,6 +144,13 @@ def main() -> None:
         """,
         unsafe_allow_html=True,
     )
+    page = st.sidebar.radio(
+        "بخش داشبورد",
+        ["آزمایشگاه آفلاین", "تاریخچه پایش مدل"],
+    )
+    if page == "تاریخچه پایش مدل":
+        _render_monitoring_history()
+        return
     st.title("آزمایشگاه یکپارچگی داده حسگرهای IoT")
     st.caption("محیط آفلاین آموزشی برای مشاهده داده، آزمایش detectorهای آماری و تحلیل هشدارها")
 
