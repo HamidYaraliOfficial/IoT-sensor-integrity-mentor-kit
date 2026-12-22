@@ -414,7 +414,7 @@ def test_postgres_store_persists_model_monitoring_snapshots(
             postgres_store._text(
                 """SELECT model_name, model_version, sample_count, anomaly_rate,
                           missing_rates_json, psi_by_feature_json, alerts_json,
-                          labelled_metrics_json
+                          labelled_metrics_json, model_artifact_sha256
                    FROM model_monitoring_snapshots WHERE monitoring_id = :monitoring_id"""
             ),
             {"monitoring_id": monitoring_id},
@@ -430,8 +430,11 @@ def test_postgres_store_persists_model_monitoring_snapshots(
     assert json.loads(row["psi_by_feature_json"])["temperature_z"] > 0.0
     assert "feature_drift:temperature_z" in json.loads(row["alerts_json"])
     assert row["labelled_metrics_json"] is None
+    assert row["model_artifact_sha256"] is None
 
     newer = report.to_dict()
+    expected_artifact_digest = "b" * 64
+    newer["model_artifact_sha256"] = expected_artifact_digest
     newer["observed_at"] = (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat()
     newer_id = postgres_store.store_monitoring_report(newer)
     latest = [
@@ -445,6 +448,7 @@ def test_postgres_store_persists_model_monitoring_snapshots(
     assert latest[0]["psi_by_feature"]["temperature_z"] > 0.0
     assert "feature_drift:temperature_z" in latest[0]["alerts"]
     assert latest[0]["labelled_metrics"] is None
+    assert latest[0]["model_artifact_sha256"] == expected_artifact_digest
     with pytest.raises(ValueError, match="between 1 and 1000"):
         postgres_store.latest_monitoring_reports(limit=0)
 
