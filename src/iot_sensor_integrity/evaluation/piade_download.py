@@ -8,7 +8,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 PIADE_DOI = "10.5281/zenodo.7071747"
 PIADE_RECORD_URL = "https://zenodo.org/records/7071747"
@@ -30,6 +31,33 @@ PIADE_FILES: dict[str, dict[str, str]] = {
         "role": "hourly_aggregated_sequences",
     },
 }
+
+
+def _require_https_url(url: str) -> None:
+    """Reject non-HTTPS and credential-bearing download or redirect targets."""
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError("PIADE downloads and redirects must use credential-free HTTPS URLs")
+
+
+class _HTTPSOnlyRedirectHandler(HTTPRedirectHandler):
+    """Allow redirects only when the target remains credential-free HTTPS."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _require_https_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_https(request: Request, *, timeout: float):
+    """Open a validated HTTPS request with HTTPS-only redirect enforcement."""
+    _require_https_url(request.full_url)
+    opener = build_opener(_HTTPSOnlyRedirectHandler())
+    return opener.open(request, timeout=timeout)
 
 
 def _hash_file(path: Path) -> tuple[str, str, int]:
@@ -109,7 +137,7 @@ def _download_one(
 
     try:
         with os.fdopen(descriptor, "wb") as output:
-            with urlopen(request, timeout=timeout) as response:
+            with _open_https(request, timeout=timeout) as response:
                 status = getattr(response, "status", 200)
                 if status < 200 or status >= 300:
                     raise OSError(f"PIADE download returned HTTP status {status}")
