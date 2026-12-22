@@ -147,7 +147,58 @@ finally:
 
 نام Feature و متن Alert خام در Labelهای Prometheus قرار نمی‌گیرند؛ دسته‌های ثابت مانند `feature_drift` و `missing_rate` استفاده می‌شوند. Exporter دادهٔ ذخیره‌شده را می‌خواند و مدل را دوباره اجرا نمی‌کند. بنابراین تا زمانی که یک Scheduler/Daemon پنجره‌های جدید را با `store_monitoring_report` ذخیره نکند، Metricها به آخرین Snapshot موجود اشاره می‌کنند و با گذشت زمان `snapshot_age_seconds` افزایش می‌یابد.
 
-## ۸. تست و محدودیت‌ها
+## ۸. اجرای یک پنجره از CSV با CLI
+
+فرمان `iot-integrity-model-monitor` یک پنجرهٔ ورودی را ارزیابی و گزارش را در SQLite یا PostgreSQL ذخیره می‌کند. این فرمان برای اجرای دستی، Cron یا Windows Task Scheduler مناسب است؛ خودش Scheduler دائمی نیست.
+
+ساختار ورودی:
+
+- فایل `reference.csv`: فقط ستون‌های ویژگی عددی و دادهٔ مرجع سالم. ستون‌های `prediction`، `inference_latency_ms` و `true_label` در فایل Reference ممنوع‌اند.
+- فایل `window.csv`: دقیقاً همان ستون‌های ویژگی به‌علاوهٔ `prediction` و `inference_latency_ms`. ستون `true_label` اختیاری و فقط برای معیارهای برچسب‌دار است.
+- ستون `prediction` باید ۰/۱ و Latency میلی‌ثانیه و نامنفی باشد. برچسب واقعی وارد Feature Matrix یا مسیر تولید Prediction نمی‌شود.
+
+نمونه فایل Window:
+
+~~~csv
+temperature_z,pressure_delta,prediction,inference_latency_ms,true_label
+0.72,-0.15,0,8.4,0
+3.81,0.93,1,11.2,1
+~~~
+
+اجرای محلی با SQLite:
+
+~~~bash
+iot-integrity-model-monitor \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --reference-csv ./reference.csv \
+  --window-csv ./window.csv \
+  --sqlite-path ./data/model-monitoring.sqlite3 \
+  --observed-at 2026-12-22T12:00:00+00:00
+~~~
+
+اجرای PostgreSQL با Runtime Role و جدول‌های از پیش Migration‌شده:
+
+~~~bash
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+iot-integrity-model-monitor \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --reference-csv ./reference.csv \
+  --window-csv ./window.csv \
+  --postgres
+~~~
+
+گزینه‌های عملیاتی:
+
+- `--policy-json`: سیاست آستانه‌ها در JSON؛ فیلد ناشناخته رد می‌شود.
+- `--max-rows`: سقف ردیف هر CSV؛ پیش‌فرض ۱۰۰٬۰۰۰ و حداکثر ۱٬۰۰۰٬۰۰۰ است.
+- `--observed-at`: زمان timezone-aware برای Snapshot؛ در نبود آن زمان UTC جاری استفاده می‌شود.
+- `--fail-on-alert`: گزارش را ابتدا ذخیره می‌کند و در صورت وجود Alert کد خروج ۲ می‌دهد؛ کد خروج ۰ یعنی ذخیره بدون Alert یا بدون فعال‌بودن این گزینه، و کد خروج ۱ یعنی خطای ورودی/اجرا.
+
+خروجی موفق JSON شامل `monitoring_id`، مدل/نسخه، تعداد نمونه، نرخ خروجی مثبت، latency، Alertها و معیارهای برچسب‌دار اختیاری است. خطاها عمداً فقط نوع Exception را به stderr می‌فرستند تا DSN، اطلاعات اتصال یا دادهٔ حساس در خروجی CLI افشا نشود. برای PostgreSQL این فرمان DDL یا Migration اجرا نمی‌کند؛ نصب `database` extra و اجرای قبلی Migrationها الزامی است.
+
+## ۹. تست و محدودیت‌ها
 
 `tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد. `tests/test_model_monitor_persistence.py` ذخیره و اعتبارسنجی SQLite را بررسی می‌کند و `tests/integration/test_postgres_store.py::test_postgres_store_persists_model_monitoring_snapshots` مسیر PostgreSQL واقعی را در CI آزمایش می‌کند.
 
