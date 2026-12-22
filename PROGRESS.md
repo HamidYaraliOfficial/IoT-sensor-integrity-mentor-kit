@@ -2292,10 +2292,12 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 ### شواهد CI
 
-- Python CI #51151561830 روی SHA کد/تست `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348` در زمان ثبت این Snapshot در حال اجراست.
-- Clean OS #51151562406 چهار Runner Windows/Ubuntu × Python 3.11/3.12 روی همین SHA در حال اجراست.
-- Gitleaks #51151561978 و Benchmark/Scikit-learn/SBOM نیز در زمان ثبت این یادداشت در حال اجرا هستند.
-- نتیجه PASS فقط پس از تکمیل Workflowها ثبت خواهد شد؛ نتایج SHA قبلی به این SHA تعمیم داده نمی‌شوند.
+- Python CI #51151561830 روی SHA کد/تست `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348`: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12 هرکدام **۵۶۹ passed و ۱۸ skipped**؛ دو Gate اختصاصی Dataset/PIADE به‌ترتیب **۷۹** و **۲۴ تست موفق**؛ پوشش گزارش‌شده **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
+- Integrationهای مستقل: API/OIDC **۶۲ passed**؛ PostgreSQL 16 **۲۶ passed**؛ Redis **۱۲ passed**؛ MQTT Bridge **۲۳ passed**؛ TimescaleDB **۱۵ passed**.
+- Clean OS #51151562406 روی همین SHA: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51151914128 روی Snapshot مستنداتی `1213963480355641857a4a261401b62fccf2e23cc4976440ebd1494f67f1791b` موفق شد؛ پس از Commitهای نهایی QA/README/MATRIX، اسکن نهایی HEAD جدید باید جداگانه بررسی شود.
+- Synthetic multi-seed Benchmark #51151524462 و سایر Workflowهای وابسته به SHAهای خودشان جداگانه ردیابی می‌شوند؛ نتایج هیچ‌گاه به SHA دیگر تعمیم داده نمی‌شوند.
 
 ### محدوده باقی‌مانده
 
