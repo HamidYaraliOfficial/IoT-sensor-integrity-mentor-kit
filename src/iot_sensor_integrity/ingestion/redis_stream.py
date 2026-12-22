@@ -321,6 +321,64 @@ class RedisOnlineEventQueue:
             return int(summary.get("pending", summary.get(b"pending", 0)) or 0)
         return int(getattr(summary, "pending", 0) or 0)
 
+    def status_snapshot(self) -> dict[str, Any]:
+        """Return queue and consumer-group counters without reading or mutating messages."""
+        pending_summary = self.client.xpending(self.stream_name, self.group_name)
+
+        def field(mapping: Any, name: str, default: Any = None) -> Any:
+            if isinstance(mapping, dict):
+                return mapping.get(name, mapping.get(name.encode("utf-8"), default))
+            return getattr(mapping, name, default)
+
+        pending_consumers = field(pending_summary, "consumers", []) or []
+        consumers = []
+        for item in pending_consumers:
+            name = field(item, "name")
+            consumers.append(
+                {
+                    "name": self._text(name) if name is not None else None,
+                    "pending": int(field(item, "pending", 0) or 0),
+                }
+            )
+
+        group_lag = None
+        group_consumer_count = None
+        xinfo_groups = getattr(self.client, "xinfo_groups", None)
+        if callable(xinfo_groups):
+            for group in xinfo_groups(self.stream_name) or []:
+                group_name = field(group, "name")
+                if group_name is not None and self._text(group_name) == self.group_name:
+                    raw_lag = field(group, "lag")
+                    group_lag = int(raw_lag) if raw_lag is not None else None
+                    raw_consumers = field(group, "consumers")
+                    group_consumer_count = (
+                        int(raw_consumers) if raw_consumers is not None else None
+                    )
+                    break
+
+        return {
+            "stream_name": self.stream_name,
+            "consumer_group": self.group_name,
+            "dead_letter_stream": self.dead_letter_stream,
+            "stream_entries": int(self.client.xlen(self.stream_name)),
+            "pending_entries": int(field(pending_summary, "pending", 0) or 0),
+            "pending_min_id": (
+                self._text(field(pending_summary, "min"))
+                if field(pending_summary, "min") is not None
+                else None
+            ),
+            "pending_max_id": (
+                self._text(field(pending_summary, "max"))
+                if field(pending_summary, "max") is not None
+                else None
+            ),
+            "pending_consumers": consumers,
+            "consumer_lag": group_lag,
+            "consumer_count": group_consumer_count,
+            "dead_letter_entries": int(self.client.xlen(self.dead_letter_stream)),
+            "max_stream_length": self.max_stream_length,
+        }
+
 
 class RedisOnlineStreamWorker:
     """Serial worker for a shared Redis queue and durable stream processor.
