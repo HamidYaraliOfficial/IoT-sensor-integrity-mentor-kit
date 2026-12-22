@@ -152,3 +152,27 @@ iot-integrity piade-evaluate \
 **محدودیت اجرا در وضعیت فعلی مخزن:** تست CLI فقط با Fixture مصنوعی اجرا شده است. فایل ۴۹٫۳ MB دادهٔ خام در این Commit قرار داده نشده و در این محیط امکان دریافت آن از Zenodo فراهم نشد؛ بنابراین هنوز هیچ Metric تجربی PIADE تولید یا ادعا نمی‌شود. پس از قراردادن فایل رسمی در مسیر محلی، فرمان بالا اجرای واقعی را انجام می‌دهد؛ تا آن زمان ردیف ارزیابی Cross-Device در ماتریس پذیرش باید باز بماند.
 
 </div>
+
+## دریافت و اعتبارسنجی فایل خام رسمی PIADE
+
+رکورد رسمی Zenodo دو فایل منتشرشده دارد: raw_data.csv و sequences_1h_data.csv. مجوز ثبت‌شده CC BY 4.0 است. برای دریافت نسخه رسمی و ساخت Manifest ماشین‌خوان، فرمان زیر را در محیط دارای اینترنت اجرا کنید:
+
+~~~bash
+iot-integrity piade-download \
+  --output-dir data/external/piade \
+  --files raw_data.csv sequences_1h_data.csv
+~~~
+
+برای اجرای Cross-Device از فایل خام استفاده می‌شود:
+
+~~~bash
+iot-integrity piade-evaluate \
+  --raw-csv data/external/piade/raw_data.csv \
+  --source-device-id s_1 \
+  --target-device-id s_2 \
+  --output reports/piade_s1_to_s2.json
+~~~
+
+دانلودر پیش از انتقال فایل موقت به نام نهایی، MD5 منتشرشده در رکورد Zenodo را بررسی می‌کند؛ SHA-256 محلی را نیز برای بازتولیدپذیری در piade_download_manifest.json ثبت می‌کند. فایل خام در Git Commit نمی‌شود. مجوز و انتساب CC BY 4.0 باید هنگام انتشار هر مشتق/گزارش حفظ شود. این دیتاست برچسب حمله سایبری ندارد؛ مثبت‌ها صرفاً downtime و performance_loss عملیاتی هستند.
+
+**محدودیت اجرای فعلی:** محیط CI و این نشست دسترسی شبکه‌ای مستقیم به Zenodo نداشتند؛ بنابراین این فرمان و آزمون‌های آن با Mock کنترل می‌شوند، اما دانلود و Cross-Device روی فایل خام رسمی هنوز اجراشده تلقی نمی‌شود.

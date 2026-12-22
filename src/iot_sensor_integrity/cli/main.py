@@ -14,6 +14,7 @@ from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.detection import OnlineDetectorConfig, detect_robust_zscore
 from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import (
+    download_piade_dataset,
     point_metrics,
     prepare_piade_cross_device_frames,
     run_cross_domain_online_evaluation,
@@ -50,6 +51,22 @@ def build_parser() -> argparse.ArgumentParser:
     dataset.add_argument("--seed", type=int, default=42)
     dataset.add_argument("--level", type=int, choices=(1, 2, 3), default=1)
     dataset.add_argument("--output-dir", type=Path, default=Path("data/generated"))
+
+    piade_download = subparsers.add_parser(
+        "piade-download",
+        help="دریافت فایل‌های رسمی PIADE با بررسی MD5 و تولید Manifest",
+    )
+    piade_download.add_argument(
+        "--output-dir", type=Path, default=Path("data/external/piade")
+    )
+    piade_download.add_argument(
+        "--files",
+        nargs="+",
+        choices=("raw_data.csv", "sequences_1h_data.csv"),
+        default=("raw_data.csv", "sequences_1h_data.csv"),
+    )
+    piade_download.add_argument("--overwrite", action="store_true")
+    piade_download.add_argument("--timeout", type=float, default=60.0)
 
     piade_prepare = subparsers.add_parser(
         "piade-prepare",
@@ -284,6 +301,16 @@ def main(argv: list[str] | None = None) -> int:
             scenarios=args.scenarios,
             samples_per_sensor=args.samples_per_sensor,
             calibration_samples=args.calibration_samples,
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "piade-download":
+        report = download_piade_dataset(
+            args.output_dir,
+            files=args.files,
+            overwrite=args.overwrite,
+            timeout=args.timeout,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0

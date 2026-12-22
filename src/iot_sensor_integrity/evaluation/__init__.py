@@ -10,6 +10,7 @@ from .conformal import (
 from .event_metrics import event_metrics
 from .cross_domain import run_cross_domain_online_evaluation
 from .piade import prepare_piade_cross_device_frames
+from .piade_download import PIADE_FILES, download_piade_dataset
 from .metrics import multiclass_metrics, point_metrics
 from .robustness_benchmark import apply_sensor_perturbation, run_robustness_benchmark
 from .statistical_analysis import (
@@ -25,6 +26,8 @@ __all__ = [
     "event_metrics",
     "run_cross_domain_online_evaluation",
     "prepare_piade_cross_device_frames",
+    "PIADE_FILES",
+    "download_piade_dataset",
     "fit_split_conformal_classifier",
     "point_metrics",
     "multiclass_metrics",
