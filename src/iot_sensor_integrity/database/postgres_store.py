@@ -540,6 +540,27 @@ class PostgresStore:
             result = connection.execute(self._text(query), {"status": status})
             return int(result.scalar_one())
 
+    def outbox_oldest_age_seconds(self, status: str = "pending") -> float | None:
+        """Return the age of the oldest pending or leased outbox row."""
+        if status not in {"pending", "leased"}:
+            raise ValueError("status must be pending or leased")
+        statement = self._text(
+            """SELECT EXTRACT(EPOCH FROM (now() - MIN(created_at)))
+            FROM online_event_outbox WHERE status = :status"""
+        )
+        with self._engine.connect() as connection:
+            value = connection.execute(statement, {"status": status}).scalar_one()
+        return None if value is None else max(0.0, float(value))
+
+    def outbox_expired_lease_count(self) -> int:
+        """Count leased outbox rows whose lease deadline has passed."""
+        statement = self._text(
+            """SELECT COUNT(*) FROM online_event_outbox
+            WHERE status = 'leased' AND lease_expires_at <= now()"""
+        )
+        with self._engine.connect() as connection:
+            return int(connection.execute(statement).scalar_one())
+
     def prune_published_outbox(self, before: datetime) -> int:
         """Delete published outbox rows older than an explicit retention cutoff."""
         if not isinstance(before, datetime) or before.tzinfo is None:
