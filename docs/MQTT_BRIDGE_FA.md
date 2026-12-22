@@ -143,3 +143,8 @@ mTLS کلاینت پل به Broker به‌تنهایی جایگزین mTLS و AC
 تست‌های API با Consumer تزریق‌شده نیز پردازش جدید، تحویل Duplicate، Sequence Gap/425 و Backpressure/429 را کنترل می‌کنند؛ `tests/test_online_stream.py` ترتیب، Replay، Restart و رقابت دو پردازه را روی SQLite می‌آزماید و CI PostgreSQL مسیر Role/CAS را بررسی می‌کند. این شواهد، آزمون نرم‌افزاری را ثابت می‌کنند؛ هنوز معادل آزمون Broker واقعی با CA/گواهی‌های صادرشده، ACL چنددستگاهی، failover، فشار/ظرفیت، retention و پذیرش Gateway/HIL نیستند. این اقلام در چک‌لیست تحویل نهایی باز باقی می‌مانند.
 
 </div>
+
+## ارتباط با معماری جامع احراز هویت
+
+گواهی mTLS معرفی‌شده در این راهنما هویت کلاینت Bridge به Broker را بیان می‌کند؛ گواهی دستگاه‌های منتشرکننده و ACL مخصوص Topic باید جداگانه در Broker اعمال شوند. HMAC payload همچنان توسط HTTP API اعتبارسنجی می‌شود. برای تفکیک Credential دستگاه، گواهی/کلید Bridge، OIDC و Bearer مانیتورینگ، به `AUTHENTICATION_CREDENTIALS_MATRIX.md` و `AUTHENTICATION_ARCHITECTURE.md` مراجعه کنید.
+
