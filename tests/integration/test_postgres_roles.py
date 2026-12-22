@@ -234,7 +234,12 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'public.online_event_outbox',
                             'event_json',
                             'UPDATE'
-                        ) AS can_update_outbox_payload
+                        ) AS can_update_outbox_payload,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.online_event_outbox',
+                            'DELETE'
+                        ) AS can_delete_outbox
                     """
                 )
             ).mappings().one()
@@ -263,6 +268,7 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_insert_outbox"] is True
             assert privileges["can_update_outbox_status"] is True
             assert privileges["can_update_outbox_payload"] is False
+            assert privileges["can_delete_outbox"] is False
             assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.
@@ -411,9 +417,33 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             records_received=1,
             records_accepted=1,
         )
+        outbox_id = f"role-outbox-{uuid.uuid4().hex}"
+        outbox_event = {
+            "outbox_id": outbox_id,
+            "event": {
+                "device_id": device_id,
+                "sensor_id": sensor_id,
+                "sequence_number": 1,
+                "source_record_id": f"{sensor_id}:1",
+                "value": 21.5,
+            },
+        }
         assert (
-            runtime_store.store_dataframe(measurements, security_event=audit) == 1
+            runtime_store.store_dataframe(
+                measurements,
+                security_event=audit,
+                outbox_events=[outbox_event],
+            ) == 1
         )
+        runtime_worker_id = f"runtime-worker-{uuid.uuid4().hex}"
+        claimed_outbox = runtime_store.claim_online_event_outbox(
+            runtime_worker_id, limit=10, lease_seconds=60
+        )
+        leased = next(row for row in claimed_outbox if row["outbox_id"] == outbox_id)
+        assert leased["event"]["sensor_id"] == sensor_id
+        assert runtime_store.mark_online_event_outbox_published(
+            outbox_id, runtime_worker_id
+        ) is True
         assert runtime_store.measurement_count(sensor_id) == 1
         assert runtime_store.store_predictions(
             measurements,
@@ -498,6 +528,15 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             with runtime_engine.begin() as connection:
                 connection.exec_driver_sql(
                     f'CREATE TABLE public."{probe_table}_forbidden" (id INTEGER)'
+                )
+
+        with pytest.raises(ProgrammingError):
+            with runtime_engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "DELETE FROM public.online_event_outbox WHERE outbox_id = :outbox_id"
+                    ),
+                    {"outbox_id": outbox_id},
                 )
 
     finally:

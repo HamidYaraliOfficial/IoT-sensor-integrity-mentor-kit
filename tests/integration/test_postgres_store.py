@@ -737,3 +737,92 @@ def test_postgres_measurement_audit_and_outbox_share_one_transaction(
     assert postgres_store.mark_online_event_outbox_published(outbox_id, worker_id) is True
     assert postgres_store.mark_online_event_outbox_published(outbox_id, worker_id) is False
     assert postgres_store.outbox_count("published") >= 1
+
+
+
+def test_postgres_outbox_lease_is_exclusive_and_expired_lease_is_reclaimable(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    device_id = f"pg-outbox-lease-device-{suffix}"
+    sensor_id = f"pg-outbox-lease-sensor-{suffix}"
+    source_record_id = f"{sensor_id}:1"
+    outbox_id = f"pg-outbox-lease-{suffix}"
+    frame = pd.DataFrame(
+        [{
+            "timestamp": now,
+            "received_at": now,
+            "event_time": now,
+            "sensor_id": sensor_id,
+            "device_id": device_id,
+            "sensor_type": "temperature",
+            "value": 20.5,
+            "unit": "degC",
+            "sequence_number": 1,
+            "source_record_id": source_record_id,
+            "scenario_id": f"pg-outbox-lease-scenario-{suffix}",
+        }]
+    )
+    envelope = {
+        "outbox_id": outbox_id,
+        "event": {
+            "device_id": device_id,
+            "sensor_id": sensor_id,
+            "sequence_number": 1,
+            "source_record_id": source_record_id,
+            "value": 20.5,
+        },
+    }
+    assert postgres_store.store_dataframe(
+        frame,
+        outbox_events=[envelope],
+    ) == 1
+
+    barrier = Barrier(2)
+
+    def claim(worker_id: str):
+        worker_store = PostgresStore(os.environ["IOT_POSTGRES_URL"])
+        try:
+            barrier.wait(timeout=10)
+            return worker_id, worker_store.claim_online_event_outbox(
+                worker_id, limit=1, lease_seconds=60
+            )
+        finally:
+            worker_store.close()
+
+    workers = (f"pg-outbox-worker-a-{suffix}", f"pg-outbox-worker-b-{suffix}")
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        claims = list(executor.map(claim, workers))
+
+    successful = [(worker_id, rows) for worker_id, rows in claims if rows]
+    empty = [(worker_id, rows) for worker_id, rows in claims if not rows]
+    assert len(successful) == 1
+    assert len(empty) == 1
+    owner, rows = successful[0]
+    assert rows[0]["outbox_id"] == outbox_id
+    assert rows[0]["attempt_count"] == 1
+
+    # Expire the original lease through the administrative test connection.
+    with postgres_store._engine.begin() as connection:
+        connection.execute(
+            postgres_store._text(
+                """UPDATE online_event_outbox
+                SET lease_expires_at = now() - interval '1 second'
+                WHERE outbox_id = :outbox_id"""
+            ),
+            {"outbox_id": outbox_id},
+        )
+
+    next_owner = empty[0][0]
+    reclaimed = postgres_store.claim_online_event_outbox(
+        next_owner, limit=1, lease_seconds=60
+    )
+    assert len(reclaimed) == 1
+    assert reclaimed[0]["outbox_id"] == outbox_id
+    assert reclaimed[0]["attempt_count"] == 2
+
+    # The stale lease owner cannot publish after another worker reclaimed it.
+    assert postgres_store.mark_online_event_outbox_published(outbox_id, owner) is False
+    assert postgres_store.mark_online_event_outbox_published(outbox_id, next_owner) is True
+    assert postgres_store.outbox_count("published") >= 1

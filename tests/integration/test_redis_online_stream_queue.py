@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import os
 import uuid
+from datetime import datetime, timezone
 
 import numpy as np
+import pandas as pd
 import pytest
 
 redis = pytest.importorskip("redis")
@@ -249,6 +251,100 @@ def test_dead_letter_publish_failure_keeps_source_delivery_pending() -> None:
             queue.dead_letter(delivery[0], "test dead-letter write failure")
         assert queue.pending_count() == 1
         assert queue.stream_length() == 1
+    finally:
+        client.delete(queue.stream_name, queue.dead_letter_stream)
+        client.close()
+
+
+
+def test_transactional_outbox_dispatches_through_redis_into_detection_worker(tmp_path) -> None:
+    url = _redis_url()
+    client = redis.Redis.from_url(url, decode_responses=True)
+    queue = _queue(client, "outbox-detection-e2e")
+    store, processor = _processor(tmp_path / "outbox-detection-e2e.sqlite3")
+    now = datetime.now(timezone.utc)
+    source_record_id = "redis-stream-device:11"
+    frame = pd.DataFrame(
+        [{
+            "timestamp": now,
+            "received_at": now,
+            "event_time": now,
+            "sensor_id": "temperature-01",
+            "device_id": "redis-stream-device",
+            "sensor_type": "temperature",
+            "value": 25.0,
+            "unit": "degC",
+            "sequence_number": 11,
+            "source_record_id": source_record_id,
+            "scenario_id": "redis-outbox-e2e",
+        }]
+    )
+    outbox_id = f"redis-e2e-{uuid.uuid4().hex}"
+    event = {
+        "outbox_id": outbox_id,
+        "event": {
+            "device_id": "redis-stream-device",
+            "sensor_id": "temperature-01",
+            "sequence_number": 11,
+            "source_record_id": source_record_id,
+            "value": 25.0,
+        },
+    }
+    try:
+        # Measurement and outbox are committed before Redis is contacted.
+        assert store.store_dataframe(frame, outbox_events=[event]) == 1
+        assert store.outbox_count("pending") == 1
+
+        dispatched = dispatch_outbox_once(
+            store,
+            queue,
+            worker_id="outbox-dispatcher",
+            limit=10,
+            lease_seconds=30,
+        )
+        assert dispatched == {
+            "claimed": 1,
+            "published": 1,
+            "retryable": 0,
+            "lease_lost": 0,
+        }
+        assert store.outbox_count("published") == 1
+        assert queue.stream_length() == 1
+
+        # A second dispatcher poll must not republish a published outbox row.
+        assert dispatch_outbox_once(
+            store, queue, worker_id="outbox-dispatcher", limit=10
+        )["claimed"] == 0
+        assert queue.stream_length() == 1
+
+        detector_worker = RedisOnlineStreamWorker(
+            queue,
+            processor,
+            consumer_name="outbox-detection-worker",
+            min_idle_ms=0,
+        )
+        processed = detector_worker.run_once()
+        assert processed["received"] == 1
+        assert processed["acknowledged"] == 1
+        assert processed["dead_lettered"] == 0
+        assert queue.pending_count() == 0
+        assert queue.stream_length() == 0
+
+        from iot_sensor_integrity.ingestion.online_stream import (
+            online_stream_id_for_device,
+        )
+
+        state = store.load_online_stream_state(
+            online_stream_id_for_device("redis-stream-device")
+        )
+        ledger = store.find_online_stream_events(
+            online_stream_id_for_device("redis-stream-device"),
+            11,
+            source_record_id,
+        )
+        assert state["last_sequence"] == 11
+        assert ledger["by_sequence"]["source_record_id"] == source_record_id
+        assert store.outbox_count("published") == 1
     finally:
         client.delete(queue.stream_name, queue.dead_letter_stream)
         client.close()
