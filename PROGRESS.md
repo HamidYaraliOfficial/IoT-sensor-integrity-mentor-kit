@@ -2179,3 +2179,53 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **مرز علمی:** این تغییر بهبود قابلیت بازتولید و بررسی صحت فایل‌های خروجی است؛ بهبود F1 یا تعمیم مدل را نشان نمی‌دهد و هیچ ادعای میدانی جدیدی ایجاد نمی‌کند.
 
+---
+
+## فاز گزارش تجمیعی Benchmark و Robustness با Manifest مستقل — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] ماژول مشترک `src/iot_sensor_integrity/evaluation/artifacts.py` برای تولید گزارش Markdown و Manifest هش‌محور ایجاد شد.
+- [x] Synthetic Benchmark اکنون در کنار CSVها و `benchmark_summary.json`، فایل‌های `benchmark_report.md` و `benchmark_manifest.json` تولید می‌کند.
+- [x] Manifest مربوط به Benchmark، SHA-256 و اندازه بایت Run CSV، Aggregate CSV، Pairwise Comparison CSV، Summary JSON و Markdown Report را ثبت می‌کند؛ Hash دیتاست‌ها و Detector configuration نیز در run metadata حفظ می‌شوند.
+- [x] Robustness Benchmark اکنون `robustness_report.md` و `robustness_manifest.json` تولید می‌کند؛ Hash دیتاست‌ها و Fingerprint اغتشاش‌ها در Summary و Manifest ثبت می‌شوند.
+- [x] Markdown report هر دو مسیر، سیاست جداسازی Ground Truth، جدول Aggregated Metrics، تنظیمات Seed/Level/Scenario، Fingerprintها و محدودیت Synthetic-only را نمایش می‌دهد.
+- [x] تست‌های `tests/test_synthetic_benchmark.py` و `tests/test_robustness_benchmark.py` تمام خروجی‌های مورد انتظار، وجود فایل، byte size و SHA-256 را از روی بایت‌های واقعی Verify می‌کنند.
+- [x] Workflow `.github/workflows/synthetic-benchmark.yml` برای هر دو Manifest فایل/Hash/size را دوباره بررسی می‌کند؛ مسیر تغییر ماژول مشترک به Triggerهای Push/PR اضافه شد.
+- [x] راهنمای Synthetic Benchmark، Robustness Testing، README، QA Report، معیار پذیرش و ماتریس ۱۷۱ الزام به‌روزرسانی شدند.
+- [x] تمام تغییرات Source، Test، Workflow و Documentation جداگانه Commit و Push شدند.
+
+### Commitهای این فاز
+
+- `3cbeb918` — ماژول مشترک Report/Manifest.
+- `f4f9a568` — اتصال Synthetic Benchmark به گزارش و Manifest.
+- `0634065a` — اتصال Robustness Benchmark به گزارش و Manifest.
+- `512ee0ef` — تست صحت Artifactهای Synthetic Benchmark.
+- `35ca29f9` — تست صحت Artifactهای Robustness.
+- `bdec28ed`, `d78624b9` — حذف JSON importهای بلااستفاده.
+- `2edaab33` — ثبت Detector/Scenario configuration در Report/Manifest.
+- `8a325b2d`, `e4c90219` — تکمیل تست‌های configuration و Manifest.
+- `79e3722a` — اعتبارسنجی مستقل Manifest در Workflow Benchmark.
+- `5f48c7a7` — ماتریس پوشش.
+- `c0d304d4` — معیار پذیرش.
+- `db68d651`, `348902e0` — راهنماهای Benchmark و Robustness.
+- `13896221` — README.
+- `8f19d02f` — Quality Assurance Report.
+
+### CI و پذیرش
+
+- [ ] Python CI روی زنجیره نهایی Source/Test باید کامل شود؛ تا قبل از پایان Run، PASS اعلام نمی‌شود.
+- [ ] Synthetic/Robustness Benchmark روی ده Seed × سه Level و تمام Scenarioها باید با Validator جدید تکمیل شود.
+- [ ] Clean OS، Gitleaks و Supply-chain audit روی آخرین SHA مرتبط باید بررسی شوند.
+- [ ] Runهای مربوط به Commitهای میانی که به‌دلیل Push بعدی Cancel شده‌اند، شاهد پذیرش نهایی محسوب نمی‌شوند.
+
+### محدوده باقی‌مانده
+
+- [x] گزارش JSON/Markdown و Manifest برای Reference Project، Synthetic Benchmark و Robustness Benchmark.
+- [ ] تعمیم همین قرارداد به Cross-Domain/PIADE و گزارش‌های ارزیابی خارج از این سه مسیر.
+- [ ] اجرای تجربی Cross-Domain روی فایل خام دارای مجوز، DOI/Terms و schema/units/labels تأییدشده؛ هیچ نتیجه واقعی تا این زمان ثبت نشده است.
+- [ ] ارزیابی Cross-Device/Cross-Plant، Holdout مستقل، کالیبراسیون روی داده واقعی و پذیرش Gateway/HIL.
+- [ ] بهبود علمی Baselineها، تحلیل خطا، ablation، اصلاح آزمون‌های آماری متعدد و مقایسه روی داده مستقل.
+
+**مرز علمی:** Report و Manifest یکپارچگی و قابلیت ردیابی Artifactها را بررسی می‌کنند؛ بهبود Accuracy/F1 یا تعمیم مدل را نشان نمی‌دهند. تمام Benchmarkهای این فاز مصنوعی و آموزشی‌اند.
+
