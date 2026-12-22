@@ -2,7 +2,7 @@
 
 **Repository:** HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit  
 **شاخه:** main  
-**وضعیت نهایی ثبت‌شده:** ۲۱ دسامبر ۲۰۲۶
+**وضعیت نهایی ثبت‌شده:** ۲۱ دسامبر ۲۰۲۶ — آخرین Commit آزموده‌شده 6e7c4dc
 
 این گزارش وضعیت کد، آزمون‌ها و بسته انتشار را از هم جدا می‌کند. PASS فقط برای کنترل‌هایی ثبت شده که GitHub Actions یا Artifact قابل بازبینی آن را تأیید کرده‌اند. این گزارش پذیرش میدانی/HIL یا تأیید Production را ادعا نمی‌کند.
 
@@ -10,6 +10,9 @@
 
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #51008674128](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674128) | 6e7c4dc | ۷ Job؛ ۳۵۳ passed و ۱۷ skipped در هر Python 3.11/3.12؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ API ۵۶، PostgreSQL ۲۲، TimescaleDB ۱۵، MQTT ۲۳، Redis ۳** |
+| [Clean OS #51008674178](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674178) | 6e7c4dc | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
+| [Gitleaks #51008674118](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674118) | 6e7c4dc | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
 | [Python CI #50917473961](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473961) | a04313fc | ۷ Job؛ ۳۳۰ passed و ۱۷ skipped در هر یک از Python 3.11/3.12؛ Cross-Domain CLI/test؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ PostgreSQL ۲۲ تست موفق** |
 | [Clean OS #50917473932](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473932) | a04313fc | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Gitleaks #50917473933](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50917473933) | a04313fc | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
@@ -219,3 +222,12 @@
 - API ۵۳ passed، PostgreSQL ۲۲ passed، TimescaleDB ۱۵ passed، MQTT Bridge ۲۳ passed، Redis دو تست.
 - Clean OS #50917473932 چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #50917473933 موفق.
 - **مرز مهم:** تست‌ها روی Fixture مصنوعی‌اند. تا زمان دریافت و اجرای یک دیتاست مستقل دارای مجوز و Hash، هیچ نتیجهٔ empirical Cross-Domain ادعا نمی‌شود و ردیف ۱۲۴ Pending می‌ماند.
+
+
+## شواهد تکمیلی Commit 6e7c4dc
+
+- Migration 0004 و SQLite/PostgreSQL online stream checkpoint + event ledger در Jobهای PostgreSQL و Python CI آزموده شدند.
+- API integration شامل پردازش online، Replay، Gap/425، Backpressure/429 و Retry همان Nonce پس از Gap است: ۵۶ تست موفق.
+- Redis integration شامل release کردن Nonce برای تحویل مجدد: ۳ تست موفق.
+- PIADE Adapter/CLI، ensemble constrained calibration، online stream و nonce retry در Unit/Integration tests آزموده شدند؛ PIADE هنوز فقط Fixture مصنوعی است و عملکرد روی فایل خام واقعی تأیید نشده.
+- این CI تأیید می‌کند که مسیر نرم‌افزار/آزمون‌ها سبز است؛ Broker Production، performance/load، GPU/HIL و نتیجه علمی روی داده واقعی در Scope آن نیستند.

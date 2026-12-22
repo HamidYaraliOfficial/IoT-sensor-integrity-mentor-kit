@@ -240,3 +240,35 @@ CI Commit `aaffe337`: Python CI #50913089133 هفت از هفت Job؛ Unit در 
 Commit `a04313fc`: Python CI #50917473961 هفت Job موفق؛ Python 3.11/3.12 هرکدام ۳۳۰ passed و ۱۷ skipped؛ PostgreSQL ۲۲، API ۵۳، Timescale ۱۵، MQTT ۲۳ و Redis دو تست؛ Clean OS #50917473932 چهار Runner؛ Gitleaks #50917473933 موفق.
 
 **این ارزیابی هنوز empirical نیست.** تست‌ها از Fixture مصنوعی استفاده می‌کنند. دیتاست مستقل دارای مجوز، DOI/Hash و Data Card هنوز دریافت و اجرا نشده؛ بنابراین ردیف ۱۲۴ ماتریس همچنان Pending است.
+
+
+## الحاقیه ارزیابی انتقال، کالیبراسیون Ensemble و پردازش پایدار برخط — Commit 6e7c4dc
+
+### ۱. مسیر PIADE و حد اعتبار پژوهشی
+
+Adapter دیتاست PIADE با DOI رسمی 10.5281/zenodo.7071747 اصلاح شد. CLI جدید iot-integrity piade-evaluate داده خام CSV را مستقیماً دریافت می‌کند، ماشین مبدأ/مقصد و کانال‌ها را انتخاب می‌کند، مرجع سالم مبدأ را از حالت production می‌سازد و برچسب اختلال عملیاتی مقصد را جداگانه تولید می‌کند. گزارش شامل DOI/License، شناسه ماشین‌ها، سیاست برچسب، SHA-256 فایل خام و ورودی‌های مشتق‌شده، تنظیمات Detector و Point/Event metrics است. Ground Truth در مسیر Fit/Prediction وارد نمی‌شود.
+
+**نتیجه تجربی PIADE هنوز وجود ندارد.** در محیط فعلی فایل خام رسمی دریافت و اجرا نشد؛ بنابراین هیچ F1/FPR/Event-F1 یا عدد عملکرد روی PIADE گزارش نمی‌شود. همچنین PIADE درباره downtime و performance_loss عملیاتی است؛ برچسب حمله سایبری ارائه نمی‌کند و این اجرا را نباید ارزیابی DDoS یا حمله امنیتی نامید.
+
+### ۲. کالیبراسیون آستانه Ensemble با قید FPR/Recall
+
+کلاس CalibratedWeightedEnsemble اکنون برای هر Detector آستانه Youden-J را فقط از Calibration پیدا می‌کند و وزن‌های غیرمنفی را از آن به‌دست می‌آورد. آستانه نهایی Score ترکیبی با Balanced Accuracy، F1، Recall و FPR انتخاب می‌شود. اپراتور می‌تواند سقف FPR و کف Recall را تعیین کند؛ اگر هیچ آستانه‌ای روی Calibration قیدها را برآورده نکند، Fit متوقف می‌شود. معیارهای ثبت‌شده متعلق به Calibration هستند و ادعای Test performance نیستند.
+
+### ۳. پردازشگر جریانی پایدار
+
+Migration افزایشی 0004 دو جدول online_stream_states و online_stream_events می‌سازد. Storeهای SQLite و PostgreSQL ایجاد/بازیابی State، جست‌وجوی رخدادهای قبلی و Commit اتمیک State+Ledger را فراهم می‌کنند. OnlineStreamProcessor برای هر Device از Calibration سالم صریح استفاده می‌کند و Sequence باید پیوسته باشد؛ تحویل تکراری با Sequence و Source Record ID یکسان نتیجه قبلی را بدون Update مجدد برمی‌گرداند؛ Sequence قدیمی/متعارض رد می‌شود و Gap با HTTP 425 قابل Retry است. BoundedOnlineStreamConsumer صف محدود دارد و Backpressure را با 429 اعلام می‌کند. اتصال اختیاری به HTTP ingestion احراز‌شده انجام شده است؛ پیام MQTT از همان پل موجود mTLS/QoS1 به HTTP عبور می‌کند.
+
+برای آنکه MQTT QoS1 پس از خطای موقت با همان HMAC Nonce متوقف نشود، در مسیر دارای Online Consumer Claim Nonce فقط در خطاهای موقت پیش از ذخیره Measurement آزاد می‌شود. پس از ذخیره Measurement، Nonce آزاد نمی‌شود. Event Ledger پردازش تکراری Detector را خنثی می‌کند؛ ذخیره Measurement و State/Event Ledger یک Transaction سراسری واحد نیستند.
+
+### ۴. شواهد CI
+
+روی Commit 6e7c4dc:
+
+- Python CI #51008674128: هفت Job موفق؛ Python 3.11 و 3.12 هرکدام 353 passed و 17 skipped؛ Ruff سبز.
+- API integration: 56 passed؛ PostgreSQL integration: 22 passed؛ TimescaleDB: 15 passed؛ MQTT Bridge: 23 passed؛ Redis integration: 3 passed.
+- Clean OS #51008674178: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51008674118 موفق.
+
+### ۵. محدودیت‌های باقی‌مانده
+
+صف Consumer محلی به هر API Process تعلق دارد و Broker یا Queue توزیع‌شده نیست. CAS در DB از Lost Update جلوگیری می‌کند و توالی Device را کنترل می‌کند، اما Reorder Buffer، fan-out توزیع‌شده، ledger retention/partition، load/latency و failover واقعی نیازمند توسعه/آزمون‌اند. Broker Production، گواهی/ACL/HA، Gateway/HIL، GPU واقعی و داده مستقل دارای مجوز نیز تأیید نشده‌اند. مدل‌ها هنوز روی داده واقعی مستقل بهبود و ارزیابی نشده‌اند؛ بهبود کالیبراسیون نرم‌افزاری به‌تنهایی اثبات بهبود علمی نیست.

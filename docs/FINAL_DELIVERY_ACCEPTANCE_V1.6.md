@@ -144,7 +144,7 @@
 **محدوده پذیرش:** CUDA/GPU واقعی، Cross-Domain و داده واقعی مجاز، Production Security، HIL، Desktop/Office، Branch Protection و تصمیم مجوز مالک هنوز بازند.
 
 
-| GH-14 | Online Monitor State persistence | Partial / shared SQLite/PostgreSQL CAS and concurrency CI-tested | Commit `ef009413`؛ Migration `0003`؛ SQLite/Postgres `save_online_monitor_state`/`load_online_monitor_state` با Revision/CAS و SHA-256؛ Commit `aaffe337` تست هم‌زمان SQLite و PostgreSQL را با دقیقاً یک نویسنده موفق و یک Conflict گذراند | CAS از Lost Update جلوگیری می‌کند اما Eventها را Merge/Order نمی‌کند؛ Multi-worker Reconciliation، Consumer MQTT/HTTP، Backpressure، Backup/DR و Edge/Gateway هنوز بازند |
+| GH-14 | Online Monitor State persistence | PASS / SQLite + PostgreSQL shared CAS and integrity checks | Migration 0003؛ save/load_online_monitor_state، SHA-256، revision CAS؛ PostgreSQL runtime grants؛ concurrent CAS tests | Event ordering and multi-worker processing are covered separately under GH-20; backup/DR/production hardening remain open |
 
 ## الحاقیه پذیرش Commit کد c376f492 — ۲۱ دسامبر ۲۰۲۶
 
@@ -191,3 +191,19 @@
 - Clean OS #50917473932 چهار از چهار؛ Gitleaks #50917473933 موفق.
 - Cross-Domain harness دارای API برنامه‌نویسی و CLI است؛ Ground Truth مقصد بعد از Prediction متصل می‌شود و به Fit/Predict نمی‌رود. تغییر Label مقصد نباید Prediction SHA را تغییر دهد.
 - Fixture CI مصنوعی است؛ اجرای Dataset واقعی، مجوز، DOIs/Hashes، Cross-Device و Cross-Domain واقعی هنوز تأیید نشده‌اند.
+
+
+| GH-18 | Direct PIADE Cross-Device evaluation | Software path PASS / real dataset evaluation pending | Commit f81412d؛ DOI 10.5281/zenodo.7071747؛ piade-prepare و piade-evaluate؛ source healthy reference، target measurements و operational ground truth جدا؛ SHA-256 input/report manifest؛ CLI tests روی synthetic fixture | فایل خام رسمی دریافت/اجرا نشده؛ هیچ نتیجه تجربی در PIADE تولید نشده؛ labelها فقط downtime/performance_loss عملیاتی هستند و cyberattack ground truth نیستند |
+| GH-19 | Ensemble operating-point constraints | PASS / validation-only calibration CI-tested | Commit 1730c1a؛ Youden J per-detector threshold search؛ constrained ensemble threshold با max_false_positive_rate و min_recall؛ fail-closed در constraints infeasible؛ Calibration metrics و tests | کالیبراسیون واقعی مجاز، بهبود Macro-F1/FPR روی independent holdout، ablation و model registry integration هنوز اثبات نشده‌اند |
+| GH-20 | Durable online stream and retry semantics | PASS / software CI-tested; deployment acceptance pending | Commits 4b00f97, 458a1ee, e3c0b6a, 03d200b, 58440e3, cf5d3a1, f508a3c, 2f55e8a, 6e7c4dc؛ Migration 0004؛ atomic state+event ledger، sequence/idempotency/CAS، bounded queue، authenticated HTTP integration، 425/429/409، retry-safe nonce release؛ Python CI #51008674128، OS #51008674178 و Gitleaks #51008674118 موفق | local bounded consumer است نه distributed broker؛ real PKI/ACL/HA broker، multi-host reorder/fan-out، ledger retention، throughput/latency/load، failure recovery و Gateway/HIL واقعی باز است |
+
+## الحاقیه پذیرش Commit 6e7c4dc — ۲۱ دسامبر ۲۰۲۶
+
+- Python CI #51008674128: هفت از هفت Job موفق؛ Python 3.11 و 3.12 هرکدام ۳۵۳ passed و ۱۷ skipped؛ Ruff موفق.
+- API integration: ۵۶ passed؛ PostgreSQL integration: ۲۲ passed؛ TimescaleDB: ۱۵ passed؛ MQTT Bridge: ۲۳ passed؛ Redis integration: ۳ passed.
+- Clean OS acceptance #51008674178: چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51008674118 موفق.
+- PIADE: DOI در Adapter به 10.5281/zenodo.7071747 اصلاح شد و فرمان مستقیم piade-evaluate اضافه شد؛ تست با Fixture مصنوعی است، نه اجرای فایل خام.
+- Online stream: Migration 0004، SQLite/PostgreSQL event ledger، CAS، bounded consumer، HTTP retry و HMAC nonce release در CI آزموده شدند.
+
+**مرز پذیرش:** CI نرم‌افزاری سبز است؛ این شاهد معادل PIADE empirical metrics، Broker Production، throughput/latency میدانی، HIL، GPU یا پذیرش محصول صنعتی نیست.

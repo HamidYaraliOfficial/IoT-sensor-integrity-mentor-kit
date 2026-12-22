@@ -16,12 +16,12 @@
 | ۳ | مستندات پایه | معماری، امنیت، داده، ارزیابی و شش جزوه حمله نسخه اولیه دارند |
 | ۴ | پژوهش دیتاست | پروفایل اولیه SWaT/WADI/BATADAL/HAI/TON_IoT/Edge-IIoTset/TEP ثبت شده |
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
-| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML/DL baselines، Robustness، Split Conformal/Abstention، Online، Weighted Ensemble و قیود فیزیکی/گراف موجود و CI-tested؛ اتصال تولیدی و دادهٔ واقعی بازند |
-| ۷ | پایگاه داده | SQLite/PostgresStore، Alembic 0001/0002، Owner/Runtime، API بدون DDL، Backup/Restore و TimescaleDB Hypertable اختیاری روی PG16.16 در CI آزموده شده‌اند؛ Compression/Retention، backup encryption/Off-site و DR بازند |
-| ۸ | پروژه مرجع | CLI، داشبورد Streamlit آفلاین، HTTP ingestion با HMAC، OIDC/RBAC و پل MQTT 5 به HTTP با mTLS سمت پل و QoS 1 موجودند؛ Broker Production، IdP/MFA و اتصال زنده داشبورد بازند |
+| ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML/DL baselines، Robustness، Conformal، Online و Weighted Ensemble دارای CI هستند؛ کالیبراسیون Ensemble اکنون Max FPR/Min Recall دارد؛ ارزیابی عملی روی داده واقعی هنوز باز است |
+| ۷ | پایگاه داده | SQLite/PostgreSQL، Alembic 0001–0004، Runtime least privilege، CAS State و Event Ledger، Backup/Restore و TimescaleDB Hypertable اختیاری در CI آزموده شده‌اند؛ Retention/WAL/PITR/DR Production باز است |
+| ۸ | پروژه مرجع | CLI و داشبورد آفلاین، HMAC HTTP، OIDC/RBAC، MQTT 5 mTLS/QoS1، Online Stream Consumer محدودظرفیت و retry-safe sequence/replay semantics پیاده‌سازی و CI-tested؛ Broker Production/PKI/ACL و Gateway واقعی باز است |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | آخرین Python CI کد روی main با هفت Job موفق است: Python 3.11/3.12، Redis 7، PostgreSQL 16، TimescaleDB، API و MQTT/Mosquitto؛ Benchmark پایه/Robustness، Windows/Ubuntu، Gitleaks و SBOM نیز موفق‌اند |
+| ۱۱ | تضمین کیفیت | Commit 6e7c4dc: Python CI 7/7، 353 passed و 17 skipped در هر Python؛ API 56، PostgreSQL 22، Timescale 15، MQTT 23، Redis 3؛ OS 4/4، Gitleaks و Ruff موفق |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -1442,8 +1442,10 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [x] Benchmark #50902561473 روی Commit `fb610c85`: ۱۸۰ اجرای پایه، ۱۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع، ۶۰ مقایسه زوجی؛ Validatorهای پوشش/بازآزمایی/عدم‌نشت و Artifact upload موفق.
 
 ### محدوده‌ای که هنوز کامل نیست
-- [ ] Snapshot فعلی محلی و تک-Monitor است؛ Store مشترک SQLite/Redis/PostgreSQL، Version/CAS/merge و fan-out بین چند Worker پیاده نشده است.
-- [ ] Consumer واقعی MQTT/HTTP، Backpressure، sequence/replay ordering و recovery توزیع‌شده باقی است.
+- [x] State/Checkpoint جریانی در SQLite/PostgreSQL با Migration 0004، CAS و Event Ledger اتمیک پیاده‌سازی و در CI آزموده شد.
+- [x] OnlineStreamProcessor و BoundedOnlineStreamConsumer؛ sequence ordering، Replay/Idempotency، restart، CAS conflict retry و Backpressure در تست‌ها پوشش داده شدند.
+- [x] اتصال اختیاری به HMAC HTTP API؛ 425/429 retry، 409 replay، HMAC Nonce release برای خطاهای موقت و MQTT QoS1 redelivery در تست API پوشش داده شدند.
+- [ ] Broker/Queue توزیع‌شده مرکزی، Reorder Buffer چند Host، fan-out، retention/partition، throughput/latency واقعی و recovery عملیاتی هنوز باز است.
 - [ ] Cross-Dataset/Cross-Device/Cross-Domain و داده واقعی مجاز/Ground Truth مستقل.
 - [ ] بهبود FPR، Macro-F1 و Event Recall؛ نتایج مصنوعی فعلی برای ادعای عملکرد صنعتی کافی نیستند.
 - [ ] IdP/MFA/Token lifecycle، TLS/KMS/Vault/HSM، Broker Production/PKI/ACL، SIEM/WORM.
@@ -1513,3 +1515,32 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 - [ ] تعریف و تأیید نگاشت معنایی حسگر و واحدها؛ مستندسازی preprocessing فقط روی مبدأ/Train.
 - [ ] اجرای حداقل source→target و target→source، گزارش Macro-F1، FPR، Event F1، false alarms/sensor-hour و detection delay؛ نگهداری artifact و خطاهای هر کلاس/حسگر.
 - [ ] اجرای چند dataset/device و CI مستقل یا Artifact خارج از مخزن؛ تا آن زمان ID 124 ماتریس Pending می‌ماند.
+
+
+## Snapshot پذیرش سه محور پژوهشی/جریانی — Commit 6e7c4dc — ۲۱ دسامبر ۲۰۲۶
+
+### محور ۱ — داده واقعی و Cross-Domain
+- [x] DOI اشتباه PIADE به 10.5281/zenodo.7071747 اصلاح شد.
+- [x] Adapter Cross-Device و فرمان مستقیم iot-integrity piade-evaluate اضافه شد؛ خروجی شامل سه ورودی مجزا، policy برچسب عملیاتی، Hash و Point/Event metrics است.
+- [x] تست CLI روی Fixture مصنوعی سبز است و Ground Truth از مسیر Fit/Prediction جدا می‌ماند.
+- [ ] فایل خام رسمی PIADE در این محیط دریافت و اجرا نشده است؛ هیچ معیار تجربی واقعی گزارش نشده. PIADE، برچسب حمله سایبری ندارد و برای اختلال عملیاتی است.
+- [ ] برای بستن محور: اجرای داده خام مجاز، بررسی واحد/نگاشت کانال‌ها و ثبت گزارش واقعی، سپس چند جفت ماشین و Dataset مستقل.
+
+### محور ۲ — کیفیت مدل
+- [x] Ensemble وزن‌دار، جست‌وجوی آستانه Youden-J فقط روی Calibration، Max FPR/Min Recall، fail-closed در قیود غیرقابل‌تحقق و گزارش معیارهای Calibration اضافه شد.
+- [x] آزمون‌های محدودیت FPR/Recall، داده نامعتبر، مدل‌های فاقد utility و عدم نشت برچسب از Prediction سبز هستند.
+- [ ] مدل‌ها روی داده واقعی/مستقل دوباره آموزش و تنظیم نشده‌اند؛ Score normalization، calibration cross-device/time، ablation، SHAP و اثبات کاهش FPR/افزایش Macro-F1 روی Holdout واقعی باز است.
+
+### محور ۳ — Streaming و چندWorker
+- [x] Migration 0004 و جدول‌های stream state/event روی SQLite/PostgreSQL.
+- [x] State+Ledger در یک Transaction با CAS؛ Device sequence، idempotent replay، gap detection، restart و concurrent exact delivery.
+- [x] صف bounded، backpressure و اتصال HMAC HTTP؛ MQTT bridge از همان مسیر HTTP استفاده می‌کند.
+- [x] HMAC nonce release برای 425/429/503 پیش از ذخیره Measurement؛ retry همان پیام با همان Nonce پس از رفع Gap در تست API سبز است.
+- [x] PostgreSQL runtime grants/Migration؛ CI کامل Python 3.11/3.12، API، PostgreSQL، Timescale، MQTT، Redis، Windows/Ubuntu و Gitleaks موفق.
+- [ ] Queue مرکزی توزیع‌شده، reorder buffer، retention/partition event ledger، real broker PKI/ACL/HA، stress/load، p50/p95 latency و HIL/Gateway profiling باز است.
+
+### آخرین شواهد
+- Python CI #51008674128: ۷/۷؛ هر دو Python 3.11 و 3.12 هرکدام 353 passed و 17 skipped؛ API 56، PostgreSQL 22، Timescale 15، MQTT 23، Redis 3؛ Ruff موفق.
+- Clean OS #51008674178: چهار Runner Windows/Ubuntu × Python 3.11/3.12.
+- Gitleaks #51008674118 موفق.
+- **نتیجه:** کد قابل‌آزمون و CI سبز است؛ محورهای ۱ و ۲ از نظر empirical، و محور ۳ از نظر Production/Distributed deployment هنوز تکمیل نهایی ندارند.
