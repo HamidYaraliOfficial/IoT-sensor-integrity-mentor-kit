@@ -9,10 +9,13 @@ import pytest
 
 redis = pytest.importorskip("redis")
 
-from iot_sensor_integrity.database import SQLiteStore
-from iot_sensor_integrity.detection.online import OnlineDetectorConfig
-from iot_sensor_integrity.ingestion.online_stream import OnlineStreamEvent, OnlineStreamProcessor
-from iot_sensor_integrity.ingestion.redis_stream import (
+from iot_sensor_integrity.database import SQLiteStore  # noqa: E402
+from iot_sensor_integrity.detection.online import OnlineDetectorConfig  # noqa: E402
+from iot_sensor_integrity.ingestion.online_stream import (  # noqa: E402
+    OnlineStreamEvent,
+    OnlineStreamProcessor,
+)
+from iot_sensor_integrity.ingestion.redis_stream import (  # noqa: E402
     RedisOnlineEventQueue,
     RedisOnlineQueueFullError,
     RedisOnlineStreamWorker,
@@ -182,11 +185,14 @@ def test_permanent_invalid_message_is_moved_to_dead_letter_stream() -> None:
                 value=25.0,
             )
         )
-        # A registered-device miss is permanent and must not poison the group.
-        store = SQLiteStore(":memory:")
-        store.initialize()
-        processor = OnlineStreamProcessor(store)
-        worker = RedisOnlineStreamWorker(queue, processor, consumer_name="dead-worker", min_idle_ms=0)
+        # A permanent processing failure must be moved out of the pending list.
+        class RejectingProcessor:
+            def process(self, event):
+                raise KeyError("device stream is not registered")
+
+        worker = RedisOnlineStreamWorker(
+            queue, RejectingProcessor(), consumer_name="dead-worker", min_idle_ms=0
+        )
         report = worker.run_once()
         assert report["dead_lettered"] == 1
         assert queue.stream_length() == 0
