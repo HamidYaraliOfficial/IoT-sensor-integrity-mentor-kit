@@ -143,3 +143,31 @@ def test_bounded_consumer_applies_backpressure_when_full():
     finally:
         release.set()
         consumer.close(timeout=5)
+
+
+
+def test_stream_can_resume_from_operator_supplied_nonzero_sequence(tmp_path):
+    store = SQLiteStore(tmp_path / "stream-offset.sqlite3")
+    store.initialize()
+    config = OnlineDetectorConfig(min_reference_samples=10, min_votes=1)
+    processor = OnlineStreamProcessor(store, config=config)
+    registered = processor.register_device(
+        "device-stream-offset",
+        {"temperature-01": np.linspace(20.0, 21.0, 30)},
+        initial_sequence=500,
+    )
+
+    checkpoint = store.load_online_stream_state(registered["stream_id"])
+    assert checkpoint["last_sequence"] == 500
+    assert checkpoint["last_event_id"] == ""
+
+    event = OnlineStreamEvent(
+        device_id="device-stream-offset",
+        sensor_id="temperature-01",
+        sequence_number=501,
+        source_record_id="device-stream-offset:501",
+        value=25.0,
+    )
+    result = processor.process(event)
+    assert result["status"] == "processed"
+    assert store.load_online_stream_state(registered["stream_id"])["last_sequence"] == 501

@@ -59,8 +59,6 @@ def prepare_online_stream_state(
         raise ValueError("last_event_id must be a string of at most 512 characters")
     if last_sequence == 0 and last_event_id:
         raise ValueError("last_event_id must be empty when last_sequence is zero")
-    if last_sequence > 0 and not last_event_id:
-        raise ValueError("last_event_id is required when last_sequence is positive")
     if not isinstance(snapshot, Mapping):
         raise TypeError("snapshot must be a mapping")
     validated_snapshot = prepare_online_monitor_state(normalized_stream, snapshot)
