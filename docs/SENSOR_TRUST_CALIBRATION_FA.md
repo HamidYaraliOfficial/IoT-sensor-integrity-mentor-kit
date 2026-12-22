@@ -121,7 +121,42 @@ print(result["hard_veto"])
 
 خروجی Prediction شامل `heuristic_trust_score`، `calibrated_trust_probability`، تصمیم `trusted` و پرچم `hard_veto` است. تابع Prediction هیچ آرگومان Label ندارد.
 
-## ۷. آزمون و محدودیت ادعا
+## ۷. ثبت نسخه‌دار و استفاده آنلاین
+
+Policy کالیبره‌شده را می‌توان به‌صورت JSON و بدون Deserialize کردن کد اجرایی در ModelArtifactRegistry ثبت کرد. این ثبت، یک SHA-256 و شناسهٔ immutable `model_name@version` ایجاد می‌کند:
+
+~~~python
+from iot_sensor_integrity.registry import (
+    ModelArtifactRegistry,
+    register_sensor_trust_policy,
+    load_sensor_trust_policy,
+)
+from iot_sensor_integrity.detection import OnlineSensorIntegrityMonitor
+
+registry = ModelArtifactRegistry("artifacts/model-registry")
+record = register_sensor_trust_policy(
+    registry,
+    policy,
+    model_name="sensor-trust",
+    version="1.0.0",
+    dataset_fingerprint=approved_calibration_bundle_sha256,
+)
+
+monitor = OnlineSensorIntegrityMonitor()
+monitor.load_trust_policy(
+    registry,
+    model_name="sensor-trust",
+    version="1.0.0",
+)
+result = monitor.predict_trust(inference_features)
+assert result["trust_policy"]["sha256"] == record["sha256"]
+~~~
+
+در Load، فایل ابتدا از نظر مسیر، اندازه و SHA-256 Verify می‌شود؛ سپس JSON duplicate-key، NaN/Infinity، فیلدهای اضافی/مفقود، Schema Version نامعتبر، Feature/Metric ناسازگار، Group/Sample count نامعتبر و Operating Metric مغایر با قیود رد می‌شوند. تغییر Policy نیازمند نسخهٔ جدید است؛ نسخهٔ ثبت‌شده قابل جایگزینی نیست.
+
+State مربوط به EWMA/CUSUM در `OnlineSensorIntegrityMonitor`، بایت Policy را در Snapshot خود کپی نمی‌کند. پس از Restart، همان Policy باید دوباره با `load_trust_policy(registry, model_name, version)` بارگذاری شود. هر خروجی آنلاین هویت Policy شامل نام، نسخه و SHA-256 را برمی‌گرداند. در نبود Policy بارگذاری‌شده، Prediction با خطا متوقف می‌شود و به Heuristic پیش‌فرض یا آستانهٔ حدسی برنمی‌گردد.
+
+## ۸. آزمون و محدودیت ادعا
 
 `tests/test_trust_calibration.py` موارد زیر را بررسی می‌کند: تفکیک چهار Split، عدم هم‌پوشانی Group ID، حداقل Support کلاس‌ها، Label ناسازگار با Hard Veto، Feature نامعتبر، API پیش‌بینی بدون Label، نگاشت احتمال یکنواخت، معیارهای Holdout، Reliability bins، قیود Operating Point و Fail-Closed در حالت غیرقابل‌تحقق بودن قیود.
 
