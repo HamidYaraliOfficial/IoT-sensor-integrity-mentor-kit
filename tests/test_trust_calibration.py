@@ -82,6 +82,13 @@ def test_trust_policy_uses_four_group_disjoint_splits_and_holdout_metrics() -> N
     assert 0.0 <= metrics["log_loss"]
     assert 0.0 <= metrics["expected_calibration_error"] <= 1.0
     assert 0.0 <= metrics["maximum_calibration_error"] <= 1.0
+    calibration_prior = float(np.mean(splits["calibration"][1]))
+    expected_baseline = float(
+        np.mean((calibration_prior - splits["holdout"][1]) ** 2)
+    )
+    assert metrics["calibration_prevalence_brier_baseline"] == pytest.approx(
+        expected_baseline
+    )
     assert sum(item[0] for item in policy.reliability_bins) == policy.n_holdout
 
 
