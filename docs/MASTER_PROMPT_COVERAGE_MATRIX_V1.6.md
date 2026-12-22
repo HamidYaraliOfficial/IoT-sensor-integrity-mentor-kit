@@ -66,9 +66,9 @@
 | ۴۴ | Cross-Sensor Inconsistency | Partial | Attack_06 | قیود فیزیکی معتبر و graph relationships |
 | ۴۵ | فرمت استاندارد داده | Partial | Data Dictionary | JSON Schema/Parquet contracts و validator مستقل |
 | ۴۶ | بررسی دیتاست‌های عمومی | Partial | Research and Dataset Guide | بازبینی مجوز، نسخه، labels و دسترسی هنگام دانلود |
-| ۴۷ | Dataset Profile | Partial | dataset profiles و Dataset Card template | تکمیل metadata برای هر نسخه/منبع واقعی |
+| ۴۷ | Dataset Profile | Partial / profile template + immutable registry CLI | `docs/datasets/dataset_profiles_fa.md` و JSON Template؛ `DatasetArtifactRegistry`؛ Metadata شامل منشأ، License، DOI/Citation، ستون‌ها، Row Count و ادعای بررسی مجوز؛ CLI ثبت/نمایش/فهرست/Verify؛ Hash و immutable version؛ Python CI #51099173036 | تکمیل و بازبینی واقعی Metadata/Data Card برای هر نسخه دانلودشده؛ تطبیق ستون‌ها/واحدها/Label و اعتبارسنجی حقوقی/منبع بیرونی به‌صورت دستی |
 | ۴۸ | تولید دیتاست مصنوعی | Partial | `dataset_builder.py` | آزمون کیفیت، coverage و benchmark سه سطح |
-| ۴۹ | مدیریت نسخه دیتاست | Partial | seed/version/hash templates | registry و manifest ماشین‌خوان و immutable |
+| ۴۹ | مدیریت نسخه دیتاست | Partial / local immutable registry + CLI — CI PASS | `registry/DatasetArtifactRegistry` با SHA-256 content-addressed، Index JSON اتمیک، FileLock بین‌پردازه‌ای، idempotent re-register، رد تغییر bytes/Metadata، tamper/orphan detection و قابلیت هم‌زیستی با `ModelArtifactRegistry` در یک root؛ `iot-integrity-datasets register/list/show/verify`؛ ۱۷ تست Registry + ۴ تست CLI + تست اشتراک root؛ Python CI #51099173036: ۴۱۷ passed/۱۸ skipped در هر دو Python؛ OS #51099173147 چهار Runner | Registry فعلی محلی و محدود به فایل‌سیستم مشترک است؛ remote/object storage، multi-host locking، امضای Manifest، encryption/backup/retention، validate داده/License/DOI و Data Card کامل برای هر نسخه باز است |
 | ۵۰ | هدف آموزش پایگاه داده | Partial | Database Guide | آموزش transaction، index، isolation و backup عملی |
 | ۵۱ | مقایسه پایگاه‌داده‌ها | Partial | docs database | benchmark واقعی SQLite/PostgreSQL/Timescale |
 | ۵۲ | آموزش SQL | Partial | Schema و SQL در Module_13 | DDL/DML/joins/index/transaction lab کامل |
@@ -127,7 +127,7 @@
 | ۱۰۵ | مستندات آموزشی | Partial | ۱۹ جزوه و Coursebook | تکمیل عمق تدریس و منابع |
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
-| ۱۰۸ | دیتاست | Partial | synthetic generator | dataset packages، data quality و real-source access |
+| ۱۰۸ | دیتاست | Partial / synthetic generator + immutable artifact store | `simulation/dataset_builder.py` و Metadata مصنوعی؛ DatasetArtifactRegistry و CLI برای نسخه‌بندی فایل، SHA-256 و provenance؛ CI دو نسخه Python و چندپردازه‌ای موفق | بسته‌های Dataset با schema/units/labels و Data Quality Report؛ داده واقعی دارای مجوز و ارزیابی empirical؛ Registry توزیع‌شده/Off-site هنوز بازند |
 | ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite/PostgresStore؛ Alembic 0001–0005؛ Outbox اتمیک؛ Lease هم‌زمان و reclaim؛ Runtime permissions؛ Backup/Verify/Restore؛ پایش read-only Outbox و شاخص‌های سن Pending/Lease منقضی در SQLite/PostgreSQL؛ TimescaleDB Hypertable opt-in روی PostgreSQL 16 در CI | Compression/Retention/Continuous Aggregate، backup encryption/Off-site، PITR/DR، مانیتورینگ مرکزی/Alert routing و benchmark میدانی |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
@@ -149,7 +149,7 @@
 | ۱۲۷ | Model Versioning | Partial / artifact immutability implemented | `model_name@version`، SHA-256 path، immutable metadata و verify | migration، rollback/promotion workflow و remote object storage باقی است |
 | ۱۲۸ | Model Monitoring | Partial / window monitor + persistence implemented | `monitoring/ModelMonitor`؛ PSI، missing rate، anomaly rate، p50/p95 latency و labelled metrics؛ Snapshot history در SQLite و PostgreSQL با tests و CI | scheduler/daemon، dashboard history، alert routing، Prometheus/OpenTelemetry و multi-worker coordination باقی است |
 | ۱۲۹ | Model Card | Partial | `templates/model_card_template_FA_v1.4.md` | model-specific card with measured results |
-| ۱۳۰ | Dataset Datasheet | Partial | Dataset Card template | datasheet for every used dataset version |
+| ۱۳۰ | Dataset Datasheet | Partial / template + registry metadata fields | Dataset Card v1.6 و `docs/datasets/dataset_profile_template.json`؛ Registry برای data_origin، License، rights-review flag، source/DOI/Citation، row_count، columns، label_policy و limitations | تکمیل و تأیید Data Card واقعی برای تک‌تک نسخه‌های مصرف‌شده، provenance کامل، privacy/retention، limitations و شرایط مجوز؛ رجیستری به‌تنهایی این شواهد را تولید یا تأیید نمی‌کند |
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks، SBOM/CVE و CI/OS acceptance موفق؛ Reload اتمیک فایل Secret برای چرخش/ابطال پایه اضافه و تست شد | SAST عمیق، KMS lifecycle، هماهنگی چند Worker و Production hardening باز است |
 | ۱۳۳ | Software Supply Chain | Partial / SBOM + third-party audit + narrow VEX PASS | CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940 با VEX محدود به عدم استفاده ImageMath در مسیر فعلی؛ صفر یافته تأییدنشده؛ Run #51061240690 | provenance، SLSA attestation، SBOM signing، base-image inventory و حذف/ارتقای وابستگی آسیب‌پذیر پس از انتشار نسخه اصلاحی باقی است |
