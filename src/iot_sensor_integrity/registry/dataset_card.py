@@ -30,9 +30,9 @@ def _display(value: Any) -> str:
     text = _plain_text(value)
     if not text:
         return "Not provided"
-    markdown_special = set("\\\\`*_{}[]()#+-.!|>~")
+    markdown_special = set("\\*_{}[]()#+-.!|>~") | {chr(96)}
     escaped = "".join(
-        f"\\\\{character}" if character in markdown_special else character
+        f"\\{character}" if character in markdown_special else character
         for character in text
     )
     return html.escape(escaped, quote=True)
