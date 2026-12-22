@@ -132,7 +132,7 @@ flowchart RL
 
 ## پایش پردازش برخط
 
-برای مشاهده وضعیت Outbox و Redis Streams از فرمان `iot-integrity-online-status` استفاده کنید. این فرمان Snapshot خواندنی و JSON از backlog، Consumer Group و Dead-Letter تولید می‌کند و با گزینه‌های `--max-outbox-pending`، `--max-outbox-leased`، `--max-redis-pending` و `--max-dead-letter` می‌تواند آستانه‌های عملیاتی را کنترل کند. در صورت عبور از حد یا نبود Consumer Group، کد خروج ۲ برمی‌گرداند تا در Cron/Monitoring قابل استفاده باشد. آستانه‌ها باید متناسب با SLO و ظرفیت استقرار تعیین شوند. جزئیات در [راهنمای Worker توزیع‌شده](docs/DISTRIBUTED_ONLINE_WORKER_FA.md) آمده است.
+برای مشاهده وضعیت Outbox و Redis Streams از فرمان `iot-integrity-online-status` استفاده کنید. این فرمان Snapshot خواندنی و JSON از backlog، Consumer Group و Dead-Letter تولید می‌کند و با گزینه‌های `--max-outbox-pending`، `--max-outbox-leased`، `--max-outbox-oldest-age-seconds`، `--max-outbox-expired-leases`، `--max-redis-pending` و `--max-dead-letter` می‌تواند آستانه‌های عملیاتی را کنترل کند. سن قدیمی‌ترین Outbox معطل و تعداد Leaseهای منقضی نیز در Snapshot گزارش می‌شوند. در صورت عبور از حد یا نبود Consumer Group، کد خروج ۲ برمی‌گرداند تا در Cron/Monitoring قابل استفاده باشد. آستانه‌ها باید متناسب با SLO و ظرفیت استقرار تعیین شوند. جزئیات در [راهنمای Worker توزیع‌شده](docs/DISTRIBUTED_ONLINE_WORKER_FA.md) آمده است.
 
 ## اصول داده و ارزیابی
 
