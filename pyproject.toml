@@ -62,6 +62,7 @@ iot-integrity-db = "iot_sensor_integrity.database.maintenance:main"
 iot-integrity-online-register = "iot_sensor_integrity.ingestion.redis_worker:register_main"
 iot-integrity-online-worker = "iot_sensor_integrity.ingestion.redis_worker:worker_main"
 iot-integrity-online-outbox-prune = "iot_sensor_integrity.ingestion.redis_worker:outbox_prune_main"
+iot-integrity-online-status = "iot_sensor_integrity.ingestion.redis_worker:status_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
