@@ -12,6 +12,7 @@ from filelock import FileLock
 
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.monitoring import daemon
+from iot_sensor_integrity.registry import ModelArtifactRegistry
 
 
 def _write_inputs(root: Path) -> tuple[Path, Path]:
@@ -93,6 +94,81 @@ def test_daemon_processes_and_archives_a_valid_window(tmp_path: Path) -> None:
         latest = store.latest_monitoring_reports()
         assert len(latest) == 1
         assert latest[0]["sample_count"] == 40
+    finally:
+        store.close()
+
+
+def test_daemon_verifies_and_records_registered_model_digest(tmp_path: Path) -> None:
+    reference, _ = _write_inputs(tmp_path)
+    inbox = tmp_path / "inbox"
+    archive = tmp_path / "processed"
+    database = tmp_path / "monitoring.sqlite3"
+    inbox.mkdir()
+    _write_window(inbox)
+
+    artifact = tmp_path / "weights.bin"
+    artifact.write_bytes(b"daemon-registered-model")
+    registry_path = tmp_path / "model-registry"
+    registry = ModelArtifactRegistry(registry_path)
+    registered = registry.register(
+        artifact,
+        model_name="sensor-detector",
+        version="1.2.0",
+        algorithm="isolation-forest",
+        framework="scikit-learn",
+    )
+
+    result = daemon.process_inbox_once(
+        inbox_dir=inbox,
+        archive_dir=archive,
+        model_name="sensor-detector",
+        model_version="1.2.0",
+        reference_csv=reference,
+        model_registry_dir=registry_path,
+        sqlite_path=database,
+    )
+
+    assert result["processed"] == 1
+    assert result["failed"] == 0
+    manifest = json.loads((archive / daemon._MANIFEST_NAME).read_text(encoding="utf-8"))
+    processed = next(iter(manifest["processed"].values()))
+    assert processed["model_artifact_sha256"] == registered["sha256"]
+
+    store = SQLiteStore(database)
+    try:
+        latest = store.latest_monitoring_reports()
+        assert latest[0]["model_artifact_sha256"] == registered["sha256"]
+    finally:
+        store.close()
+
+
+def test_daemon_keeps_window_unprocessed_when_registered_model_is_missing(
+    tmp_path: Path,
+) -> None:
+    reference, _ = _write_inputs(tmp_path)
+    inbox = tmp_path / "inbox"
+    archive = tmp_path / "processed"
+    database = tmp_path / "monitoring.sqlite3"
+    inbox.mkdir()
+    source = _write_window(inbox)
+    registry_path = tmp_path / "empty-model-registry"
+    ModelArtifactRegistry(registry_path)
+
+    result = daemon.process_inbox_once(
+        inbox_dir=inbox,
+        archive_dir=archive,
+        model_name="sensor-detector",
+        model_version="1.2.0",
+        reference_csv=reference,
+        model_registry_dir=registry_path,
+        sqlite_path=database,
+    )
+    assert result["failed"] == 1
+    assert result["processed"] == 0
+    assert source.is_file()
+    store = SQLiteStore(database)
+    try:
+        assert store.monitoring_count() == 0
     finally:
         store.close()
 
