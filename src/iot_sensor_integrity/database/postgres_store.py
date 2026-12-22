@@ -668,10 +668,10 @@ class PostgresStore:
         record = normalize_monitoring_report(report)
         statement = self._text(
             """INSERT INTO model_monitoring_snapshots
-            (model_name, model_version, observed_at, sample_count, anomaly_rate,
+            (model_name, model_version, model_artifact_sha256, observed_at, sample_count, anomaly_rate,
              latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
              alerts_json, labelled_metrics_json, created_at)
-            VALUES (:model_name, :model_version, :observed_at, :sample_count,
+            VALUES (:model_name, :model_version, :model_artifact_sha256, :observed_at, :sample_count,
                     :anomaly_rate, :latency_p50_ms, :latency_p95_ms,
                     :missing_rates_json, :psi_by_feature_json, :alerts_json,
                     :labelled_metrics_json, :created_at)
@@ -708,11 +708,11 @@ class PostgresStore:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be an integer between 1 and 1000")
         statement = self._text(
-            """SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+            """SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                       anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                       psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
                FROM (
-                   SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+                   SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                           anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                           psi_by_feature_json, alerts_json, labelled_metrics_json, created_at,
                           ROW_NUMBER() OVER (
@@ -754,7 +754,7 @@ class PostgresStore:
                 model_version=model_version.strip(),
             )
         statement = self._text(
-            f"""SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+            f"""SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                        anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                        psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
                 FROM model_monitoring_snapshots
