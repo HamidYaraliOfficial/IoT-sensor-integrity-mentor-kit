@@ -26,7 +26,7 @@
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
 | SW-03 | Benchmark مصنوعی چندSeedی و Robustness | PASS برای اجرای بازتولیدپذیر مصنوعی | ۱۰ Seed × ۳ Level × ۶ Detector = ۱۸۰ اجرای پایه؛ ۱٬۲۶۰ اجرای Robustness، ۱۸/۴۲ تجمیع و ۶۰ مقایسه زوجی؛ Artifactها در Run #50840195755 | Cross-Dataset، Cross-Device، calibration و داده میدانی دارای مجوز باز است؛ این نتایج ادعای عملکرد صنعتی نیستند |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
-| SW-08 | گزارش آزمایش و صحت Artifact | Implemented in code / unit and workflow validation added; final CI pending | پروژه مرجع، Synthetic Benchmark و Robustness دارای Summary/JSON + Markdown + Manifest و SHA-256/size فایل‌ها هستند؛ `cross-domain-evaluate` و `piade-evaluate` نیز JSON/Markdown/Manifest برای ورودی/خروجی می‌سازند؛ تست‌های Fixture اندازه و Hash را از بایت واقعی Verify می‌کنند؛ Workflow Benchmark نیز Manifestها را مجدداً اعتبارسنجی می‌کند | گزارش‌دهی دیگر مسیرهای آموزشی/تیمی هنوز یکپارچه نیست؛ اجرای تجربی PIADE/Cross-Domain روی داده مستقل مجاز، تحلیل علمی و پذیرش میدانی باز است |
+| SW-08 | گزارش آزمایش و صحت Artifact | Implemented / CI PASS for five current CLI/evaluation paths | پروژه مرجع، Synthetic Benchmark و Robustness دارای JSON/Summary + Markdown + Manifest و SHA-256/size هستند؛ `cross-domain-evaluate`, `piade-evaluate` و `evaluate` تک‌حسگر نیز JSON/Markdown/Manifest برای ورودی/خروجی می‌سازند؛ تست‌های fixture hash/size را Verify می‌کنند؛ Workflow Benchmark مستقلاً Manifestها را اعتبارسنجی می‌کند؛ Python CI #51152953959 هفت Job موفق و Clean OS #51152954810 چهار Runner موفق روی SHA `a05e827` | گزارش‌دهی تمام مسیرهای آموزشی/تیمی هنوز یکپارچه نیست؛ Benchmark کامل روی آخرین SHA هنوز در حال اجراست؛ PIADE/Cross-Domain تجربی، داده مستقل مجاز و پذیرش میدانی باز است |
 | SW-05 | پذیرش CI و سیستم‌عامل | PASS برای Runnerهای میزبانی‌شده؛ Desktop/HIL باز | Python CI #50840195750 هفت Job موفق؛ Windows/Ubuntu × Python 3.11/3.12 در #50840195794 چهار Runner موفق؛ MQTT/Redis/PostgreSQL/Timescale integration نیز سبز | پذیرش دستی روی Desktop، Broker/IdP واقعی، Gateway/HIL و بار Production جداگانه لازم است |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial / software implementation and CI PASS | Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley؛ ModelMonitor و latest/history query در SQLite/PostgreSQL؛ CLI یک‌پنجره‌ای CSV و Daemon مبتنی بر Inbox؛ Prometheus exporter و Dashboard history محلی read-only؛ Python CI #51118422459: ۷ Job موفق، ۵۵۱ passed/۱۸ skipped در هر Python، branch coverage چهار ماژول Dataset برابر ۸۸٫۷۸٪ و Mypy در چهار ماژول بدون خطا | Conditional SHAP/TreeSHAP، counterfactual مقید، fidelity/stability، calibration و Holdout واقعی، Scheduler مرکزی چندمیزبانه، Dashboard چندکاربره/RBAC، Alert routing مرکزی و پایش چندWorker باقی‌اند |
 | SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
@@ -436,3 +436,13 @@ Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسا�
 - دو Gate اختصاصی: ۷۹ تست و ۲۴ تست موفق؛ پوشش ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy بدون خطا در پنج فایل.
 - Clean OS #51151562406: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
 - Gitleaks #51151914128 روی Snapshot مستنداتی بعدی موفق؛ این Run به SHA مستندات نسبت دارد، نه به SHA کد.
+
+
+### شواهد نهایی پذیرش Point-Level CLI و گزارش‌ها — ۲۲ دسامبر ۲۰۲۶
+
+- SHA کد/تست: `a05e82785abf2e75fabc566c54a4ede3302e76876688b6e2a1f38c08f0e6ffaf`.
+- Python CI #51152953959: ۷/۷ Job موفق؛ Python 3.11 و 3.12 هرکدام ۵۷۱ passed و ۱۸ skipped؛ API ۶۲، PostgreSQL ۲۶، Redis ۱۲، MQTT ۲۳ و TimescaleDB ۱۵ تست موفق؛ Ruff موفق.
+- Dataset/PIADE branch-coverage gate: ۷۹ و ۲۴ تست موفق؛ coverage به‌ترتیب ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy در پنج فایل بدون خطا.
+- Clean OS #51152954810: چهار از چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51152954807 و SBOM #51152954812 روی همان SHA موفق.
+- Benchmark #51152954789 در زمان ثبت این Snapshot هنوز در حال اجراست و PASS آن به‌عنوان شاهد ثبت نشده است.
