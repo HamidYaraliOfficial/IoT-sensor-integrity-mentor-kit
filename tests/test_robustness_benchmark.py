@@ -1,7 +1,9 @@
 """Tests for deterministic and leakage-safe synthetic robustness evaluation."""
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -160,6 +162,35 @@ def test_robustness_benchmark_writes_deterministic_point_and_event_reports(
     )
     assert saved["perturbation_sha256"] == first["perturbation_sha256"]
     assert saved["outputs"]["runs_csv"] == "robustness_runs.csv"
+    assert saved["outputs"]["report_markdown"] == "robustness_report.md"
+    assert saved["outputs"]["run_manifest"] == "robustness_manifest.json"
+
+    report_markdown = (tmp_path / "first" / "robustness_report.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Synthetic educational evaluation" in report_markdown
+    assert "Ground-truth isolation" in report_markdown
+    assert "Aggregate results" in report_markdown
+    assert "Perturbation fingerprints" in report_markdown
+
+    manifest = json.loads(
+        (tmp_path / "first" / "robustness_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["schema_version"] == 1
+    assert manifest["manifest_self_hash"] is None
+    assert manifest["dataset_sha256"] == first["dataset_sha256"]
+    assert manifest["perturbation_sha256"] == first["perturbation_sha256"]
+    assert set(manifest["artifacts"]) == {
+        "runs_csv",
+        "aggregates_csv",
+        "summary_json",
+        "report_markdown",
+    }
+    for artifact in manifest["artifacts"].values():
+        artifact_path = Path(artifact["path"])
+        assert artifact_path.is_file()
+        assert artifact["size_bytes"] == artifact_path.stat().st_size
+        assert artifact["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
 
 
 @pytest.mark.parametrize(
