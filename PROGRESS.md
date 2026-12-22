@@ -2049,18 +2049,19 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 ## فاز Quality Gate پوشش شاخه‌ای برای Dataset Registry/Card — ۲۲ دسامبر ۲۰۲۶
 
 - [x] `pytest-cov>=5,<8` به Extra توسعه اضافه شد.
-- [x] Python CI پس از اجرای Unit Tests، تست‌های اختصاصی `tests/test_dataset_card.py` و `tests/test_dataset_registry_cli.py` را با Branch Coverage اجرا می‌کند.
-- [x] Gate روی دو ماژول `dataset_card.py` و `dataset_cli.py` متمرکز است تا پوشش کدهای واقعی Renderer/CLI سنجیده شود؛ حداقل Coverage برابر ۷۵٪ تنظیم شده است.
+- [x] Python CI پس از اجرای Unit Tests، تست‌های اختصاصی `tests/test_dataset_registry.py`، `tests/test_dataset_quality.py`، `tests/test_dataset_card.py` و `tests/test_dataset_registry_cli.py` را با Branch Coverage اجرا می‌کند.
+- [x] Gate چهار ماژول `dataset_registry.py`، `dataset_quality.py`، `dataset_card.py` و `dataset_cli.py` را می‌سنجد؛ حداقل Coverage برابر ۷۵٪ تنظیم شده است.
 - [x] ماتریس ۱۷۱ الزام، ردیف Automated Quality Control را به‌روز کرد.
 
-### شواهد در انتظار
+### شواهد پذیرش نهایی این Gate
 
-- Python CI #51116466411 روی کد/Workflow SHA `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff سبز.
-- Branch Coverage در هر دو نسخه: `dataset_card.py` **۹۰٪**، `dataset_cli.py` **۸۹٪**، مجموع **۸۹٫۴۱٪** در برابر حد ۷۵٪؛ تست‌های Gate **۳۸ passed**.
-- Gitleaks #51116598214 روی HEAD مستندات `0406931e9b3a6475a522b96792f6cc8858e9c99f0569c6970908f308e57ff779` موفق است.
-- Clean OS #51116445289 روی ancestor کد `aa7776ab8cdbdc118f694ea68e158eb84aeeaeecc28ca99e27b929ed1b790498`: Runner نخست Ubuntu/Python 3.11 موفق؛ سه Runner دیگر در زمان آخرین بررسی در حال اجرا بودند. این شاهد را ۴/۴ نمی‌نامیم تا پایان Run.
+- Python CI #51117581956 روی کد/Workflow SHA `13c6b7a2afe1e76c9ba2e841a22a91cfa8a7c467cb166d8913f45bb197dbe715`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff سبز.
+- Branch Coverage در هر دو نسخه: `dataset_registry.py` **۸۵٪**، `dataset_quality.py` **۹۰٪**، `dataset_card.py` **۹۰٪**، `dataset_cli.py` **۸۹٪**؛ مجموع **۸۸٫۷۸٪** در برابر حد ۷۵٪؛ تست‌های Gate **۷۷ passed**.
+- Clean OS #51116445289 روی SHA `aa7776ab8cdbdc118f694ea68e158eb84aeeaeecc28ca99e27b929ed1b790498`: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51117581556 روی همان کد SHA `13c6b7a2` موفق.
+- Supply-chain/SBOM #51116445359، Dashboard smoke #51116445399، Deep Learning CPU #51116445226 و Synthetic Benchmark #51116445186 روی ancestor `aa7776ab` موفق‌اند؛ این نتایج به SHAهای خودشان نسبت داده می‌شوند، نه SHAهای بعدی.
 
 ### مرزها
 
-- این Gate صرفاً دو ماژول Dataset Card/CLI را هدف می‌گیرد و به معنی coverage threshold جامع برای همهٔ ۱۷۱ الزام یا کل مخزن نیست.
+- این Gate چهار ماژول Dataset Registry/Quality/Card/CLI را هدف می‌گیرد و به معنی coverage threshold جامع برای همهٔ ۱۷۱ الزام یا کل مخزن نیست.
 - Type checking و SAST عمیق هنوز در CI اضافه نشده‌اند.
