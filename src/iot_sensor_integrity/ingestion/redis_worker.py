@@ -350,7 +350,7 @@ def status_main(argv: list[str] | None = None) -> int:
                     },
                     "outbox": {
                         **outbox,
-                        "total": sum(outbox.values()),
+                        "total": outbox["pending"] + outbox["leased"] + outbox["published"],
                     },
                     "redis_streams": queue_status,
                     "thresholds": {
