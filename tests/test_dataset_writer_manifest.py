@@ -88,7 +88,7 @@ def test_write_dataset_manifest_is_reproducible_for_same_seed(tmp_path):
 def test_dataset_cli_prints_manifest_path_and_metadata(tmp_path, capsys):
     exit_code = main([
         "dataset",
-        "--samples-per-sensor", "40",
+        "--samples-per-sensor", "1000",
         "--seed", "31",
         "--level", "2",
         "--output-dir", str(tmp_path),
@@ -107,5 +107,6 @@ def test_dataset_cli_prints_manifest_path_and_metadata(tmp_path, capsys):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["run_configuration"]["seed"] == 31
     assert manifest["run_configuration"]["level"] == 2
+    assert manifest["run_configuration"]["samples_per_sensor"] == 1_000
     assert set(manifest["artifacts"]) == {"dataset_csv", "metadata_json"}
 
