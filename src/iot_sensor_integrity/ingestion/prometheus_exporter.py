@@ -170,12 +170,7 @@ def render_prometheus_metrics(
     }
 
     def escape_label(value: Any) -> str:
-        return (
-            str(value)
-            .replace("\\\\", "\\\\\\\\")
-            .replace('"', '\\"')
-            .replace("\\n", "\\\\n")
-        )
+        return str(value).replace("\\", "\\\\").replace("\n", "\\n").replace('"', '\\"')
 
     for report in model_reports:
         model_name = escape_label(report["model_name"])
