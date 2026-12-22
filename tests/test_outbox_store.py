@@ -181,3 +181,40 @@ def test_sqlite_outbox_insert_rolls_back_with_audit_failure(tmp_path):
     with store.connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM sensor_measurements").fetchone()[0] == 0
         assert connection.execute("SELECT COUNT(*) FROM online_event_outbox").fetchone()[0] == 0
+
+
+def test_sqlite_outbox_age_and_expired_lease_metrics(tmp_path):
+    store = SQLiteStore(tmp_path / "outbox-monitoring.sqlite3")
+    store.initialize()
+    assert store.outbox_oldest_age_seconds("pending") is None
+    assert store.outbox_oldest_age_seconds("leased") is None
+    assert store.outbox_expired_lease_count() == 0
+
+    frame = _measurement_frame()
+    outbox_id = str(uuid.uuid4())
+    store.store_dataframe(frame, outbox_events=[_outbox_event(frame, outbox_id)])
+    age = store.outbox_oldest_age_seconds("pending")
+    assert age is not None
+    assert 0.0 <= age < 5.0
+
+    claimed = store.claim_online_event_outbox("monitor-worker", lease_seconds=60)
+    assert len(claimed) == 1
+    assert store.outbox_oldest_age_seconds("pending") is None
+    leased_age = store.outbox_oldest_age_seconds("leased")
+    assert leased_age is not None and leased_age >= 0.0
+
+    with store.connect() as connection:
+        connection.execute(
+            "UPDATE online_event_outbox SET lease_expires_at = ? WHERE outbox_id = ?",
+            ((datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat(), outbox_id),
+        )
+    assert store.outbox_expired_lease_count() == 1
+
+    reclaimed = store.claim_online_event_outbox("monitor-worker-2", lease_seconds=60)
+    assert len(reclaimed) == 1
+    assert store.outbox_expired_lease_count() == 0
+
+    assert store.mark_online_event_outbox_published(outbox_id, "monitor-worker-2")
+    assert store.outbox_oldest_age_seconds("leased") is None
+    with pytest.raises(ValueError, match="status must be pending or leased"):
+        store.outbox_oldest_age_seconds("published")
