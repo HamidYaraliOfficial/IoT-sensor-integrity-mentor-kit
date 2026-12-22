@@ -122,9 +122,9 @@ class DatasetArtifactRegistry:
         ):
             raise ValueError("lock_timeout_seconds must be finite and positive")
         self.root = Path(root).expanduser().resolve()
-        self.artifacts_dir = self.root / "artifacts"
-        self.index_path = self.root / "registry.json"
-        self.lock_path = self.root / ".registry.lock"
+        self.artifacts_dir = self.root / "artifacts" / "datasets"
+        self.index_path = self.root / "dataset-registry.json"
+        self.lock_path = self.root / ".dataset-registry.lock"
         self.lock_timeout_seconds = float(lock_timeout_seconds)
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
         try:
@@ -210,7 +210,7 @@ class DatasetArtifactRegistry:
         if suffix and not re.fullmatch(r"\.[a-z0-9]{1,10}", suffix):
             raise ValueError("dataset file extension is not supported")
 
-        relative_path = Path("artifacts") / dataset_id / version / f"{checksum}{suffix}"
+        relative_path = Path("artifacts") / "datasets" / dataset_id / version / f"{checksum}{suffix}"
         destination = (self.root / relative_path).resolve()
         if self.root not in destination.parents:
             raise ValueError("dataset artifact path escapes registry root")
