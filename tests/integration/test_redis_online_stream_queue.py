@@ -202,3 +202,35 @@ def test_permanent_invalid_message_is_moved_to_dead_letter_stream() -> None:
     finally:
         client.delete(queue.stream_name, queue.dead_letter_stream)
         client.close()
+
+
+def test_worker_retries_a_pending_sequence_gap_on_the_next_poll(tmp_path) -> None:
+    url = _redis_url()
+    client = redis.Redis.from_url(url, decode_responses=True)
+    queue = _queue(client, "deferred-next-poll")
+    store, processor = _processor(tmp_path / "redis-deferred.sqlite3")
+    try:
+        queue.enqueue(_event(12))
+        worker = RedisOnlineStreamWorker(
+            queue,
+            processor,
+            consumer_name="deferred-worker",
+            min_idle_ms=60_000,
+        )
+        first = worker.run_once()
+        assert first["deferred"] == 1
+        assert queue.pending_count() == 1
+
+        queue.enqueue(_event(11))
+        second = worker.run_once()
+        assert second["acknowledged"] == 2
+        assert queue.pending_count() == 0
+        assert queue.stream_length() == 0
+        from iot_sensor_integrity.ingestion.online_stream import online_stream_id_for_device
+        state = store.load_online_stream_state(
+            online_stream_id_for_device("redis-stream-device")
+        )
+        assert state["last_sequence"] == 12
+    finally:
+        client.delete(queue.stream_name, queue.dead_letter_stream)
+        client.close()

@@ -59,6 +59,8 @@ dev = [
 iot-integrity = "iot_sensor_integrity.cli.main:main"
 iot-integrity-mqtt-bridge = "iot_sensor_integrity.ingestion.mqtt_bridge:main"
 iot-integrity-db = "iot_sensor_integrity.database.maintenance:main"
+iot-integrity-online-register = "iot_sensor_integrity.ingestion.redis_worker:register_main"
+iot-integrity-online-worker = "iot_sensor_integrity.ingestion.redis_worker:worker_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

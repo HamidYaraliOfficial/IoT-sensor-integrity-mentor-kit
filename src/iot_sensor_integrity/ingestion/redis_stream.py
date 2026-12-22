@@ -8,6 +8,7 @@ a crash between commit and ACK safe to replay.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
 from dataclasses import dataclass
@@ -41,6 +42,8 @@ if acknowledged == 1 then
 end
 return acknowledged
 """
+
+LOGGER = logging.getLogger(__name__)
 
 _DEAD_LETTER_SCRIPT = """
 local acknowledged = redis.call('XACK', KEYS[1], ARGV[1], ARGV[2])
@@ -345,6 +348,7 @@ class RedisOnlineStreamWorker:
         self.consumer_name = queue._validate_consumer(consumer_name)
         self.batch_size = int(batch_size)
         self.min_idle_ms = int(min_idle_ms)
+        self._deferred_messages: list[RedisOnlineQueueMessage] = []
 
     @staticmethod
     def _message_order(message: RedisOnlineQueueMessage) -> tuple[int, int]:
@@ -392,7 +396,11 @@ class RedisOnlineStreamWorker:
             count=self.batch_size,
             block_ms=block_ms,
         )
-        by_id = {message.message_id: message for message in abandoned + new_messages}
+        by_id = {
+            message.message_id: message
+            for message in self._deferred_messages + abandoned + new_messages
+        }
+        self._deferred_messages = []
         messages = sorted(by_id.values(), key=self._message_order)
         report = {
             "received": len(messages),
@@ -416,17 +424,23 @@ class RedisOnlineStreamWorker:
             else:
                 report["acknowledged"] += 1
                 made_progress = True
+        remaining_deferred: list[RedisOnlineQueueMessage] = []
         if made_progress and deferred:
             for message in deferred:
                 outcome = self._handle(message)
                 if outcome == "deferred":
-                    report["deferred"] += 1
+                    remaining_deferred.append(message)
                 elif outcome == "retryable":
                     report["retryable"] += 1
                 elif outcome == "dead_lettered":
                     report["dead_lettered"] += 1
                 else:
                     report["acknowledged"] += 1
+        else:
+            remaining_deferred.extend(deferred)
+        # Retry gaps immediately on later polls after the missing sequence arrives.
+        # Redis Pending Entries List + XAUTOCLAIM remains the restart recovery path.
+        self._deferred_messages = remaining_deferred
         return report
 
     def run_forever(
@@ -441,4 +455,8 @@ class RedisOnlineStreamWorker:
         if isinstance(poll_block_ms, bool) or poll_block_ms < 0:
             raise ValueError("poll_block_ms must be non-negative")
         while not stop_event.is_set():
-            self.run_once(block_ms=poll_block_ms)
+            try:
+                self.run_once(block_ms=poll_block_ms)
+            except Exception:  # noqa: BLE001 - leave unacked messages pending on failures
+                LOGGER.exception("Redis online stream worker iteration failed")
+                stop_event.wait(1.0)

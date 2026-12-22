@@ -217,6 +217,7 @@ def create_app(
     model_registry: Any | None = None,
     rate_limiter: Any | None = None,
     online_consumer: Any | None = None,
+    online_queue: Any | None = None,
 ) -> FastAPI:
     """Create the optional authenticated ingestion API.
 
@@ -295,10 +296,14 @@ def create_app(
     assert store is not None
     assert settings is not None
     assert rate_limiter is not None
-    if online_consumer is not None and not callable(getattr(replay_guard, "release", None)):
+    if online_consumer is not None and online_queue is not None:
+        raise ValueError("online_consumer and online_queue are mutually exclusive")
+    if (online_consumer is not None or online_queue is not None) and not callable(
+        getattr(replay_guard, "release", None)
+    ):
         raise ValueError(
-            "online_consumer requires a replay_guard with release(device_id, nonce) support "
-            "so broker retries can reuse the same authenticated delivery"
+            "online processing requires a replay_guard with release(device_id, nonce) support "
+            "so signed broker retries can reuse the same authenticated delivery"
         )
 
     app = FastAPI(
@@ -317,6 +322,7 @@ def create_app(
     app.state.model_registry = model_registry
     app.state.device_rate_limiter = rate_limiter
     app.state.online_stream_consumer = online_consumer
+    app.state.online_stream_queue = online_queue
 
     bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -831,7 +837,7 @@ def create_app(
 
         def release_retryable_nonce() -> None:
             """Allow the exact signed delivery to be retried after a temporary pre-commit error."""
-            if online_consumer is None:
+            if online_consumer is None and online_queue is None:
                 return
             nonce = request.headers.get("x-nonce", "").strip()
             try:
@@ -1105,6 +1111,55 @@ def create_app(
                 detail="Measurement storage unavailable",
             ) from exc
 
+        queued_events: list[dict[str, Any]] = []
+        if online_queue is not None:
+            # Measurements and audit are committed before publishing to Redis.
+            # Delivery is at-least-once: the database stream ledger makes worker
+            # redelivery idempotent if a request is retried after partial enqueue.
+            for row in frame.to_dict(orient="records"):
+                online_event = OnlineStreamEvent(
+                    device_id=device_id,
+                    sensor_id=str(row["sensor_id"]),
+                    sequence_number=int(row["sequence_number"]),
+                    source_record_id=str(row["source_record_id"]),
+                    value=row["value"],
+                )
+                try:
+                    message_id = online_queue.enqueue(online_event)
+                    queued_events.append(
+                        {
+                            "message_id": str(message_id),
+                            "sensor_id": online_event.sensor_id,
+                            "sequence_number": online_event.sequence_number,
+                            "source_record_id": online_event.source_record_id,
+                        }
+                    )
+                except OnlineStreamBackpressureError as exc:
+                    release_retryable_nonce()
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail=(
+                            "Online event queue is full; retry the signed batch. "
+                            "Measurements were retained and duplicate delivery is safe."
+                        ),
+                        headers={"Retry-After": "1"},
+                    ) from exc
+                except Exception as exc:  # noqa: BLE001
+                    release_retryable_nonce()
+                    LOGGER.error(
+                        "Online queue publish failed request_id=%s error_type=%s",
+                        request_id,
+                        type(exc).__name__,
+                    )
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail=(
+                            "Online event queue is unavailable; retry the signed batch. "
+                            "Measurements were retained."
+                        ),
+                        headers={"Retry-After": "1"},
+                    ) from exc
+
         response_payload = {
             "status": "accepted",
             "device_id": device_id,
@@ -1114,6 +1169,11 @@ def create_app(
         }
         if online_consumer is not None:
             response_payload["online_detections"] = online_detections
+        if online_queue is not None:
+            response_payload["online_queue"] = {
+                "status": "queued",
+                "messages": queued_events,
+            }
         return response_payload
 
     if owns_store or owns_replay_client:

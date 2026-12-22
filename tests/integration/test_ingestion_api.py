@@ -13,6 +13,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from iot_sensor_integrity.api import create_app  # noqa: E402
+from iot_sensor_integrity.ingestion.online_stream import OnlineStreamBackpressureError  # noqa: E402
 from iot_sensor_integrity.api.app import (  # noqa: E402
     _create_oidc_verifier,
     _environment_settings,
@@ -656,3 +657,76 @@ def test_online_http_ingestion_exposes_queue_backpressure_as_retryable_429():
     assert response.status_code == 429
     assert response.headers["retry-after"] == "1"
     assert store.batches == []
+
+
+class FakeOnlineQueue:
+    def __init__(self, *, fail_once: bool = False) -> None:
+        self.events = []
+        self.fail_once = fail_once
+
+    def enqueue(self, event):
+        if self.fail_once:
+            self.fail_once = False
+            raise OnlineStreamBackpressureError("queue is full")
+        self.events.append(event)
+        return f"1700000000000-{len(self.events)}"
+
+
+def _queue_api_client(queue):
+    store = FakeMeasurementStore()
+    key_store = DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}})
+    app = create_app(
+        key_store=key_store,
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_queue=queue,
+    )
+    return TestClient(app), store
+
+
+def test_authenticated_ingestion_publishes_events_to_shared_queue_after_storage():
+    queue = FakeOnlineQueue()
+    client, store = _queue_api_client(queue)
+    try:
+        response = make_request(
+            client,
+            valid_payload(),
+            nonce="nonce-online-queue-success",
+        )
+        assert response.status_code == 201
+        assert response.json()["online_queue"]["status"] == "queued"
+        assert len(response.json()["online_queue"]["messages"]) == 1
+        assert len(queue.events) == 1
+        assert queue.events[0].device_id == DEVICE_ID
+        assert queue.events[0].sequence_number == 17
+        assert len(store.batches) == 1
+        assert len(store.audit_events) == 1
+    finally:
+        client.close()
+
+
+def test_queue_backpressure_releases_nonce_for_safe_signed_retry():
+    queue = FakeOnlineQueue(fail_once=True)
+    client, store = _queue_api_client(queue)
+    try:
+        first = make_request(
+            client,
+            valid_payload(),
+            nonce="nonce-online-queue-retry",
+        )
+        assert first.status_code == 429
+        assert first.headers["retry-after"] == "1"
+        assert len(store.batches) == 1
+        assert len(queue.events) == 0
+
+        second = make_request(
+            client,
+            valid_payload(),
+            nonce="nonce-online-queue-retry",
+        )
+        assert second.status_code == 201
+        assert len(store.batches) == 2
+        assert len(queue.events) == 1
+    finally:
+        client.close()

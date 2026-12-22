@@ -1,0 +1,212 @@
+"""Environment-driven runtime for Redis-backed online stream processing."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import os
+import signal
+import threading
+from dataclasses import fields
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from iot_sensor_integrity.database import PostgresStore
+from iot_sensor_integrity.detection.online import OnlineDetectorConfig
+from iot_sensor_integrity.ingestion.online_stream import OnlineStreamProcessor
+from iot_sensor_integrity.ingestion.redis_stream import (
+    RedisOnlineEventQueue,
+    RedisOnlineStreamWorker,
+)
+
+LOGGER = logging.getLogger(__name__)
+
+
+def detector_config_from_environment() -> OnlineDetectorConfig:
+    """Load one validated detector configuration shared by registration and workers."""
+    raw = os.getenv("IOT_ONLINE_DETECTOR_CONFIG_JSON", "").strip()
+    if not raw:
+        return OnlineDetectorConfig()
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("IOT_ONLINE_DETECTOR_CONFIG_JSON must contain valid JSON") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("IOT_ONLINE_DETECTOR_CONFIG_JSON must be a JSON object")
+    allowed = {field.name for field in fields(OnlineDetectorConfig)}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError(f"unknown detector config fields: {sorted(unknown)}")
+    return OnlineDetectorConfig(**payload)
+
+
+def load_calibration_reference(path: str | Path, *, min_samples: int) -> tuple[dict[str, np.ndarray], str]:
+    """Read a sensor-to-clean-values JSON file and return data plus its SHA-256."""
+    source = Path(path).expanduser().resolve()
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    raw = source.read_bytes()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("calibration file must be UTF-8 JSON") from exc
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError("calibration JSON must map sensor IDs to numeric arrays")
+    reference: dict[str, np.ndarray] = {}
+    for sensor_id, values in payload.items():
+        if not isinstance(sensor_id, str) or not sensor_id.strip():
+            raise ValueError("calibration sensor IDs must be non-empty strings")
+        if not isinstance(values, list) or len(values) < min_samples:
+            raise ValueError(
+                f"sensor {sensor_id!r} requires at least {min_samples} reference values"
+            )
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+            raise ValueError(f"sensor {sensor_id!r} calibration values must be numeric")
+        array = np.asarray(values, dtype=np.float64)
+        if not np.isfinite(array).all():
+            raise ValueError(f"sensor {sensor_id!r} calibration values must be finite")
+        reference[sensor_id.strip()] = array
+    return reference, hashlib.sha256(raw).hexdigest()
+
+
+def _required_environment(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"{name} must be configured")
+    return value
+
+
+def _positive_env(name: str, default: int, *, allow_zero: bool = False) -> int:
+    raw = os.getenv(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be an integer") from exc
+    if value < (0 if allow_zero else 1):
+        qualifier = "non-negative" if allow_zero else "positive"
+        raise RuntimeError(f"{name} must be {qualifier}")
+    return value
+
+
+def _create_queue(client: Any) -> RedisOnlineEventQueue:
+    return RedisOnlineEventQueue(
+        client,
+        stream_name=os.getenv("IOT_ONLINE_STREAM_NAME", "iot:online:events"),
+        group_name=os.getenv("IOT_ONLINE_CONSUMER_GROUP", "iot-online-processors"),
+        dead_letter_stream=os.getenv("IOT_ONLINE_DEAD_LETTER_STREAM") or None,
+        max_stream_length=_positive_env("IOT_ONLINE_QUEUE_MAX_LENGTH", 100_000),
+    )
+
+
+def register_main(argv: list[str] | None = None) -> int:
+    """Register a device's approved healthy calibration in PostgreSQL."""
+    parser = argparse.ArgumentParser(
+        prog="iot-integrity-online-register",
+        description="Register a device and its approved healthy sensor calibration",
+    )
+    parser.add_argument("--device-id", required=True)
+    parser.add_argument("--calibration-json", type=Path, required=True)
+    parser.add_argument("--initial-sequence", type=int, default=0)
+    args = parser.parse_args(argv)
+    if args.initial_sequence < 0:
+        parser.error("--initial-sequence must be non-negative")
+
+    config = detector_config_from_environment()
+    reference, digest = load_calibration_reference(
+        args.calibration_json,
+        min_samples=config.min_reference_samples,
+    )
+    store = PostgresStore(_required_environment("IOT_POSTGRES_URL"))
+    try:
+        health = store.health_check()
+        processor = OnlineStreamProcessor(store, config=config)
+        registered = processor.register_device(
+            args.device_id,
+            reference,
+            initial_sequence=args.initial_sequence,
+        )
+        print(
+            json.dumps(
+                {
+                    "status": "registered",
+                    **registered,
+                    "calibration_file_sha256": digest,
+                    "postgres_version": health.get("postgres_version"),
+                },
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+        )
+    finally:
+        store.close()
+    return 0
+
+
+def worker_main(argv: list[str] | None = None) -> int:
+    """Run one Redis Streams worker until SIGINT or SIGTERM."""
+    parser = argparse.ArgumentParser(
+        prog="iot-integrity-online-worker",
+        description="Consume authenticated online sensor events from Redis Streams",
+    )
+    parser.add_argument("--consumer-name", default=os.getenv("IOT_ONLINE_WORKER_NAME"))
+    parser.add_argument("--batch-size", type=int, default=_positive_env("IOT_ONLINE_WORKER_BATCH_SIZE", 32))
+    parser.add_argument("--min-idle-ms", type=int, default=_positive_env("IOT_ONLINE_WORKER_MIN_IDLE_MS", 30_000, allow_zero=True))
+    parser.add_argument("--poll-block-ms", type=int, default=_positive_env("IOT_ONLINE_POLL_BLOCK_MS", 1_000, allow_zero=True))
+    args = parser.parse_args(argv)
+    if args.batch_size < 1 or args.min_idle_ms < 0 or args.poll_block_ms < 0:
+        parser.error("batch-size must be positive; min-idle-ms and poll-block-ms non-negative")
+    consumer_name = (args.consumer_name or "").strip()
+    if not consumer_name:
+        import socket
+        consumer_name = f"{socket.gethostname()}-{os.getpid()}"
+
+    redis_url = _required_environment("IOT_REDIS_URL")
+    postgres_url = _required_environment("IOT_POSTGRES_URL")
+    try:
+        import redis
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise RuntimeError("Redis Streams worker requires the 'auth-distributed' extra") from exc
+
+    store: PostgresStore | None = None
+    client: Any | None = None
+    try:
+        store = PostgresStore(postgres_url)
+        store_health = store.health_check()
+        client = redis.Redis.from_url(redis_url, decode_responses=True)
+        queue = _create_queue(client)
+        if not queue.health_check():
+            raise RuntimeError("Redis health check failed")
+        processor = OnlineStreamProcessor(store, config=detector_config_from_environment())
+        worker = RedisOnlineStreamWorker(
+            queue,
+            processor,
+            consumer_name=consumer_name,
+            batch_size=args.batch_size,
+            min_idle_ms=args.min_idle_ms,
+        )
+        stop_event = threading.Event()
+
+        def stop(_signum: int, _frame: Any) -> None:
+            stop_event.set()
+
+        signal.signal(signal.SIGINT, stop)
+        signal.signal(signal.SIGTERM, stop)
+        LOGGER.info(
+            "Online stream worker started consumer=%s stream=%s group=%s postgres=%s",
+            consumer_name,
+            queue.stream_name,
+            queue.group_name,
+            store_health.get("postgres_version", "connected"),
+        )
+        worker.run_forever(stop_event, poll_block_ms=args.poll_block_ms)
+        LOGGER.info("Online stream worker stopped consumer=%s", consumer_name)
+        return 0
+    finally:
+        if client is not None:
+            client.close()
+        if store is not None:
+            store.close()
