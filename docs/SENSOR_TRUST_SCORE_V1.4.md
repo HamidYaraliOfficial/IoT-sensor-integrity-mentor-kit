@@ -23,3 +23,20 @@ result = compute_sensor_trust_score(
 
 ## محدودیت و احتیاط
 وزن‌های پیش‌فرض heuristic هستند؛ calibration صنعتی ندارند. Physical Consistency باید از قید فیزیکی معتبر یا روش مستقل محاسبه شود، نه correlation صرف. Historical Reliability نباید از label آینده یا Test استخراج شود. sensitivity analysis و calibration برای پژوهش لازم‌اند.
+
+## افزوده نسخه ۱٫۵ — کالیبراسیون جدا از شاخص heuristic
+
+پیاده‌سازی پایه و قرارداد وزن‌های پیش‌فرض این سند تغییر نکرده است؛ `compute_sensor_trust_score()` همچنان یک شاخص heuristic است و به‌تنهایی احتمال نیست.
+
+برای داده‌ای که Label مستقل و مجاز دارد، یک Policy کالیبره‌شدهٔ جدا اضافه شده است:
+- وزن چهار مؤلفه غیر از Authentication فقط از Weight-Fit Split انتخاب می‌شود.
+- نگاشت احتمالاتی Platt فقط از Calibration Split می‌آید.
+- آستانه پذیرش فقط با Operating Split و قیود False-Accept/Trusted Recall انتخاب می‌شود.
+- Holdout مستقل برای Brier، Log Loss، ECE، MCE و معیارهای تصمیم استفاده می‌شود.
+- شناسه گروه حسگر/دستگاه/Session باید میان هر چهار Split جدا باشد.
+- Authentication failure بدون استثناء Hard Veto باقی می‌ماند.
+
+API در `iot_sensor_integrity.detection.trust_calibration` قرار دارد و از Package `iot_sensor_integrity.detection` نیز Export می‌شود. راهنمای اجرایی، قرارداد Label، نمونه استفاده و محدودیت ادعا در [راهنمای کالیبراسیون گروه‌محور Sensor Trust](SENSOR_TRUST_CALIBRATION_FA.md) آمده است.
+
+این مرحله یک قابلیت نرم‌افزاری قابل‌آزمون است. تا زمان اجرای داده واقعی دارای مجوز، Ground Truth مستقل و Holdout میدانی، احتمال کالیبره‌شده فقط نسبت به Label عملیاتی ورودی معنا دارد و نباید احتمال صحت فیزیکی حسگر یا Calibration صنعتی معرفی شود.
+
