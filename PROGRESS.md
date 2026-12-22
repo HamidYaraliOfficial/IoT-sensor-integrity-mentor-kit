@@ -2360,3 +2360,45 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **مرز علمی:** Report و Manifest سلامت بایت Artifact را می‌سنجند؛ اعتبار Label، منشأ Dataset، واحد فیزیکی، مجوز، صحت فرایند یا عملکرد میدانی را اثبات نمی‌کنند. فرمان evaluate یک Baseline آماری تک‌حسگر و Point-Level است.
 
+---
+
+## فاز تکمیل بسته خروجی CLIهای generate و dataset — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] Writer مشترک `write_generated_dataset_bundle()` در `evaluation/artifacts.py` اضافه شد.
+- [x] فرمان `iot-integrity generate` خروجی CSV، Metadata و Manifest ایجاد می‌کند؛ Manifest SHA-256 و byte size دو Artifact اصلی را ثبت می‌کند.
+- [x] Metadata شامل Dataset ID مبتنی بر SHA-256، Synthetic data origin، Generator version، run configuration، تعداد ردیف/حسگر، توزیع Label و Attack Records است.
+- [x] اگر `--attack` غیر از `none` باشد، `--sensor-id` اجباری است؛ نبود آن قبل از تولید داده رد می‌شود.
+- [x] `event_id` حمله از نوع حمله و Seed ساخته می‌شود؛ اجرای یکسان با Seed/پارامتر ثابت، CSV و Hash تکرارپذیر تولید می‌کند.
+- [x] فرمان `iot-integrity dataset` اکنون مسیر Manifest را در JSON خروجی نشان می‌دهد، علاوه بر مسیر CSV و Metadata.
+- [x] تست‌های `tests/test_generate_cli_manifest.py` و `tests/test_dataset_writer_manifest.py` Hash/size، Metadata، خروجی CLI، deterministic output و الزام Sensor ID را Verify می‌کنند.
+- [x] راهنمای مستقل `docs/GENERATED_STREAM_BUNDLE_FA.md` به‌روزرسانی شد؛ README، QA Report، ماتریس ۱۷۱ الزام و معیار تحویل نیز همگام شدند.
+
+### Commitهای این فاز
+
+- `ac8d6cb` — اتصال Generate CLI به Metadata/Manifest و Event ID قطعی.
+- `77c49e21` — تست Generate CLI برای Manifest، Attack و Reproducibility.
+- `d10af8b` — راهنمای Generated Stream Bundle.
+- `e4135ff` — نمایش Manifest path در Dataset CLI و تست.
+- `de8c5c2` — اصلاح Dataset CLI test برای حداقل معتبر ۱۰۰۰ نمونه در Level 2 و نهایی‌سازی این زنجیره.
+
+### شواهد قطعی CI
+
+- Python CI #51156269243 روی SHA `de8c5c21f060b125d604daab8e804e8a3276d13c8c168882bf3b1977f2443c85`: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12 هرکدام **575 passed و 18 skipped**.
+- API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- دو Gate اختصاصی Dataset/PIADE: **79** و **24** تست موفق؛ Coverage برابر **88.80%** و **90.41%**؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51156269121: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51156269146 روی همین SHA موفق.
+
+Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موفق شد: ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۱۸/۴۲ تجمیع، ۶۰ مقایسه زوجی، ۲۱۰ Fingerprint و Artifact upload موفق. نتیجه به SHA خودش نسبت دارد.
+
+### مواردی که همچنان باز می‌مانند
+
+- [x] CSV/Metadata/Manifest برای Generate و Dataset CLI.
+- [ ] امضای دیجیتال یا attestation منشأ Manifestها؛ Hash تنها کنترل تغییر بایت است.
+- [ ] تأیید انسانی License/DOI/Terms، schema، واحد، sensor mapping و label semantics دیتاست‌های خارجی.
+- [ ] اجرای تجربی PIADE/Cross-Domain روی فایل رسمی مجاز و Holdout واقعی مستقل.
+- [ ] Event-Level metrics در فرمان تک‌حسگر `evaluate`؛ آن فرمان عمداً Point-Level است.
+- [ ] HIL/Gateway واقعی، کالیبراسیون Plant و پذیرش زیرساخت Production.
