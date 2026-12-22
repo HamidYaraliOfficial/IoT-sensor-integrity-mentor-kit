@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import pytest
 
-from iot_sensor_integrity.registry import DatasetArtifactRegistry
+from iot_sensor_integrity.registry import DatasetArtifactRegistry, ModelArtifactRegistry
 
 
 def _metadata(**overrides):
@@ -226,6 +226,7 @@ def test_orphaned_content_addressed_path_is_verified_before_registration(tmp_pat
         tmp_path
         / "registry"
         / "artifacts"
+        / "datasets"
         / "dataset-a"
         / "v1"
         / f"{digest}.csv"
@@ -266,3 +267,37 @@ def test_concurrent_process_writers_do_not_lose_dataset_records(tmp_path):
         registry.verify(record["dataset_id"], record["version"])
         for record in records
     )
+
+
+def test_dataset_and_model_registries_can_share_one_root_without_collisions(tmp_path):
+    root = tmp_path / "shared-artifact-root"
+    model_source = tmp_path / "model.bin"
+    dataset_source = tmp_path / "dataset.csv"
+    model_source.write_bytes(b"model-artifact")
+    dataset_source.write_bytes(b"sensor,value\\ns1,2.5\\n")
+
+    model_registry = ModelArtifactRegistry(root)
+    dataset_registry = DatasetArtifactRegistry(root)
+
+    model = model_registry.register(
+        model_source,
+        model_name="sensor-detector",
+        version="1.0.0",
+        algorithm="isolation-forest",
+        framework="scikit-learn",
+    )
+    dataset = dataset_registry.register(
+        dataset_source,
+        dataset_id="sensor-reference",
+        version="1.0.0",
+        metadata=_metadata(data_origin="synthetic", license="not_applicable"),
+    )
+
+    assert model_registry.verify("sensor-detector", "1.0.0") is True
+    assert dataset_registry.verify("sensor-reference", "1.0.0") is True
+    assert len(model_registry.list_models()) == 1
+    assert len(dataset_registry.list_datasets()) == 1
+    assert model["artifact_path"].startswith("artifacts/sensor-detector/")
+    assert dataset["artifact_path"].startswith("artifacts/datasets/sensor-reference/")
+    assert model_registry.index_path != dataset_registry.index_path
+    assert model_registry.lock_path != dataset_registry.lock_path
