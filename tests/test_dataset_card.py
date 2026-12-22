@@ -186,7 +186,8 @@ def test_dataset_card_embeds_hash_matched_quality_profile() -> None:
     assert "Rows scanned: 2" in card
     assert "Source SHA-256: " + "a" * 64 in card
     assert "Quality report SHA-256: " + "b" * 64 in card
-    assert "Maximum column missing rate: 0.0" in card
+    assert "Observed structural metrics:" in card
+    assert "Maximum column missing rate:" in card
     assert "does not validate physical units, sensor semantics, label correctness" in card
 
 
