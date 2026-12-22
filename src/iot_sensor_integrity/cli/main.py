@@ -25,6 +25,7 @@ from iot_sensor_integrity.evaluation.robustness_benchmark import (
     run_robustness_benchmark,
 )
 from iot_sensor_integrity.evaluation.artifacts import write_cross_domain_report_bundle
+from iot_sensor_integrity.evaluation.artifacts import write_point_evaluation_bundle
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
@@ -570,16 +571,28 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "evaluate":
-        data = pd.read_csv(args.csv_path)
+        input_path = args.csv_path.expanduser().resolve()
+        if not input_path.is_file():
+            raise SystemExit(f"Evaluation CSV does not exist: {input_path}")
+        data = pd.read_csv(input_path)
+        required = {"sensor_id", "value", "label"}
+        missing = sorted(required.difference(data.columns))
+        if missing:
+            raise SystemExit(f"Evaluation CSV is missing required columns: {missing}")
         sensor = data.loc[data["sensor_id"] == args.sensor_id].copy()
         if sensor.empty:
             raise SystemExit(f"Sensor {args.sensor_id!r} was not found")
         scores = detect_robust_zscore(sensor["value"], threshold=args.threshold)
         predicted = scores["is_anomaly"].astype(int).to_numpy()
-        report = point_metrics(sensor["label"].astype(int).to_numpy(), predicted)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        metrics = point_metrics(sensor["label"].astype(int).to_numpy(), predicted)
+        report = write_point_evaluation_bundle(
+            metrics,
+            input_path,
+            args.output,
+            sensor_id=args.sensor_id,
+            threshold=args.threshold,
+            total_rows=len(data),
+            sensor_rows=len(sensor),
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
