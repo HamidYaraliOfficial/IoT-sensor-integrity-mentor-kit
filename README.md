@@ -84,7 +84,7 @@ flowchart RL
 
 - [راهنمای نصب کامل و پیکربندی](INSTALLATION_AND_SETUP_FA.md)
 - [دفترچه اجرای آزمایشگاه (۱۴ آزمایش)](FULL_LAB_WORKBOOK_FA.md)
-- [پروژه مرجع سرتاسری](docs/REFERENCE_PROJECT_GUIDE_FA.md)
+- [پروژه مرجع سرتاسری](docs/REFERENCE_PROJECT_GUIDE_FA.md) — اجرای CLI با گزارش JSON/Markdown و Manifest هش‌محور برای بررسی سلامت Artifactها
 - [واژه‌نامه تخصصی دوزبانه](docs/technical_glossary_fa_en.md)
 - [بانک پرسش‌های منتور](docs/MENTOR_QUESTION_BANK_FA.md)
 - [نقشه ارتباط مفاهیم نسخه ۱٫۶](docs/CONCEPT_RELATIONSHIP_MAP_V1.6.md)
