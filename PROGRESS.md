@@ -2021,3 +2021,27 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Manifest و Archive محلی‌اند؛ امضای رمزنگاری‌شده، backup/retention خودکار، off-site storage و central scheduler سازمانی هنوز وجود ندارند.
 - Producer باید Window کامل را بیرون Inbox بسازد و با Rename اتمیک منتشر کند؛ کپی مستقیم یک فایل در حال نوشتن به Inbox می‌تواند Retry ایجاد کند.
 - این Daemon فقط Windowهای آمادهٔ شامل Prediction/Latency را ارزیابی می‌کند؛ اجرای خودکار inference از روی raw sensor data و تولید Prediction در این فاز انجام نمی‌شود.
+
+## فاز اتصال Data Quality Report به Dataset Card — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] دستور `iot-integrity-datasets card` گزینهٔ اختیاری `--quality-report` دارد و فایل JSON گزارش کیفیت را فقط با UTF-8/JSON object می‌پذیرد.
+- [x] اتصال گزارش به کارت مستلزم تطبیق دقیق `dataset_id`، `version`، `registry_sha256` و `source_sha256` با همان Artifact ثبت‌شده است؛ گزارش ناقص یا متعلق به نسخه/فایل دیگر رد می‌شود.
+- [x] SHA-256 بایت‌های JSON گزارش در کارت و خروجی CLI ثبت می‌شود؛ کارت Status، Scan completeness، rows scanned، metrics، thresholds و violations را در بخش Automated structural quality profile نشان می‌دهد.
+- [x] وضعیت‌های ناسازگار رد می‌شوند: Pass با اسکن ناقص/بدون Threshold/دارای violation؛ Partial با اسکن کامل یا violation؛ Fail بدون violation؛ Review-required با Threshold.
+- [x] تست‌های مستقیم Renderer برای تطبیق هویت/SHA، نوع داده، مقادیر NaN، گزارش ناقص و Status متناقض افزوده شدند.
+- [x] تست‌های CLI برای مسیر موفق profile→card، گزارش متعلق به دیتاست دیگر و JSON نامعتبر افزوده شدند.
+- [x] راهنمای Dataset Profile و README گردش کار `profile` سپس `card --quality-report` را توضیح می‌دهند.
+- [x] ماتریس ۱۷۱ الزام، ردیف‌های دیتاست و Dataset Datasheet را به‌روز کرد.
+
+### شواهد در انتظار
+
+- Commitهای اصلی این فاز: Renderer `e9e2f0da` و hardening `22add317`؛ CLI `751f84af`؛ تست Renderer `36f625ea` و `c25793e2`؛ تست یکپارچه CLI `b20a68f0`؛ راهنما `e8571b31`؛ README `29228f66` و ماتریس `497581df`.
+- Python CI، Clean OS و Gitleaks برای آخرین SHA پس از تکمیل تغییرات باید بررسی شوند؛ تا آن زمان این فاز PASS نهایی تلقی نمی‌شود.
+
+### محدودیت‌ها
+
+- Hash گزارش، بایت‌های دقیق JSON ضمیمه‌شده را مشخص می‌کند، اما امضای دیجیتال یا اثبات منشأ مستقل گزارش نیست؛ برای زنجیرهٔ ممیزی سازمانی به امضای کلید مورد اعتماد و کنترل دسترسی نیاز است.
+- CSV profiler فقط ساختار و کیفیت مقادیر تعریف‌شده را می‌سنجد؛ واحد فیزیکی، معناشناسی حسگر، صحت Label، حقوق انتشار، privacy یا کفایت علمی را تأیید نمی‌کند.
+- Dataset Card همچنان Draft است و `usage_rights_verified` فقط Metadata اظهارشده توسط ثبت‌کننده باقی می‌ماند؛ تأیید License/DOI/Terms و Data Card نهایی برای داده واقعی همچنان نیازمند بازبینی انسانی است.
