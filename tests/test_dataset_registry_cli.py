@@ -467,3 +467,130 @@ def test_dataset_cli_refuses_to_profile_tampered_registered_csv(tmp_path, capsys
     assert result == 2
     assert "checksum verification" in error["message"]
     assert not output.exists()
+
+
+def test_dataset_cli_attaches_hash_matched_quality_report_to_card(tmp_path, capsys):
+    registry, record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    profile_output = tmp_path / "quality" / "report.json"
+    assert main(
+        [
+            "profile",
+            "--registry", str(registry),
+            "--dataset-id", "quality-sensors",
+            "--version", "v1",
+            "--output", str(profile_output),
+        ]
+    ) == 0
+    profile_response = json.loads(capsys.readouterr().out)
+    profile_bytes = profile_output.read_bytes()
+    profile_hash = hashlib.sha256(profile_bytes).hexdigest()
+
+    card_output = tmp_path / "cards" / "quality-sensors-v1.md"
+    result = main(
+        [
+            "card",
+            "--registry", str(registry),
+            "--dataset-id", "quality-sensors",
+            "--version", "v1",
+            "--quality-report", str(profile_output),
+            "--output", str(card_output),
+        ]
+    )
+    response = json.loads(capsys.readouterr().out)
+    card = card_output.read_text(encoding="utf-8")
+
+    assert result == 0
+    assert profile_response["profile_status"] == "pass"
+    assert response["status"] == "card_exported"
+    assert response["quality_report_sha256"] == profile_hash
+    assert response["sha256"] == hashlib.sha256(card_output.read_bytes()).hexdigest()
+    assert "## Automated structural quality profile" in card
+    assert "Profile status: pass" in card
+    assert "Rows scanned: 2" in card
+    assert record["sha256"] in card
+    assert profile_hash in card
+
+
+def test_dataset_cli_rejects_quality_report_for_another_dataset_version(
+    tmp_path, capsys
+):
+    registry, _record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    profile_output = tmp_path / "quality" / "report.json"
+    assert main(
+        [
+            "profile",
+            "--registry", str(registry),
+            "--dataset-id", "quality-sensors",
+            "--version", "v1",
+            "--output", str(profile_output),
+        ]
+    ) == 0
+    capsys.readouterr()
+    report = json.loads(profile_output.read_text(encoding="utf-8"))
+    report["dataset_id"] = "different-dataset"
+    profile_output.write_text(
+        json.dumps(report, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    card_output = tmp_path / "cards" / "must-not-exist.md"
+    result = main(
+        [
+            "card",
+            "--registry", str(registry),
+            "--dataset-id", "quality-sensors",
+            "--version", "v1",
+            "--quality-report", str(profile_output),
+            "--output", str(card_output),
+        ]
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 2
+    assert error["error_type"] == "ValueError"
+    assert "dataset_id does not match" in error["message"]
+    assert not card_output.exists()
+
+
+def test_dataset_cli_rejects_invalid_quality_report_without_card(tmp_path, capsys):
+    registry, _record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    invalid_report = tmp_path / "invalid-report.json"
+    invalid_report.write_text("[]", encoding="utf-8")
+    card_output = tmp_path / "cards" / "invalid.md"
+    result = main(
+        [
+            "card",
+            "--registry", str(registry),
+            "--dataset-id", "quality-sensors",
+            "--version", "v1",
+            "--quality-report", str(invalid_report),
+            "--output", str(card_output),
+        ]
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 2
+    assert "must contain an object" in error["message"]
+    assert not card_output.exists()
