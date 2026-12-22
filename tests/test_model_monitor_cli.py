@@ -70,6 +70,7 @@ def test_model_monitor_cli_persists_window_and_keeps_ground_truth_separate(
     assert latest[0]["observed_at"] == "2026-12-22T12:00:00+00:00"
     assert latest[0]["sample_count"] == 80
     assert latest[0]["labelled_metrics"] is not None
+    store.close()
 
 
 def test_model_monitor_cli_supports_unlabelled_windows(tmp_path, capsys) -> None:
@@ -94,6 +95,7 @@ def test_model_monitor_cli_fail_on_alert_returns_two_after_persisting(
     assert result == 2
     assert output["alerts"]
     assert store.monitoring_count("sensor-detector", "1.2.0") == 1
+    store.close()
 
 
 @pytest.mark.parametrize(
@@ -170,7 +172,6 @@ def test_model_monitor_cli_postgres_mode_uses_runtime_url_and_closes_store(
         def close(self):
             self.closed = True
 
-    created = {}
     fake_store = FakeStore("postgresql://runtime/db")
     monkeypatch.setattr(cli, "PostgresStore", lambda url: fake_store)
     monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
@@ -207,7 +208,47 @@ def test_model_monitor_cli_does_not_expose_database_connection_errors(
         "--postgres",
     ]
     result = cli.main(args)
-    error = json.loads(capsys.readouterr().err)
+    captured = capsys.readouterr()
+    error = json.loads(captured.err)
     assert result == 1
     assert error == {"status": "error", "error_type": "RuntimeError"}
-    assert "secret-password" not in capsys.readouterr().err
+    assert "secret-password" not in captured.err
+
+
+def test_model_monitor_cli_rejects_duplicate_csv_headers(tmp_path, capsys) -> None:
+    _, window_path = _write_inputs(tmp_path)
+    reference_path = tmp_path / "duplicate-reference.csv"
+    reference_path.write_text(
+        "temperature_z,temperature_z\\n1.0,2.0\\n",
+        encoding="utf-8",
+    )
+    result = cli.main(_args(reference_path, window_path, tmp_path / "monitor.sqlite3"))
+    error = json.loads(capsys.readouterr().err)
+    assert result == 1
+    assert error["error_type"] == "ValueError"
+
+
+def test_model_monitor_cli_enforces_row_limit_for_both_csv_files(tmp_path, capsys) -> None:
+    reference_path, window_path = _write_inputs(tmp_path, include_labels=False)
+    result = cli.main(
+        _args(reference_path, window_path, tmp_path / "monitor.sqlite3", "--max-rows", "79")
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 1
+    assert error == {"status": "error", "error_type": "ValueError"}
+
+
+def test_model_monitor_cli_requires_timezone_for_observed_at(tmp_path, capsys) -> None:
+    reference_path, window_path = _write_inputs(tmp_path, include_labels=False)
+    result = cli.main(
+        _args(
+            reference_path,
+            window_path,
+            tmp_path / "monitor.sqlite3",
+            "--observed-at",
+            "2026-12-22T12:00:00",
+        )
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 1
+    assert error == {"status": "error", "error_type": "ValueError"}
