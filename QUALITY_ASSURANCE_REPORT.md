@@ -247,3 +247,16 @@
 - Redis integration شامل release کردن Nonce برای تحویل مجدد: ۳ تست موفق.
 - PIADE Adapter/CLI، ensemble constrained calibration، online stream و nonce retry در Unit/Integration tests آزموده شدند؛ PIADE هنوز فقط Fixture مصنوعی است و عملکرد روی فایل خام واقعی تأیید نشده.
 - این CI تأیید می‌کند که مسیر نرم‌افزار/آزمون‌ها سبز است؛ Broker Production، performance/load، GPU/HIL و نتیجه علمی روی داده واقعی در Scope آن نیستند.
+
+## افزوده گزارش و یکپارچگی Artifactهای آزمایش — ۲۲ دسامبر ۲۰۲۶
+
+مسیرهای زیر گزارش قابل‌خواندن و Manifest مستقل اضافه کرده‌اند:
+
+- پروژه مرجع: `evaluation_report.md` و `run_manifest.json` برای داده، Metadata، Prediction، JSON/Markdown report و SQLite.
+- Synthetic multi-seed Benchmark: `benchmark_report.md` و `benchmark_manifest.json` شامل ورودی‌های ۱۰ Seed × ۳ Level، جدول معیارهای تجمیعی و مقایسه‌های زوجی.
+- Robustness Benchmark: `robustness_report.md` و `robustness_manifest.json` شامل Fingerprint دیتاست و perturbation، گزارش Scenario/Detector و محدودیت‌های آزمون.
+
+ماژول مشترک `src/iot_sensor_integrity/evaluation/artifacts.py` اندازه بایت و SHA-256 تمام Artifactهای هر بسته را ثبت می‌کند. تست‌های Reference/Baseline/Robustness این Hashها را از روی بایت فایل‌ها دوباره محاسبه می‌کنند. Workflow مخصوص Synthetic Benchmark نیز اکنون وجود فایل‌ها و تطابق Hash/size را مستقل از کد برنامه اعتبارسنجی می‌کند.
+
+**مرز QA:** این کنترل‌ها اصالت فایل خروجی و تکرارپذیری بستهٔ آزمایش را بررسی می‌کنند؛ داده‌ها هنوز synthetic هستند و این نتایج، Cross-Domain، Plant واقعی یا پذیرش صنعتی را اثبات نمی‌کنند. نتیجهٔ نهایی CI برای SHA نهایی پس از تکمیل Workflow ثبت خواهد شد.
+
