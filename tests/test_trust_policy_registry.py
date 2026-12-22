@@ -307,7 +307,9 @@ def test_registry_loader_fails_closed_after_policy_artifact_tampering(tmp_path) 
         **_fingerprints(),
     )
     artifact = registry.root / record["artifact_path"]
-    artifact.write_bytes(artifact.read_bytes() + b"tamper")
+    original = artifact.read_bytes()
+    tampered = bytes([original[0] ^ 1]) + original[1:]
+    artifact.write_bytes(tampered)
 
     with pytest.raises(ValueError, match="SHA-256 verification"):
         load_sensor_trust_policy(registry, model_name="sensor-trust", version="1.0.0")
