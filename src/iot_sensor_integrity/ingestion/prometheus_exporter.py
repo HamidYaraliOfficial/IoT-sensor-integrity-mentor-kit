@@ -88,14 +88,17 @@ def render_prometheus_metrics(
 ) -> str:
     """Render a stable Prometheus text exposition without identity/secret labels."""
     lines: list[str] = []
+    defined_metrics: set[str] = set()
 
     def gauge(name: str, help_text: str, value: float | int, labels: str = "") -> None:
         numeric = float(value)
         if not (numeric == numeric and abs(numeric) != float("inf")):
             return
         label_text = f"{{{labels}}}" if labels else ""
-        lines.append(f"# HELP {name} {help_text}")
-        lines.append(f"# TYPE {name} gauge")
+        if name not in defined_metrics:
+            lines.append(f"# HELP {name} {help_text}")
+            lines.append(f"# TYPE {name} gauge")
+            defined_metrics.add(name)
         lines.append(f"{name}{label_text} {numeric:.12g}")
 
     for state, count in snapshot.get("outbox_counts", {}).items():
@@ -222,9 +225,17 @@ def _make_request_handler(
             expected = f"Bearer {bearer_token}"
             return hmac.compare_digest(header.encode("utf-8"), expected.encode("utf-8"))
 
-        def _respond(self, status: int, body: bytes, content_type: str) -> None:
+        def _respond(
+            self,
+            status: int,
+            body: bytes,
+            content_type: str,
+            extra_headers: dict[str, str] | None = None,
+        ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
+            for name, value in (extra_headers or {}).items():
+                self.send_header(name, value)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
