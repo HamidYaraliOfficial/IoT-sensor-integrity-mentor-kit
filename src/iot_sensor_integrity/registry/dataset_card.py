@@ -25,21 +25,37 @@ def _plain_text(value: Any) -> str:
     return " ".join(text.replace("\r", " ").replace("\n", " ").split())
 
 
+def _escape_markdown(text: str, *, special: set[str]) -> str:
+    return "".join(
+        f"\\{character}" if character in special else character
+        for character in text
+    )
+
+
 def _display(value: Any) -> str:
-    """Render one metadata value as escaped, single-line Markdown text."""
+    """Render untrusted metadata as HTML-safe, single-line Markdown text."""
     text = _plain_text(value)
     if not text:
         return "Not provided"
+    # Escape HTML first. Escaping Markdown before this step can corrupt the
+    # expected HTML entities (for example, '&lt;script&gt;').
+    html_safe = html.escape(text, quote=True)
     markdown_special = set("\\*_{}[]()#+-.!|>~") | {chr(96)}
-    escaped = "".join(
-        f"\\{character}" if character in markdown_special else character
-        for character in text
-    )
-    return html.escape(escaped, quote=True)
+    return _escape_markdown(html_safe, special=markdown_special)
+
+
+def _heading(value: Any) -> str:
+    """Render a compact identifier safely inside a Markdown heading."""
+    text = html.escape(_plain_text(value), quote=True)
+    # Hyphen and period are ordinary identifier characters here; keep them
+    # readable while escaping syntax that can create headings or links.
+    markdown_special = set("\\*_{}[]()#+!|>~") | {chr(96)}
+    return _escape_markdown(text, special=markdown_special)
 
 
 def _bullet(metadata: Mapping[str, Any], key: str, label: str) -> str:
-    return f"- **{label}:** {_display(metadata.get(key))}"
+    # Labels are fixed renderer strings, not untrusted metadata.
+    return f"- {label}: {_display(metadata.get(key))}"
 
 
 def render_dataset_card(record: Mapping[str, Any]) -> str:
@@ -93,7 +109,7 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
         ("notes", "Notes"),
     ]
     lines = [
-        f"# Dataset Card: {dataset_id} @ {version}",
+        f"# Dataset Card: {heading_dataset_id} @ {heading_version}",
         "",
         "> **Draft generated from registry metadata. Human review is required before research use or redistribution.**",
         "",
