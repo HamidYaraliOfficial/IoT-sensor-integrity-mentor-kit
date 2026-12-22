@@ -148,11 +148,7 @@ def test_model_monitor_cli_fails_closed_for_unregistered_or_tampered_model(
     assert error["status"] == "error"
     assert error["error_type"] in {"KeyError", "RuntimeError"}
 
-    store = SQLiteStore(db_path)
-    try:
-        assert store.monitoring_count() == 0
-    finally:
-        store.close()
+    assert not db_path.exists()
 
 
 def test_model_monitor_cli_supports_unlabelled_windows(tmp_path, capsys) -> None:
