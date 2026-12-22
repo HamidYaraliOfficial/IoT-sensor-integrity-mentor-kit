@@ -431,6 +431,23 @@ def test_postgres_store_persists_model_monitoring_snapshots(
     assert "feature_drift:temperature_z" in json.loads(row["alerts_json"])
     assert row["labelled_metrics_json"] is None
 
+    newer = report.to_dict()
+    newer["observed_at"] = (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat()
+    newer_id = postgres_store.store_monitoring_report(newer)
+    latest = [
+        item for item in postgres_store.latest_monitoring_reports()
+        if item["model_name"] == model_name and item["model_version"] == model_version
+    ]
+    assert len(latest) == 1
+    assert latest[0]["monitoring_id"] == newer_id
+    assert latest[0]["sample_count"] == 120
+    assert latest[0]["missing_rates"]["temperature_z"] == pytest.approx(0.0)
+    assert latest[0]["psi_by_feature"]["temperature_z"] > 0.0
+    assert "feature_drift:temperature_z" in latest[0]["alerts"]
+    assert latest[0]["labelled_metrics"] is None
+    with pytest.raises(ValueError, match="between 1 and 1000"):
+        postgres_store.latest_monitoring_reports(limit=0)
+
 
 def test_postgres_store_rejects_invalid_monitoring_report_atomically(
     postgres_store: PostgresStore,
