@@ -9,6 +9,7 @@ on:
       - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
       - 'src/iot_sensor_integrity/detection/statistical.py'
       - 'src/iot_sensor_integrity/evaluation/event_metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/artifacts.py'
       - 'src/iot_sensor_integrity/evaluation/metrics.py'
       - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
       - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
@@ -29,6 +30,7 @@ on:
       - 'src/iot_sensor_integrity/detection/event_postprocessing.py'
       - 'src/iot_sensor_integrity/detection/statistical.py'
       - 'src/iot_sensor_integrity/evaluation/event_metrics.py'
+      - 'src/iot_sensor_integrity/evaluation/artifacts.py'
       - 'src/iot_sensor_integrity/evaluation/metrics.py'
       - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
       - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
@@ -94,6 +96,7 @@ jobs:
       - name: Validate benchmark coverage and reproducibility metadata
         run: |
           .venv-benchmark/bin/python - <<'PY'
+          import hashlib
           import json
           import re
           from pathlib import Path
@@ -122,6 +125,8 @@ jobs:
               "benchmark_aggregates.csv",
               "benchmark_pairwise_comparisons.csv",
               "benchmark_summary.json",
+              "benchmark_report.md",
+              "benchmark_manifest.json",
           ):
               assert (root / name).is_file()
           import csv
@@ -133,6 +138,17 @@ jobs:
               comparisons = list(csv.DictReader(handle))
           assert len(comparisons) == 60
           assert all(row["n_pairs"] == "10" for row in comparisons)
+          assert summary["outputs"]["report_markdown"] == "benchmark_report.md"
+          assert summary["outputs"]["run_manifest"] == "benchmark_manifest.json"
+          manifest = json.loads((root / "benchmark_manifest.json").read_text(encoding="utf-8"))
+          assert manifest["manifest_self_hash"] is None
+          assert manifest["dataset_sha256"] == summary["dataset_sha256"]
+          assert manifest["run_configuration"]["detector_configuration"] == summary["detector_configuration"]
+          for artifact in manifest["artifacts"].values():
+              artifact_path = Path(artifact["path"])
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == artifact["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == artifact["sha256"], artifact_path
           print("Scenario sets:", summary["dataset_scenario_count"])
           print("Detector runs:", summary["run_count"])
           print("Aggregated comparisons:", summary["aggregate_count"])
@@ -142,6 +158,7 @@ jobs:
       - name: Validate robustness coverage and leakage policy
         run: |
           .venv-benchmark/bin/python - <<'PY'
+          import hashlib
           import json
           import re
           from pathlib import Path
@@ -173,10 +190,24 @@ jobs:
               re.fullmatch(r"[a-f0-9]{64}", digest)
               for digest in summary["perturbation_sha256"].values()
           )
+          assert summary["outputs"]["report_markdown"] == "robustness_report.md"
+          assert summary["outputs"]["run_manifest"] == "robustness_manifest.json"
+          manifest = json.loads((root / "robustness_manifest.json").read_text(encoding="utf-8"))
+          assert manifest["manifest_self_hash"] is None
+          assert manifest["dataset_sha256"] == summary["dataset_sha256"]
+          assert manifest["perturbation_sha256"] == summary["perturbation_sha256"]
+          assert manifest["run_configuration"]["scenario_configurations"] == summary["scenario_configurations"]
+          for artifact in manifest["artifacts"].values():
+              artifact_path = Path(artifact["path"])
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == artifact["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == artifact["sha256"], artifact_path
           for name in (
               "robustness_runs.csv",
               "robustness_aggregates.csv",
               "robustness_summary.json",
+              "robustness_report.md",
+              "robustness_manifest.json",
           ):
               assert (root / name).is_file()
           print("Robustness runs:", summary["run_count"])
