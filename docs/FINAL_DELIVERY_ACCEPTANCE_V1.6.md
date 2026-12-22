@@ -269,3 +269,17 @@
 - Supply-chain audit #51096529436 موفق: CycloneDX 1.6 با ۷۲ مؤلفه؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940؛ یک VEX محدود به همین نسخه و مسیر فعلی؛ صفر یافته تأییدنشده. VEX وصله‌کردن وابستگی نیست و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
 
 **مرز پذیرش:** این CI پذیرش کد و آزمون‌های نرم‌افزاری را ثابت می‌کند، نه Redis HA/PKI/ACL/TLS، throughput/latency/failover در Stage، اتصال Prometheus/Grafana یا SIEM، Gateway/HIL، داده Cross-Domain واقعی، و ارزیابی علمی SHAP/Counterfactual.
+
+## الحاقیه پذیرش رجیستری Immutable دیتاست و CLI — ۲۲ دسامبر ۲۰۲۶
+
+**Commit کد/تست آزموده‌شده:** `d45e789f936de6115ef470330ade92da4558cf58cfa3123e37831637d174db0e`.
+
+- `DatasetArtifactRegistry` فایل Dataset را در مسیر content-addressed مبتنی بر SHA-256 ذخیره می‌کند؛ Index JSON اتمیک و قفل FileLock بین‌پردازه‌ای دارد؛ re-register یکسان idempotent است و جایگزینی bytes یا Metadata همان نسخه رد می‌شود.
+- Verification اندازه فایل، containment مسیر و SHA-256 را می‌سنجد؛ دست‌کاری فایل، فایل orphan خراب، Metadata نامعتبر و شناسه ناامن پوشش تست دارند.
+- مسیر Dataset، Index و Lock از Model Registry جداست؛ آزمون ثابت می‌کند هر دو رجیستری می‌توانند یک root را بدون تداخل استفاده کنند.
+- CLI `iot-integrity-datasets` عملیات `register`، `list`، `show` و `verify` را با JSON خروجی و Exit Code غیرصفر برای خطا/خرابی ارائه می‌کند.
+- CI #51099173036: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۴۱۷ passed و ۱۸ skipped**؛ API **۶۲ passed**؛ PostgreSQL **۲۵ passed**؛ TimescaleDB **۱۵ passed**؛ MQTT **۲۳ passed**؛ Redis **۱۲ passed**؛ Ruff در تمام Jobها موفق.
+- Clean OS #51099173147: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51099173198 موفق.
+- Supply-chain audit #51098984872 روی Commit اجرایی `6ec424ec`: CycloneDX 1.6 با ۷۲ مؤلفه؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940؛ یک VEX محدود و صفر یافته تأییدنشده. VEX وصله‌کردن Pillow نیست و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
+
+**مرز پذیرش:** رجیستری روی فایل‌سیستم محلی/مشترک و با قفل چندپردازه‌ای طراحی شده است؛ قفل توزیع‌شده چندمیزبانه، Object Storage، encryption/backup/retention، امضای Manifest و اعتبارسنجی حقوقی/آنلاین License یا DOI پیاده‌سازی نشده‌اند. ثبت `usage_rights_verified` یک اظهار Metadata است، نه تأیید حقوقی مستقل. DATA-04 برای Dataset واقعی مجاز همچنان Blocked است تا مجوز/Terms/Label هر منبع واقعاً بررسی شود.
