@@ -542,6 +542,41 @@ class SQLiteStore:
             rows = connection.execute(query, (limit,)).fetchall()
         return [decode_monitoring_snapshot(row) for row in rows]
 
+    def monitoring_history(
+        self,
+        *,
+        limit: int = 100,
+        model_name: str | None = None,
+        model_version: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return persisted monitoring snapshots in reverse chronological order."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        if (model_name is None) != (model_version is None):
+            raise ValueError("model_name and model_version must be supplied together")
+        params: list[Any] = []
+        where = ""
+        if model_name is not None:
+            if not isinstance(model_name, str) or not model_name.strip():
+                raise ValueError("model_name must be a non-empty string")
+            if not isinstance(model_version, str) or not model_version.strip():
+                raise ValueError("model_version must be a non-empty string")
+            where = "WHERE model_name = ? AND model_version = ?"
+            params.extend((model_name.strip(), model_version.strip()))
+        params.append(limit)
+        query = f"""
+            SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+                   anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
+                   psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
+            FROM model_monitoring_snapshots
+            {where}
+            ORDER BY observed_at DESC, monitoring_id DESC
+            LIMIT ?
+        """
+        with self.connect() as connection:
+            rows = connection.execute(query, tuple(params)).fetchall()
+        return [decode_monitoring_snapshot(row) for row in rows]
+
     def save_online_monitor_state(
         self,
         monitor_id: str,
