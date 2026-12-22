@@ -266,3 +266,17 @@
 
 **محدودیت:** این پذیرش نرم‌افزاری است. فایل رسمی PIADE در این Snapshot دانلود و ارزیابی نشده؛ هیچ نتیجهٔ تجربی Cross-Device یا Cross-Domain ادعا نمی‌شود.
 
+## پذیرش Manifest دیتاست مصنوعی — ۲۲ دسامبر ۲۰۲۶
+
+کد و تست‌های `write_dataset()` روی SHA `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348` در Python CI #51151561830 پذیرفته شدند:
+
+- Python CI: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۵۶۹ passed و ۱۸ skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL 16: ۲۶؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- دو Gate اختصاصی: ۷۹ و ۲۴ تست موفق؛ پوشش گزارش‌شده ۸۸٫۸۰٪ و ۹۰٫۴۱٪.
+- Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51151562406: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51151914128 روی Snapshot مستنداتی بعدی `1213963480355641857a4a261401b62fccf2e23cc4976440ebd1494f67f1791b` موفق.
+
+این پذیرش، تولید Manifest و آزمون Hash/size/Seed را در محیط CI ثابت می‌کند. آن را نباید به‌عنوان اعتبارسنجی حقوقی یا علمی داده، امضای دیجیتال Manifest یا ارزیابی روی Plant واقعی تفسیر کرد.
+
