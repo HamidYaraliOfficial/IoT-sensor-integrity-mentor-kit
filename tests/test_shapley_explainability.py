@@ -20,10 +20,11 @@ def _reference() -> pd.DataFrame:
 def test_shapley_attributions_satisfy_efficiency_for_an_additive_model() -> None:
     reference = _reference()
     instance = pd.Series({"temperature_z": 5.0, "pressure_delta": 2.0})
-    predictor = lambda frame: (
-        2.0 * frame["temperature_z"].to_numpy()
-        - 3.0 * frame["pressure_delta"].to_numpy()
-    )
+    def predictor(frame: pd.DataFrame) -> np.ndarray:
+        return (
+            2.0 * frame["temperature_z"].to_numpy()
+            - 3.0 * frame["pressure_delta"].to_numpy()
+        )
 
     report = shapley_feature_attribution(
         reference,
@@ -208,3 +209,16 @@ def test_shapley_rejects_excessive_model_workload_before_prediction() -> None:
             n_permutations=1000,
             background_samples=32,
         )
+
+
+def test_shapley_defaults_background_size_to_small_reference_length() -> None:
+    reference = pd.DataFrame({"x": [1.0, 3.0], "z": [2.0, 4.0]})
+    instance = pd.Series({"x": 5.0, "z": 6.0})
+    result = shapley_feature_attribution(
+        reference,
+        instance,
+        lambda frame: frame["x"].to_numpy() + frame["z"].to_numpy(),
+        n_permutations=16,
+        random_state=11,
+    )
+    assert result["background_samples"].eq(2).all()
