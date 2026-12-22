@@ -2139,3 +2139,43 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **نتیجه:** دامنه نرم‌افزاری احراز هویت درخواستی مستند و قابل ردیابی شده است؛ این موضوع به معنی تکمیل تحویل نهایی کل پروژه یا پذیرش استقرار Production نیست. فازهای Partial/Blocked دیگر پروژه در ماتریس ۱۷۱ الزام و چک‌لیست تحویل حفظ می‌شوند.
 
+---
+
+## فاز گزارش بازتولیدپذیر پروژه مرجع و یکپارچگی Artifact — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] اجرای `iot-integrity reference-project` علاوه بر خروجی‌های قبلی، گزارش انسانی `evaluation_report.md` را با تنظیمات، معیارهای Point/Event، Health دیتابیس و محدودیت Detector تولید می‌کند.
+- [x] `run_manifest.json` شامل پارامترهای اجرا، نسخه Python/NumPy/Pandas/Platform و SHA-256/size برای Dataset CSV، Metadata JSON، Prediction CSV، JSON report، Markdown report و SQLite DB ساخته می‌شود.
+- [x] خود Manifest عمداً hash نمی‌شود تا ارجاع دوری ایجاد نشود؛ این مرز در فایل Manifest ثبت شده است.
+- [x] گزارش Markdown Synthetic-only بودن داده را برجسته می‌کند و صریحاً هشدار می‌دهد که خروجی، اندازه‌گیری Plant واقعی یا اثبات عملکرد صنعتی نیست.
+- [x] آزمون `tests/test_reference_project.py` اجرای سرتاسری، حضور Artifactها، پیکربندی ثبت‌شده و تطبیق SHA-256/size هر Artifact را از روی بایت‌های واقعی بررسی می‌کند.
+- [x] راهنمای پروژه مرجع، Full Lab Workbook، README، ماتریس ۱۷۱ الزام و معیار پذیرش نهایی با خروجی‌های تازه هماهنگ شدند.
+- [x] هر تغییر Source، Test و Documentation جداگانه Commit و Push شد.
+
+### Commitهای این فاز
+
+- `a60162a5` — تولید Markdown report و run manifest.
+- `c8696e0e` — آزمون گزارش و صحت Hashها.
+- `e48467e2` — اصلاح import لازم برای Verify فایل‌ها در تست.
+- `89fad7c7` — اصلاح Markdown delimiters.
+- `274bf598` — به‌روزرسانی راهنمای پروژه مرجع.
+- `6a692b61` — ماتریس پوشش.
+- `c4fe5ebf` — معیار پذیرش.
+- `1e0f8f81` — Full Lab Workbook.
+- `bf8e4e5f` — README.
+ 
+### وضعیت CI
+
+اجرای Python CI، Clean OS، Gitleaks و Supply-chain پس از تغییر Source/Test روی HEAD نهایی باید تا پایان بررسی شوند. SHA دقیق کد/تست و Run ID فقط پس از تکمیل Workflow ثبت می‌شوند؛ نتایج Commitهای میانی به SHA نهایی تعمیم داده نمی‌شوند.
+
+### محدوده باقی‌مانده
+
+- [x] تولید گزارش JSON/Markdown و Manifest هش‌محور در پروژه مرجع.
+- [ ] اتصال قرارداد گزارش و Manifest مشترک به Synthetic Benchmark، Robustness Benchmark و Cross-Domain/PIADE.
+- [ ] گزارش تجمیعی چندSeed شامل Bootstrap confidence interval، Effect Size، محدودیت Dataset و مقایسه زوجی.
+- [ ] اجرای تجربی Cross-Domain با Dataset واقعی دارای مجوز، DOI/Hash و بازبینی مستقل schema/units/labels.
+- [ ] تعمیم گزارش واقعی نوع حمله/حسگر/زمان با Prediction مستقل و Split بدون Leakage.
+
+**مرز علمی:** این تغییر بهبود قابلیت بازتولید و بررسی صحت فایل‌های خروجی است؛ بهبود F1 یا تعمیم مدل را نشان نمی‌دهد و هیچ ادعای میدانی جدیدی ایجاد نمی‌کند.
+
