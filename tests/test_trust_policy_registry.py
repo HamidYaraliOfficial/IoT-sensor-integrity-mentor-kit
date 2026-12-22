@@ -312,6 +312,30 @@ def test_registry_loader_fails_closed_after_policy_artifact_tampering(tmp_path) 
         load_sensor_trust_policy(registry, model_name="sensor-trust", version="1.0.0")
 
 
+def test_registry_loader_detects_registry_index_provenance_tampering(tmp_path) -> None:
+    registry = ModelArtifactRegistry(tmp_path / "provenance-registry")
+    record = register_sensor_trust_policy(
+        registry,
+        _policy(),
+        model_name="sensor-trust",
+        version="1.0.0",
+        **_fingerprints(),
+    )
+    index = json.loads(registry.index_path.read_text(encoding="utf-8"))
+    index["models"]["sensor-trust@1.0.0"]["tags"]["label_policy_fingerprint"] = (
+        hashlib.sha256(b"replacement-label-policy").hexdigest()
+    )
+    registry.index_path.write_text(
+        json.dumps(index, ensure_ascii=False, sort_keys=True),
+        encoding="utf-8",
+    )
+    assert registry.verify("sensor-trust", "1.0.0") is True
+    assert record["sha256"] == registry.get("sensor-trust", "1.0.0")["sha256"]
+
+    with pytest.raises(ValueError, match="provenance does not match"):
+        load_sensor_trust_policy(registry, model_name="sensor-trust", version="1.0.0")
+
+
 def test_registry_loader_rejects_generic_model_artifact(tmp_path) -> None:
     registry = ModelArtifactRegistry(tmp_path / "wrong-type-registry")
     source = tmp_path / "weights.bin"
@@ -363,7 +387,7 @@ def test_registry_loader_rejects_invalid_policy_json(tmp_path, name, payload) ->
             "label_policy_fingerprint": _fingerprints()["label_policy_fingerprint"],
         },
     )
-    with pytest.raises(ValueError, match="JSON|schema_version|duplicate"):
+    with pytest.raises(ValueError, match="JSON|schema_version|schema|duplicate"):
         load_sensor_trust_policy(registry, model_name="sensor-trust", version="1.0.0")
 
 
