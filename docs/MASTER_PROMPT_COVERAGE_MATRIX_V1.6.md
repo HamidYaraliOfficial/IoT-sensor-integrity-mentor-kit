@@ -153,7 +153,7 @@
 | ۱۳۱ | Data Privacy | Partial | security docs and checklist | privacy threat model, retention, access controls |
 | ۱۳۲ | Secure Software Development | Partial / automated security controls PASS | HMAC، validation، Redis replay، Audit، Gitleaks، SBOM/CVE و CI/OS acceptance موفق؛ Reload اتمیک فایل Secret برای چرخش/ابطال پایه اضافه و تست شد | SAST عمیق، KMS lifecycle، هماهنگی چند Worker و Production hardening باز است |
 | ۱۳۳ | Software Supply Chain | Partial / SBOM + third-party audit + narrow VEX PASS | CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940 با VEX محدود به عدم استفاده ImageMath در مسیر فعلی؛ صفر یافته تأییدنشده؛ Run #51061240690 | provenance، SLSA attestation، SBOM signing، base-image inventory و حذف/ارتقای وابستگی آسیب‌پذیر پس از انتشار نسخه اصلاحی باقی است |
-| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC + credential management endpoint | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role و `models:read`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result | IdP/Login/MFA، Token issuance/refresh در IdP، fan-out هماهنگ چند Worker/Host، KMS/Vault، SIEM مرکزی، TLS termination، rate policy tuning زیر بار میدانی، Gateway-level/IP limits و authorization per-model باقی است |
+| ۱۳۴ | Access Control | Implemented baseline / Device HMAC + Human OIDC RBAC + MQTT Bridge mTLS + Prometheus Bearer | Device HMAC برای ingestion؛ OIDC JWT/JWKS برای Model Registry با Role و `models:read`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result؛ MQTT Bridge با mTLS سمت Bridge و HMAC forwarding؛ Prometheus Exporter با Bearer مستقل، Constant-Time و الزام Token برای non-loopback | IdP/Login/MFA و Token lifecycle در IdP، fan-out هماهنگ چند Worker/Host، KMS/Vault، SIEM مرکزی، TLS termination، PKI و ACL واقعی Broker برای Publisherها، Redis HA/failover، rate policy tuning زیر بار میدانی، Gateway-level/IP limits و authorization per-model باقی است |
 | ۱۳۵ | Font/RTL Standard | Partial | current document style and QA | test real Word/PowerPoint fonts across OS |
 | ۱۳۶ | Equation Standard | Partial | equations in source docs | consistent LaTeX fonts and PDF rendering QA |
 | ۱۳۷ | Code in PDF Standard | Partial | monospace blocks in docs | verify wrap, syntax, copyability and code tests |
@@ -526,3 +526,35 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 | Artifact | PASS / CI | Benchmark #50838821197؛ Artifact واحد CSV/JSON با موفقیت Upload شد | نتایج جایگزین دادهٔ دارای مجوز یا پذیرش صنعتی نیستند |
 
 راهنما: `docs/STATISTICAL_ANALYSIS_FA.md`. اجرای تأییدشده روی Commit `d32be4206bcaf7f9b315113b9e829bcbad1bc41af7a283a774459cac8a3719aa` انجام شده است.
+
+## تکمیل ممیزی مرزهای احراز هویت و Credential — ۲۲ دسامبر ۲۰۲۶
+
+### دامنه پوشش احراز هویت
+
+| مرز / الزام | وضعیت مبتنی بر شاهد | اجزا و آزمون | موارد باز دقیق |
+|---|---|---|---|
+| Device HTTP HMAC | Implemented / CI | `security/auth.py`, `api/app.py`, `tests/test_auth.py`, `tests/integration/test_ingestion_api.py` | KMS/Vault/HSM، fleet-wide key rotation، TLS termination و Gateway واقعی |
+| Distributed Replay / Rate Limit | Implemented / CI | Redis `SET NX EX` برای Nonce و Redis Lua sliding window؛ دو Client مستقل و خطای Fail-Closed | Redis production HA/failover، ACL/TLS، persistence، capacity و monitoring |
+| Human OIDC/JWT + RBAC | Implemented / CI | JWKS، الگوریتم نامتقارن، issuer/audience/exp/iat، role allowlist و Scope مجزا؛ API/OIDC integration | IdP عملیاتی، MFA، Login/Account lifecycle، issuance/refresh/revocation، سازمان‌دهی Roleها |
+| Device-key management endpoint | Implemented / CI | `POST /api/v1/admin/device-keys/reload`؛ Role و `device-keys:rotate`؛ Audit intent/result | فقط پردازه دریافت‌کننده؛ fan-out چند Worker/Host، watcher و centralized secret provider |
+| MQTT Bridge client mTLS | Implemented / CI | CA، Client Certificate/Key، بررسی گواهی Broker، MQTT 5، User Properties و HMAC forwarding؛ Job آزمایش Broker موقت و ACL | PKI/Broker Production، mTLS اجباری Publisherهای دستگاه، ACL واقعی، certificate rotation/revocation و HIL |
+| Prometheus Exporter Bearer | Implemented / CI | Loopback token-optional؛ non-loopback token-required با حداقل ۳۲ نویسه؛ Constant-Time روی `/metrics` و `/healthz`; `tests/test_prometheus_exporter.py` | TLS reverse proxy یا private network، Token rotation/secret-store operational ownership، alert routing |
+| Infrastructure credentials | Deployment-owned | `IOT_POSTGRES_URL`, `IOT_REDIS_URL` و تنظیمات Secret محیطی | Secret manager و Rotation عملیاتی، شبکه امن، least privilege و آزمون failover |
+
+### اسناد مرجع و شواهد
+
+- معماری انگلیسی: `docs/AUTHENTICATION_ARCHITECTURE.md`.
+- Inventory یکپارچه تمام Credentialها: `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md`.
+- Walkthrough فارسی: `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`.
+- راهنمای امنیت فارسی: `docs/SECURITY_AUTHENTICATION_FA.md`.
+- راهنمای OIDC/RBAC: `docs/OIDC_RBAC_FA.md`.
+- راهنمای MQTT Bridge و Prometheus Exporter: `docs/MQTT_BRIDGE_FA.md` و `docs/DISTRIBUTED_ONLINE_WORKER_FA.md`.
+- نمودار توالی جامع: `docs/diagrams/authentication_flow.mmd`.
+- ممیزی نهایی امنیت: `docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md`.
+
+### آخرین شواهد اجرای کد
+
+کد اجرایی آخرین بار روی SHA `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab` با Python CI `51126502932` آزموده شد: ۷/۷ Job موفق؛ Python 3.11 و 3.12 هرکدام 567 passed و 18 skipped؛ API/OIDC 62، PostgreSQL 26، Redis 12، MQTT 23 و TimescaleDB 15 تست موفق؛ Ruff موفق. Clean OS `51126502959` چهار Runner و Gitleaks `51126503066` موفق بودند. Commitهای پس از این SHA در این فاز مستنداتی‌اند و به‌عنوان تغییر کد آزموده‌شده گزارش نمی‌شوند.
+
+**نتیجه ممیزی این دامنه:** پیاده‌سازی نرم‌افزاری Device HMAC، OIDC/RBAC، MQTT Bridge mTLS، Prometheus Bearer و آزمون CI مربوطه مستند و قابل ردیابی‌اند. این نتیجه به معنی بسته‌شدن موانع Production/PKI/IdP/SIEM/HA یا HIL نیست.
+
