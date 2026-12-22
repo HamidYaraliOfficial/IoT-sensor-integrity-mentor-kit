@@ -30,10 +30,12 @@ def _string_list(value: Any, field: str) -> list[str]:
     if (
         not isinstance(value, list)
         or any(not isinstance(item, str) or not item.strip() for item in value)
-        or len(value) != len(set(value))
     ):
         raise ValueError(f"{field} must be a list of unique non-empty strings")
-    return [item.strip() for item in value]
+    normalized = [item.strip() for item in value]
+    if len(normalized) != len(set(normalized)):
+        raise ValueError(f"{field} must be a list of unique non-empty strings")
+    return normalized
 
 
 def _normalize_columns(value: Sequence[str] | None, field: str) -> list[str]:
