@@ -59,7 +59,121 @@ def _bullet(metadata: Mapping[str, Any], key: str, label: str) -> str:
     return f"- {label}: {_display(metadata.get(key))}"
 
 
-def render_dataset_card(record: Mapping[str, Any]) -> str:
+_QUALITY_METRICS = {
+    "max_missing_rate": "Maximum column missing rate",
+    "max_malformed_row_rate": "Malformed row rate",
+    "max_duplicate_row_rate": "Duplicate row rate",
+    "max_invalid_numeric_rate": "Invalid numeric value rate",
+    "max_invalid_timestamp_rate": "Invalid timestamp rate",
+}
+_QUALITY_STATUSES = {"pass", "fail", "partial", "profiled_review_required"}
+
+
+def _normalize_quality_report(
+    record: Mapping[str, Any],
+    report: Mapping[str, Any] | None,
+    report_sha256: str | None,
+) -> dict[str, Any] | None:
+    """Validate report identity and retain only safe, bounded structural metrics."""
+    if report is None:
+        if report_sha256 is not None:
+            raise ValueError("quality_report_sha256 requires a quality report")
+        return None
+    if not isinstance(report, Mapping):
+        raise TypeError("quality_report must be a mapping")
+    if (
+        not isinstance(report_sha256, str)
+        or len(report_sha256) != 64
+        or any(character not in "0123456789abcdef" for character in report_sha256)
+    ):
+        raise ValueError("quality_report_sha256 must be a lowercase SHA-256 digest")
+
+    if report.get("dataset_id") != record["dataset_id"]:
+        raise ValueError("quality report dataset_id does not match the registry record")
+    if report.get("version") != record["version"]:
+        raise ValueError("quality report version does not match the registry record")
+    if report.get("registry_sha256") != record["sha256"]:
+        raise ValueError("quality report registry SHA-256 does not match the artifact")
+    if report.get("source_sha256") != record["sha256"]:
+        raise ValueError("quality report source SHA-256 does not match the artifact")
+
+    status = report.get("status")
+    if status not in _QUALITY_STATUSES:
+        raise ValueError("quality report status is unsupported")
+    scan_complete = report.get("scan_complete")
+    if not isinstance(scan_complete, bool):
+        raise ValueError("quality report scan_complete must be boolean")
+    rows_scanned = report.get("rows_scanned")
+    if (
+        isinstance(rows_scanned, bool)
+        or not isinstance(rows_scanned, int)
+        or rows_scanned < 0
+    ):
+        raise ValueError("quality report rows_scanned must be a non-negative integer")
+
+    def normalize_rates(field: str) -> dict[str, float]:
+        values = report.get(field)
+        if not isinstance(values, Mapping):
+            raise ValueError(f"quality report {field} must be a mapping")
+        unknown = set(values) - set(_QUALITY_METRICS)
+        if unknown:
+            raise ValueError(f"quality report {field} has unknown metrics")
+        normalized: dict[str, float] = {}
+        for key, raw in values.items():
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                raise ValueError(f"quality report {field}.{key} must be numeric")
+            number = float(raw)
+            if not 0.0 <= number <= 1.0 or not __import__("math").isfinite(number):
+                raise ValueError(f"quality report {field}.{key} must lie in [0, 1]")
+            normalized[key] = number
+        return normalized
+
+    metrics = normalize_rates("metrics")
+    thresholds = normalize_rates("thresholds")
+    violations_raw = report.get("violations")
+    if not isinstance(violations_raw, (list, tuple)):
+        raise ValueError("quality report violations must be a list")
+    violations: list[dict[str, Any]] = []
+    for item in violations_raw:
+        if not isinstance(item, Mapping):
+            raise ValueError("quality report violation entries must be mappings")
+        metric = item.get("metric")
+        if not isinstance(metric, str) or not metric.strip():
+            raise ValueError("quality report violation metric must be a non-empty string")
+        entry: dict[str, Any] = {"metric": metric}
+        for key in ("actual", "maximum", "expected"):
+            value = item.get(key)
+            if value is None or isinstance(value, (str, bool, int, float)):
+                if isinstance(value, float) and not __import__("math").isfinite(value):
+                    raise ValueError("quality report violation values must be finite")
+                entry[key] = value
+        violations.append(entry)
+
+    if status == "pass" and (not scan_complete or not thresholds or violations):
+        raise ValueError("quality report pass status is inconsistent with its scan")
+    if status == "partial" and scan_complete:
+        raise ValueError("quality report partial status requires an incomplete scan")
+    if status == "fail" and not violations:
+        raise ValueError("quality report fail status requires at least one violation")
+
+    return {
+        "status": status,
+        "scan_complete": scan_complete,
+        "rows_scanned": rows_scanned,
+        "metrics": metrics,
+        "thresholds": thresholds,
+        "violations": violations,
+        "source_sha256": report["source_sha256"],
+        "sha256": report_sha256,
+    }
+
+
+def render_dataset_card(
+    record: Mapping[str, Any],
+    *,
+    quality_report: Mapping[str, Any] | None = None,
+    quality_report_sha256: str | None = None,
+) -> str:
     """Render a review-required Dataset Card draft from one registry record.
 
     Missing fields are shown as "Not provided" and collected in a review list.
@@ -85,6 +199,8 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
         raise ValueError("record metadata license must be a string")
     if not isinstance(rights_verified, bool):
         raise ValueError("record metadata usage_rights_verified must be boolean")
+
+    quality = _normalize_quality_report(record, quality_report, quality_report_sha256)
 
     fields = [
         ("provider", "Provider"),
@@ -150,6 +266,39 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
     for key, label in fields:
         if key in structure_keys:
             lines.append(_bullet(metadata, key, label))
+    if quality is not None:
+        lines.extend(["", "## Automated structural quality profile", ""])
+        lines.append(f"- Profile status: {_display(quality['status'])}")
+        lines.append(f"- Scan complete: {_display(quality['scan_complete'])}")
+        lines.append(f"- Rows scanned: {_display(quality['rows_scanned'])}")
+        lines.append(f"- Source SHA-256: {_display(quality['source_sha256'])}")
+        lines.append(f"- Quality report SHA-256: {_display(quality['sha256'])}")
+        if quality["metrics"]:
+            lines.append("- Observed structural metrics:")
+            for key, label in _QUALITY_METRICS.items():
+                if key in quality["metrics"]:
+                    lines.append(f"  - {label}: {_display(quality['metrics'][key])}")
+        if quality["thresholds"]:
+            lines.append("- Configured thresholds:")
+            for key, label in _QUALITY_METRICS.items():
+                if key in quality["thresholds"]:
+                    lines.append(f"  - {label}: {_display(quality['thresholds'][key])}")
+        if quality["violations"]:
+            lines.append("- Quality threshold/schema violations:")
+            for item in quality["violations"]:
+                details = [
+                    f"{key}={_display(item[key])}"
+                    for key in ("actual", "maximum", "expected")
+                    if key in item
+                ]
+                suffix = f" ({'; '.join(details)})" if details else ""
+                lines.append(f"  - {_display(item['metric'])}{suffix}")
+        lines.append(
+            "**Scope caveat:** the automated profile checks CSV structure and configured "
+            "value-quality thresholds only. It does not validate physical units, sensor "
+            "semantics, label correctness, license terms, or scientific suitability."
+        )
+
     lines.extend(["", "## Labels and intended use", ""])
     label_keys = {
         "label_columns", "attack_types", "label_policy",
