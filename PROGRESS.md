@@ -1922,3 +1922,44 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - جایگزینی مستقل ویژگی‌های هم‌بسته ممکن است off-manifold یا ناسازگار با قیود فیزیکی باشد؛ خروجی علّی نیست.
 - SE/Quantiles، تغییرپذیری Monte Carlo بین مسیرهای تصادفی را گزارش می‌کنند، نه confidence interval جمعیتی.
 - Counterfactual دارای قیود فیزیکی، fidelity/stability benchmark، Conditional explanation، تحلیل مستقل چندمدلی و اعتبارسنجی دامنه‌ای هنوز باز هستند.
+
+
+## پذیرش نهایی Shapley، Dataset Card و CI کامل روی main — ۲۲ دسامبر ۲۰۲۶
+
+### Commit کد آزموده‌شده
+
+`8b4e748f004f6306e81e4b77124bf6c2e76b67f4cfa7fa1b40df9cf8cd2532ce`
+
+### تغییرات نهایی و رفع Regression
+
+- [x] Interventional Monte Carlo Shapley در API عمومی؛ آزمون جمع‌پذیری additive، تعامل ویژگی، reproducibility، عدم تغییر ورودی، اعتبارسنجی، finite score و workload cap.
+- [x] پیش‌فرض Background به `min(32, reference_rows)` تطبیق داده شد؛ مقدار صریح خارج از دامنه یا بیش از ردیف‌های Reference رد می‌شود.
+- [x] Dataset Card Renderer: متغیرهای عنوان تعریف شدند، escaping متن Markdown/HTML ایمن شد، Labelهای Artifact identity و `License status` با قرارداد متنی تست یکسان شدند.
+- [x] چهار شکست اولیهٔ Dataset Card و Shapley با اصلاح Renderer/Fixtureها برطرف شدند؛ اجرای نهایی روی SHA فوق PASS است.
+
+### شواهد قطعی GitHub Actions روی همان Commit
+
+- **Python CI #51106888606:** هفت از هفت Job موفق.
+  - Python 3.11: **۴۸۲ passed، ۱۸ skipped**؛ Ruff موفق.
+  - Python 3.12: **۴۸۲ passed، ۱۸ skipped**؛ Ruff موفق.
+  - API/OIDC/HTTP + Redis/PostgreSQL E2E: **۶۲ passed**.
+  - PostgreSQL 16 integration: **۲۶ passed**.
+  - TimescaleDB integration: **۱۵ passed**.
+  - MQTT bridge integration: **۲۳ passed**.
+  - Redis integration: **۱۲ passed**.
+- **Clean OS #51106888575:** چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق؛ نصب تمیز، CLI، تست‌های پذیرش و Ruff.
+- **Gitleaks #51106888532:** اسکن کامل تاریخچهٔ Commitها/Branchها/Tagها موفق.
+- **Supply-chain #51106888483:** CycloneDX 1.6 با ۷۲ مؤلفه؛ یک یافتهٔ خام Pillow 13.0.0، یک VEX محدود برای مسیر فعلی، صفر یافتهٔ تأییدنشده؛ SBOM و گزارش ممیزی Upload شد.
+- در Logهای PostgreSQL بعضی خطاهای عمدی تست‌های منفی (Constraint/Permission denied) دیده می‌شوند؛ خود Job با ۲۶ تست و Ruff موفق پایان یافت. این موارد شکست CI نیستند.
+
+### محدودیت باقی‌ماندهٔ Supply-chain
+
+یافتهٔ خام Pillow 13.0.0 در SBOM وجود دارد؛ VEX فقط کاربرد فعلیِ غیرمرتبط با مسیر آسیب‌پذیر را توصیف می‌کند و آسیب‌پذیری در خود وابستگی را وصله نمی‌کند. VEX باید در تاریخ انقضای ثبت‌شده بازبینی شود و پس از انتشار نسخهٔ اصلاحی، وابستگی ارتقا یابد.
+
+### مرز پذیرش پروژه
+
+- Shapley فعلی interventional است، conditional/causal یا TreeSHAP نیست؛ ترکیب خارج از توزیع برای ویژگی‌های هم‌بسته ممکن است.
+- Conditional explanation، counterfactual با قیود فیزیکی، fidelity/stability benchmark، مدل Holdout و دادهٔ واقعی مستقل باز هستند.
+- Scheduler دائمی ModelMonitor، Dashboard چندکاربره/RBAC، Alertmanager/SIEM/OpenTelemetry و استقرار Production هنوز اجرا نشده‌اند.
+- Branch protection/Required status checks همچنان به مجوز مدیریتی Repository نیاز دارد.
+- PIADE خام با مجوز و Cross-Domain واقعی، GPU/HIL/Gateway، Redis HA/ACL/TLS، Backup/DR، KMS/Vault/HSM و پذیرش Desktop/Office باید در محیط هدف انجام شوند.
