@@ -82,6 +82,24 @@ def _normalize_quality_report(
         return None
     if not isinstance(report, Mapping):
         raise TypeError("quality_report must be a mapping")
+    required_report_fields = {
+        "dataset_id",
+        "version",
+        "registry_sha256",
+        "source_sha256",
+        "status",
+        "scan_complete",
+        "rows_scanned",
+        "metrics",
+        "thresholds",
+        "violations",
+    }
+    missing_report_fields = required_report_fields - set(report)
+    if missing_report_fields:
+        raise ValueError(
+            "quality report is missing fields: "
+            + ", ".join(sorted(missing_report_fields))
+        )
     if (
         not isinstance(report_sha256, str)
         or len(report_sha256) != 64
@@ -99,7 +117,7 @@ def _normalize_quality_report(
         raise ValueError("quality report source SHA-256 does not match the artifact")
 
     status = report.get("status")
-    if status not in _QUALITY_STATUSES:
+    if not isinstance(status, str) or status not in _QUALITY_STATUSES:
         raise ValueError("quality report status is unsupported")
     scan_complete = report.get("scan_complete")
     if not isinstance(scan_complete, bool):
@@ -152,10 +170,12 @@ def _normalize_quality_report(
 
     if status == "pass" and (not scan_complete or not thresholds or violations):
         raise ValueError("quality report pass status is inconsistent with its scan")
-    if status == "partial" and scan_complete:
-        raise ValueError("quality report partial status requires an incomplete scan")
+    if status == "partial" and (scan_complete or violations):
+        raise ValueError("quality report partial status requires an incomplete scan without violations")
     if status == "fail" and not violations:
         raise ValueError("quality report fail status requires at least one violation")
+    if status == "profiled_review_required" and thresholds:
+        raise ValueError("quality report review-required status must not contain thresholds")
 
     return {
         "status": status,
