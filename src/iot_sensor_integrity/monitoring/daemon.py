@@ -228,10 +228,8 @@ def process_inbox_once(
 
     if not inbox.is_dir():
         raise ValueError("inbox directory must already exist")
-    if inbox == archive or inbox in archive.parents:
-        # Keeping the archive outside the inbox avoids rescanning archived files.
-        if inbox == archive:
-            raise ValueError("archive directory must differ from inbox directory")
+    if inbox == archive:
+        raise ValueError("archive directory must differ from inbox directory")
     if not reference.is_file():
         raise FileNotFoundError("reference CSV does not exist")
     if reference == inbox or inbox in reference.parents:
@@ -242,8 +240,12 @@ def process_inbox_once(
         raise ValueError("select exactly one monitoring storage backend")
     if isinstance(max_rows, bool) or not 1 <= max_rows <= 1_000_000:
         raise ValueError("max_rows must be between 1 and 1000000")
-    if isinstance(max_window_bytes, bool) or max_window_bytes < 1:
-        raise ValueError("max_window_bytes must be positive")
+    if (
+        isinstance(max_window_bytes, bool)
+        or not isinstance(max_window_bytes, int)
+        or max_window_bytes < 1
+    ):
+        raise ValueError("max_window_bytes must be a positive integer")
     if isinstance(max_files, bool) or max_files < 1:
         raise ValueError("max_files must be positive")
     if not model_name.strip() or not model_version.strip():
@@ -368,6 +370,10 @@ def main(argv: list[str] | None = None) -> int:
     """Run one inbox cycle or poll continuously until SIGINT/SIGTERM."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    logging.basicConfig(
+        level=os.getenv("IOT_MODEL_MONITOR_LOG_LEVEL", "INFO").upper(),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     if args.poll_seconds < 1:
         parser.error("--poll-seconds must be positive")
     if args.max_files_per_cycle < 1:
