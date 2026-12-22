@@ -222,6 +222,13 @@ app = create_app(
 
 **محدودیت‌های مهم:** صف، داخل هر پردازه است و جای Broker/Queue توزیع‌شده را نمی‌گیرد. هماهنگی چند پردازه از طریق Transaction/CAS پایگاه داده انجام می‌شود؛ ترتیب یکپارچهٔ چند Broker مستقل تضمین نمی‌شود. رویداد خارج از ترتیب با 425 رد و منتظر Missing Sequence می‌ماند؛ این نسخه Reorder Buffer یا سیاست Auto-Skip ندارد. Replay Ledger در این نسخه retention/partition خودکار ندارد و رشد آن باید در برنامه نگهداری DB مدیریت شود. State/Replay و ذخیره Measurement نیز دو Transaction مجزا هستند؛ تکرار HTTP پس از Commit State و پیش از ذخیره Measurement با Ledger idempotent می‌شود، اما Atomicity سراسری دو جدول در یک Transaction واحد ادعا نمی‌شود.
 
+
+### ۵.۴ Nonce و تحویل مجدد پیام موقتاً ردشده
+
+HMAC nonce در حالت عادی یک‌بارمصرف است. اما MQTT QoS 1 هنگام دریافت HTTP 425/429/503 همان پیام و User Properties را دوباره تحویل می‌دهد؛ اگر Nonce پس از رد موقت مصرف‌شده باقی بماند، Retry همان پیام با 401 رد می‌شود و Broker ممکن است آن را ACK کند. برای جلوگیری از این شکاف، وقتی online_consumer فعال است، API Claim همان Nonce را فقط در خطاهای موقت پیش از ذخیره اندازه‌گیری آزاد می‌کند. این قابلیت در MemoryReplayGuard و RedisReplayGuard وجود دارد و هنگام ساخت API، پشتیبانی release(device_id, nonce) الزام می‌شود.
+
+این آزادسازی فقط برای مسیر Streaming فعال است: پردازشگر قبل از ذخیره Measurement از Replay Ledger پایدار استفاده می‌کند؛ بنابراین اگر تعدادی از رویدادهای یک Batch پیش از خطای موقت Commit شده باشند، تحویل دوباره آن‌ها را duplicate برمی‌گرداند و State Detector دوباره جلو نمی‌رود. بعد از ذخیره موفق Measurement، Nonce آزاد نمی‌شود. خطای ذخیره‌سازی Measurement نیز به‌صورت خودکار Nonce را آزاد نمی‌کند، چون در شکست ارتباطی، وضعیت Commit ممکن است نامطمئن باشد.
+
 ## ۶. رفتار خطا و محدودیت‌های فعلی
 
 - حسگری که در Calibration تعریف نشده باشد، با \`KeyError\` رد می‌شود.

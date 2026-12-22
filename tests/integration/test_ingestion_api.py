@@ -612,14 +612,25 @@ def test_online_http_ingestion_returns_retryable_status_for_sequence_gap(tmp_pat
     )
     try:
         with TestClient(app) as client:
-            response = make_request(
+            # First delivery is out of order. The API must release its nonce
+            # because MQTT QoS-1 will redeliver the exact same signed message.
+            delayed = valid_payload(sequence_number=18, source_record_id="temperature-01:18")
+            response = make_request(client, delayed, nonce="online-stream-gap")
+            assert response.status_code == 425
+            assert response.json()["detail"]["expected_sequence"] == 17
+            assert store.measurement_count() == initial_measurement_count
+
+            # Commit the missing sequence, then retry the same delivery/nonce.
+            preceding = make_request(
                 client,
-                valid_payload(sequence_number=18, source_record_id="temperature-01:18"),
-                nonce="online-stream-gap",
+                valid_payload(sequence_number=17, source_record_id="temperature-01:17"),
+                nonce="online-stream-preceding",
             )
-        assert response.status_code == 425
-        assert response.json()["detail"]["expected_sequence"] == 17
-        assert store.measurement_count() == initial_measurement_count
+            assert preceding.status_code == 201
+            retried = make_request(client, delayed, nonce="online-stream-gap")
+            assert retried.status_code == 201
+            assert retried.json()["online_detections"][0]["status"] == "processed"
+            assert store.measurement_count() == initial_measurement_count + 2
     finally:
         consumer.close()
         store.close()

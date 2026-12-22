@@ -295,6 +295,11 @@ def create_app(
     assert store is not None
     assert settings is not None
     assert rate_limiter is not None
+    if online_consumer is not None and not callable(getattr(replay_guard, "release", None)):
+        raise ValueError(
+            "online_consumer requires a replay_guard with release(device_id, nonce) support "
+            "so broker retries can reuse the same authenticated delivery"
+        )
 
     app = FastAPI(
         title="IoT Sensor Integrity Authenticated Ingestion",
@@ -824,14 +829,36 @@ def create_app(
 
         request.state.audit_device_id = device_id
 
+        def release_retryable_nonce() -> None:
+            """Allow the exact signed delivery to be retried after a temporary pre-commit error."""
+            if online_consumer is None:
+                return
+            nonce = request.headers.get("x-nonce", "").strip()
+            try:
+                released = replay_guard.release(device_id, nonce)
+            except Exception as exc:  # noqa: BLE001 - do not expose replay-store internals
+                LOGGER.error(
+                    "Unable to release retryable device nonce request_id=%s error_type=%s",
+                    getattr(request.state, "security_request_id", "unknown"),
+                    type(exc).__name__,
+                )
+                return
+            if not released:
+                LOGGER.error(
+                    "Retryable device nonce was not found request_id=%s",
+                    getattr(request.state, "security_request_id", "unknown"),
+                )
+
         try:
             decision = rate_limiter.check(device_id)
         except RateLimitUnavailable as exc:
+            release_retryable_nonce()
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Device rate limiting unavailable",
             ) from exc
         except Exception as exc:  # noqa: BLE001 - do not bypass an unknown limiter failure
+            release_retryable_nonce()
             LOGGER.error(
                 "Device rate-limit decision failed request_id=%s error_type=%s",
                 getattr(request.state, "security_request_id", "unknown"),
@@ -844,6 +871,7 @@ def create_app(
         request.state.rate_limit_limit = decision.limit
         request.state.rate_limit_remaining = decision.remaining
         if not decision.allowed:
+            release_retryable_nonce()
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Device request rate limit exceeded",
@@ -1001,12 +1029,14 @@ def create_app(
                     outcome = await asyncio.wrap_future(pending)
                     online_detections.append(outcome)
                 except OnlineStreamBackpressureError as exc:
+                    release_retryable_nonce()
                     raise HTTPException(
                         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                         detail="Online stream queue is full; retry this signed batch",
                         headers={"Retry-After": "1"},
                     ) from exc
                 except OnlineStreamSequenceGapError as exc:
+                    release_retryable_nonce()
                     raise HTTPException(
                         status_code=425,
                         detail={
@@ -1027,6 +1057,7 @@ def create_app(
                         detail="Online stream is not registered or sensor calibration is missing",
                     ) from exc
                 except Exception as exc:  # noqa: BLE001
+                    release_retryable_nonce()
                     LOGGER.error(
                         "Online stream processing failed request_id=%s error_type=%s",
                         getattr(request.state, "security_request_id", "unknown"),
