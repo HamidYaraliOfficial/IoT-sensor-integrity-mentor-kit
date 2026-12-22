@@ -76,6 +76,39 @@ print(shapley_report[
 
 **مرز علمی مهم:** این یک تقریب Shapley از نوع *interventional* است، نه Conditional Shapley یا TreeSHAP. جایگزینی مستقل ویژگی‌های هم‌بسته ممکن است ترکیب‌های خارج از توزیع یا ناسازگار با قیود فیزیکی بسازد. سهم‌ها به‌تنهایی اثر علّی نیستند. خطای استاندارد/صدک‌ها تغییرپذیری عددی بین permutationها را می‌سنجند، نه عدم‌قطعیت تعمیم مدل. برای داده‌های هم‌بسته، نتیجه باید با دانش دامنه، ارزیابی وفاداری و در صورت نیاز روش‌های شرطی/Counterfactual معتبر تکمیل شود.
 
+## Benchmark وفاداری حذف‌ویژگی با کنترل تصادفی
+
+برای بررسی اینکه رتبه‌بندی Attribution واقعاً با رفتار Score مدل سازگار است، می‌توان حذف ویژگی‌های با قدرمطلق Attribution بیشتر را با ترتیب‌های تصادفی مقایسه کرد. این سنجه مکمل Shapley/Feature Ablation است و جایگزین اعتبارسنجی مدل یا ارزیابی علّی نیست:
+
+~~~python
+from iot_sensor_integrity.explainability import explanation_fidelity_benchmark
+
+fidelity = explanation_fidelity_benchmark(
+    reference_features=X_healthy_reference,
+    instance=one_observation,
+    attributions=shapley_report,
+    predict_score_fn=lambda frame: model.predict_proba(frame)[:, 1],
+    attribution_column="shapley_value",
+    n_random_orders=128,
+    background_samples=32,
+    random_state=42,
+)
+print(fidelity["summary"])
+print(fidelity["ordered_curve"])
+~~~
+
+Benchmark ابتدا از Reference سالم تعدادی ردیف نمونه‌گیری می‌کند و ردیفی را که پس از مقیاس‌بندی IQR به میانهٔ مختصاتی نزدیک‌تر است به‌عنوان Baseline واقعی انتخاب می‌کند. سپس ویژگی‌ها را به‌ترتیب قدرمطلق Attribution با مقدار همان ردیف جایگزین می‌کند. منحنی Score و فاصلهٔ مطلق تا Score مرجع ثبت می‌شود. همین مسیر برای تعداد مشخصی ترتیب تصادفی نیز محاسبه می‌شود.
+
+- `ordered_recovery_auc`: میانگین سهم بازیابی فاصله از Baseline پس از حذف ویژگی‌های مرتب‌شده.
+- `random_order_recovery_auc_mean/std/q025/q975`: توزیع همان معیار برای ترتیب‌های تصادفی؛ صدک و انحراف معیار مربوط به تکرارهای Monte Carlo هستند، نه CI جمعیتی.
+- `ordered_lift_vs_random`: اختلاف AUC ترتیب Attribution با میانگین کنترل تصادفی؛ مثبت‌بودن یعنی رتبه‌بندی انتخاب‌شده Score را سریع‌تر به Baseline نزدیک کرده است.
+- `ordered_monotonicity_violations`: تعداد گام‌هایی که حذف ویژگی، فاصله از Baseline را افزایش داده است.
+- `ordered_curve`: Score، فاصله و Recovery Fraction را از گام صفر تا حذف همهٔ ویژگی‌ها نگه می‌دارد.
+
+اگر Score مشاهده و Baseline از ابتدا یکسان باشند، معیارهای نرمال‌شده در دسترس نیستند و AUC برابر `None` گزارش می‌شود. سقف محاسباتی ۱٬۰۰۰٬۰۰۰ ردیف مدل و ۵٬۰۰۰٬۰۰۰ سلول ورودی است؛ تعداد ترتیب‌های تصادفی بین ۱ تا ۱۰٬۰۰۰ محدود می‌شود.
+
+**مرز تفسیر:** Recovery AUC یک آزمون حذف‌ویژگی وابسته به مدل، نمونه و Reference است؛ مقدار بالا اثبات نمی‌کند توضیح علّی، Conditional یا از نظر فیزیکی معتبر است. جایگزینی ویژگی‌ها می‌تواند نمونهٔ خارج از توزیع یا ناسازگار با حسگرهای هم‌بسته بسازد. نتیجه باید همراه با دانش دامنه، Holdout مستقل و بررسی پایداری گزارش شود.
+
 ## توضیح گروهی برای حسگرها
 
 برای داده چندحسگری می‌توان group_labels را برابر sensor_id قرار داد. در این حالت هر ویژگی فقط درون همان حسگر جابه‌جا می‌شود؛ اختلاف مقیاس پایه‌ای حسگرها به‌صورت مصنوعی در هم مخلوط نمی‌شود. این حالت رابطه ویژگی با برچسب را درون گروه می‌سنجد و می‌تواند از تفسیر گمراه‌کننده‌ای که صرفاً هویت حسگر را منعکس می‌کند، جلوگیری کند.
@@ -97,6 +130,6 @@ print(shapley_report[
 
 ## مرز علمی
 
-Permutation importance وابستگی مدل به ویژگی را در مجموعه ارزیابی می‌سنجد؛ `local_feature_ablation` Score delta یک مشاهده را با جایگزینی تک‌ویژگی با میانه Reference نشان می‌دهد؛ `shapley_feature_attribution` سهم‌های Shapley بین ویژگی‌ها را با Monte Carlo و جایگزینی interventional تقریب می‌زند. هیچ‌یک اثر علّی نیستند. Conditional Shapley/TreeSHAP، Counterfactual دارای قیود فیزیکی و benchmark وفاداری/پایداری توضیح همچنان مستقل و باز هستند.
+Permutation importance وابستگی مدل به ویژگی را در مجموعه ارزیابی می‌سنجد؛ `local_feature_ablation` Score delta یک مشاهده را با جایگزینی تک‌ویژگی با میانه Reference نشان می‌دهد؛ `shapley_feature_attribution` سهم‌های Shapley بین ویژگی‌ها را با Monte Carlo و جایگزینی interventional تقریب می‌زند. هیچ‌یک اثر علّی نیستند. Conditional Shapley/TreeSHAP، Counterfactual دارای قیود فیزیکی و benchmark پایداری/وفاداری پیشرفته همچنان باز هستند؛ Recovery AUC فعلی صرفاً آزمون حذف‌ویژگی در برابر ترتیب تصادفی است.
 
 </div>
