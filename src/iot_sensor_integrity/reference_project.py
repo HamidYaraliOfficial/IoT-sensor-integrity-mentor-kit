@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,116 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
         json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False),
         encoding="utf-8",
     )
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash a file in bounded memory for the reproducibility manifest."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _format_metric(value: Any) -> str:
+    """Render a finite metric safely for a human-readable report."""
+    if value is None:
+        return "N/A"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (int, np.integer)):
+        return str(int(value))
+    if isinstance(value, (float, np.floating)):
+        return f"{float(value):.4f}" if np.isfinite(value) else "N/A"
+    return str(value)
+
+
+def _render_markdown_report(report: dict[str, Any]) -> str:
+    """Render the machine-readable experiment report as a portable Markdown file."""
+    point = report["point_level"]
+    event = report["event_level"]
+    detector = report["detector"]
+    database = report["database"]
+    lines = [
+        "# IoT Sensor Integrity — Reference Experiment",
+        "",
+        "> Synthetic educational experiment. These results are not measurements from a",
+        "> physical plant and must not be presented as field or industrial performance.",
+        "",
+        "## Run configuration",
+        "",
+        f"- Status: {_format_metric(report['status'])}",
+        f"- Seed: {_format_metric(report['seed'])}",
+        f"- Dataset SHA-256: \`{report['dataset_sha256']}\`",
+        f"- Sensors: {_format_metric(report['sensor_count'])}",
+        f"- Dataset rows: {_format_metric(report['dataset_rows'])}",
+        f"- Evaluation rows: {_format_metric(report['evaluation_rows'])}",
+        f"- Calibration samples per sensor: {_format_metric(report['calibration_samples_per_sensor'])}",
+        f"- Evaluation samples per sensor: {_format_metric(report['evaluation_samples_per_sensor'])}",
+        f"- Detector: {_format_metric(detector['name'])}",
+        f"- Threshold: {_format_metric(detector['threshold'])}",
+        "",
+        "## Point-level results",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+    ]
+    for key in ("tp", "tn", "fp", "fn", "accuracy", "precision", "recall", "f1", "false_positive_rate"):
+        lines.append(f"| {key} | {_format_metric(point.get(key))} |")
+
+    lines.extend([
+        "",
+        "## Event-level results",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+    ])
+    for key in (
+        "event_count",
+        "predicted_event_count",
+        "detected_events",
+        "missed_events",
+        "false_alarm_events",
+        "event_precision",
+        "event_recall",
+        "event_f1",
+        "mean_detection_delay_seconds",
+        "median_detection_delay_seconds",
+        "false_alarms_per_sensor_hour",
+    ):
+        lines.append(f"| {key} | {_format_metric(event.get(key))} |")
+
+    lines.extend([
+        "",
+        f"- Event clock: \`{event.get('event_clock', 'unknown')}\`",
+        f"- False-alarm exposure unit: \`{event.get('exposure_unit', 'not reported')}\`",
+        "",
+        "## Database verification",
+        "",
+        f"- Health status: {_format_metric(database.get('health', {}).get('status'))}",
+        f"- Rows returned by insert: {_format_metric(database.get('stored_rows_returned'))}",
+        f"- Total measurements after run: {_format_metric(database.get('stored_measurements'))}",
+        "",
+        "## Detector limitations",
+        "",
+    ])
+    for limitation in detector.get("limitations", []):
+        lines.append(f"- {limitation}")
+
+    lines.extend([
+        "",
+        "## Reproducibility and artifacts",
+        "",
+        "The adjacent run_manifest.json records the execution configuration and",
+        "SHA-256 hashes for the generated dataset, metadata, predictions, JSON report,",
+        "this Markdown report, and SQLite database. The manifest intentionally does",
+        "not hash itself.",
+        "",
+    ])
+    for key, value in report.get("artifacts", {}).items():
+        lines.append(f"- {key}: {value}")
+    lines.append("")
+    return "\n".join(lines)
 
 
 def run_reference_project(
@@ -110,6 +222,8 @@ def run_reference_project(
     metadata_path = root / "dataset_metadata.json"
     predictions_path = root / "detector_predictions.csv"
     report_path = root / "evaluation_report.json"
+    markdown_report_path = root / "evaluation_report.md"
+    manifest_path = root / "run_manifest.json"
     database_path = root / "reference_project.sqlite3"
 
     data.to_csv(dataset_path, index=False)
@@ -175,6 +289,23 @@ def run_reference_project(
         },
         "point_level": point_report,
         "event_level": event_report,
+        "reproducibility": {
+            "command": "iot-integrity reference-project",
+            "parameters": {
+                "samples_per_sensor": samples_per_sensor,
+                "calibration_samples": calibration_samples,
+                "seed": seed,
+                "level": level,
+                "threshold": threshold,
+            },
+            "runtime": {
+                "python": sys.version.split()[0],
+                "platform": platform.platform(),
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+            },
+            "ground_truth_used_for_fit_or_prediction": False,
+        },
         "database": {
             "path": str(database_path),
             "stored_rows_returned": stored_rows,
@@ -186,8 +317,41 @@ def run_reference_project(
             "metadata_json": str(metadata_path),
             "predictions_csv": str(predictions_path),
             "report_json": str(report_path),
+            "report_markdown": str(markdown_report_path),
+            "run_manifest": str(manifest_path),
             "database": str(database_path),
         },
     }
     _write_json(report_path, report)
+    markdown_report_path.write_text(
+        _render_markdown_report(report),
+        encoding="utf-8",
+    )
+
+    manifest_artifacts = {
+        "dataset_csv": dataset_path,
+        "metadata_json": metadata_path,
+        "predictions_csv": predictions_path,
+        "report_json": report_path,
+        "report_markdown": markdown_report_path,
+        "sqlite_database": database_path,
+    }
+    manifest = {
+        "schema_version": 1,
+        "manifest_type": "iot-sensor-integrity-reference-project",
+        "data_origin": report["data_origin"],
+        "dataset_sha256": dataset_sha256,
+        "run_configuration": report["reproducibility"],
+        "artifacts": {
+            name: {
+                "path": str(artifact_path),
+                "sha256": _sha256_file(artifact_path),
+                "size_bytes": artifact_path.stat().st_size,
+            }
+            for name, artifact_path in manifest_artifacts.items()
+        },
+        "manifest_self_hash": None,
+        "manifest_note": "The manifest intentionally excludes its own hash.",
+    }
+    _write_json(manifest_path, manifest)
     return report
