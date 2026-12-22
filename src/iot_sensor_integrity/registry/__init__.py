@@ -1,5 +1,6 @@
-"""Model artifact registry utilities."""
+"""Local, immutable artifact registries for models and datasets."""
 
+from .dataset_registry import DatasetArtifactRegistry
 from .model_registry import ModelArtifactRegistry
 
-__all__ = ["ModelArtifactRegistry"]
+__all__ = ["DatasetArtifactRegistry", "ModelArtifactRegistry"]
