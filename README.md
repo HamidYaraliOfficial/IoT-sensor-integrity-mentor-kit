@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه و شواهد کد:** آخرین Commit کد/تست آزموده‌شده در این Snapshot برابر `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348` (۲۲ دسامبر ۲۰۲۶) است. Python CI #51151561830 با ۷/۷ Job موفق شد؛ Python 3.11 و 3.12 هرکدام ۵۶۹ passed و ۱۸ skipped؛ API/OIDC برابر ۶۲ passed؛ PostgreSQL 16 برابر ۲۶ passed؛ Redis برابر ۱۲ passed؛ MQTT Bridge برابر ۲۳ passed؛ TimescaleDB برابر ۱۵ passed و Ruff موفق بود. دو Gate اختصاصی نیز ۷۹ و ۲۴ تست موفق داشتند؛ پوشش گزارش‌شده به‌ترتیب ۸۸٫۸۰٪ و ۹۰٫۴۱٪ بود و Mypy در پنج فایل بدون خطا پایان یافت. Clean OS acceptance #51151562406 چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 را پذیرفت. Gitleaks #51151914128 روی Snapshot مستنداتی بعدی `1213963480355641857a4a261401b62fccf2e23cc4976440ebd1494f67f1791b` موفق شد. ۱۸ Skip در Unit عمومی به‌دلیل نصب‌نشدن Extraهای اختیاری است؛ API/OIDC، Redis، PostgreSQL و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های مربوط آزمایش شده‌اند. مستندات پس از SHA کد فوق فقط تغییر محتوایی‌اند و به‌عنوان تغییر کد آزموده‌شده معرفی نمی‌شوند. مرجع انگلیسی تمام مرزهای احراز هویت `docs/AUTHENTICATION_ARCHITECTURE.md` و ماتریس Credentialها `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` است.
+> **وضعیت توسعه و شواهد کد:** آخرین Commit کد/تست آزموده‌شده در این Snapshot برابر `a05e82785abf2e75fabc566c54a4ede3302e76876688b6e2a1f38c08f0e6ffaf` (۲۲ دسامبر ۲۰۲۶) است. Python CI #51152953959 با ۷/۷ Job موفق شد؛ Python 3.11 و 3.12 هرکدام ۵۷۱ passed و ۱۸ skipped؛ API/OIDC برابر ۶۲ passed؛ PostgreSQL 16 برابر ۲۶ passed؛ Redis برابر ۱۲ passed؛ MQTT Bridge برابر ۲۳ passed؛ TimescaleDB برابر ۱۵ passed و Ruff موفق بود. دو Gate اختصاصی نیز ۷۹ و ۲۴ تست موفق داشتند؛ پوشش گزارش‌شده ۸۸٫۸۰٪ و ۹۰٫۴۱٪ و Mypy در پنج فایل بدون خطا بود. Clean OS acceptance #51152954810 چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 را پذیرفت. Gitleaks #51152954807 و SBOM #51152954812 روی همین SHA موفق شدند. ۱۸ Skip در Unit عمومی به‌دلیل نصب‌نشدن Extraهای اختیاری است؛ Integrationهای API/OIDC، Redis، PostgreSQL، MQTT و TimescaleDB در Jobهای مستقل با وابستگی‌ها و سرویس‌های مربوط اجرا شدند. Benchmark #51152954789 هنوز در حال اجراست و نتیجه آن جداگانه بررسی می‌شود. مستندات پس از SHA کد فوق فقط تغییر محتوایی‌اند و به‌عنوان تغییر کد آزموده‌شده معرفی نمی‌شوند. مرجع معماری احراز هویت `docs/AUTHENTICATION_ARCHITECTURE.md` و ماتریس Credentialها `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` است.
 
 ## گزارش فنی و وضعیت پذیرش
 
@@ -124,6 +124,7 @@ flowchart RL
 - [راهنمای تشخیص مبتنی بر قیود فیزیکی و گراف حسگرها](docs/PHYSICS_INFORMED_DETECTION_FA.md)
 - [راهنمای تحلیل آماری، Bootstrap CI و مقایسه زوجی](docs/STATISTICAL_ANALYSIS_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
+- [راهنمای گزارش Point-Level و Manifest فرمان evaluate](docs/POINT_EVALUATION_REPORT_BUNDLE_FA.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [رجیستری Immutable دیتاست](docs/datasets/dataset_profiles_fa.md#۶-ثبت-نسخه-immutable-و-کنترل-یکپارچگی): ثبت نسخه با SHA-256، Metadata منشأ/License، فرمان‌های register/list/show/verify و تولید Dataset Card پیش‌نویس با چک‌لیست بازبینی انسانی.
 
