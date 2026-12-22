@@ -224,7 +224,10 @@ def test_duplicate_detection_includes_cells_beyond_expected_header_width(tmp_pat
         source,
         check_duplicates=True,
         max_rows=10,
-        quality_thresholds={"max_duplicate_row_rate": 0.0},
+        quality_thresholds={
+            "max_duplicate_row_rate": 0.0,
+            "max_malformed_row_rate": 0.0,
+        },
     )
     assert report["malformed_rows"] == 2
     assert report["duplicate_rows"] == 0
