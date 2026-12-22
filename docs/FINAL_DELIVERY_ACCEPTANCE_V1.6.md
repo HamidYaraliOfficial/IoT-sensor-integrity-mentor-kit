@@ -332,4 +332,7 @@
 - پوشش Branch دو ماژول `iot_sensor_integrity.registry.dataset_card` و `iot_sensor_integrity.registry.dataset_cli` سنجیده می‌شود و حد پذیرش ۷۵٪ است.
 - این کنترل فقط دو ماژول مذکور را پوشش می‌دهد و ادعای پوشش جامع کل مخزن نیست.
 - Commit کد/Workflow: `aa7776ab` و `72052114`. Commit مستندات ماتریس/پیشرفت بعد از آن ثبت شده است.
-- Python CI روی SHA کد/Workflow `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85` در زمان این الحاقیه queued است؛ مقدار Coverage و نتیجهٔ Gate تا پایان Workflow PASS محسوب نمی‌شود.
+- Python CI #51116466411 روی SHA کد/Workflow `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API ۶۲، PostgreSQL ۲۶، TimescaleDB ۱۵، MQTT ۲۳، Redis ۱۲؛ Ruff سبز.
+- Branch coverage gate در هر دو Python: Dataset Card **۹۰٪**، Dataset CLI **۸۹٪**، مجموع **۸۹٫۴۱٪**؛ حد ۷۵٪ پاس و ۳۸ تست مختص Card/CLI موفق.
+- Gitleaks #51116598214 روی آخرین HEAD مستندات `0406931e9b3a6475a522b96792f6cc8858e9c99f0569c6970908f308e57ff779` موفق است.
+- Clean OS #51116445289 روی SHA قبلی کد/وابستگی `aa7776ab8cdbdc118f694ea68e158eb84aeeaeecc28ca99e27b929ed1b790498` جداگانه اجرا شده؛ یک Runner Ubuntu/Python 3.11 موفق و سه Runner دیگر هنگام ثبت در حال اجرا بودند. پذیرش OS کامل تا موفقیت چهار Runner اعلام نمی‌شود.
