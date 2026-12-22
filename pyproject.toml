@@ -65,6 +65,7 @@ iot-integrity-online-outbox-prune = "iot_sensor_integrity.ingestion.redis_worker
 iot-integrity-online-status = "iot_sensor_integrity.ingestion.redis_worker:status_main"
 iot-integrity-online-exporter = "iot_sensor_integrity.ingestion.prometheus_exporter:main"
 iot-integrity-model-monitor = "iot_sensor_integrity.monitoring.cli:main"
+iot-integrity-model-monitor-daemon = "iot_sensor_integrity.monitoring.daemon:main"
 iot-integrity-datasets = "iot_sensor_integrity.registry.dataset_cli:main"
 
 [tool.setuptools.packages.find]
