@@ -163,7 +163,7 @@
 | ۱۴۱ | Task Management | Partial | coverage and progress matrix | owner, due date, acceptance and links per task |
 | ۱۴۲ | Status Definition | Done | Done/Partial/Pending/Blocked documented | apply consistently to all artifacts |
 | ۱۴۳ | Dependencies | Partial | requirements and workflow | dependency graph and critical path |
-| ۱۴۴ | Automated Quality Control | Partial / Python + OS + secret + supply-chain gates PASS | روی SHA `8b4e748f`: Python CI #51106888606 هفت Job موفق؛ ۴۸۲ passed/۱۸ skipped در Python 3.11 و 3.12؛ API ۶۲، PostgreSQL ۲۶، TimescaleDB ۱۵، MQTT ۲۳، Redis ۱۲ و Ruff سبز؛ Clean OS #51106888575 چهار Runner؛ Gitleaks #51106888532؛ CycloneDX/Supply-chain #51106888483 | Branch protection/Required checks، coverage gate، type checking، SAST کامل، alert routing مرکزی و HIL باز است |
+| ۱۴۴ | Automated Quality Control | Partial / Python + OS + secret + supply-chain + targeted branch-coverage gate | Python CI هفت Job، Windows/Ubuntu چهار Runner، Gitleaks و SBOM/VEX؛ گیت جدید branch coverage برای `dataset_card.py` و `dataset_cli.py` با `pytest-cov` و حد ۷۵٪ اضافه شده و CI آن در حال اجرا است | نتیجهٔ پوشش این گیت تا پایان Workflow تأیید نشده؛ coverage جامع کل مخزن، type checking، SAST کامل، Branch Protection/Required checks، alert routing مرکزی و HIL باز است |
 | ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
 | ۱۴۶ | Issue Templates | Done | .github/ISSUE_TEMPLATE/؛ فرم‌های Bug، Dataset، Experiment، Documentation و تنظیم منع Issue خالی | بازبینی تجربه مشارکت‌کننده در آینده |
 | ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
