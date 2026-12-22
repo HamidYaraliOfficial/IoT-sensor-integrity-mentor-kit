@@ -18,6 +18,7 @@ from iot_sensor_integrity.database.online_stream_records import (
     OnlineStreamStateConflictError,
 )
 from iot_sensor_integrity.ingestion.online_stream import (
+    OnlineStreamBackpressureError,
     OnlineStreamConcurrencyError,
     OnlineStreamEvent,
     OnlineStreamProcessor,
@@ -60,7 +61,7 @@ class RedisOnlineQueueError(RuntimeError):
     """Base error for the Redis Streams online-event transport."""
 
 
-class RedisOnlineQueueFullError(RuntimeError):
+class RedisOnlineQueueFullError(OnlineStreamBackpressureError):
     """Raised when the shared stream has reached its configured capacity."""
 
 
@@ -225,17 +226,20 @@ class RedisOnlineEventQueue:
     ) -> list[RedisOnlineQueueMessage]:
         """Read new messages into this consumer's pending-entry list."""
         consumer = self._validate_consumer(consumer_name)
-        if isinstance(count, bool) or count < 1:
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise ValueError("count must be a positive integer")
-        if isinstance(block_ms, bool) or block_ms < 0:
-            raise ValueError("block_ms must be non-negative")
+        if isinstance(block_ms, bool) or not isinstance(block_ms, int) or block_ms < 0:
+            raise ValueError("block_ms must be a non-negative integer")
         self.ensure_group()
+        options = {"count": count}
+        # Redis BLOCK 0 means wait forever; omit BLOCK for a non-blocking poll.
+        if block_ms > 0:
+            options["block"] = block_ms
         response = self.client.xreadgroup(
             self.group_name,
             consumer,
             {self.stream_name: ">"},
-            count=int(count),
-            block=int(block_ms),
+            **options,
         )
         return self._decode_records(response)
 
@@ -249,9 +253,9 @@ class RedisOnlineEventQueue:
     ) -> tuple[str, list[RedisOnlineQueueMessage]]:
         """Reclaim abandoned deliveries after the configured worker-idle time."""
         consumer = self._validate_consumer(consumer_name)
-        if isinstance(min_idle_ms, bool) or min_idle_ms < 0:
-            raise ValueError("min_idle_ms must be non-negative")
-        if isinstance(count, bool) or count < 1:
+        if isinstance(min_idle_ms, bool) or not isinstance(min_idle_ms, int) or min_idle_ms < 0:
+            raise ValueError("min_idle_ms must be a non-negative integer")
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise ValueError("count must be a positive integer")
         response = self.client.xautoclaim(
             self.stream_name,
@@ -332,10 +336,10 @@ class RedisOnlineStreamWorker:
             raise TypeError("queue must be a RedisOnlineEventQueue")
         if not callable(getattr(processor, "process", None)):
             raise TypeError("processor must provide process(event)")
-        if isinstance(batch_size, bool) or batch_size < 1:
-            raise ValueError("batch_size must be positive")
-        if isinstance(min_idle_ms, bool) or min_idle_ms < 0:
-            raise ValueError("min_idle_ms must be non-negative")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        if isinstance(min_idle_ms, bool) or not isinstance(min_idle_ms, int) or min_idle_ms < 0:
+            raise ValueError("min_idle_ms must be a non-negative integer")
         self.queue = queue
         self.processor = processor
         self.consumer_name = queue._validate_consumer(consumer_name)
@@ -375,8 +379,8 @@ class RedisOnlineStreamWorker:
 
     def run_once(self, *, block_ms: int = 0) -> dict[str, int]:
         """Process one batch, reclaim abandoned work, and retry same-batch gaps."""
-        if isinstance(block_ms, bool) or block_ms < 0:
-            raise ValueError("block_ms must be non-negative")
+        if isinstance(block_ms, bool) or not isinstance(block_ms, int) or block_ms < 0:
+            raise ValueError("block_ms must be a non-negative integer")
         self.queue.ensure_group()
         _cursor, abandoned = self.queue.claim_pending(
             self.consumer_name,
@@ -432,8 +436,8 @@ class RedisOnlineStreamWorker:
         poll_block_ms: int = 1_000,
     ) -> None:
         """Poll until stop_event is set; pending entries survive worker shutdown."""
-        if not isinstance(stop_event, threading.Event):
-            raise TypeError("stop_event must be a threading.Event")
+        if not callable(getattr(stop_event, "is_set", None)):
+            raise TypeError("stop_event must provide is_set()")
         if isinstance(poll_block_ms, bool) or poll_block_ms < 0:
             raise ValueError("poll_block_ms must be non-negative")
         while not stop_event.is_set():
