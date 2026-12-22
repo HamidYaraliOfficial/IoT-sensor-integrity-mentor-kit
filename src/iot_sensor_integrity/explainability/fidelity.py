@@ -94,12 +94,16 @@ def explanation_fidelity_benchmark(
         raise ValueError("random_state must be an integer or None")
     if not isinstance(attributions, pd.DataFrame):
         raise TypeError("attributions must be a pandas DataFrame")
+    if not attributions.columns.is_unique:
+        raise ValueError("attributions must have unique column names")
     if "feature" not in attributions.columns:
         raise ValueError("attributions must contain a 'feature' column")
     if attribution_column not in attributions.columns:
         raise ValueError(f"attributions must contain {attribution_column!r}")
 
     feature_names = list(reference_features.columns)
+    if any(not isinstance(name, str) or not name.strip() for name in feature_names):
+        raise ValueError("feature names must be non-empty strings")
     attribution_names = attributions["feature"].tolist()
     if (
         len(attribution_names) != len(feature_names)
@@ -130,8 +134,11 @@ def explanation_fidelity_benchmark(
 
     feature_count = len(feature_names)
     model_rows = 2 + feature_count * (n_random_orders + 1)
-    if model_rows > 1_000_000:
-        raise ValueError("requested fidelity workload exceeds 1000000 model rows")
+    model_cells = model_rows * feature_count
+    if model_rows > 1_000_000 or model_cells > 5_000_000:
+        raise ValueError(
+            "requested fidelity workload exceeds 1000000 model rows or 5000000 model cells"
+        )
 
     rng = np.random.default_rng(random_state)
     selected_indices = rng.choice(
