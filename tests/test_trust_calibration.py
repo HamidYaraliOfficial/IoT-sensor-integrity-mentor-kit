@@ -52,12 +52,12 @@ def _fit(**overrides):
         arguments[f"{name}_features"] = features
         arguments[f"{name}_labels"] = labels
         arguments[f"{name}_group_ids"] = groups
-    arguments.update(overrides)
-    return fit_calibrated_sensor_trust_policy(
-        **arguments,
-        max_false_accept_rate=0.0,
-        min_trusted_recall=0.80,
-    ), splits
+    policy_options = {
+        "max_false_accept_rate": 0.0,
+        "min_trusted_recall": 0.80,
+    }
+    policy_options.update(overrides)
+    return fit_calibrated_sensor_trust_policy(**arguments, **policy_options), splits
 
 
 def test_trust_policy_uses_four_group_disjoint_splits_and_holdout_metrics() -> None:
@@ -105,7 +105,7 @@ def test_prediction_api_has_no_label_argument_and_preserves_authentication_veto(
     assert result["trusted"].shape == (4,)
     assert result["hard_veto"].tolist() == [False, False, False, True]
     assert result["calibrated_trust_probability"][3] == 0.0
-    assert result["trusted"][3] is np.bool_(False)
+    assert not bool(result["trusted"][3])
     assert result["calibrated_trust_probability"][1] >= result[
         "calibrated_trust_probability"
     ][0]
