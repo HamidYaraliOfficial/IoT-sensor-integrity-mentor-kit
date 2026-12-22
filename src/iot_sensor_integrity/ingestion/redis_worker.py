@@ -256,6 +256,8 @@ def status_main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-outbox-pending", type=int)
     parser.add_argument("--max-outbox-leased", type=int)
+    parser.add_argument("--max-outbox-oldest-age-seconds", type=float)
+    parser.add_argument("--max-outbox-expired-leases", type=int)
     parser.add_argument("--max-redis-pending", type=int)
     parser.add_argument("--max-dead-letter", type=int)
     args = parser.parse_args(argv)
@@ -263,12 +265,14 @@ def status_main(argv: list[str] | None = None) -> int:
     thresholds = {
         "outbox_pending": args.max_outbox_pending,
         "outbox_leased": args.max_outbox_leased,
+        "outbox_oldest_pending_age_seconds": args.max_outbox_oldest_age_seconds,
+        "outbox_expired_leases": args.max_outbox_expired_leases,
         "redis_pending": args.max_redis_pending,
         "dead_letter_entries": args.max_dead_letter,
     }
     for name, value in thresholds.items():
-        if value is not None and value < 0:
-            parser.error(f"--max-{name.replace('_', '-')} must be non-negative")
+        if value is not None and (not np.isfinite(value) or value < 0):
+            parser.error(f"--max-{name.replace('_', '-')} must be finite and non-negative")
 
     postgres_url = _required_environment("IOT_POSTGRES_URL")
     redis_url = _required_environment("IOT_REDIS_URL")
@@ -293,11 +297,16 @@ def status_main(argv: list[str] | None = None) -> int:
             "pending": store.outbox_count("pending"),
             "leased": store.outbox_count("leased"),
             "published": store.outbox_count("published"),
+            "oldest_pending_age_seconds": store.outbox_oldest_age_seconds("pending"),
+            "oldest_leased_age_seconds": store.outbox_oldest_age_seconds("leased"),
+            "expired_leases": store.outbox_expired_lease_count(),
         }
         queue_status = queue.status_snapshot()
         metrics = {
             "outbox_pending": outbox["pending"],
             "outbox_leased": outbox["leased"],
+            "outbox_expired_leases": outbox["expired_leases"],
+            "outbox_oldest_pending_age_seconds": outbox["oldest_pending_age_seconds"],
             "redis_pending": queue_status["pending_entries"],
             "dead_letter_entries": queue_status["dead_letter_entries"],
         }
@@ -308,7 +317,11 @@ def status_main(argv: list[str] | None = None) -> int:
                 "maximum": thresholds[name],
             }
             for name, actual in metrics.items()
-            if thresholds[name] is not None and actual > thresholds[name]
+            if (
+                thresholds[name] is not None
+                and actual is not None
+                and actual > thresholds[name]
+            )
         ]
         group_exists = queue_status.get("consumer_group_exists")
         if group_exists is False:
