@@ -212,7 +212,7 @@ def test_prediction_rejects_invalid_component_values(feature_name, bad_values) -
 
 def test_invalid_split_constraints_and_feature_schema_are_rejected() -> None:
     policy, _ = _fit()
-    with pytest.raises(ValueError, match="between 0 and 1"):
+    with pytest.raises(ValueError, match="finite number in"):
         _fit(max_false_accept_rate=1.5)
     features = {
         "freshness": np.asarray([0.5]),
