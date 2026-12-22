@@ -374,7 +374,7 @@ streamlit run dashboard/app.py
 
 ## توضیح‌پذیری مدل
 
-- [راهنمای فارسی Permutation Feature Importance](docs/EXPLAINABILITY_FA.md)
+- [راهنمای فارسی توضیح‌پذیری مدل](docs/EXPLAINABILITY_FA.md): Permutation Feature Importance سراسری/درون‌حسگر و توضیح محلی با Feature Ablation نسبت به Reference سالم.
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)
 
 
