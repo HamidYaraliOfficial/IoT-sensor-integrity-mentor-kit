@@ -381,3 +381,27 @@ def test_queue_status_snapshot_tracks_pending_and_dead_letter_entries() -> None:
     finally:
         client.delete(queue.stream_name, queue.dead_letter_stream)
         client.close()
+
+
+def test_queue_status_is_safe_before_stream_or_consumer_group_initialization() -> None:
+    url = _redis_url()
+    client = redis.Redis.from_url(url, decode_responses=True)
+    prefix = f"iot:online-queue-test:{uuid.uuid4().hex}:uninitialized"
+    queue = RedisOnlineEventQueue(
+        client,
+        stream_name=f"{prefix}:events",
+        group_name="not-created",
+        dead_letter_stream=f"{prefix}:dead",
+    )
+    try:
+        assert client.exists(queue.stream_name) == 0
+        report = queue.status_snapshot()
+        assert report["consumer_group_exists"] is False
+        assert report["stream_entries"] == 0
+        assert report["pending_entries"] == 0
+        assert report["dead_letter_entries"] == 0
+        # Status collection must not create a stream or a consumer group.
+        assert client.exists(queue.stream_name) == 0
+    finally:
+        client.delete(queue.stream_name, queue.dead_letter_stream)
+        client.close()
