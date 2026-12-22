@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS model_monitoring_snapshots (
     monitoring_id INTEGER PRIMARY KEY AUTOINCREMENT,
     model_name TEXT NOT NULL,
     model_version TEXT NOT NULL,
+    model_artifact_sha256 TEXT CHECK(model_artifact_sha256 IS NULL OR length(model_artifact_sha256) = 64),
     observed_at TEXT NOT NULL,
     sample_count INTEGER NOT NULL CHECK(sample_count > 0),
     anomaly_rate REAL NOT NULL CHECK(anomaly_rate BETWEEN 0 AND 1),
