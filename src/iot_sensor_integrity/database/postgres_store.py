@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .monitoring_records import normalize_monitoring_report
+from .outbox_records import decode_outbox_event, prepare_outbox_records
 from .online_stream_records import (
     OnlineStreamStateConflictError,
     decode_online_stream_event,
@@ -100,6 +101,7 @@ class PostgresStore:
             "online_monitor_states",
             "online_stream_states",
             "online_stream_events",
+            "online_event_outbox",
         )
         with self._engine.connect() as connection:
             version = connection.execute(
@@ -121,6 +123,7 @@ class PostgresStore:
                         AND to_regclass('public.online_monitor_states') IS NOT NULL
                         AND to_regclass('public.online_stream_states') IS NOT NULL
                         AND to_regclass('public.online_stream_events') IS NOT NULL
+                        AND to_regclass('public.online_event_outbox') IS NOT NULL
                     """
                 )
             ).scalar_one()
@@ -175,6 +178,7 @@ class PostgresStore:
         generator_version: str = "0.1.0",
         random_seed: int = 42,
         security_event: Any | None = None,
+        outbox_events: list[dict[str, Any]] | None = None,
     ) -> int:
         """Persist measurements and optional synthetic attack-event metadata.
 
@@ -209,6 +213,7 @@ class PostgresStore:
                 raise ValueError(f"{column} contains empty values")
 
         now = datetime.now(timezone.utc)
+        prepared_outbox = prepare_outbox_records(outbox_events, created_at=now)
         if "scenario_id" not in frame.columns:
             frame["scenario_id"] = "unspecified"
         else:
@@ -364,6 +369,11 @@ class PostgresStore:
                            :sequence_number, :source_record_id, :scenario_id,
                            :point_label, :attack_type, :attack_event_id)"""
             ),
+            "outbox": self._text(
+                """INSERT INTO online_event_outbox
+                   (outbox_id, event_json, status, attempt_count, created_at)
+                   VALUES (:outbox_id, :event_json, 'pending', 0, :created_at)"""
+            ),
         }
 
         # One transaction ensures a failed event or measurement insert does not
@@ -422,8 +432,127 @@ class PostgresStore:
             connection.execute(statements["measurements"], measurement_rows)
             if security_event is not None:
                 self._insert_security_event(connection, security_event)
+            if prepared_outbox:
+                connection.execute(statements['outbox'], prepared_outbox)
 
         return len(measurement_rows)
+
+
+
+    def claim_online_event_outbox(
+        self, worker_id: str, *, limit: int = 32, lease_seconds: int = 60
+    ) -> list[dict[str, Any]]:
+        """Lease pending or expired outbox rows with SKIP LOCKED."""
+        if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 128:
+            raise ValueError("worker_id must contain 1-128 non-whitespace characters")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or lease_seconds < 1:
+            raise ValueError("lease_seconds must be a positive integer")
+        statement = self._text(
+            """WITH candidates AS (
+                SELECT outbox_id
+                FROM online_event_outbox
+                WHERE status = 'pending'
+                   OR (status = 'leased' AND lease_expires_at <= now())
+                ORDER BY created_at, outbox_id
+                LIMIT :limit
+                FOR UPDATE SKIP LOCKED
+            )
+            UPDATE online_event_outbox AS outbox
+            SET status = 'leased',
+                lease_owner = :worker_id,
+                lease_expires_at = now() + (:lease_seconds * interval '1 second'),
+                attempt_count = outbox.attempt_count + 1
+            FROM candidates
+            WHERE outbox.outbox_id = candidates.outbox_id
+            RETURNING outbox.outbox_id, outbox.event_json, outbox.attempt_count"""
+        )
+        with self._engine.begin() as connection:
+            rows = connection.execute(
+                statement,
+                {"limit": limit, "worker_id": worker_id.strip(), "lease_seconds": lease_seconds},
+            ).mappings().all()
+        return [
+            {
+                "outbox_id": str(row["outbox_id"]),
+                "event": decode_outbox_event(str(row["event_json"])),
+                "attempt_count": int(row["attempt_count"]),
+            }
+            for row in rows
+        ]
+
+    def mark_online_event_outbox_published(self, outbox_id: str, worker_id: str) -> bool:
+        """Mark a row published only for the Worker holding its current lease."""
+        if not isinstance(outbox_id, str) or not outbox_id.strip():
+            raise ValueError("outbox_id must be non-empty")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise ValueError("worker_id must be non-empty")
+        statement = self._text(
+            """UPDATE online_event_outbox
+            SET status = 'published', published_at = now(), lease_owner = NULL,
+                lease_expires_at = NULL, last_error = NULL
+            WHERE outbox_id = :outbox_id
+              AND status = 'leased' AND lease_owner = :worker_id"""
+        )
+        with self._engine.begin() as connection:
+            result = connection.execute(
+                statement, {"outbox_id": outbox_id.strip(), "worker_id": worker_id.strip()}
+            )
+            return result.rowcount == 1
+
+    def release_online_event_outbox(self, outbox_id: str, worker_id: str, error: str) -> bool:
+        """Return a failed publication to pending under the current lease owner."""
+        if not isinstance(outbox_id, str) or not outbox_id.strip():
+            raise ValueError("outbox_id must be non-empty")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise ValueError("worker_id must be non-empty")
+        if not isinstance(error, str) or not error.strip():
+            raise ValueError("error must be non-empty")
+        statement = self._text(
+            """UPDATE online_event_outbox
+            SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
+                last_error = :last_error
+            WHERE outbox_id = :outbox_id
+              AND status = 'leased' AND lease_owner = :worker_id"""
+        )
+        with self._engine.begin() as connection:
+            result = connection.execute(
+                statement,
+                {
+                    "last_error": error.strip()[:1000],
+                    "outbox_id": outbox_id.strip(),
+                    "worker_id": worker_id.strip(),
+                },
+            )
+            return result.rowcount == 1
+
+    def outbox_count(self, status: str | None = None) -> int:
+        """Count outbox rows, optionally by delivery status."""
+        if status is not None and status not in {"pending", "leased", "published"}:
+            raise ValueError("unsupported outbox status")
+        query = (
+            "SELECT COUNT(*) FROM online_event_outbox"
+            if status is None
+            else "SELECT COUNT(*) FROM online_event_outbox WHERE status = :status"
+        )
+        with self._engine.connect() as connection:
+            result = connection.execute(self._text(query), {"status": status})
+            return int(result.scalar_one())
+
+    def prune_published_outbox(self, before: datetime) -> int:
+        """Delete published outbox rows older than an explicit retention cutoff."""
+        if not isinstance(before, datetime) or before.tzinfo is None:
+            raise ValueError("before must be a timezone-aware datetime")
+        statement = self._text(
+            """DELETE FROM online_event_outbox
+            WHERE status = 'published' AND published_at < :before"""
+        )
+        with self._engine.begin() as connection:
+            result = connection.execute(
+                statement, {"before": before.astimezone(timezone.utc)}
+            )
+            return int(result.rowcount)
 
     def store_predictions(
         self,

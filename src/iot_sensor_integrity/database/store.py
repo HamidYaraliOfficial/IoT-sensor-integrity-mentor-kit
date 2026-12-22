@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +13,7 @@ import pandas as pd
 
 from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
 from .monitoring_records import normalize_monitoring_report
+from .outbox_records import decode_outbox_event, prepare_outbox_records
 from .online_stream_records import (
     OnlineStreamSequenceConflictError,
     OnlineStreamStateConflictError,
@@ -85,6 +86,7 @@ class SQLiteStore:
         generator_version: str = "0.1.0",
         random_seed: int = 42,
         security_event: Any | None = None,
+        outbox_events: list[dict[str, Any]] | None = None,
     ) -> int:
         """Persist a validated sensor dataset and its known attack events.
 
@@ -112,6 +114,7 @@ class SQLiteStore:
             raise ValueError("value contains non-numeric entries")
 
         now = utc_now_iso()
+        prepared_outbox = prepare_outbox_records(outbox_events, created_at=now)
         scenario_ids = (
             frame["scenario_id"].dropna().astype(str).unique().tolist()
             if "scenario_id" in frame.columns
@@ -249,7 +252,119 @@ class SQLiteStore:
             )
             if security_event is not None:
                 self._insert_security_event(connection, security_event)
+            if prepared_outbox:
+                connection.executemany(
+                    """INSERT INTO online_event_outbox
+                    (outbox_id, event_json, status, attempt_count, created_at)
+                    VALUES (?, ?, 'pending', 0, ?)""",
+                    [(row['outbox_id'], row['event_json'], row['created_at']) for row in prepared_outbox],
+                )
         return len(frame)
+
+
+
+    def claim_online_event_outbox(
+        self, worker_id: str, *, limit: int = 32, lease_seconds: int = 60
+    ) -> list[dict[str, Any]]:
+        """Lease pending or expired outbox rows without double-claiming."""
+        if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 128:
+            raise ValueError("worker_id must contain 1-128 non-whitespace characters")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or lease_seconds < 1:
+            raise ValueError("lease_seconds must be a positive integer")
+        now = datetime.now(timezone.utc)
+        now_text = now.isoformat()
+        expires_text = (now + timedelta(seconds=lease_seconds)).isoformat()
+        claimed: list[dict[str, Any]] = []
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                """SELECT outbox_id, event_json, attempt_count
+                FROM online_event_outbox
+                WHERE status = 'pending'
+                   OR (status = 'leased' AND lease_expires_at <= ?)
+                ORDER BY created_at, outbox_id
+                LIMIT ?""",
+                (now_text, limit),
+            ).fetchall()
+            for row in rows:
+                result = connection.execute(
+                    """UPDATE online_event_outbox
+                    SET status = 'leased', lease_owner = ?, lease_expires_at = ?,
+                        attempt_count = attempt_count + 1
+                    WHERE outbox_id = ?
+                      AND (status = 'pending'
+                           OR (status = 'leased' AND lease_expires_at <= ?))""",
+                    (worker_id.strip(), expires_text, row["outbox_id"], now_text),
+                )
+                if result.rowcount == 1:
+                    claimed.append({
+                        "outbox_id": str(row["outbox_id"]),
+                        "event": decode_outbox_event(str(row["event_json"])),
+                        "attempt_count": int(row["attempt_count"]) + 1,
+                    })
+        return claimed
+
+    def mark_online_event_outbox_published(self, outbox_id: str, worker_id: str) -> bool:
+        """Mark a row published only for the Worker holding its current lease."""
+        if not isinstance(outbox_id, str) or not outbox_id.strip():
+            raise ValueError("outbox_id must be non-empty")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise ValueError("worker_id must be non-empty")
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as connection:
+            result = connection.execute(
+                """UPDATE online_event_outbox
+                SET status = 'published', published_at = ?, lease_owner = NULL,
+                    lease_expires_at = NULL, last_error = NULL
+                WHERE outbox_id = ? AND status = 'leased' AND lease_owner = ?""",
+                (now, outbox_id.strip(), worker_id.strip()),
+            )
+            return result.rowcount == 1
+
+    def release_online_event_outbox(self, outbox_id: str, worker_id: str, error: str) -> bool:
+        """Return a failed publication to pending under the current lease owner."""
+        if not isinstance(outbox_id, str) or not outbox_id.strip():
+            raise ValueError("outbox_id must be non-empty")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise ValueError("worker_id must be non-empty")
+        if not isinstance(error, str) or not error.strip():
+            raise ValueError("error must be non-empty")
+        with self.connect() as connection:
+            result = connection.execute(
+                """UPDATE online_event_outbox
+                SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
+                    last_error = ?
+                WHERE outbox_id = ? AND status = 'leased' AND lease_owner = ?""",
+                (error.strip()[:1000], outbox_id.strip(), worker_id.strip()),
+            )
+            return result.rowcount == 1
+
+    def outbox_count(self, status: str | None = None) -> int:
+        """Count outbox rows, optionally by delivery status."""
+        if status is not None and status not in {"pending", "leased", "published"}:
+            raise ValueError("unsupported outbox status")
+        with self.connect() as connection:
+            if status is None:
+                row = connection.execute("SELECT COUNT(*) AS count FROM online_event_outbox").fetchone()
+            else:
+                row = connection.execute(
+                    "SELECT COUNT(*) AS count FROM online_event_outbox WHERE status = ?",
+                    (status,),
+                ).fetchone()
+        return int(row["count"])
+
+    def prune_published_outbox(self, before: datetime) -> int:
+        """Delete published outbox rows older than an explicit retention cutoff."""
+        if not isinstance(before, datetime) or before.tzinfo is None:
+            raise ValueError("before must be a timezone-aware datetime")
+        with self.connect() as connection:
+            result = connection.execute(
+                "DELETE FROM online_event_outbox WHERE status = 'published' AND published_at < ?",
+                (before.astimezone(timezone.utc).isoformat(),),
+            )
+            return int(result.rowcount)
 
     def store_predictions(
         self,
