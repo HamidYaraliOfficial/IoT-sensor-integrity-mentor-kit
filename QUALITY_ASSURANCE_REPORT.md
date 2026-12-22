@@ -309,3 +309,23 @@ Workflow #51152954789 روی SHA `a05e82785abf2e75fabc566c54a4ede3302e76876688b6
 - Artifact یازده‌فایلی با شناسه **17588000842** و اندازه ۱۸۸٬۵۰۲ بایت با موفقیت Upload شد.
 
 نتایج همچنان Synthetic-only هستند؛ این Benchmark به‌تنهایی تعمیم Cross-Dataset، Cross-Device یا عملکرد صنعتی را ثابت نمی‌کند.
+
+## پذیرش CLI تولید داده و Manifest — ۲۲ دسامبر ۲۰۲۶
+
+فرمان‌های `iot-integrity generate` و `iot-integrity dataset` اکنون هر دو مسیرهای CSV/Metadata/Manifest را ارائه می‌کنند. `generate` حمله را به Sensor ID مشخص محدود می‌کند، برای Seed و نوع حمله شناسه رخداد قطعی می‌سازد و در صورت حذف `--sensor-id` قبل از تولید داده متوقف می‌شود. `dataset` مسیر فایل Manifest را در JSON خروجی CLI چاپ می‌کند.
+
+تست‌ها:
+- `tests/test_generate_cli_manifest.py`: سه فایل خروجی، SHA-256/size، شمار ردیف/حسگر، deterministic CSV و event ID ثابت، و رد حمله بدون Sensor ID.
+- `tests/test_dataset_writer_manifest.py`: CSV/Metadata/Manifest، صحت Hash، reproducibility برای Seed ثابت و نمایش مسیر Manifest در خروجی CLI.
+
+### شواهد نهایی
+
+- SHA کد/تست: `de8c5c21f060b125d604daab8e804e8a3276d13c8c168882bf3b1977f2443c85`.
+- Python CI #51156269243: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **575 passed و 18 skipped**.
+- API/OIDC ۶۲؛ PostgreSQL ۲۶؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق؛ دو Gate اختصاصی ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51156269121: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51156269146 روی همین SHA موفق.
+
+Synthetic/Robustness Benchmark #51152954789 به‌طور مستقل روی SHA `a05e827` موفق شد؛ آمار و Artifact آن به همان Commit نسبت داده شده است و با SHA `de8c5c2` مخلوط نشده است.
+
+**محدودیت:** این کنترل‌ها اصالت بایت فایل و تکرارپذیری Generator را بررسی می‌کنند؛ صحت Label، منشأ حقوقی، واحد فیزیکی یا عملکرد Plant واقعی را اثبات نمی‌کنند.
