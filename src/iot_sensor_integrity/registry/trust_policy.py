@@ -135,7 +135,7 @@ def load_sensor_trust_policy(
     *,
     model_name: str,
     version: str,
-) -> CalibratedSensorTrustPolicy:
+) -> _CalibratedSensorTrustPolicy:
     """Verify immutable policy bytes, then strictly parse the supported schema.
 
     Hash/size/path checks are completed before JSON parsing. The bytes are
@@ -211,10 +211,6 @@ def load_sensor_trust_policy(
         )
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise ValueError("registered trust policy JSON is invalid") from exc
-    from iot_sensor_integrity.detection.trust_calibration import (
-        CalibratedSensorTrustPolicy,
-    )
-
     expected_artifact_fields = {
         "artifact_type",
         "artifact_schema_version",
