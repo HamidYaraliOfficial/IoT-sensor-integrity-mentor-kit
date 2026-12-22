@@ -14,8 +14,6 @@ from typing import Any
 
 import numpy as np
 
-from .trust_score import TrustScoreWeights
-
 _FEATURE_NAMES = (
     "freshness",
     "signal_quality",
@@ -161,6 +159,8 @@ def _validate_features(
 
     matrix = np.column_stack(columns)
     y = _validate_binary_labels(labels, int(expected_size), f"{split_name} labels")
+    if len(y) < 8 or int(np.sum(y == 0)) < 2 or int(np.sum(y == 1)) < 2:
+        raise ValueError(f"{split_name} requires at least eight samples and two per class")
     groups = _validate_group_ids(group_ids, int(expected_size), f"{split_name} group_ids")
     hard_veto = ~authenticity
     if np.any(y[hard_veto] != 0):
@@ -428,10 +428,18 @@ def fit_calibrated_sensor_trust_policy(
 
     eligible_weight = weight_auth
     eligible_calibration = calibration_auth
-    if np.unique(weight_y[eligible_weight]).size != 2:
-        raise ValueError("weight_fit must contain both classes among authenticated observations")
-    if np.unique(calibration_y[eligible_calibration]).size != 2:
-        raise ValueError("calibration must contain both classes among authenticated observations")
+    if any(
+        int(np.sum(labels[mask] == class_id)) < 2
+        for labels, mask in (
+            (weight_y, eligible_weight),
+            (calibration_y, eligible_calibration),
+        )
+        for class_id in (0, 1)
+    ):
+        raise ValueError(
+            "weight_fit and calibration each require at least two examples of both "
+            "classes among authenticated observations"
+        )
 
     feature_utilities: list[float] = []
     feature_thresholds: list[float] = []
@@ -450,7 +458,6 @@ def fit_calibrated_sensor_trust_policy(
     else:
         feature_weights = np.asarray(feature_utilities, dtype=float) / total_utility
 
-    weight_scores = _scores(weight_matrix, weight_auth, feature_weights)
     calibration_scores = _scores(calibration_matrix, calibration_auth, feature_weights)
     operating_scores = _scores(operating_matrix, operating_auth, feature_weights)
     holdout_scores = _scores(holdout_matrix, holdout_auth, feature_weights)
