@@ -47,6 +47,11 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
             assert "sensor_measurements" in tables
             assert "detection_results" in tables
             assert "model_monitoring_snapshots" in tables
+            monitoring_columns = {
+                column["name"]
+                for column in inspect(connection).get_columns("model_monitoring_snapshots")
+            }
+            assert "model_artifact_sha256" in monitoring_columns
             assert "online_monitor_states" in tables
             assert "online_stream_states" in tables
             assert "online_stream_events" in tables
@@ -57,7 +62,7 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0005_online_event_outbox"
+            assert revision == "0006_model_artifact_digest"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
@@ -106,7 +111,7 @@ def test_postgres_incremental_audit_index_upgrade_downgrade() -> None:
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0005_online_event_outbox"
+            assert revision == "0006_model_artifact_digest"
             assert "idx_system_logs_event_time" in {
                 index["name"] for index in inspect(connection).get_indexes("system_logs")
             }
@@ -156,7 +161,7 @@ def test_postgres_alembic_uses_dedicated_migration_owner_url(monkeypatch) -> Non
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert revision == "0005_online_event_outbox"
+        assert revision == "0006_model_artifact_digest"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
