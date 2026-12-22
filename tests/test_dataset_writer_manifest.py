@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 import pandas as pd
 
 from iot_sensor_integrity.simulation import write_dataset
+from iot_sensor_integrity.cli.main import main
 
 
 def test_write_dataset_records_csv_and_metadata_hashes(tmp_path):
@@ -82,3 +84,28 @@ def test_write_dataset_manifest_is_reproducible_for_same_seed(tmp_path):
     assert first_manifest["artifacts"]["metadata_json"]["sha256"] == (
         second_manifest["artifacts"]["metadata_json"]["sha256"]
     )
+
+def test_dataset_cli_prints_manifest_path_and_metadata(tmp_path, capsys):
+    exit_code = main([
+        "dataset",
+        "--samples-per-sensor", "40",
+        "--seed", "31",
+        "--level", "2",
+        "--output-dir", str(tmp_path),
+    ])
+    response = json.loads(capsys.readouterr().out)
+
+    csv_path = Path(response["csv"])
+    metadata_path = Path(response["metadata"])
+    manifest_path = Path(response["manifest"])
+    assert exit_code == 0
+    assert csv_path.is_file()
+    assert metadata_path.is_file()
+    assert manifest_path.is_file()
+    assert manifest_path == csv_path.with_suffix(".manifest.json")
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["run_configuration"]["seed"] == 31
+    assert manifest["run_configuration"]["level"] == 2
+    assert set(manifest["artifacts"]) == {"dataset_csv", "metadata_json"}
+
