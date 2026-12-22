@@ -41,7 +41,11 @@ def test_quality_profile_passes_explicit_schema_and_value_thresholds(tmp_path):
     assert report["row_count_matches"] is True
     assert report["schema_valid"] is True
     assert report["source_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
-    assert report["numeric_quality"]["value"] == {"values_checked": 2, "invalid_count": 0}
+    assert report["numeric_quality"]["value"] == {
+        "values_checked": 2,
+        "invalid_count": 0,
+        "invalid_rate": 0.0,
+    }
     assert report["timestamp_quality"]["timestamp"]["invalid_count"] == 0
 
 
@@ -151,6 +155,7 @@ def test_timestamp_report_distinguishes_invalid_and_timezone_naive_values(tmp_pa
     assert report["timestamp_quality"]["timestamp"] == {
         "values_checked": 3,
         "invalid_count": 1,
+        "invalid_rate": pytest.approx(1 / 3),
         "naive_timestamp_count": 1,
     }
 
@@ -205,6 +210,14 @@ def test_missing_token_configuration_is_case_insensitive(tmp_path):
     assert report["missing_values"]["value"]["missing_count"] == 2
     assert report["status"] == "pass"
 
+    source_with_blank = _write_csv(tmp_path, "value\\nNA\\nunknown\\n\\n", "blank.csv")
+    blank_report = profile_csv_dataset(
+        source_with_blank,
+        missing_tokens=["NA", "unknown"],
+        quality_thresholds={"max_missing_rate": 1.0},
+    )
+    assert blank_report["missing_values"]["value"]["missing_count"] == 3
+
 
 def test_expected_columns_reject_names_that_duplicate_after_trimming(tmp_path):
     source = _write_csv(tmp_path, "sensor,value\ns1,1.0\n")
@@ -239,3 +252,59 @@ def test_duplicate_detection_caps_memory_bound(tmp_path):
     source = _write_csv(tmp_path, "value\n1\n")
     with pytest.raises(ValueError, match="supports max_rows up to 1000000"):
         profile_csv_dataset(source, check_duplicates=True, max_rows=1_000_001)
+
+
+def test_invalid_numeric_and_timestamp_thresholds_use_worst_column_not_pooled_rate(
+    tmp_path,
+):
+    source = _write_csv(
+        tmp_path,
+        "bad_numeric,good_numeric,bad_timestamp,good_timestamp\n"
+        "not-a-number,1.0,not-a-time,2026-01-01T00:00:00Z\n"
+        "still-bad,2.0,also-not-a-time,2026-01-01T00:01:00Z\n"
+        "invalid-again,3.0,again-invalid,2026-01-01T00:02:00Z\n",
+    )
+    report = profile_csv_dataset(
+        source,
+        numeric_columns=["bad_numeric", "good_numeric"],
+        timestamp_columns=["bad_timestamp", "good_timestamp"],
+        quality_thresholds={
+            "max_invalid_numeric_rate": 0.1,
+            "max_invalid_timestamp_rate": 0.1,
+        },
+    )
+
+    assert report["numeric_quality"]["bad_numeric"]["invalid_rate"] == 1.0
+    assert report["numeric_quality"]["good_numeric"]["invalid_rate"] == 0.0
+    assert report["timestamp_quality"]["bad_timestamp"]["invalid_rate"] == 1.0
+    assert report["timestamp_quality"]["good_timestamp"]["invalid_rate"] == 0.0
+    assert report["metrics"]["max_invalid_numeric_rate"] == 1.0
+    assert report["metrics"]["max_invalid_timestamp_rate"] == 1.0
+    assert report["status"] == "fail"
+    assert {item["metric"] for item in report["violations"]} == {
+        "max_invalid_numeric_rate",
+        "max_invalid_timestamp_rate",
+    }
+
+
+def test_header_only_csv_never_passes_as_a_valid_nonempty_dataset(tmp_path):
+    source = _write_csv(tmp_path, "sensor,value\n")
+    report = profile_csv_dataset(
+        source,
+        expected_row_count=0,
+        numeric_columns=["value"],
+        quality_thresholds={
+            "max_missing_rate": 0.0,
+            "max_invalid_numeric_rate": 0.0,
+        },
+    )
+
+    assert report["rows_scanned"] == 0
+    assert report["scan_complete"] is True
+    assert report["status"] == "fail"
+    assert {
+        "metric": "non_empty_dataset",
+        "actual": 0,
+        "minimum": 1,
+        "detail": "CSV contains a header but no data rows",
+    } in report["violations"]
