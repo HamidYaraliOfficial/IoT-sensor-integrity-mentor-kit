@@ -6,12 +6,20 @@ on:
     paths:
       - 'pyproject.toml'
       - 'requirements*.txt'
+      - 'src/**'
+      - 'dashboard/**'
+      - 'scripts/validate_supply_chain.py'
+      - 'docs/security/**'
       - '.github/workflows/supply-chain.yml'
   pull_request:
     branches: [main]
     paths:
       - 'pyproject.toml'
       - 'requirements*.txt'
+      - 'src/**'
+      - 'dashboard/**'
+      - 'scripts/validate_supply_chain.py'
+      - 'docs/security/**'
       - '.github/workflows/supply-chain.yml'
   schedule:
     - cron: "41 5 * * 1"
@@ -110,36 +118,17 @@ jobs:
 
       - name: Audit every pinned third-party runtime dependency
         run: |
+          set +e
           pip-audit --no-deps --disable-pip --requirement artifacts/supply-chain/runtime-requirements.txt --strict --format json --output artifacts/supply-chain/pip-audit.json
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -gt 1 ]; then
+            echo "pip-audit failed unexpectedly with exit code $audit_status"
+            exit "$audit_status"
+          fi
 
-      - name: Validate generated SBOM and audit report
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          sbom_path = Path("artifacts/supply-chain/iot-sensor-integrity.cdx.json")
-          audit_path = Path("artifacts/supply-chain/pip-audit.json")
-          requirement_path = Path("artifacts/supply-chain/runtime-requirements.txt")
-          sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
-          audit = json.loads(audit_path.read_text(encoding="utf-8"))
-          requirements = requirement_path.read_text(encoding="utf-8").splitlines()
-          assert sbom.get("bomFormat") == "CycloneDX"
-          assert sbom.get("specVersion") == "1.6"
-          assert sbom.get("components"), "SBOM contains no dependency components"
-          dependencies = audit.get("dependencies") if isinstance(audit, dict) else None
-          assert isinstance(dependencies, list), "pip-audit JSON must contain a dependencies array"
-          assert requirements, "No third-party dependency pins were audited"
-          assert all("==" in line for line in requirements), "Audit requirements must be exact pins"
-          vulnerability_count = sum(len(item.get("vulns", [])) for item in dependencies)
-          assert vulnerability_count == 0, f"Found {vulnerability_count} known dependency vulnerabilities"
-          assert len(dependencies) == len(requirements), (
-              "The number of audited distributions does not match the pinned dependency set"
-          )
-          print(f"SBOM components: {len(sbom['components'])}")
-          print(f"Third-party packages audited: {len(dependencies)}")
-          print(f"Known vulnerability records: {vulnerability_count}")
-          PY
+      - name: Validate SBOM, dependency audit and narrow VEX assessments
+        run: python scripts/validate_supply_chain.py
 
       - name: Upload SBOM and vulnerability report
         if: always()

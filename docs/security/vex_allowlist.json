@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-22",
+  "exceptions": [
+    {
+      "id": "CVE-2026-137940",
+      "package": "Pillow",
+      "version": "13.0.0",
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "scope": "Current repository application code in src/ and dashboard/ only",
+      "rationale": "The advisory concerns a process crash when Pillow ImageMath integer division or modulo is executed on a crafted mode-I TIFF image containing INT32_MIN with a -1 operand. The repository does not import or invoke PIL.ImageMath, and its Streamlit dashboard accepts CSV uploads only. Pillow 13.0.0 remains an affected third-party distribution; this assessment is limited to the current application execution path and does not claim that the package is patched or safe for arbitrary downstream use.",
+      "mitigations": [
+        "Do not add TIFF/image upload or ImageMath processing to the application while this exception is active.",
+        "Do not call PIL.ImageMath evaluation functions on untrusted images.",
+        "CI scans src/ and dashboard/ for ImageMath imports and calls; the workflow fails if the execution path changes.",
+        "Reassess immediately when an upstream fixed Pillow release becomes available."
+      ],
+      "expires_on": "2027-01-05",
+      "references": [
+        "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-137940"
+      ]
+    }
+  ]
+}
