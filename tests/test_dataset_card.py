@@ -150,3 +150,114 @@ def test_dataset_card_escapes_markdown_links_and_heading_in_metadata():
     assert "[click](" not in card
     assert r"\[click\]\(https://evil\.invalid/path\)" in card
     assert r"\# injected heading" in card
+
+
+def _valid_quality_report():
+    return {
+        "dataset_id": "swat-a1",
+        "version": "1.0.0",
+        "registry_sha256": "a" * 64,
+        "source_sha256": "a" * 64,
+        "status": "pass",
+        "scan_complete": True,
+        "rows_scanned": 2,
+        "metrics": {
+            "max_missing_rate": 0.0,
+            "max_malformed_row_rate": 0.0,
+            "max_duplicate_row_rate": 0.0,
+            "max_invalid_numeric_rate": 0.0,
+            "max_invalid_timestamp_rate": 0.0,
+        },
+        "thresholds": {"max_missing_rate": 0.0},
+        "violations": [],
+    }
+
+
+def test_dataset_card_embeds_hash_matched_quality_profile() -> None:
+    report = _valid_quality_report()
+    card = render_dataset_card(
+        _record(),
+        quality_report=report,
+        quality_report_sha256="b" * 64,
+    )
+    assert "## Automated structural quality profile" in card
+    assert "Profile status: pass" in card
+    assert "Scan complete: Yes" in card
+    assert "Rows scanned: 2" in card
+    assert "Source SHA-256: " + "a" * 64 in card
+    assert "Quality report SHA-256: " + "b" * 64 in card
+    assert "Maximum column missing rate: 0.0" in card
+    assert "does not validate physical units, sensor semantics, label correctness" in card
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("dataset_id", "another-dataset", "dataset_id does not match"),
+        ("version", "2.0.0", "version does not match"),
+        ("registry_sha256", "c" * 64, "registry SHA-256 does not match"),
+        ("source_sha256", "c" * 64, "source SHA-256 does not match"),
+    ],
+)
+def test_dataset_card_rejects_quality_report_from_another_artifact(
+    field: str, value: str, message: str
+) -> None:
+    report = _valid_quality_report()
+    report[field] = value
+    with pytest.raises(ValueError, match=message):
+        render_dataset_card(
+            _record(),
+            quality_report=report,
+            quality_report_sha256="b" * 64,
+        )
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (
+            lambda report: report.update(scan_complete=False),
+            "pass status is inconsistent",
+        ),
+        (
+            lambda report: report.update(status="partial"),
+            "partial status requires an incomplete scan",
+        ),
+        (
+            lambda report: report.update(
+                status="fail",
+                violations=[],
+            ),
+            "fail status requires at least one violation",
+        ),
+        (
+            lambda report: report["metrics"].update(max_missing_rate=float("nan")),
+            r"metrics.max_missing_rate must lie in",
+        ),
+        (
+            lambda report: report.update(violations=["not-a-mapping"]),
+            "violation entries must be mappings",
+        ),
+    ],
+)
+def test_dataset_card_rejects_inconsistent_or_invalid_quality_reports(
+    mutate, message: str
+) -> None:
+    report = _valid_quality_report()
+    mutate(report)
+    with pytest.raises(ValueError, match=message):
+        render_dataset_card(
+            _record(),
+            quality_report=report,
+            quality_report_sha256="b" * 64,
+        )
+
+
+def test_dataset_card_requires_digest_when_quality_report_is_present() -> None:
+    with pytest.raises(ValueError, match="quality_report_sha256 must be"):
+        render_dataset_card(_record(), quality_report=_valid_quality_report())
+
+
+def test_dataset_card_rejects_digest_without_quality_report() -> None:
+    with pytest.raises(ValueError, match="requires a quality report"):
+        render_dataset_card(_record(), quality_report_sha256="b" * 64)
