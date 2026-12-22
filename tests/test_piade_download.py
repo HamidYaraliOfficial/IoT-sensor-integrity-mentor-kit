@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from iot_sensor_integrity.evaluation import piade_download
-from iot_sensor_integrity.cli.main import main
 
 
 class FakeResponse:
@@ -179,6 +178,8 @@ def test_piade_download_rejects_invalid_options(tmp_path, files, timeout):
 def test_piade_download_cli_wires_selected_files_and_output_directory(
     tmp_path, monkeypatch, capsys
 ):
+    from iot_sensor_integrity.cli.main import main
+
     captured = {}
 
     def fake_download(output_dir, *, files, overwrite, timeout):
