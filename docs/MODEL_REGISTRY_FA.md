@@ -69,7 +69,10 @@ record = register_sensor_trust_policy(
     policy,
     model_name="sensor-trust",
     version="1.0.0",
+    # Hash canonical bundle: all four splits, feature values, labels and group IDs.
     dataset_fingerprint="<sha256-of-approved-calibration-bundle>",
+    # Hash of the reviewed labeling rubric/protocol used to assign trusted/untrusted labels.
+    label_policy_fingerprint="<sha256-of-labeling-protocol>",
 )
 
 # Verify + strict JSON/schema validation before use.
@@ -84,6 +87,8 @@ print(record["sha256"])
 قواعد این مسیر:
 
 - زوج `model_name@version` immutable است؛ تغییر هر وزن، Platt parameter یا Operating Threshold مستلزم Version جدید است.
+- ثبت Policy بدون دو SHA-256 متوقف می‌شود: `dataset_fingerprint` برای Bundle canonical هر چهار Split (Featureها، Labelها و Group IDها) و `label_policy_fingerprint` برای Rubric/پروتکل بازبینی‌شدهٔ برچسب‌گذاری.
+- هر دو Fingerprint علاوه بر Metadata رجیستری داخل Envelope JSON نیز ذخیره می‌شوند. Load باید Envelope، Schema Version و تطبیق هر دو Fingerprint با Index رجیستری را تأیید کند؛ تغییر تنها Index نیز شناسایی می‌شود.
 - Metadata رجیستری، نوع Artifact، Schema Version و Method را مشخص می‌کند؛ payload Policy شامل Label Contract، Split/Group Counts، Operating Metrics، Holdout Reliability Metrics و Decision Threshold است.
 - Load ابتدا Metadata و مسیر/اندازه/Hash را بررسی می‌کند؛ سپس JSON duplicate-key و ثابت‌های عددی غیرمجاز را رد کرده و فقط Schema شناخته‌شده را می‌پذیرد.
 - امضای دیجیتال یا provenance مستقل همچنان وجود ندارد؛ کنترل Hash در برابر تغییر فایل با index معتبر است و Registry محلی باید مورد اعتماد و محافظت‌شده باشد.
