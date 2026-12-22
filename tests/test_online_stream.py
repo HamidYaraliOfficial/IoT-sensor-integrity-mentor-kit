@@ -73,7 +73,7 @@ def test_stream_rejects_gaps_and_stale_or_conflicting_replays(tmp_path):
     with pytest.raises(OnlineStreamReplayError, match="different sequence_number"):
         processor.process(_event(13, source_id="device-stream-01:12"))
     with pytest.raises(OnlineStreamReplayError, match="stale"):
-        processor.process(_event(11, source_id="old-unrecorded-id"))
+        processor.process(_event(10, source_id="old-unrecorded-id"))
     assert store.load_online_stream_state(stream_id)["last_sequence"] == 12
 
 

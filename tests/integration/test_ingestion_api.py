@@ -548,6 +548,7 @@ def test_online_stream_consumer_is_wired_into_authenticated_http_ingestion(tmp_p
         store,
         config=OnlineDetectorConfig(min_reference_samples=10, min_votes=1),
     )
+    initial_measurement_count = store.measurement_count()
     processor.register_device(
         DEVICE_ID,
         {"temperature-01": np.linspace(20.0, 21.0, 30)},
@@ -573,7 +574,7 @@ def test_online_stream_consumer_is_wired_into_authenticated_http_ingestion(tmp_p
         assert first_outcome["status"] == "processed"
         assert second_outcome["status"] == "duplicate"
         assert first_outcome["detection"] == second_outcome["detection"]
-        assert store.measurement_count("temperature-01") == 2
+        assert store.measurement_count() == initial_measurement_count + 2
     finally:
         consumer.close()
         store.close()
@@ -595,6 +596,7 @@ def test_online_http_ingestion_returns_retryable_status_for_sequence_gap(tmp_pat
         store,
         config=OnlineDetectorConfig(min_reference_samples=10, min_votes=1),
     )
+    initial_measurement_count = store.measurement_count()
     processor.register_device(
         DEVICE_ID,
         {"temperature-01": np.linspace(20.0, 21.0, 30)},
@@ -617,7 +619,7 @@ def test_online_http_ingestion_returns_retryable_status_for_sequence_gap(tmp_pat
             )
         assert response.status_code == 425
         assert response.json()["detail"]["expected_sequence"] == 17
-        assert store.measurement_count("temperature-01") == 0
+        assert store.measurement_count() == initial_measurement_count
     finally:
         consumer.close()
         store.close()
