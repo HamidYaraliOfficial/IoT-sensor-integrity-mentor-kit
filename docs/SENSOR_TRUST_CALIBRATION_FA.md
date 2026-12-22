@@ -1,0 +1,130 @@
+<div dir="rtl" align="right">
+
+# کالیبراسیون گروه‌محور Sensor Trust Score
+
+**ماژول:** `iot_sensor_integrity.detection.trust_calibration`  
+**API:** `fit_calibrated_sensor_trust_policy` و `predict_sensor_trust_policy`  
+**نوع روش:** Youden-J component weighting + monotone Platt scaling + constrained operating threshold  
+**وابستگی جدید:** ندارد؛ فقط NumPy موجود در هسته پروژه استفاده می‌شود.
+
+## ۱. مرز معنایی و قرارداد Label
+
+Trust Score اصلی یک شاخص سیاستی/توضیح‌پذیر است، نه احتمال صحت فیزیکی حسگر. ماژول حاضر یک نگاشت احتمالاتی جداگانه برازش می‌کند و آن را فقط نسبت به **تعریف Label عملیاتی تأمین‌شده توسط مالک داده** کالیبره می‌کند:
+
+- `1`: مشاهده‌ای که طبق پروتکل مستقل و مصوب، trusted تشخیص داده شده است.
+- `0`: مشاهده untrusted، دستکاری‌شده، نامعتبر یا خارج از محدودهٔ مورد قبول پروتکل.
+
+این Label معادل «اندازه‌گیری فیزیکی قطعاً درست است» نیست. اگر برچسب‌گذاری فقط بر اساس همان چهار Feature ورودی انجام شده باشد، ارزیابی دوری و بی‌اعتبار خواهد بود؛ Ground Truth باید از منبع مستقل نظیر شواهد HMAC، کالیبراسیون مرجع، آزمون فیزیکی، ثبت رخداد یا بازبینی اپراتور دارای صلاحیت حاصل شود.
+
+**Authentication failure همیشه Hard Veto است.** هر ردیف با `message_authentic=False` باید Label صفر داشته باشد؛ امتیاز و احتمال کالیبره‌شده آن صفر می‌شود و هیچ Threshold اجازهٔ پذیرش آن را نمی‌دهد.
+
+## ۲. ورودی ویژگی‌ها
+
+هر Split دقیقاً این پنج آرایهٔ هم‌طول را می‌گیرد:
+
+| کلید | بازه | معنا |
+|---|---:|---|
+| `freshness` | [0,1] | تازگی مشاهده؛ مقدار بزرگ‌تر بهتر |
+| `signal_quality` | [0,1] | کیفیت سیگنال؛ مقدار بزرگ‌تر بهتر |
+| `physical_consistency` | [0,1] | سازگاری فیزیکیِ مستقل/معتبر؛ مقدار بزرگ‌تر بهتر |
+| `history_reliability` | [0,1] | قابلیت اتکای تاریخی محاسبه‌شده بدون Label آینده |
+| `message_authentic` | Boolean | نتیجه احراز اصالت؛ False مساوی Hard Veto |
+
+مؤلفه‌های عددی باید پیش از Fit به قرارداد یکسان و محدود [0,1] تبدیل شده باشند. این ماژول از مقدار خام، واحد فیزیکی یا معنی قیدهای فرایندی استنتاج نمی‌کند.
+
+## ۳. چهار Split مستقل و جلوگیری از Leakage
+
+| Split | کاربرد مجاز | استفاده از Label |
+|---|---|---|
+| Weight-Fit | انتخاب وزن نسبی چهار Feature با Youden J | فقط این Split وزن‌ها و آستانه تشخیصی Featureها را تعیین می‌کند |
+| Calibration | برازش نگاشت Platt بر امتیاز ترکیبی | فقط این Split عرض از مبدأ و شیب Logistic را تعیین می‌کند |
+| Operating | انتخاب آستانه تصمیم با قیود نرخ پذیرش اشتباه/Recall | فقط این Split آستانه نهایی را تعیین می‌کند |
+| Holdout | ارزیابی نهایی یک‌باره | فقط برای محاسبه Metric؛ در Fit، وزن، Platt یا Threshold دخالت ندارد |
+
+پارامتر `group_ids` برای هر Split اجباری است. شناسه گروه معمولاً باید حسگر، دستگاه، سایت، خط تولید یا Session رخداد باشد. اشتراک حتی یک Group ID بین هر دو Split باعث خطای Leakage می‌شود. در ارزیابی Cross-Time باید گروه/بازه زمانی مستقل تعریف شود؛ پنجره‌های یک رخداد یا یک دستگاه نباید تصادفی بین چهار Split پخش شوند.
+
+هر Split حداقل ۸ ردیف، حداقل دو نمونه از هر کلاس و حداقل دو گروه مستقل می‌خواهد. در Weight-Fit و Calibration، هر دو کلاس باید در میان پیام‌های احرازشده نیز حداقل دو نمونه داشته باشند. این حداقل‌ها جایگزین حجم نمونه کافی برای استنباط علمی نیستند.
+
+## ۴. روش کالیبراسیون
+
+### ۴.۱ وزن مؤلفه‌ها
+
+برای هر Feature روی Weight-Fit، آستانه‌ای که Youden J را بیشینه کند انتخاب می‌شود:
+
+[
+J_i = TPR_i - FPR_i
+]
+
+وزن منفی/صفر به صفر محدود و Utilityهای مثبت نرمال می‌شوند تا مجموع وزن چهار Feature برابر یک شود. اگر هیچ Feature قدرت تفکیک مثبت نشان ندهد، وزن یکنواخت با پرچم صریح `uniform_weight_fallback=True` ثبت می‌شود. این پرچم باید در بازبینی عملیاتی دیده شود؛ fallback نشانهٔ قدرت تفکیک اثبات‌شده نیست.
+
+وزن احراز اصالت ۰٫۲۵ ثابت می‌ماند و شکست احراز اصالت را به Hard Veto تبدیل می‌کند. ۰٫۷۵ باقی‌مانده بین چهار Feature بر اساس وزن‌های آموخته‌شده توزیع می‌شود.
+
+### ۴.۲ نگاشت Platt
+
+روی Calibration Split، Logistic تک‌متغیره با ورودی امتیاز ترکیبی Fit می‌شود. شیب غیرمنفی مقید است تا با افزایش شواهد Trust، احتمال برآوردی Trusted کاهش نیابد. این نگاشت یک احتمال برای Label عملیاتی مشخص‌شده ایجاد می‌کند؛ مقدار خام `heuristic_trust_score` همچنان احتمال نیست.
+
+### ۴.۳ انتخاب Operating Point
+
+آستانه فقط روی Operating Split انتخاب می‌شود؛ قیدها:
+
+- `max_false_accept_rate`: حداکثر نسبت نمونه‌های untrusted که اشتباهاً پذیرفته می‌شوند.
+- `min_trusted_recall`: حداقل سهم مشاهدات trusted که پذیرفته می‌شوند.
+
+در میان آستانه‌های شدنی، Balanced Accuracy و سپس F1، Recall، نرخ پذیرش اشتباه کمتر و Threshold محافظه‌کارانه‌تر مبنای انتخاب است. اگر هیچ آستانه‌ای قیود را برآورده نکند، Fit با خطا Fail-Closed می‌شود؛ محدودیت‌ها خودکار شل نمی‌شوند.
+
+## ۵. معیارهای Reliability روی Holdout
+
+فقط Holdout گزارش نهایی را می‌سازد:
+
+- **Brier Score** و **Log Loss**: کیفیت احتمالات پیش‌بینی‌شده.
+- **Expected Calibration Error (ECE)** و **Maximum Calibration Error (MCE)**: اختلاف میانگین احتمال و نرخ مشاهده‌شده در Binهای هم‌عرض.
+- **Constant-prevalence Brier baseline**: مرجع ساده برای مقایسه Brier.
+- **Balanced Accuracy، Precision، Trusted Recall و False Accept Rate**: عملکرد تصمیم نهایی.
+- **Reliability bins**: تعداد، میانگین احتمال و نرخ Trusted مشاهده‌شده در هر Bin.
+
+ECE به تعداد و مرزبندی Binها حساس است؛ به‌تنهایی معیار کافی برای ادعای کالیبراسیون نیست. همواره Brier، Log Loss، MCE، تعداد نمونه و توزیع کلاس‌ها نیز باید گزارش شوند.
+
+## ۶. نمونه استفاده
+
+```python
+from iot_sensor_integrity.detection import (
+    fit_calibrated_sensor_trust_policy,
+    predict_sensor_trust_policy,
+)
+
+policy = fit_calibrated_sensor_trust_policy(
+    weight_fit_features=weight_features,
+    weight_fit_labels=weight_labels,
+    weight_fit_group_ids=weight_sensor_ids,
+    calibration_features=calibration_features,
+    calibration_labels=calibration_labels,
+    calibration_group_ids=calibration_sensor_ids,
+    operating_features=operating_features,
+    operating_labels=operating_labels,
+    operating_group_ids=operating_sensor_ids,
+    holdout_features=holdout_features,
+    holdout_labels=holdout_labels,
+    holdout_group_ids=holdout_sensor_ids,
+    max_false_accept_rate=0.05,
+    min_trusted_recall=0.80,
+)
+
+# خروجی Fit فقط یک بار در artifact/version کنترل‌شده ذخیره شود.
+policy_report = policy.to_dict()
+
+# Prediction به Label نیاز ندارد و نمی‌تواند دوباره Fit کند.
+result = predict_sensor_trust_policy(inference_features, policy)
+print(result["calibrated_trust_probability"])
+print(result["trusted"])
+print(result["hard_veto"])
+```
+
+خروجی Prediction شامل `heuristic_trust_score`، `calibrated_trust_probability`، تصمیم `trusted` و پرچم `hard_veto` است. تابع Prediction هیچ آرگومان Label ندارد.
+
+## ۷. آزمون و محدودیت ادعا
+
+`tests/test_trust_calibration.py` موارد زیر را بررسی می‌کند: تفکیک چهار Split، عدم هم‌پوشانی Group ID، حداقل Support کلاس‌ها، Label ناسازگار با Hard Veto، Feature نامعتبر، API پیش‌بینی بدون Label، نگاشت احتمال یکنواخت، معیارهای Holdout، Reliability bins، قیود Operating Point و Fail-Closed در حالت غیرقابل‌تحقق بودن قیود.
+
+این پیاده‌سازی یک روش نرم‌افزاری قابل‌بازتولید و قابل‌آزمون است. تا زمانی که داده واقعی دارای مجوز، پروتکل Ground Truth مستقل، Split معتبر Cross-Device/Cross-Time و Holdout میدانی اجرا نشده‌اند، هیچ عددی از CI مصنوعی/آزمونی نباید به‌عنوان Calibration صنعتی یا نرخ خطای Production گزارش شود. نتیجهٔ Calibration باید با Dataset ID/Version، Seed، Label policy، Group definition و SHA-256 ورودی‌ها همراه شود.
+
+</div>
