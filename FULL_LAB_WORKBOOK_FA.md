@@ -141,6 +141,8 @@ iot-integrity reference-project --samples-per-sensor 1000 --calibration-samples 
 - `dataset_metadata.json`
 - `detector_predictions.csv`
 - `evaluation_report.json`
+- `evaluation_report.md` — گزارش انسانی Point/Event و محدودیت‌ها
+- `run_manifest.json` — پیکربندی و SHA-256/size فایل‌های خروجی برای Verify مستقل
 - `reference_project.sqlite3`
 
 **کنترل:** پنج حسگر و ۵۰۰۰ رکورد برای تنظیم پیش‌فرض؛ گزارش Point-Level و Event-Level جدا؛ SQLite Health Check موفق.  
@@ -191,3 +193,21 @@ print({"before": before, "after": after, "backup": str(backup)})
 | Limitations | محدودیت‌ها و موارد خارج دامنه |
 
 </div>
+
+هر اجرای `reference-project` همچنین `run_manifest.json` تولید می‌کند. این Manifest Hash و اندازه بایت CSV داده، Metadata، Prediction، JSON/Markdown report و SQLite را ثبت می‌کند. برای Verify مستقل از کد نمونه زیر استفاده کنید:
+
+```bash
+python - <<'PY'
+import hashlib, json
+from pathlib import Path
+root = Path("artifacts/lab-reference")
+manifest = json.loads((root / "run_manifest.json").read_text(encoding="utf-8"))
+for artifact in manifest["artifacts"].values():
+    path = Path(artifact["path"])
+    assert path.is_file()
+    assert path.stat().st_size == artifact["size_bytes"]
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact["sha256"]
+print("Artifact verification passed")
+PY
+```
+
