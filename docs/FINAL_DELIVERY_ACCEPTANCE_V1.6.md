@@ -195,7 +195,7 @@
 
 | GH-18 | Direct PIADE Cross-Device evaluation | Software path PASS / real dataset evaluation pending | Commit f81412d؛ DOI 10.5281/zenodo.7071747؛ piade-prepare و piade-evaluate؛ source healthy reference، target measurements و operational ground truth جدا؛ SHA-256 input/report manifest؛ CLI tests روی synthetic fixture | فایل خام رسمی دریافت/اجرا نشده؛ هیچ نتیجه تجربی در PIADE تولید نشده؛ labelها فقط downtime/performance_loss عملیاتی هستند و cyberattack ground truth نیستند |
 | GH-19 | Ensemble operating-point constraints | PASS / validation-only calibration CI-tested | Commit 1730c1a؛ Youden J per-detector threshold search؛ constrained ensemble threshold با max_false_positive_rate و min_recall؛ fail-closed در constraints infeasible؛ Calibration metrics و tests | کالیبراسیون واقعی مجاز، بهبود Macro-F1/FPR روی independent holdout، ablation و model registry integration هنوز اثبات نشده‌اند |
-| GH-20 | Durable online stream and retry semantics | PASS / software CI-tested; deployment acceptance pending | Commits 4b00f97, 458a1ee, e3c0b6a, 03d200b, 58440e3, cf5d3a1, f508a3c, 2f55e8a, 6e7c4dc؛ Migration 0004؛ atomic state+event ledger، sequence/idempotency/CAS، bounded queue، authenticated HTTP integration، 425/429/409، retry-safe nonce release؛ Python CI #51008674128، OS #51008674178 و Gitleaks #51008674118 موفق | local bounded consumer است نه distributed broker؛ real PKI/ACL/HA broker، multi-host reorder/fan-out، ledger retention، throughput/latency/load، failure recovery و Gateway/HIL واقعی باز است |
+| GH-20 | پردازش جریانی پایدار و تحویل مجدد | PASS / پیاده‌سازی نرم‌افزاری و CI-tested؛ پذیرش استقرار باز | Migration 0004، CAS State + Event Ledger، Redis Streams با Consumer Group، ظرفیت محدود، XAUTOCLAIM، Dead-Letter، ACK پس از ثبت پایدار، retry/idempotency و API opt-in با IOT_ONLINE_QUEUE_ENABLED؛ فرمان‌های iot-integrity-online-register و iot-integrity-online-worker؛ Commitهای 55598c4، 90979c8، 06b8b56، 2a7a5d8، 3221d2f و 02ec90e؛ Python CI #51040555011 (Redis=9 passed)، OS #51040555368 چهار Runner موفق | صف at-least-once است؛ ذخیره Measurement/Audit و انتشار Redis دو مرحله‌اند و Retry می‌تواند Measurement خام تکراری ثبت کند؛ Redis/DB Production HA، PKI/ACL/TLS، retention/partition، چندمیزبانه بودن Reorder Buffer/fan-out، stress/load، p50/p95 latency، failover میدانی و Gateway/HIL باز هستند |
 
 ## الحاقیه پذیرش Commit 6e7c4dc — ۲۱ دسامبر ۲۰۲۶
 
@@ -207,3 +207,20 @@
 - Online stream: Migration 0004، SQLite/PostgreSQL event ledger، CAS، bounded consumer، HTTP retry و HMAC nonce release در CI آزموده شدند.
 
 **مرز پذیرش:** CI نرم‌افزاری سبز است؛ این شاهد معادل PIADE empirical metrics، Broker Production، throughput/latency میدانی، HIL، GPU یا پذیرش محصول صنعتی نیست.
+
+
+## الحاقیه پذیرش صف مشترک Redis Streams — ۲۲ دسامبر ۲۰۲۶
+
+- Commitهای صف و اتصال API روی main: `55598c43`، `90979c80`، `06b8b566`، `2a7a5d8a`، `3221d2f0` و `02ec90ec`.
+- Python CI #51040555011: هفت Job موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۳۶۱ passed و ۱۸ skipped؛ API ۶۰ passed؛ PostgreSQL ۲۲؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۹؛ Ruff موفق.
+- Clean OS #51040555368: چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51040851288 روی Commit مستندات 8dde136b موفق.
+- Worker ثبت کالیبراسیون سالم را از PostgreSQL می‌خواند، پیام‌های Redis Streams را با Consumer Group مصرف می‌کند، پس از Commit دفتر ثبت Replay ACK می‌کند، Pendingها را با XAUTOCLAIM بازیابی می‌کند و پیام‌های دائماً نامعتبر را به Dead-Letter می‌فرستد.
+- آزمون Redis ثابت می‌کند اگر نوشتن Dead-Letter شکست بخورد، پیام اصلی همچنان Pending باقی می‌ماند و از دست نمی‌رود.
+- مرز تراکنش: Measurement/Audit در PostgreSQL ثبت و سپس رویداد به Redis منتشر می‌شود. Outbox تراکنشی و exactly-once برای رکورد خام در این نسخه وجود ندارد؛ در Retry ممکن است داده خام تکراری ثبت شود، در حالی که State Detector با Replay Ledger idempotent می‌ماند.
+
+## الحاقیه ممیزی زنجیره تأمین و VEX — ۲۲ دسامبر ۲۰۲۶
+
+- Workflow #51040554866 روی Commit 02ec90ec موفق شد: SBOM نوع CycloneDX 1.6 با ۷۲ مؤلفه؛ ممیزی ۷۱ وابستگی ثالث نسخه‌دار؛ یک یافته خام در Pillow 13.0.0 با شناسه CVE-2026-137940؛ یک ارزیابی VEX دقیق برای همین بسته/نسخه/شناسه و صفر یافته تأییدنشده.
+- VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` است. دلیل عدم‌تأثیر فعلی این است که کد src/ و dashboard/ از PIL.ImageMath استفاده نمی‌کند و داشبورد CSV می‌پذیرد؛ این ارزیابی به معنی وصله‌شدن Pillow نیست.
+- CI در هر اجرای ممیزی مسیرهای کد را برای ImageMath می‌سنجد؛ استثنا فقط برای Pillow 13.0.0/CVE-2026-137940 است و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود. هر نسخه، CVE یا آسیب‌پذیری جدید تأییدنشده باعث شکست ممیزی خواهد شد.

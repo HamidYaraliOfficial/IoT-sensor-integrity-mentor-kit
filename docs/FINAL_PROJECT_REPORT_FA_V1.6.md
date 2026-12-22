@@ -272,3 +272,40 @@ Migration افزایشی 0004 دو جدول online_stream_states و online_strea
 ### ۵. محدودیت‌های باقی‌مانده
 
 صف Consumer محلی به هر API Process تعلق دارد و Broker یا Queue توزیع‌شده نیست. CAS در DB از Lost Update جلوگیری می‌کند و توالی Device را کنترل می‌کند، اما Reorder Buffer، fan-out توزیع‌شده، ledger retention/partition، load/latency و failover واقعی نیازمند توسعه/آزمون‌اند. Broker Production، گواهی/ACL/HA، Gateway/HIL، GPU واقعی و داده مستقل دارای مجوز نیز تأیید نشده‌اند. مدل‌ها هنوز روی داده واقعی مستقل بهبود و ارزیابی نشده‌اند؛ بهبود کالیبراسیون نرم‌افزاری به‌تنهایی اثبات بهبود علمی نیست.
+
+
+## الحاقیه صف مشترک Redis Streams و Worker چندمصرف‌کننده — ۲۲ دسامبر ۲۰۲۶
+
+### معماری افزوده‌شده
+
+مسیر آنلاین اکنون دو حالت دارد: Consumer محدود محلی قبلی از طریق `online_consumer` و صف مشترک Redis Streams از طریق `online_queue` یا تنظیم محیطی `IOT_ONLINE_QUEUE_ENABLED=true`. این دو حالت هم‌زمان قابل فعال‌سازی نیستند.
+
+در حالت صف مشترک، API پس از اعتبارسنجی HMAC، ثبت Measurement و Security Audit در PostgreSQL، رویدادهای حسگر را به Redis Stream منتشر می‌کند. پاسخ API شناسه پیام‌های صف را برمی‌گرداند. Worker مستقل با Consumer Group پیام‌ها را می‌خواند، OnlineStreamProcessor را روی PostgreSQL اجرا می‌کند و پس از Commit وضعیت Detector و Replay Ledger پیام را ACK و حذف می‌کند.
+
+فرمان‌های عملیاتی افزوده‌شده:
+
+- `iot-integrity-online-register --device-id ... --calibration-json ...` برای ثبت Calibration سالم و تأییدشده هر حسگر و تعیین Sequence اولیه؛
+- `iot-integrity-online-worker --consumer-name ...` برای اجرای Worker مستقل و بازیابی Pendingها.
+
+تنظیمات اصلی شامل `IOT_REDIS_URL`، `IOT_POSTGRES_URL`، `IOT_ONLINE_QUEUE_ENABLED`، `IOT_ONLINE_STREAM_NAME`، `IOT_ONLINE_CONSUMER_GROUP`، `IOT_ONLINE_QUEUE_MAX_LENGTH` و `IOT_ONLINE_DETECTOR_CONFIG_JSON` است. تنظیم Detector در فرمان ثبت Calibration و تمام Workerها باید یکسان بماند.
+
+### تضمین تحویل و شکست
+
+صف Redis از Consumer Group، Pending Entries List و XAUTOCLAIM استفاده می‌کند. تحویل at-least-once است؛ اگر Worker بعد از Commit دیتابیس و قبل از ACK متوقف شود، پیام دوباره تحویل می‌شود و دفتر ثبت Replay نتیجه قبلی را بازمی‌گرداند، بدون آنکه State آشکارساز دوباره جلو برود. پیام‌های نامعتبر یا دارای تعارض دائمی به Dead-Letter می‌روند. انتشار Dead-Letter پیش از ACK پیام اصلی انجام می‌شود تا شکست نوشتن DLQ پیام اصلی را از دسترس بازیابی خارج نکند.
+
+**مرز مهم:** ذخیره Measurement/Audit در PostgreSQL و انتشار به Redis یک تراکنش توزیع‌شده مشترک نیستند. اگر Redis پس از ذخیره داده از دسترس خارج شود یا Batch به‌صورت جزئی منتشر شود، API پاسخ موقت قابل Retry می‌دهد و Measurement ذخیره‌شده را پاک نمی‌کند. در نتیجه ممکن است رکورد خام تکراری باقی بماند؛ Replay Ledger فقط پردازش Detector را idempotent می‌کند. Transactional Outbox و exactly-once برای جدول Measurement در این نسخه پیاده‌سازی نشده‌اند.
+
+### شواهد آزمون
+
+- Python CI #51040555011: Python 3.11 و 3.12 هرکدام ۳۶۱ passed و ۱۸ skipped؛ API ۶۰، PostgreSQL ۲۲، TimescaleDB ۱۵، MQTT ۲۳ و Redis Streams ۹ تست موفق؛ Ruff موفق.
+- Clean OS acceptance #51040555368: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51040851288 موفق.
+- ممیزی زنجیره تأمین #51040554866: SBOM با ۷۲ مؤلفه و ۷۱ وابستگی ثالث؛ یک CVE در Pillow با VEX محدود مسیر فعلی ارزیابی شد و یافته تأییدنشده صفر بود.
+
+### محدودیت‌های باز
+
+این پیاده‌سازی پذیرش نرم‌افزاری صف و Worker را نشان می‌دهد؛ نه استقرار Broker Production. Redis ACL/TLS، persistence و failover عملیاتی، Broker HA، Reorder Buffer توزیع‌شده، retention/partition دفتر ثبت، throughput و latency p50/p95، آزمون بار چندمیزبانه و پروفایل RAM/CPU/توان روی Gateway/HIL هنوز نیازمند محیط Stage/Production و سخت‌افزار واقعی‌اند.
+
+## الحاقیه VEX آسیب‌پذیری Pillow — ۲۲ دسامبر ۲۰۲۶
+
+ممیزی وابستگی‌ها در ۷۱ بسته ثالث، یک یافته خام برای Pillow 13.0.0 با شناسه CVE-2026-137940 گزارش کرد. این مورد در مسیر Integer divide/modulo ماژول ImageMath قرار دارد. کد فعلی مخزن ImageMath را وارد یا اجرا نمی‌کند و رابط داشبورد فقط CSV می‌پذیرد؛ بنابراین استثنای VEX محدود به همین مسیر کد، همین نسخه و همین CVE ثبت شده است. این تصمیم به معنی وصله‌شدن یا ایمن‌بودن Pillow در کاربردهای دیگر نیست. Workflow هر بار مسیرهای src/ و dashboard/ را برای استفاده از ImageMath بررسی می‌کند؛ استثنا در ۵ ژانویه ۲۰۲۷ منقضی خواهد شد و باید در صورت انتشار نسخه اصلاحی یا تغییر کد، بازبینی شود.

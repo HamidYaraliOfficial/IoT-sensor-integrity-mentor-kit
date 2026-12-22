@@ -1544,3 +1544,41 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 - Clean OS #51008674178: چهار Runner Windows/Ubuntu × Python 3.11/3.12.
 - Gitleaks #51008674118 موفق.
 - **نتیجه:** کد قابل‌آزمون و CI سبز است؛ محورهای ۱ و ۲ از نظر empirical، و محور ۳ از نظر Production/Distributed deployment هنوز تکمیل نهایی ندارند.
+
+
+## Snapshot اجرای پروژه و پردازشگر Redis Streams — ۲۲ دسامبر ۲۰۲۶
+
+### تغییرات نرم‌افزاری Commit و Push شده روی main
+
+- [x] صف مشترک Redis Streams در `src/iot_sensor_integrity/ingestion/redis_stream.py` با ظرفیت محدود، Consumer Group، XREADGROUP، XAUTOCLAIM، ACK/XDEL و Dead-Letter Stream.
+- [x] پردازشگر Worker مستقل با نگهداری Pendingها، Retry پس از خطاهای موقت و بازیابی پس از توقف پردازه.
+- [x] اصلاح ترتیب Dead-Letter: ابتدا انتشار در DLQ و سپس ACK پیام اصلی؛ آزمون شکست نوشتن DLQ کنترل می‌کند که پیام اصلی Pending باقی بماند.
+- [x] API دریافت احرازشده از طریق `online_queue` یا `IOT_ONLINE_QUEUE_ENABLED=true` به صف مشترک متصل شد؛ در صورت پرشدن صف یا خطای موقت، پاسخ 429/503 و Retry-safe nonce اعمال می‌شود.
+- [x] فرمان `iot-integrity-online-register` برای ثبت Calibration سالم هر دستگاه و فرمان `iot-integrity-online-worker` برای اجرای Worker مستقل افزوده شدند.
+- [x] تنظیم Detector از طریق `IOT_ONLINE_DETECTOR_CONFIG_JSON` به‌صورت سخت‌گیرانه اعتبارسنجی می‌شود؛ فایل Calibration نیز از نظر تعداد نمونه، نوع عددی، مقدار متناهی و SHA-256 بررسی می‌شود.
+- [x] تست‌های API/Redis برای انتشار موفق، nonce retry، ظرفیت صف، DLQ، شکست DLQ، Replay پس از Commit پیش از ACK، Sequence Gap و بازیابی پیام افزوده شدند.
+- [x] راهنمای عملیاتی در `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` و لینک‌های README ثبت شد.
+
+### شواهد CI
+
+- **کد آزموده‌شده:** Commit `02ec90ec200951c61774f0134067f9e077a7be55aeff0fee101d26bafffb8963`.
+- Python CI #51040555011: هفت Job موفق؛ Python 3.11 و 3.12 هرکدام ۳۶۱ passed و ۱۸ skipped؛ API ۶۰ passed؛ PostgreSQL ۲۲ passed؛ TimescaleDB ۱۵ passed؛ MQTT ۲۳ passed؛ Redis ۹ passed؛ Ruff در همه Jobها موفق.
+- Clean OS acceptance #51040555368: چهار از چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51040851288 روی Commit مستندات `8dde136b4baadce1a39052ab9ccf09d4fb024611d592cb8daa361d79ae450252` موفق.
+- Supply-chain audit #51040554866: CycloneDX 1.6 با ۷۲ مؤلفه، ۷۱ وابستگی ثالث و یک یافته خام؛ یک VEX محدود برای Pillow 13.0.0/CVE-2026-137940 پذیرفته شد و یافته تأییدنشده صفر ماند.
+
+### مرزهای علمی و عملیاتی باقی‌مانده
+
+- [ ] Redis/Broker Production با ACL/TLS، persistence، replication/failover و HA واقعی.
+- [ ] Reorder Buffer و ترتیب تضمین‌شده بین چند میزبان مستقل؛ رفتار Sequence Gap در این نسخه با Pending و Retry/AUTOCLAIM مدیریت می‌شود، نه با Buffer توزیع‌شده اختصاصی.
+- [ ] Transactional Outbox برای اتمیک‌کردن ذخیره Measurement/Audit و انتشار Redis؛ فعلاً دو مرحله مستقل‌اند و Retry می‌تواند رکورد خام تکراری ایجاد کند، هرچند Replay Ledger از تغییر دوباره State Detector جلوگیری می‌کند.
+- [ ] Retention/partition/archive دفتر ثبت Replay و Dead-Letter، پایش رشد و سیاست حذف/نگهداری تأییدشده.
+- [ ] آزمون بار و مقیاس چندWorker؛ throughput، latency p50/p95، concurrency، failover و recovery در Stage واقعی.
+- [ ] پروفایل CPU/RAM/Power و HIL روی Gateway واقعی.
+- [ ] دریافت و اجرای دیتاست مستقل دارای مجوز و Ground Truth مرتبط با دستکاری حسگر؛ اجرای واقعی PIADE یا داده میدانی هنوز انجام نشده است.
+- [ ] بهبود مدل، calibration و گزارش Macro-F1/FPR/Event Recall روی Holdout مستقل و چنددستگاهی.
+- [ ] IdP/MFA/Token lifecycle، KMS/Vault/HSM، SIEM/WORM و تصمیم مجوز مالک برای دارایی‌های ثالث همچنان نیازمند محیط و تصمیم بیرونی‌اند.
+
+### وضعیت VEX و وابستگی Pillow
+
+یک یافته خام برای Pillow 13.0.0/CVE-2026-137940 باقی است. ارزیابی VEX فقط برای مسیر فعلی مخزن که PIL.ImageMath را فراخوانی نمی‌کند ثبت شده است؛ این آسیب‌پذیری در خود وابستگی وصله نشده تلقی نمی‌شود. Workflow هر بار کدهای src/ و dashboard/ را از نظر استفاده از ImageMath بررسی می‌کند. استثنا در ۵ ژانویه ۲۰۲۷ منقضی است و نیازمند بازبینی مجدد خواهد بود.
