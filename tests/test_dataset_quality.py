@@ -213,3 +213,26 @@ def test_expected_columns_reject_names_that_duplicate_after_trimming(tmp_path):
             source,
             expected_columns=["sensor", " sensor "],
         )
+
+
+def test_duplicate_detection_includes_cells_beyond_expected_header_width(tmp_path):
+    source = _write_csv(
+        tmp_path,
+        "sensor,value\\ns1,1.0,extra-a\\ns1,1.0,extra-b\\n",
+    )
+    report = profile_csv_dataset(
+        source,
+        check_duplicates=True,
+        max_rows=10,
+        quality_thresholds={"max_duplicate_row_rate": 0.0},
+    )
+    assert report["malformed_rows"] == 2
+    assert report["duplicate_rows"] == 0
+    assert report["status"] == "fail"
+    assert any(item["metric"] == "max_malformed_row_rate" for item in report["violations"])
+
+
+def test_duplicate_detection_caps_memory_bound(tmp_path):
+    source = _write_csv(tmp_path, "value\\n1\\n")
+    with pytest.raises(ValueError, match="supports max_rows up to 1000000"):
+        profile_csv_dataset(source, check_duplicates=True, max_rows=1_000_001)
