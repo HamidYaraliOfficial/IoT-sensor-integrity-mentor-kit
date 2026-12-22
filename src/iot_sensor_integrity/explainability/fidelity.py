@@ -96,6 +96,8 @@ def explanation_fidelity_benchmark(
         raise TypeError("attributions must be a pandas DataFrame")
     if not attributions.columns.is_unique:
         raise ValueError("attributions must have unique column names")
+    if not attributions.columns.is_unique:
+        raise ValueError("attributions must have unique column names")
     if "feature" not in attributions.columns:
         raise ValueError("attributions must contain a 'feature' column")
     if attribution_column not in attributions.columns:
@@ -210,7 +212,10 @@ def explanation_fidelity_benchmark(
     ordered_recovery = recovery(ordered_distances)
     random_distances = np.abs(random_score_matrix - baseline_score)
     random_recovery = recovery(random_distances)
-    random_aucs = np.mean(random_recovery, axis=1)
+    if initial_distance <= 1e-12:
+        random_aucs = np.full(n_random_orders, np.nan, dtype=np.float64)
+    else:
+        random_aucs = np.mean(random_recovery, axis=1)
 
     if initial_distance <= 1e-12:
         ordered_auc = None
