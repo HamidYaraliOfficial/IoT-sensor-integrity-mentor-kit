@@ -69,3 +69,42 @@ def test_sqlite_monitoring_count_requires_model_name_and_version_pair(tmp_path) 
     store.initialize()
     with pytest.raises(ValueError, match="supplied together"):
         store.monitoring_count(model_name="sensor-detector")
+
+
+def test_sqlite_latest_monitoring_reports_returns_newest_per_model_version(tmp_path) -> None:
+    store = SQLiteStore(tmp_path / "monitoring-history.sqlite3")
+    store.initialize()
+    base = make_report().to_dict()
+
+    first = dict(base, observed_at="2026-12-22T10:00:00+00:00")
+    second = dict(base, observed_at="2026-12-22T11:00:00+00:00")
+    another = dict(
+        base,
+        model_name="pressure-detector",
+        model_version="2.0.0",
+        observed_at="2026-12-22T10:30:00+00:00",
+    )
+    store.store_monitoring_report(first)
+    store.store_monitoring_report(another)
+    latest_id = store.store_monitoring_report(second)
+
+    rows = store.latest_monitoring_reports()
+    assert len(rows) == 2
+    selected = {
+        (row["model_name"], row["model_version"]): row
+        for row in rows
+    }
+    newest = selected[("sensor-detector", "1.2.0")]
+    assert newest["monitoring_id"] == latest_id
+    assert newest["observed_at"] == "2026-12-22T11:00:00+00:00"
+    assert newest["sample_count"] == 100
+    assert newest["missing_rates"]["temperature_z"] == pytest.approx(0.0)
+    assert newest["psi_by_feature"]["temperature_z"] > 0
+    assert "feature_drift:temperature_z" in newest["alerts"]
+    assert newest["labelled_metrics"] is None
+    assert rows[0]["model_name"] == "sensor-detector"
+
+    assert len(store.latest_monitoring_reports(limit=1)) == 1
+    for invalid_limit in (0, 1001, True):
+        with pytest.raises(ValueError, match="between 1 and 1000"):
+            store.latest_monitoring_reports(limit=invalid_limit)
