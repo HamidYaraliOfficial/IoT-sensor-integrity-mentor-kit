@@ -2310,3 +2310,53 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **مرز علمی و امنیتی:** Hash فقط تغییر بایت فایل پس از تولید را آشکار می‌کند؛ صحت معنایی، Label، واحد فیزیکی، مجوز استفاده یا اصالت ناشر را به‌تنهایی اثبات نمی‌کند. داده‌های این Builder همچنان Synthetic هستند.
 
+---
+
+## فاز گزارش سه‌گانه برای فرمان Point-Level evaluate — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] تابع مشترک `write_point_evaluation_bundle()` در `evaluation/artifacts.py` اضافه شد.
+- [x] CLI `iot-integrity evaluate` پیش از خواندن/ارزیابی، وجود CSV و ستون‌های `sensor_id`, `value`, `label` را کنترل می‌کند؛ فایل ناقص یا Sensor ID ناموجود رد می‌شود.
+- [x] منطق Baseline `robust_zscore` و `point_metrics()` تغییر نکرده است.
+- [x] اجرای موفق، JSON report، Markdown report و Manifest تولید می‌کند. Manifest SHA-256 و byte size ورودی CSV و دو Report را ذخیره می‌کند؛ خود Manifest را Hash نمی‌کند.
+- [x] Report تنظیمات حسگر/Threshold، کل ردیف‌ها و ردیف‌های حسگر انتخاب‌شده، Point metrics و محدودیت‌ها را ثبت می‌کند. صریحاً اعلام می‌کند provenance/units/label semantics استنتاج نشده‌اند و Event metrics محاسبه نمی‌شوند.
+- [x] تست جدید `tests/test_point_evaluation_cli.py` سه فایل، تطبیق Hash/size و رد CSV بدون ستون Label را کنترل می‌کند.
+- [x] تست مسیر Manifest برای Windows/Linux با `pathlib.Path` مستقل از جداکننده فایل اصلاح شد.
+- [x] راهنمای مستقل `docs/POINT_EVALUATION_REPORT_BUNDLE_FA.md` ایجاد و README، QA Report، ماتریس و معیار پذیرش به‌روز شدند.
+
+### Commitهای این فاز
+
+- `66788165` — Writer گزارش Point-Level و Manifest.
+- `da9ce2da` — اتصال CLI evaluate به بسته گزارش.
+- `b67ac226` — تست سه خروجی و Hash.
+- `f0ed1990` — اصلاح مسیر Artifact برای Windows/Linux.
+- `a05e8278` — حذف f-string اضافی گزارش که Ruff آن را رد کرده بود.
+- `2915323e` — راهنمای Point-Level.
+- `029f1574` — README.
+- `cfec7002` — ماتریس ۱۷۱ الزام.
+- `437919af` — معیار پذیرش.
+- `ab209b6e` — QA Report.
+- `3196eace` — به‌روزرسانی SHA/شواهد در README.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- Python CI #51152953959 روی SHA `a05e82785abf2e75fabc566c54a4ede3302e76876688b6e2a1f38c08f0e6ffaf`: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **571 passed و 18 skipped**؛ ۱۸ Skip به‌دلیل Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integrationهای مستقل: API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT **23**، TimescaleDB **15** تست موفق.
+- دو Gate اختصاصی Dataset/PIADE: **79** و **24** تست موفق؛ پوشش گزارش‌شده **88.80%** و **90.41%**؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51152954810: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51152954807 و SBOM #51152954812 روی همین SHA موفق.
+- Synthetic multi-seed Benchmark #51152954789 در زمان ثبت این Snapshot هنوز در حال اجراست؛ نتیجه PASS تا پایان Run اعلام نمی‌شود.
+
+### محدوده باقی‌مانده
+
+- [x] گزارش JSON/Markdown/Manifest برای Reference Project، Synthetic Benchmark، Robustness، Cross-Domain/PIADE CLI و Point-Level single-sensor CLI.
+- [ ] اتصال قرارداد گزارش و Manifest به باقی CLIهای داده/پیش‌پردازش و همه مسیرهای آموزشی که هنوز فقط خروجی ساده دارند.
+- [ ] Benchmark کامل #51152954789؛ نتایج فقط پس از تکمیل validator و Artifact upload پذیرفته می‌شوند.
+- [ ] Event-Level metrics و Detection Delay در فرمان تک‌حسگر `evaluate`؛ این فرمان عمداً Point-only است.
+- [ ] PIADE رسمی، مجوز/DOI/Terms، تأیید Schema/Units/Labels و اجرای تجربی Cross-Device/Cross-Plant.
+- [ ] HIL/Gateway واقعی، کالیبراسیون/Validation روی Plant، Holdout مستقل و پذیرش Production.
+
+**مرز علمی:** Report و Manifest سلامت بایت Artifact را می‌سنجند؛ اعتبار Label، منشأ Dataset، واحد فیزیکی، مجوز، صحت فرایند یا عملکرد میدانی را اثبات نمی‌کنند. فرمان evaluate یک Baseline آماری تک‌حسگر و Point-Level است.
+
