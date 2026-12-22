@@ -395,3 +395,121 @@ def write_cross_domain_report_bundle(
     _write_json(manifest_path, manifest)
     return report
 
+def write_point_evaluation_bundle(
+    metrics: dict[str, Any],
+    input_csv_path: Path,
+    report_json_path: Path,
+    *,
+    sensor_id: str,
+    threshold: float,
+    total_rows: int,
+    sensor_rows: int,
+) -> dict[str, Any]:
+    """Write a provenance-aware point-level report and artifact manifest."""
+    if not input_csv_path.is_file():
+        raise FileNotFoundError(f"Evaluation CSV does not exist: {input_csv_path}")
+    report_json_path.parent.mkdir(parents=True, exist_ok=True)
+    report_markdown_path = report_json_path.with_suffix(".md")
+    manifest_path = report_json_path.with_name(
+        f"{report_json_path.stem}_manifest.json"
+    )
+
+    input_metadata = {
+        "path": str(input_csv_path),
+        "sha256": sha256_file(input_csv_path),
+        "size_bytes": input_csv_path.stat().st_size,
+    }
+    report = {
+        "evaluation_type": "single-sensor-point-level",
+        "data_origin": "not_inferred_from_csv; verify dataset provenance separately",
+        "input_file": input_metadata,
+        "evaluation_configuration": {
+            "sensor_id": sensor_id,
+            "threshold": threshold,
+            "detector": "robust_zscore",
+            "metric_level": "point",
+            "total_input_rows": total_rows,
+            "sensor_rows": sensor_rows,
+            "event_metrics_computed": False,
+        },
+        "point_metrics": metrics,
+        "outputs": {
+            "report_json": report_json_path.name,
+            "report_markdown": report_markdown_path.name,
+            "run_manifest": manifest_path.name,
+        },
+        "limitations": [
+            "This is a point-level Robust Z-score baseline, not a trained classifier.",
+            "Event-level detection and detection-delay metrics are not computed.",
+            "The command does not infer dataset provenance, units, label semantics, or usage rights.",
+            "A valid label column does not by itself establish that labels represent sensor tampering.",
+        ],
+    }
+    _write_json(report_json_path, report)
+
+    lines = [
+        "# Single-Sensor Point-Level Evaluation",
+        "",
+        "> This report summarizes a point-level statistical baseline on the supplied CSV.",
+        "> Dataset origin, label meaning, units, and usage rights are not inferred.",
+        "",
+        "## Input and evaluation configuration",
+        "",
+        f"- Input CSV: {input_csv_path}",
+        f"- Input SHA-256: {input_metadata['sha256']}",
+        f"- Input size (bytes): {input_metadata['size_bytes']}",
+        f"- Sensor ID: {sensor_id}",
+        f"- Detector: robust_zscore",
+        f"- Threshold: {_display(threshold)}",
+        f"- Total CSV rows: {total_rows}",
+        f"- Rows selected for sensor: {sensor_rows}",
+        "",
+        "## Point-level metrics",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+    ]
+    for key in ("tp", "tn", "fp", "fn", "accuracy", "precision", "recall", "f1", "false_positive_rate"):
+        if key in metrics:
+            lines.append(f"| {key.replace('_', ' ')} | {_display(metrics[key])} |")
+    lines.extend(["", "## Limitations", ""])
+    for limitation in report["limitations"]:
+        lines.append(f"- {limitation}")
+    lines.extend([
+        "",
+        "## Output files",
+        "",
+        f"- JSON report: {report_json_path.name}",
+        f"- Markdown report: {report_markdown_path.name}",
+        f"- Manifest: {manifest_path.name}",
+        "",
+        "The manifest stores SHA-256 and byte size for the input CSV and both reports.",
+        "It intentionally does not hash itself.",
+        "",
+    ])
+    report_markdown_path.write_text("\n".join(lines), encoding="utf-8")
+
+    manifest = {
+        "schema_version": 1,
+        "manifest_type": "iot-sensor-integrity-point-evaluation",
+        "data_origin": report["data_origin"],
+        "evaluation_configuration": report["evaluation_configuration"],
+        "input": input_metadata,
+        "artifacts": {
+            "report_json": {
+                "path": str(report_json_path),
+                "sha256": sha256_file(report_json_path),
+                "size_bytes": report_json_path.stat().st_size,
+            },
+            "report_markdown": {
+                "path": str(report_markdown_path),
+                "sha256": sha256_file(report_markdown_path),
+                "size_bytes": report_markdown_path.stat().st_size,
+            },
+        },
+        "manifest_self_hash": None,
+        "manifest_note": "The manifest intentionally excludes its own hash.",
+    }
+    _write_json(manifest_path, manifest)
+    return report
+
