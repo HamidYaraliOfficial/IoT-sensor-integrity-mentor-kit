@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pandas as pd
@@ -60,6 +61,8 @@ def test_reference_project_runs_from_generation_to_evaluation_and_sqlite(
         "dataset_metadata.json",
         "detector_predictions.csv",
         "evaluation_report.json",
+        "evaluation_report.md",
+        "run_manifest.json",
         "reference_project.sqlite3",
     }
     assert expected.issubset({path.name for path in tmp_path.iterdir()})
@@ -72,3 +75,34 @@ def test_reference_project_runs_from_generation_to_evaluation_and_sqlite(
     assert len(predictions) == 5 * (1_000 - 150)
     assert "anomaly_score" in predictions
     assert "is_anomaly" in predictions
+
+    report_markdown = (tmp_path / "evaluation_report.md").read_text(encoding="utf-8")
+    assert "Synthetic educational experiment" in report_markdown
+    assert "Point-level results" in report_markdown
+    assert "Event-level results" in report_markdown
+    assert "not be presented as field or industrial performance" in report_markdown
+
+    manifest = json.loads((tmp_path / "run_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema_version"] == 1
+    assert manifest["manifest_self_hash"] is None
+    assert manifest["run_configuration"]["parameters"] == {
+        "samples_per_sensor": 1_000,
+        "calibration_samples": 150,
+        "seed": 42,
+        "level": 1,
+        "threshold": 3.5,
+    }
+    assert manifest["run_configuration"]["ground_truth_used_for_fit_or_prediction"] is False
+    assert set(manifest["artifacts"]) == {
+        "dataset_csv",
+        "metadata_json",
+        "predictions_csv",
+        "report_json",
+        "report_markdown",
+        "sqlite_database",
+    }
+    for artifact in manifest["artifacts"].values():
+        artifact_path = tmp_path / Path(artifact["path"]).name
+        assert artifact_path.is_file()
+        assert artifact["size_bytes"] == artifact_path.stat().st_size
+        assert artifact["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
