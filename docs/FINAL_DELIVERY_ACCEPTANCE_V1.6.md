@@ -359,3 +359,17 @@
 - Synthetic Benchmark #51118394328 روی SHA `12343f90` هنگام ثبت این الحاقیه هنوز در حال اجرا بوده است؛ نتیجه تا پایان Run اعلام نمی‌شود.
 
 **محدودیت:** Mypy و Branch Coverage فقط چهار ماژول Dataset را هدف می‌گیرند؛ این گیت‌ها پوشش/نوع‌سنجی سراسری کل مخزن یا SAST کامل نیستند.
+
+## الحاقیه پذیرش سخت‌سازی PIADE و اسکن Bandit کل Source — ۲۲ دسامبر ۲۰۲۶
+
+- دانلودر PIADE URL و Redirect را به HTTPS روی `zenodo.org`/زیردامنه‌ها محدود می‌کند؛ port غیر ۴۴۳، userinfo و Schemeهای غیر HTTP(S) رد می‌شوند. فایل ابتدا در temporary path نوشته می‌شود، MD5 رسمی Zenodo بررسی می‌شود و SHA-256 در Manifest ثبت می‌گردد.
+- تست‌های Unit برای scheme، host، credential، port و Redirect غیرمجاز اضافه شده‌اند؛ تست‌ها از پاسخ Mock استفاده می‌کنند و ادعای دریافت Dataset واقعی نیستند.
+- Python CI #51122715043 روی SHA `b0933c64ab52937ce29eda1d413e1eab4758fdcdeeeaa9074582da9c34882b27`: ۷/۷ Job موفق؛ Python 3.11/3.12 هرکدام ۵۶۶ passed و ۱۸ skipped؛ API ۶۲، PostgreSQL ۲۶، TimescaleDB ۱۵، MQTT ۲۳، Redis ۱۲؛ Ruff موفق.
+- Branch coverage چهار ماژول Dataset در هر دو Python: Registry ۸۵٪، Quality ۹۰٪، Card ۹۰٪، CLI ۸۹٪؛ مجموع ۸۸٫۸۰٪؛ ۷۹ تست Gate موفق. Mypy در چهار فایل بدون خطا.
+- Bandit در هر دو Python روی کل `src/iot_sensor_integrity` با حد Severity/Confidence = Medium اجرا شد و بدون یافتهٔ Medium/High موفق شد.
+- Clean OS #51122714929: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51122714967 و Supply-chain #51122714893 روی SHA `b0933c64` موفق.
+- Synthetic Benchmark #51118394328 روی SHA `12343f90` موفق؛ این مدرک به همان SHA اجرا مربوط است و نه SHA فعلی `b0933c64`.
+
+**مرز پذیرش تجربی:** دانلودر PIADE از نظر تست نرم‌افزاری/امنیت URL CI-tested است؛ Dataset خام رسمی هنوز در این فاز دانلود/بازبینی و برای Cross-Domain empirical استفاده نشده. DOI/License، ساختار، واحد فیزیکی، label mapping و مناسب‌بودن علمی باید پیش از ارائهٔ Metric واقعی مستقلاً بررسی شوند.
+
+**مرز پذیرش امنیتی:** Bandit کل بستهٔ اصلی Python را اسکن می‌کند، اما SAST جامع Docker/IaC/Workflow/Container و Type Checking کل مخزن هنوز تکمیل نشده‌اند.
