@@ -128,3 +128,15 @@ def test_dataset_card_does_not_claim_independent_review_when_all_fields_are_pres
 def test_dataset_card_rejects_invalid_registry_records(record, error, message):
     with pytest.raises(error, match=message):
         render_dataset_card(record)
+
+
+def test_dataset_card_rejects_invalid_license_and_rights_types():
+    record = _record()
+    record["metadata"]["license"] = ["not", "a", "license"]
+    with pytest.raises(ValueError, match="license must be a string"):
+        render_dataset_card(record)
+
+    record = _record()
+    record["metadata"]["usage_rights_verified"] = "yes"
+    with pytest.raises(ValueError, match="usage_rights_verified must be boolean"):
+        render_dataset_card(record)
