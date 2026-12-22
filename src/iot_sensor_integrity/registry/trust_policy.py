@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, Any
 from .model_registry import ModelArtifactRegistry
 
 if TYPE_CHECKING:
-    from iot_sensor_integrity.detection.trust_calibration import CalibratedSensorTrustPolicy
+    from iot_sensor_integrity.detection.trust_calibration import (
+        CalibratedSensorTrustPolicy as _CalibratedSensorTrustPolicy,
+    )
 
 _POLICY_ARTIFACT_TYPE = "sensor_trust_calibration_policy"
 _POLICY_METHOD = "group_disjoint_youden_weights_platt_scaling"
@@ -42,7 +44,7 @@ def _reject_json_constant(value: str) -> None:
 
 def register_sensor_trust_policy(
     registry: ModelArtifactRegistry,
-    policy: CalibratedSensorTrustPolicy,
+    policy: _CalibratedSensorTrustPolicy,
     *,
     model_name: str,
     version: str,
