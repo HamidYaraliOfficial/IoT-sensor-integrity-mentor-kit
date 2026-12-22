@@ -1746,3 +1746,27 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Exporter خودش Prometheus/Alertmanager/Grafana/SIEM را نصب نمی‌کند و Alert rule تعریف‌شدهٔ سازمان را جایگزین نمی‌کند.
 - Token از محیط خوانده می‌شود؛ برای Bind غیرمحلی TLS از طریق Reverse Proxy یا شبکه خصوصی و Firewall الزامی است. Bearer روی HTTP رمزنگاری مسیر را تأمین نمی‌کند.
 - Redis ACL/TLS/HA/Backup/DR، load/failover چندمیزبانه، Gateway/HIL، داده Cross-Domain واقعی و مدل Holdout مستقل همچنان به زیرساخت/داده بیرونی وابسته‌اند.
+
+
+## فاز اتصال Model Monitoring به Prometheus — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] تابع `decode_monitoring_snapshot` برای تبدیل Snapshot ذخیره‌شده به JSON-safe mapping؛ Timestampها UTC و JSON fieldها به object تبدیل می‌شوند.
+- [x] `SQLiteStore.latest_monitoring_reports(limit)` و `PostgresStore.latest_monitoring_reports(limit)` با Window Function و tie-break بر اساس monitoring_id؛ فقط آخرین رکورد هر زوج model/version بازمی‌گردد؛ Limit در بازه ۱ تا ۱۰۰۰ کنترل می‌شود.
+- [x] Exporter اکنون حداکثر ۱۰۰ Snapshot آخرِ هر مدل/نسخه را از PostgreSQL Runtime Role می‌خواند و شاخص‌های Sample Count، Anomaly Rate، p50/p95، Snapshot Age، Mean Missing Rate، Max PSI، Alert Count و Alert Count به تفکیک دسته را منتشر می‌کند.
+- [x] Metricهای labelled فقط از whitelist شامل Precision/Recall/F1/Accuracy و چند معیار معتبر دیگر منتشر می‌شوند؛ Feature Name، Device/Sensor ID و متن Alert خام در Labels نیستند.
+- [x] تست‌های SQLite برای آخرین Snapshot هر نسخه، ترتیب و Limit؛ تست PostgreSQL واقعی برای Query/JSON Decode و تست Prometheus برای escaping label و دسته‌بندی Alert اضافه شده‌اند.
+- [x] راهنمای Model Monitoring، راهنمای Worker، ماتریس پوشش و مستندات Progress همگام شدند.
+
+### شواهد در انتظار
+
+- کد/تست جدید در Commitهای `0e0c9a29`، `c0eaa21b`، `35207f1a`، `9b31f812`، `6fa2443f`، `61913158`، `3f342ba9`، `4f4a0c82` و `915f8414` ثبت شده است.
+- CI نهایی روی آخرین SHA کد باید تمام ۷ Job، PostgreSQL، Redis، Python 3.11/3.12 و Ruff را سبز کند؛ تا آن زمان این فاز PASS نهایی تلقی نمی‌شود.
+
+### محدودیت‌ها
+
+- Exporter Snapshot ذخیره‌شده را می‌خواند؛ Scheduler/Daemon تولیدکننده پنجره جدید ModelMonitor را اجرا نمی‌کند. اگر Snapshot جدید ثبت نشود، فقط Age افزایش می‌یابد.
+- Exporter فقط آخرین Snapshot هر زوج model/version را منتشر می‌کند؛ نگهداری تاریخچه همچنان در جدول DB است و داشبورد تاریخچه هنوز اضافه نشده.
+- Alertmanager/SIEM/OpenTelemetry/notification routing و هماهنگی چند Worker باقی است.
+- Metricهای تجمیعی جایگزین ارزیابی Holdout، کالیبراسیون واقعی یا اثبات افت/بهبود کیفیت مدل نیستند.
