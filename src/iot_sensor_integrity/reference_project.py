@@ -63,7 +63,7 @@ def _render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"- Status: {_format_metric(report['status'])}",
         f"- Seed: {_format_metric(report['seed'])}",
-        f"- Dataset SHA-256: \`{report['dataset_sha256']}\`",
+        f"- Dataset SHA-256: `{report['dataset_sha256']}`",
         f"- Sensors: {_format_metric(report['sensor_count'])}",
         f"- Dataset rows: {_format_metric(report['dataset_rows'])}",
         f"- Evaluation rows: {_format_metric(report['evaluation_rows'])}",
@@ -104,8 +104,8 @@ def _render_markdown_report(report: dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        f"- Event clock: \`{event.get('event_clock', 'unknown')}\`",
-        f"- False-alarm exposure unit: \`{event.get('exposure_unit', 'not reported')}\`",
+        f"- Event clock: `{event.get('event_clock', 'unknown')}`",
+        f"- False-alarm exposure unit: `{event.get('exposure_unit', 'not reported')}`",
         "",
         "## Database verification",
         "",
