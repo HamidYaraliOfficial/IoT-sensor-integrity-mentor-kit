@@ -46,11 +46,12 @@ def _display(value: Any) -> str:
 
 def _heading(value: Any) -> str:
     """Render a compact identifier safely inside a Markdown heading."""
-    text = html.escape(_plain_text(value), quote=True)
+    text = _plain_text(value)
     # Hyphen and period are ordinary identifier characters here; keep them
     # readable while escaping syntax that can create headings or links.
-    markdown_special = set("\\*_{}[]()#+!|>~") | {chr(96)}
-    return _escape_markdown(text, special=markdown_special)
+    markdown_special = set("\\*_{}[]()#+!|~") | {chr(96)}
+    markdown_safe = _escape_markdown(text, special=markdown_special)
+    return html.escape(markdown_safe, quote=True)
 
 
 def _bullet(metadata: Mapping[str, Any], key: str, label: str) -> str:
