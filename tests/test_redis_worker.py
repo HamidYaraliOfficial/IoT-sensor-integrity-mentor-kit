@@ -134,3 +134,50 @@ def test_outbox_dispatch_releases_lease_when_redis_is_unavailable():
     assert store.marked == []
     assert store.released[0][:2] == ("outbox-9", "worker-a")
     assert "redis unavailable" in store.released[0][2]
+
+
+
+def test_outbox_prune_requires_explicit_retention_and_owner_url(monkeypatch, capsys):
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    class FakeStore:
+        def __init__(self, url):
+            self.url = url
+            self.closed = False
+            self.cutoff = None
+
+        def health_check(self):
+            return {"status": "ok", "postgres_version": "PostgreSQL test"}
+
+        def prune_published_outbox(self, cutoff):
+            self.cutoff = cutoff
+            return 7
+
+        def close(self):
+            self.closed = True
+
+    created = {}
+
+    def factory(url):
+        created["store"] = FakeStore(url)
+        return created["store"]
+
+    monkeypatch.setattr(redis_worker, "PostgresStore", factory)
+    monkeypatch.setenv("IOT_POSTGRES_MIGRATION_URL", "postgresql+psycopg://owner/db")
+    result = redis_worker.outbox_prune_main(["--retention-days", "30"])
+    payload = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert payload["deleted_published_rows"] == 7
+    assert payload["retention_days"] == 30
+    assert created["store"].url == "postgresql+psycopg://owner/db"
+    assert created["store"].closed is True
+    assert created["store"].cutoff.tzinfo is not None
+
+
+def test_outbox_prune_rejects_runtime_database_url(monkeypatch):
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    monkeypatch.delenv("IOT_POSTGRES_MIGRATION_URL", raising=False)
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql+psycopg://runtime/db")
+    with pytest.raises(RuntimeError, match="IOT_POSTGRES_MIGRATION_URL"):
+        redis_worker.outbox_prune_main(["--retention-days", "30"])

@@ -886,7 +886,7 @@ def create_app(
 
         def release_retryable_nonce() -> None:
             """Allow the exact signed delivery to be retried after a temporary pre-commit error."""
-            if online_consumer is None:
+            if online_consumer is None and not online_queue_enabled:
                 return
             nonce = request.headers.get("x-nonce", "").strip()
             try:
@@ -1165,6 +1165,9 @@ def create_app(
                 detail="Measurement batch violates storage constraints",
             ) from exc
         except Exception as exc:  # noqa: BLE001 - do not leak SQL or infrastructure errors
+            # The measurement, audit and outbox transaction did not return a
+            # durable success. Permit the same authenticated delivery to retry.
+            release_retryable_nonce()
             LOGGER.error(
                 "Measurement persistence failed for device %s (%s)",
                 device_id,

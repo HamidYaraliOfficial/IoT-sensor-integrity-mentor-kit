@@ -751,3 +751,55 @@ def test_environment_queue_flag_rejects_invalid_values(monkeypatch):
 
     with pytest.raises(RuntimeError, match="must be a boolean"):
         _online_queue_enabled()
+
+
+def test_outbox_transaction_failure_releases_nonce_for_same_signed_retry():
+    class FailOnceStore(FakeMeasurementStore):
+        def __init__(self):
+            super().__init__()
+            self.fail_once = True
+
+        def store_dataframe(
+            self,
+            data,
+            *,
+            generator_version="0.1.0",
+            random_seed=42,
+            security_event=None,
+            outbox_events=None,
+        ):
+            if self.fail_once:
+                self.fail_once = False
+                raise RuntimeError("temporary database connection failure")
+            return super().store_dataframe(
+                data,
+                generator_version=generator_version,
+                random_seed=random_seed,
+                security_event=security_event,
+                outbox_events=outbox_events,
+            )
+
+    store = FailOnceStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_queue=True,
+    )
+    with TestClient(app) as client:
+        failed = make_request(
+            client,
+            valid_payload(),
+            nonce="same-outbox-retry-after-db-failure",
+        )
+        retried = make_request(
+            client,
+            valid_payload(),
+            nonce="same-outbox-retry-after-db-failure",
+        )
+    assert failed.status_code == 503
+    assert retried.status_code == 201
+    assert retried.json()["online_queue"]["status"] == "outbox_committed"
+    assert len(store.batches) == 1
+    assert len(store.outbox_events) == 1

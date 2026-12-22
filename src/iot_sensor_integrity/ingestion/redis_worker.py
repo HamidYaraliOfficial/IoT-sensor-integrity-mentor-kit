@@ -9,6 +9,7 @@ import os
 import signal
 import threading
 from dataclasses import fields
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -196,6 +197,52 @@ def dispatch_outbox_once(
         else:
             report["lease_lost"] += 1
     return report
+
+
+
+def outbox_prune_main(argv: list[str] | None = None) -> int:
+    """Prune only published outbox rows using the separate migration-owner role."""
+    parser = argparse.ArgumentParser(
+        prog="iot-integrity-online-outbox-prune",
+        description=(
+            "Delete published transactional-outbox rows older than a required retention "
+            "period. Pending and leased rows are never pruned."
+        ),
+    )
+    parser.add_argument(
+        "--retention-days",
+        type=int,
+        required=True,
+        help="minimum age in days for a published row to be eligible for deletion",
+    )
+    args = parser.parse_args(argv)
+    if args.retention_days < 1:
+        parser.error("--retention-days must be a positive integer")
+
+    # The Runtime role is intentionally denied DELETE. This one-shot maintenance
+    # command must use the dedicated schema-owner credential, never the API DSN.
+    store = PostgresStore(_required_environment("IOT_POSTGRES_MIGRATION_URL"))
+    try:
+        health = store.health_check()
+        cutoff = datetime.now(timezone.utc) - timedelta(days=args.retention_days)
+        deleted = store.prune_published_outbox(cutoff)
+        print(
+            json.dumps(
+                {
+                    "status": "pruned",
+                    "deleted_published_rows": deleted,
+                    "retention_days": args.retention_days,
+                    "cutoff_utc": cutoff.isoformat(),
+                    "postgres_version": health.get("postgres_version"),
+                },
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+        )
+    finally:
+        store.close()
+    return 0
 
 
 def worker_main(argv: list[str] | None = None) -> int:
