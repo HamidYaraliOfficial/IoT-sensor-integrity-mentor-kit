@@ -71,3 +71,21 @@ print("Generated stream and metadata hashes are valid.")
 - تکرارپذیری به نسخه کد، نسخه وابستگی‌ها، پارامترها، محیط و Seed وابسته است.
 - برچسب مصنوعی، معنای عملیاتی یا سایبری در دادهٔ واقعی را اثبات نمی‌کند.
 - برای داده خارجی، مجوز، DOI/Terms، واحد فیزیکی، نگاشت حسگر و معنای Label باید جداگانه بررسی شوند.
+
+## ۶. فرمان dataset و مسیر Manifest
+
+فرمان `iot-integrity dataset` از `write_dataset()` استفاده می‌کند و اکنون مسیر فایل Manifest را در JSON خروجی CLI نیز نشان می‌دهد:
+
+~~~bash
+iot-integrity dataset --samples-per-sensor 1000 --seed 42 --level 1 \
+  --output-dir data/generated
+~~~
+
+برای Seed برابر ۴۲ و Level برابر ۱، فایل‌های CSV، Metadata و Manifest در پوشه خروجی ساخته می‌شوند. نام CSV به شکل `iot_sensor_integrity_L1_seed42.csv` است و دو فایل جانبی با پسوندهای `.metadata.json` و `.manifest.json` ساخته می‌شوند. JSON خروجی CLI هر سه مسیر `csv`, `metadata`, `manifest` را برمی‌گرداند.
+
+تفاوت این دو مسیر:
+- `generate`: جریان چندحسگری پایه را می‌سازد و می‌تواند یک حمله مشخص را روی یک حسگر اعمال کند؛ شناسه رخداد برای Seed ثابت قطعی است.
+- `dataset`: بسته چندحسگری با سطح حمله `level` می‌سازد و سیاست/شدت سناریوها را از Dataset Builder می‌گیرد.
+
+هر دو مسیر CSV/Metadata را Hash و اندازه‌گیری می‌کنند؛ محتوا و سیاست تولید دو فرمان متفاوت است و نباید خروجی آن‌ها با هم اشتباه گرفته شود.
+
