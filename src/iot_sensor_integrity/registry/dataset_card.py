@@ -137,7 +137,7 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
         if key in provenance_keys:
             lines.append(_bullet(metadata, key, label))
     if license_value in (None, "", "unknown", "VERIFY_BEFORE_USE"):
-        lines.append("- **License status:** Unresolved; do not assume permission to use or redistribute.")
+        lines.append("- License status: Unresolved; do not assume permission to use or redistribute.")
     lines.append(
         "- **Rights-review caveat:** the rights-review value is self-reported metadata. "
         "The registry does not validate the license, source terms, DOI, citation, or redistribution rights."
