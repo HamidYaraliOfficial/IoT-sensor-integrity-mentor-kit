@@ -8,7 +8,7 @@
 
 این مخزن یک بسته آموزشی، پژوهشی و نرم‌افزاری برای طراحی، شبیه‌سازی و ارزیابی روش‌های کشف دستکاری و جعل داده‌های حسگرهای IoT است. تمرکز پروژه بر **اصالت، صحت، یکپارچگی و اعتمادپذیری داده حسگر** است؛ نه تشخیص نفوذ شبکه به‌صورت عمومی.
 
-> **وضعیت توسعه:** آخرین اجرای کد روی Commit `3f80e76dd717` در ۲۲ دسامبر ۲۰۲۶ انجام شد: Python CI #51066292423 با ۷ Job موفق؛ Python 3.11 و 3.12 هرکدام ۳۸۰ passed و ۱۸ skipped؛ API/OIDC برابر ۶۲ passed؛ Redis integration برابر ۱۰ passed؛ Ruff در Jobهای اجراشده موفق. Clean OS acceptance #51066292197 چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق و Gitleaks #51066292476 موفق بود. اجرای پایه Unit به‌تنهایی برخی Integrationهای دارای وابستگی اختیاری را Skip می‌کند؛ Jobهای API/Redis/PostgreSQL وابستگی‌های مربوط را جداگانه نصب و تست می‌کنند. راهنمای انگلیسی معماری احراز هویت در `docs/AUTHENTICATION_ARCHITECTURE.md` جریان واقعی دستگاه، OIDC/RBAC، Credentialها، Tokenها، Audit و مرزهای Production را شرح می‌دهد. تغییرات بعدی فقط مستندات بوده‌اند و نباید به‌عنوان اجرای کد روی SHA جدیدتر معرفی شوند.
+> **وضعیت توسعه و شواهد کد:** آخرین Commit کد آزموده‌شده در این Snapshot برابر `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab` (۲۲ دسامبر ۲۰۲۶) است. Python CI #51126502932 با ۷/۷ Job موفق شد؛ Python 3.11 و 3.12 هرکدام ۵۶۷ passed و ۱۸ skipped؛ API/OIDC برابر ۶۲ passed؛ PostgreSQL 16 برابر ۲۶ passed؛ Redis برابر ۱۲ passed؛ MQTT Bridge برابر ۲۳ passed؛ TimescaleDB برابر ۱۵ passed و Ruff موفق بود. Clean OS acceptance #51126502959 چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 را پذیرفت و Gitleaks #51126503066 موفق شد. Skipهای Unit عمومی ناشی از نصب‌نشدن Extraهای اختیاری در همان Job هستند؛ مسیرهای API/OIDC، Redis، PostgreSQL و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های مربوط آزمایش شده‌اند. Commitهای پس از SHA کد فوق در این ممیزی فقط مستنداتی‌اند و نباید به‌عنوان تغییر کد آزموده‌شده معرفی شوند. مرجع انگلیسی تمام مرزهای احراز هویت `docs/AUTHENTICATION_ARCHITECTURE.md` و ماتریس منبع/مصرف‌کننده/چرخه عمر اعتبارنامه‌ها `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` است.
 
 ## گزارش فنی و وضعیت پذیرش
 
@@ -101,7 +101,9 @@ flowchart RL
 - [راهنمای معماری سامانه](docs/architecture_fa.md)
 - [احراز هویت، اعتبارنامه‌ها و توکن‌ها](docs/SECURITY_AUTHENTICATION_FA.md)
 - [راهنمای کدبه‌کد احراز هویت و گردش درخواست](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [موجودی جامع Credentialها، Tokenها و مرزهای اعتماد](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
 - [English: Authentication Architecture and Request Lifecycle](docs/AUTHENTICATION_ARCHITECTURE.md)
+- [نمودار توالی جامع احراز هویت](docs/diagrams/authentication_flow.mmd)
 - [Runbook چرخش و ابطال کلید دستگاه](docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
@@ -131,6 +133,8 @@ flowchart RL
 - [فهرست خروجی‌های نسخه ۱٫۰](docs/deliverables/DELIVERABLES_V1.0_FA.md)
 
 ## احراز هویت و مدیریت کلید
+
+این مخزن چهار مرز نرم‌افزاری احراز هویت را از یکدیگر جدا می‌کند: HMAC دستگاه برای HTTP ingestion، OIDC/JWT برای کاربر انسانی، mTLS برای اتصال MQTT Bridge به Broker، و Bearer مستقل برای Prometheus Exporter در Bind غیرمحلی. mTLS سمت Bridge به معنی فعال‌بودن خودکار mTLS/ACL برای تمام Publisherهای دستگاه نیست؛ این سیاست‌ها باید در Broker عملیاتی اعمال شوند. جدول کامل Credentialها، منبع، مصرف‌کننده، کنترل و مسئولیت چرخش در [ماتریس جامع احراز هویت](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md) ثبت شده است.
 
 در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. API اختیاری HTTP در مسیر `POST /api/v1/measurements` امضای بایت‌های خام را پیش از JSON parsing بررسی می‌کند، Nonce را Claim می‌کند، شناسه دستگاه را از Header می‌گیرد و سپس رکوردها را Validate و ذخیره می‌کند. برای چند Worker، Redis مبتنی بر `SET NX EX` برای Replay و Lua اتمیک پنجره لغزان برای Rate Limit استفاده می‌شود؛ سهمیه پیش‌فرض ۱۲۰ درخواست در ۶۰ ثانیه برای هر Device است و پس از HMAC معتبر اعمال می‌شود. `MemoryReplayGuard` و `MemorySlidingWindowRateLimiter` فقط برای توسعه محلی هستند.
 
