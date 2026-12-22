@@ -87,7 +87,7 @@ iot-integrity cross-domain-evaluate \
   --output reports/cross_domain_report.json
 ```
 
-پارامترهای آشکارساز در CLI قابل تنظیم‌اند، اما نباید بر اساس برچسب‌های Test مقصد تنظیم شوند. آستانه باید پیش از اجرای Test از یک پروتکل مستقل یا Validation مجاز تثبیت شود. خروجی، Hash فایل‌های خام، Hash canonical جدول‌ها، Hash Predictionها، نگاشت حسگر، تعداد نمونه‌های Scored/Unscored، Point metrics، Event metrics و محدودیت‌ها را ثبت می‌کند.
+پارامترهای آشکارساز در CLI قابل تنظیم‌اند، اما نباید بر اساس برچسب‌های Test مقصد تنظیم شوند. آستانه باید پیش از اجرای Test از یک پروتکل مستقل یا Validation مجاز تثبیت شود. خروجی، Hash فایل‌های خام، Hash canonical جدول‌ها، Hash Predictionها، نگاشت حسگر، تعداد نمونه‌های Scored/Unscored، Point metrics، Event metrics و محدودیت‌ها را ثبت می‌کند. در کنار JSON Report، Markdown report با پسوند `.md` و Manifest با پسوند `_manifest.json` ساخته می‌شوند. Manifest اندازه و SHA-256 چهار ورودی و هر دو Report را ذخیره می‌کند؛ خودش را Hash نمی‌کند.
 
 ## ۵. روش ارزیابی و کنترل نشت
 
@@ -126,6 +126,21 @@ iot-integrity cross-domain-evaluate \
 - اجرای CLI از CSVها تا گزارش JSON و Hash فایل‌های ورودی.
 
 **این تست‌ها صحت نرم‌افزاری Runner را نشان می‌دهند، نه عملکرد روی دیتاست خارجی یا دستگاه واقعی.** تا زمانی که حداقل یک دیتاست مستقل با مجوز روشن وارد و ارزیابی شود، ردیف Cross-Domain در ماتریس پذیرش Pending باقی می‌ماند.
+
+
+## ۷-A. گزارش و Manifest خروجی
+
+برای فرمان `cross-domain-evaluate` با خروجی `reports/cross_domain_report.json`، این سه فایل تولید می‌شوند:
+
+| خروجی | محتوا |
+|---|---|
+| `cross_domain_report.json` | نتایج کامل، Point/Event metrics، provenance، نگاشت حسگر، SHA-256 ورودی‌ها و Prediction |
+| `cross_domain_report.md` | گزارش قابل‌خواندن با دامنه مبدأ/مقصد، Metricها، پوشش هر حسگر، سیاست Ground Truth و محدودیت‌ها |
+| `cross_domain_report_manifest.json` | مسیر، byte size و SHA-256 چهار ورودی و هر دو Report |
+
+برای `piade-evaluate` نیز همین قرارداد اعمال می‌شود؛ مثلاً `piade_s1_to_s2.json` در کنار `piade_s1_to_s2.md` و `piade_s1_to_s2_manifest.json` ساخته می‌شود. در Manifest، ورودی خام PIADE، Hashهای داده‌های مشتق‌شده، هویت دستگاه‌ها، label policy و hash خروجی Prediction قابل ردیابی‌اند. Manifest خودش را Hash نمی‌کند.
+
+تست‌های CLI با Fixture مصنوعی، وجود هر سه فایل و تطبیق SHA-256/byte size ورودی‌ها و خروجی‌ها را از روی بایت‌های واقعی بررسی می‌کنند. این تست‌ها ساختار بستهٔ گزارش را می‌پذیرند؛ دادهٔ مصنوعی آن‌ها شاهد عملکرد Cross-Domain واقعی نیست.
 
 
 ## ۸. اجرای مستقیم Cross-Device روی PIADE
@@ -175,4 +190,4 @@ iot-integrity piade-evaluate \
 
 دانلودر پیش از انتقال فایل موقت به نام نهایی، MD5 منتشرشده در رکورد Zenodo را بررسی می‌کند؛ SHA-256 محلی را نیز برای بازتولیدپذیری در piade_download_manifest.json ثبت می‌کند. فایل خام در Git Commit نمی‌شود. مجوز و انتساب CC BY 4.0 باید هنگام انتشار هر مشتق/گزارش حفظ شود. این دیتاست برچسب حمله سایبری ندارد؛ مثبت‌ها صرفاً downtime و performance_loss عملیاتی هستند.
 
-**محدودیت اجرای فعلی:** محیط CI و این نشست دسترسی شبکه‌ای مستقیم به Zenodo نداشتند؛ بنابراین این فرمان و آزمون‌های آن با Mock کنترل می‌شوند، اما دانلود و Cross-Device روی فایل خام رسمی هنوز اجراشده تلقی نمی‌شود.
+**محدودیت اجرای فعلی:** محیط CI و این نشست دسترسی شبکه‌ای مستقیم به Zenodo نداشتند؛ بنابراین CLI، گزارش Markdown و Manifest با Fixture مصنوعی کنترل می‌شوند، اما دانلود و Cross-Device روی فایل خام رسمی هنوز اجراشده تلقی نمی‌شود. گزارش/Manifest، Hash و provenance را مستند می‌کنند؛ به‌تنهایی صحت علمی داده یا عملکرد واقعی را اثبات نمی‌کنند.
