@@ -74,6 +74,15 @@ def test_trust_policy_uses_four_group_disjoint_splits_and_holdout_metrics() -> N
     assert policy.n_calibration == len(splits["calibration"][1])
     assert policy.n_operating == len(splits["operating"][1])
     assert policy.n_holdout == len(splits["holdout"][1])
+    assert min(
+        policy.n_weight_fit_groups,
+        policy.n_calibration_groups,
+        policy.n_operating_groups,
+        policy.n_holdout_groups,
+    ) >= 2
+    operating = dict(policy.operating_metrics)
+    assert operating["false_accept_rate"] <= policy.max_false_accept_rate
+    assert operating["trusted_recall"] >= policy.min_trusted_recall
 
     metrics = dict(policy.holdout_metrics)
     assert metrics["false_accept_rate"] == 0.0
@@ -125,10 +134,40 @@ def test_policy_serialization_names_the_label_contract_and_probability_scope() -
     assert data["method"] == "group_disjoint_youden_weights_platt_scaling"
     assert data["label_contract"]["1"].startswith("trusted observation")
     assert data["sample_counts"]["holdout"] == policy.n_holdout
+    assert data["independent_group_counts"]["holdout"] == policy.n_holdout_groups
+    assert data["operating_metrics"]["false_accept_rate"] <= policy.max_false_accept_rate
+    assert data["calibration_prevalence"] == policy.calibration_prevalence
     assert data["holdout_metrics"]["brier_score"] == dict(policy.holdout_metrics)[
         "brier_score"
     ]
     assert "not proof" in data["probability_scope"]
+
+
+def test_holdout_labels_cannot_change_fitted_weights_platt_or_threshold() -> None:
+    policy, splits = _fit()
+    arguments = {}
+    for name in ("weight_fit", "calibration", "operating", "holdout"):
+        features, labels, groups = splits[name]
+        arguments[f"{name}_features"] = features
+        arguments[f"{name}_labels"] = labels.copy()
+        arguments[f"{name}_group_ids"] = groups
+    holdout_features = splits["holdout"][0]
+    authentic = holdout_features["message_authentic"]
+    arguments["holdout_labels"][authentic] = (
+        1 - arguments["holdout_labels"][authentic]
+    )
+
+    alternative = fit_calibrated_sensor_trust_policy(
+        **arguments,
+        max_false_accept_rate=0.0,
+        min_trusted_recall=0.80,
+    )
+
+    assert alternative.feature_weights == pytest.approx(policy.feature_weights)
+    assert alternative.platt_intercept == pytest.approx(policy.platt_intercept)
+    assert alternative.platt_slope == pytest.approx(policy.platt_slope)
+    assert alternative.acceptance_threshold == pytest.approx(policy.acceptance_threshold)
+    assert alternative.holdout_metrics != policy.holdout_metrics
 
 
 def test_calibration_rejects_sensor_group_overlap_between_splits() -> None:
