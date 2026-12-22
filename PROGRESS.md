@@ -2402,3 +2402,80 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 - [ ] اجرای تجربی PIADE/Cross-Domain روی فایل رسمی مجاز و Holdout واقعی مستقل.
 - [ ] Event-Level metrics در فرمان تک‌حسگر `evaluate`؛ آن فرمان عمداً Point-Level است.
 - [ ] HIL/Gateway واقعی، کالیبراسیون Plant و پذیرش زیرساخت Production.
+
+---
+
+## فاز اتصال ModelArtifactRegistry به چرخهٔ پایش و ثبت lineage در Snapshot — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] `ModelMonitoringReport` فیلد nullable `model_artifact_sha256` دارد.
+- [x] در صورت اتصال `ModelArtifactRegistry`، `ModelMonitor.evaluate()` پیش از محاسبه/ثبت هر Window نسخهٔ مدل را از Registry دریافت و Artifact را Verify می‌کند؛ Digest ثبت‌شده فقط پس از Verify در Report قرار می‌گیرد.
+- [x] CLI پایش تک‌پنجره‌ای و Daemon با گزینهٔ `--model-registry-dir` به Registry وصل شده‌اند.
+- [x] مدل ثبت‌نشده یا Artifact دستکاری‌شده Fail-Closed است؛ CLI پیش از ایجاد Snapshot خاتمه می‌یابد و Daemon فایل CSV ناموفق را در Inbox باقی می‌گذارد.
+- [x] Manifest پردازش Daemon، SHA مدل را در هر Window موفق ثبت می‌کند.
+- [x] اعتبارسنجی مرکزی Report فقط SHA-256 lowercase شصت‌وچهار کاراکتری یا None را می‌پذیرد.
+- [x] SQLite و PostgreSQL در جدول `model_monitoring_snapshots` ستون nullable `model_artifact_sha256` را ذخیره می‌کنند؛ Insert، latest query و monitoring history این مقدار را حفظ و بازیابی می‌کنند.
+- [x] SQLite قدیمی در `SQLiteStore.initialize()` با `ALTER TABLE ... ADD COLUMN` به‌صورت additive به‌روز می‌شود؛ ردیف‌های قدیمی مقدار NULL می‌گیرند.
+- [x] Migration افزایشی Alembic با شناسه `0006_model_artifact_digest` بعد از `0005_online_event_outbox` به زنجیره اضافه شد؛ در صورت وجود ستون، Migration آن را دوباره ایجاد نمی‌کند و Downgrade فقط همین ستون را حذف می‌کند.
+- [x] PostgreSQL Schema، Health Check و migration owner path با ستون جدید همگام شدند.
+- [x] Dashboard read-only مقدار Model Artifact Digest را در تاریخچه نشان می‌دهد.
+- [x] مستندات Model Monitoring، Database Schema، Distributed Worker، گزارش نهایی، README، QA Report، ماتریس ۱۷۱ الزام و معیار تحویل به‌روز شدند.
+
+### تست‌های افزوده/تکمیل‌شده
+
+- [x] ModelMonitor: Digest مدل Verifyشده در report و `to_dict()` ظاهر می‌شود؛ فایل tampered رد می‌شود.
+- [x] CLI: نسخه ثبت‌شده موفق؛ SHA خروجی و SQLite برابر Registry؛ نسخه ثبت‌نشده و فایل tampered پیش از DB write رد می‌شوند.
+- [x] Daemon: SHA ثبت‌شده در SQLite و processed-manifest یکسان؛ مدل ناموجود باعث Retry در Inbox و عدم ذخیره Snapshot می‌شود.
+- [x] SQLite: Digest معتبر در latest/history بازیابی می‌شود؛ Digest نامعتبر رد می‌شود؛ DB قدیمی بدون ستون با حفظ ردیف‌های قبلی مهاجرت می‌کند.
+- [x] Alembic/SQLite: دیتابیس Legacy حاوی جدول قدیمی پایش حفظ می‌شود؛ Upgrade به 0006، Downgrade به 0005 و Upgrade مجدد آزموده می‌شود.
+- [x] PostgreSQL: Digest در Snapshot و latest/history بازیابی می‌شود؛ Migration chain به 0006 می‌رسد؛ Runtime Role migration revision را درست گزارش می‌کند.
+- [x] Dashboard: Digest هر Snapshot در ستون تاریخچه نمایش داده می‌شود و برای Snapshot قدیمی مقدار NULL را نگه می‌دارد.
+
+### Commitهای مهم این فاز
+
+- `27afd809` — اتصال ModelMonitor به Registry و بازگرداندن Digest تأییدشده.
+- `f0cc98a2` — اعتبارسنجی و normalize کردن SHA در Snapshot.
+- `19de83b4`, `484f8017` — ستون Digest در SQLite/PostgreSQL Schema.
+- `09fbce85` — Migration افزایشی 0006.
+- `e2db7b35`, `7a581e4b` — ذخیره/Query Digest در SQLite و PostgreSQL.
+- `c42105ff`, `f8a0d317` — اتصال CLI و Daemon به Registry.
+- `369a07a2`, `81340a4f`, `0488b4bb` — تست ModelMonitor، CLI و Daemon.
+- `7ae5b7f4`, `cef97fc8`, `faa2f8c2`, `253ffea0` — تست Migration، persistence و PostgreSQL.
+- `21e8b05d`, `0ddcacfc`, `848bb2ff` — نمایش Digest در Dashboard و تست.
+- `e66ee4c0`, `9add9583` — سازگاری SQLite قدیمی و Health Check PostgreSQL.
+- `c1847d6d`, `eadda565`, `570ff1ba` — رفع قطعه تکراری Schema PostgreSQL، تکمیل Schema، و اصلاح انتظار Revision در تست Runtime Role.
+- `5d768388`, `620a2a9c`, `fd84d71f`, `bf7cda7c` — راهنماهای Monitoring، Database، Distributed Worker و گزارش نهایی.
+- `c0227e17`, `33d9ce34`, `7696b96f`, `ee94c46b` — Matrix، Acceptance، README و QA Report.
+ 
+### شواهد نهایی CI روی SHA کد/تست
+
+- SHA کد/تست پذیرفته‌شده: `570ff1ba6cf8e474a4f6d383ed073f41ba658b1abf74ec3a08bdca5f37b4d413`.
+- Python CI #51165866693: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **586 passed و 18 skipped**؛ ۱۸ Skip به‌دلیل Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integrationهای مستقل: API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- دو Gate اختصاصی Dataset/PIADE: **79** و **24** تست موفق؛ Coverage برابر **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51165866928: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51165867034 روی همان SHA موفق.
+- SBOM #51165146235 روی SHA کد نزدیک قبلی `eadda565` موفق؛ تغییر بعدی فقط تست Revision و اسناد بود و وابستگی Runtime تغییر نکرد.
+
+### وضعیت باقیماندهٔ Model Lifecycle / Monitoring
+
+- [x] Registry verification به CLI و Daemon متصل شد.
+- [x] SHA مدل در Report، SQLite/PostgreSQL Snapshot، latest/history، Dashboard و Manifest Daemon ثبت می‌شود.
+- [x] Migration افزایشی 0006 و حفظ Snapshotهای قدیمی آزموده شد.
+- [ ] امضای دیجیتال Artifact/Manifest و verification زنجیره اعتماد.
+- [ ] Registry/object storage امن و توزیع‌شده، KMS/Vault/HSM و هماهنگی چندمیزبانه.
+- [ ] rollback/promotion workflow و policy رسمی approval برای مدل جدید.
+- [ ] Scheduler مرکزی چندWorker، Exactly-once در Crash بین DB Commit و Archive Manifest، retention/rotation و Backup/DR.
+- [ ] Alert routing مرکزی، OpenTelemetry/SIEM و Dashboard چندکاربره/RBAC.
+- [ ] Calibration و Holdout مستقل با داده واقعی مجاز.
+
+**مرز امنیتی:** SHA، اتصال بایت‌های یک فایل به یک Window پایش را فراهم می‌کند؛ امضای ناشر، provenance مستقل، سلامت runtime process، کیفیت پیش‌بینی یا صحت اندازه‌گیری حسگر را اثبات نمی‌کند. Registry فعلی محلی و single-filesystem است.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+پس از تکمیل Model Registry → Monitoring lineage، گلوگاه نرم‌افزاری بعدی در ماتریس، **Sensor Trust Scoring** است. پیاده‌سازی کنونی در `detection/trust_score.py` یک heuristic وزن‌دار با hard veto احراز اصالت است و خودش تصریح می‌کند احتمال کالیبره‌شده نیست. کار بعدی باید یک روش reproducible برای انتخاب operating point/وزن/آستانه روی Validation labels مستقل، گزارش Reliability/Calibration metrics و کنترل عدم‌نشت بسازد؛ تا قبل از اجرای داده مجاز واقعی، نتیجه فقط Validation/CI-tested باقی می‌ماند و نباید Calibration میدانی معرفی شود.
+
