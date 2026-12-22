@@ -11,22 +11,24 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def _display(value: Any) -> str:
-    """Render one metadata value as escaped, single-line Markdown text."""
-    if value is None or value == "":
-        return "Not provided"
+def _plain_text(value: Any) -> str:
+    """Convert JSON-compatible metadata to a normalized plain-text value."""
+    if value is None:
+        return ""
     if isinstance(value, bool):
         return "Yes" if value else "No"
     if isinstance(value, (list, tuple)):
-        if not value:
-            return "Not provided"
-        text = "; ".join(_display(item) for item in value)
-    elif isinstance(value, Mapping):
-        text = json.dumps(value, ensure_ascii=False, sort_keys=True)
-    else:
-        text = str(value)
-    text = " ".join(text.replace("\r", " ").replace("\n", " ").split())
-    return html.escape(text, quote=True) or "Not provided"
+        return "; ".join(_plain_text(item) for item in value)
+    if isinstance(value, Mapping):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    text = str(value)
+    return " ".join(text.replace("\r", " ").replace("\n", " ").split())
+
+
+def _display(value: Any) -> str:
+    """Render one metadata value as escaped, single-line Markdown text."""
+    text = _plain_text(value)
+    return html.escape(text, quote=True) if text else "Not provided"
 
 
 def _bullet(metadata: Mapping[str, Any], key: str, label: str) -> str:
