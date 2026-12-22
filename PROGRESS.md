@@ -2229,3 +2229,42 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **مرز علمی:** Report و Manifest یکپارچگی و قابلیت ردیابی Artifactها را بررسی می‌کنند؛ بهبود Accuracy/F1 یا تعمیم مدل را نشان نمی‌دهند. تمام Benchmarkهای این فاز مصنوعی و آموزشی‌اند.
 
+---
+
+## فاز گزارش JSON/Markdown و Manifest برای Cross-Domain و PIADE CLI — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] ماژول مشترک `write_cross_domain_report_bundle()` در `evaluation/artifacts.py` اضافه شد.
+- [x] `iot-integrity cross-domain-evaluate` علاوه بر JSON report، Markdown report و Manifest تولید می‌کند.
+- [x] `iot-integrity piade-evaluate` نیز همان قرارداد خروجی را دارد؛ ورودی raw CSV، اندازه بایت و SHA-256 ثبت می‌شود.
+- [x] Manifest ورودی‌ها، provenance مبدأ/مقصد، sensor mapping، time basis، prediction hash، derived input hashes و SHA-256/size دو گزارش خروجی را ثبت می‌کند؛ خودش را Hash نمی‌کند.
+- [x] Markdown report شامل داده مبدأ/مقصد، Domain/Device/License/Citation، Point/Event metrics، mapping حسگرها، پوشش Scored/Unscored، input hashes و محدودیت‌ها است.
+- [x] برای PIADE، label policy صریحاً «operational impairment, not cybersecurity attack» را حفظ می‌کند.
+- [x] تست‌های `tests/test_cross_domain_evaluation.py` و `tests/test_piade_adapter.py` با Fixture مصنوعی وجود سه فایل و تطبیق SHA-256/byte size ورودی‌ها و خروجی‌ها را Verify می‌کنند.
+- [x] راهنمای Cross-Domain، README، QA Report، معیار تحویل و ماتریس پوشش به‌روز شدند.
+
+### Commitهای این فاز
+
+- `8baca80e` — writer گزارش و Manifest برای Cross-Domain.
+- `802ff849` — اتصال CLI به report bundle برای Cross-Domain و PIADE.
+- `5bed5c99` — تست بسته گزارش Cross-Domain.
+- `a677a6f4` — حفظ Dataset metadata در Manifest.
+- `34f12d95` — import لازم برای Verify مسیرهای Artifact در تست.
+- `3bb37ea2` — تست provenance فایل خام PIADE در Manifest.
+- `9fe8cc2b` — مستندات Cross-Domain.
+- `104c2179` — ماتریس ۱۷۱ الزام.
+- `92caa422` — README.
+- `046ab432` — معیار پذیرش.
+- `d17c8868` — گزارش QA.
+
+### شواهد و مرزهای باز
+
+- [ ] Python CI روی زنجیره نهایی CLI/Test و Synthetic/Robustness Benchmark باید کامل شود؛ PASS تا پایان Run اعلام نمی‌شود.
+- [x] Fixtureهای نرم‌افزاری مسیرهای Cross-Domain/PIADE، ساخت Report/Manifest و Hashهای ورودی/خروجی را کنترل می‌کنند.
+- [ ] فایل خام رسمی PIADE دریافت و از نظر مجوز، DOI/Terms، Schema، واحد، label semantics و نگاشت حسگرها بازبینی نشده است.
+- [ ] هیچ Metric تجربی Cross-Device/Cross-Plant در این فاز تولید نشده؛ نتایج Fixture مصنوعی‌اند.
+- [ ] اجرای PIADE واقعی و Holdout مستقل با داده دارای مجوز، کالیبراسیون، تحلیل خطا و پذیرش میدانی باز است.
+
+**مرز علمی:** Report/Manifest تمامیت فایل و provenance را مستند می‌کنند؛ به‌خودی‌خود صحت برچسب، سازگاری فیزیکی حسگرها یا عملکرد واقعی مدل را اثبات نمی‌کنند.
+
