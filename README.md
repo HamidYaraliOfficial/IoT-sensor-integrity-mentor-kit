@@ -336,7 +336,7 @@ streamlit run dashboard/app.py
 
 
 ### مستندات امنیتی و ماتریس v1.6
-- [Benchmark تکرارپذیر چندSeed و چندLevel](docs/SYNTHETIC_BENCHMARK_GUIDE_FA.md) — شش Detector، Point/Event metrics و Artifactهای CSV/JSON.
+- [Benchmark تکرارپذیر چندSeed و چندLevel](docs/SYNTHETIC_BENCHMARK_GUIDE_FA.md) — شش Detector، Point/Event metrics، Bootstrap CI، Markdown report و Manifest هش‌محور؛ [راهنمای Robustness](docs/ROBUSTNESS_TESTING_FA.md) نیز گزارش و Manifest مستقل برای سناریوهای اختلال دارد.
 - [Workflow اجرای کامل Benchmark مصنوعی](.github/workflows/synthetic-benchmark.yml) — ۳ Seed × ۳ Level × ۶ روش.
 - [ممیزی زنجیره تأمین، SBOM و آسیب‌پذیری وابستگی‌ها](docs/SOFTWARE_SUPPLY_CHAIN_AUDIT_FA.md)
 - [سیاست به‌روزرسانی وابستگی‌ها با Dependabot](docs/DEPENDENCY_UPDATE_POLICY_FA.md) — به‌روزرسانی هفتگی Python و GitHub Actions؛ ادغام خودکار غیرفعال است.
