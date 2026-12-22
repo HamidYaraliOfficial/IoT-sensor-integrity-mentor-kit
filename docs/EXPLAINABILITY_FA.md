@@ -22,6 +22,28 @@ report = permutation_feature_importance(
 print(report[["feature", "importance_mean", "importance_std"]])
 ~~~
 
+## توضیح محلی یک مشاهده
+
+برای توضیح یک نمونه می‌توان هر ویژگی را جداگانه با میانه همان ویژگی در Reference سالم جایگزین کرد و تغییر Score مدل را اندازه گرفت. این روش به Prediction تک‌نمونه‌ای و یک تابع Score عددی نیاز دارد:
+
+~~~python
+from iot_sensor_integrity.explainability import local_feature_ablation
+
+local_report = local_feature_ablation(
+    reference_features=X_healthy_reference,
+    instance=one_observation,
+    # برای مدل طبقه‌بندی: model.predict_proba(frame)[:, 1]
+    predict_score_fn=lambda frame: model.predict_proba(frame)[:, 1],
+)
+print(local_report[
+    ["feature", "observed_value", "reference_median", "score_change"]
+])
+~~~
+
+`score_change` برابر Score اصلی منهای Score پس از جایگزینی همان ویژگی با میانه مرجع است. مقدار مثبت یعنی مقدار مشاهده‌شده Score را نسبت به جایگزین مرجع بالاتر برده و مقدار منفی یعنی آن را پایین‌تر برده است. ستون `absolute_score_change` برای مرتب‌سازی شدت تغییر استفاده می‌شود.
+
+این توضیح‌گر فقط ویژگی‌های عددی را می‌پذیرد، مرجع سالم را تغییر نمی‌دهد و هیچ Label یا Ground Truthای را وارد Prediction نمی‌کند. جایگزینی تک‌ویژگی ممکن است نمونه‌ای خارج از توزیع یا ترکیب فیزیکی نامعتبر بسازد؛ هم‌بستگی و تعامل بین ویژگی‌ها را مدل نمی‌کند و نتیجه additive یا causal نیست. این روش SHAP/Shapley value محسوب نمی‌شود و جایگزین اعتبارسنجی دامنه‌ای یا Counterfactual معتبر نیست.
+
 ## توضیح گروهی برای حسگرها
 
 برای داده چندحسگری می‌توان group_labels را برابر sensor_id قرار داد. در این حالت هر ویژگی فقط درون همان حسگر جابه‌جا می‌شود؛ اختلاف مقیاس پایه‌ای حسگرها به‌صورت مصنوعی در هم مخلوط نمی‌شود. این حالت رابطه ویژگی با برچسب را درون گروه می‌سنجد و می‌تواند از تفسیر گمراه‌کننده‌ای که صرفاً هویت حسگر را منعکس می‌کند، جلوگیری کند.
@@ -43,6 +65,6 @@ print(report[["feature", "importance_mean", "importance_std"]])
 
 ## مرز علمی
 
-Permutation importance یک وابستگی مدل به ویژگی را اندازه می‌گیرد؛ اثر علّی، توضیح محلی هر نمونه یا SHAP value نیست. اگر نیاز به SHAP، توضیح محلی، counterfactual و ارزیابی وفاداری توضیح باشد، آن‌ها باید جداگانه اضافه و اعتبارسنجی شوند. این ماژول از SHAP استفاده نمی‌کند و ادعای معادل‌بودن ندارد.
+Permutation importance یک وابستگی مدل به ویژگی را در مجموعه ارزیابی می‌سنجد؛ توضیح محلی نیز در تابع `local_feature_ablation` با perturbation تک‌ویژگی ارائه شده است. هیچ‌یک اثر علّی یا SHAP value نیستند. SHAP/Shapley، Counterfactual با قیود فیزیکی و benchmark وفاداری توضیح همچنان مستقل از این دو روش‌اند.
 
 </div>
