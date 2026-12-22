@@ -118,6 +118,7 @@ flowchart RL
 - [راهنمای تحلیل آماری، Bootstrap CI و مقایسه زوجی](docs/STATISTICAL_ANALYSIS_FA.md)
 - [پروتکل طراحی و ارزیابی آزمایش](docs/evaluation_protocol_fa.md)
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
+- [رجیستری Immutable دیتاست](docs/datasets/dataset_profiles_fa.md#۶-ثبت-نسخه-immutable-و-کنترل-یکپارچگی): ثبت نسخه با SHA-256، Metadata منشأ/License، و فرمان‌های register/list/show/verify.
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
 - [شروع سریع](QUICKSTART_FA.md)
 - [نقشه پیشرفت و اقلام باقی‌مانده](PROGRESS.md)
