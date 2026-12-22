@@ -368,6 +368,7 @@ streamlit run dashboard/app.py
 - [راهنمای API دریافت داده دستگاه با HMAC](docs/AUTHENTICATED_INGESTION_API_FA.md)
 - [رجیستری نسخه و یکپارچگی Artifact مدل](docs/MODEL_REGISTRY_FA.md)
 - [پایش Drift و کیفیت عملیاتی مدل](docs/MODEL_MONITORING_FA.md)
+- فرمان یک‌باراجرای پایش: `iot-integrity-model-monitor --model-name sensor-detector --model-version 1.0.0 --reference-csv ./reference.csv --window-csv ./window.csv --sqlite-path ./data/monitoring.sqlite3`؛ فایل Reference فقط ویژگی‌های سالم دارد و فایل Window شامل همان ویژگی‌ها به‌علاوهٔ `prediction`، `inference_latency_ms` و `true_label` اختیاری است. می‌توان از `--postgres` با `IOT_POSTGRES_URL` یا `--fail-on-alert` استفاده کرد. این ابزار یک پنجره را پردازش می‌کند و Scheduler دائمی نیست. جزئیات و CSV schema در راهنمای بالا آمده است.
 - [سناریوهای محیطی و خرابی حسگر](docs/ENVIRONMENTAL_SCENARIOS_FA.md)
 - [پیاده‌سازی API](src/iot_sensor_integrity/api/app.py)
 - [تست‌های API و Redis/PostgreSQL واقعی](tests/integration/test_ingestion_api.py)
