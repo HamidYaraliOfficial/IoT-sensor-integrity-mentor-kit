@@ -85,8 +85,8 @@
 | ۶۳ | جلوگیری از Leakage | Partial | feature validation و guides | group split و tests برای overlap/ground truth |
 | ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
 | ۶۵ | Point/Event evaluation | Partial | event metrics و handbook | آزمون تطبیق رخداد، tolerance و matching rule |
-| ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline + robustness measured | شش Detector با Calibration ثابت؛ سه Seed × سه Level؛ Point/Event؛ هفت سناریوی Robustness (Noise/Missingness/Drift/Spike)؛ Hash ورودی/اغتشاش و عدم‌نشت Ground Truth | F1 پایه، حساسیت آستانه، ablation، uncertainty، ML/DL و داده واقعی لازم‌اند |
-| ۶۷ | گزارش نهایی آزمایش | Partial / reference-project automated reporting implemented | `run_reference_project()` خروجی `evaluation_report.json`، `evaluation_report.md` و `run_manifest.json` شامل SHA-256/size برای Dataset، Metadata، Predictions، گزارش‌ها و SQLite تولید می‌کند؛ `tests/test_reference_project.py` تمام Hashها را Verify می‌کند | گزارش واحد و خودکار برای همه مسیرهای Benchmark، Robustness و Cross-Domain و تحلیل آماری چندSeed هنوز باید به همین قرارداد متصل شود |
+| ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline + robustness measured and reportable | شش Detector با Calibration ثابت؛ ۱۰ Seed × ۳ Level؛ Point/Event؛ Bootstrap CI و ۶۰ مقایسه زوجی؛ هفت سناریوی Robustness با ۱۰ Seed × ۳ Level؛ Hash دیتاست/اغتشاش، گزارش Markdown و Manifest هش‌محور برای هر دو Benchmark و CI validator مستقل | Synthetic-only؛ F1 پایه و هشدار کاذب، حساسیت آستانه، ablation، uncertainty، ML/DL و داده واقعی مستقل برای ادعای علمی/میدانی لازم‌اند |
+| ۶۷ | گزارش نهایی آزمایش | Partial / automated JSON + Markdown + manifest for reference, synthetic benchmark and robustness | پروژه مرجع: JSON/Markdown report و Manifest برای Dataset/Metadata/Predictions/SQLite؛ Benchmark: `benchmark_summary.json`, `benchmark_report.md`, `benchmark_manifest.json`؛ Robustness: `robustness_summary.json`, `robustness_report.md`, `robustness_manifest.json`؛ آزمون‌ها Hash و byte size Artifactها را Verify می‌کنند؛ Workflow Benchmark نیز Manifestها را مجدداً اعتبارسنجی می‌کند | Cross-Domain/PIADE و کل مسیرهای آموزشی/تیمی هنوز report contract یکسان ندارند؛ داده واقعی مجاز و تحلیل نتایج مستقل باقی است |
 | ۶۸ | جست‌وجوی منابع معتبر | Partial | منابع و Research Guide | مرور نظام‌مند با تاریخ/DOI/کیفیت منبع |
 | ۶۹ | اطلاعات کامل هر مقاله | Partial | Bib و references | DOI، venue، سال، dataset و limitation برای هر مقاله |
 | ۷۰ | مدیریت منابع | Partial | bib files | تکمیل citation keys و cross-reference با متن |
@@ -557,4 +557,14 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 کد اجرایی آخرین بار روی SHA `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab` با Python CI `51126502932` آزموده شد: ۷/۷ Job موفق؛ Python 3.11 و 3.12 هرکدام 567 passed و 18 skipped؛ API/OIDC 62، PostgreSQL 26، Redis 12، MQTT 23 و TimescaleDB 15 تست موفق؛ Ruff موفق. Clean OS `51126502959` چهار Runner و Gitleaks `51126503066` موفق بودند. Commitهای پس از این SHA در این فاز مستنداتی‌اند و به‌عنوان تغییر کد آزموده‌شده گزارش نمی‌شوند.
 
 **نتیجه ممیزی این دامنه:** پیاده‌سازی نرم‌افزاری Device HMAC، OIDC/RBAC، MQTT Bridge mTLS، Prometheus Bearer و آزمون CI مربوطه مستند و قابل ردیابی‌اند. این نتیجه به معنی بسته‌شدن موانع Production/PKI/IdP/SIEM/HA یا HIL نیست.
+
+## تکمیل گزارش‌سازی بازتولیدپذیر Benchmark و Robustness — ۲۲ دسامبر ۲۰۲۶
+
+| مسیر | خروجی‌های جدید | کنترل یکپارچگی |
+|---|---|---|
+| Synthetic multi-seed benchmark | `benchmark_report.md`, `benchmark_manifest.json` در کنار Run/Aggregate/Pairwise CSV و Summary JSON | ثبت SHA-256 و byte size برای Run CSV، Aggregate CSV، Pairwise CSV، Summary JSON و Markdown report؛ شامل hash دیتاست‌ها و Detector configuration |
+| Robustness benchmark | `robustness_report.md`, `robustness_manifest.json` در کنار Run/Aggregate CSV و Summary JSON | ثبت SHA-256 و byte size برای Run/Aggregate CSV، Summary JSON و Markdown report؛ شامل hash دیتاست‌ها و Perturbation fingerprintها |
+| CI workflow | `.github/workflows/synthetic-benchmark.yml` | کنترل وجود Report/Manifest، برابری سیاست Ground Truth، hashهای ورودی و محاسبه مجدد SHA-256/byte size تمام Artifactها |
+
+تست‌های `tests/test_synthetic_benchmark.py` و `tests/test_robustness_benchmark.py` علاوه بر خروجی‌های قبلی، Report/Manifest و صحت byte-level hashها را بررسی می‌کنند. این قابلیت فقط بازتولیدپذیری و زنجیره نگهداری Artifact را تقویت می‌کند؛ داده و نتایج هنوز مصنوعی‌اند و اثبات عملکرد میدانی نیستند. شواهد نهایی CI مربوط به SHA کد و Workflow پس از تکمیل اجرای فعلی ثبت می‌شود.
 
