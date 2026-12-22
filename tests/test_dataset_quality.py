@@ -204,3 +204,12 @@ def test_missing_token_configuration_is_case_insensitive(tmp_path):
     )
     assert report["missing_values"]["value"]["missing_count"] == 2
     assert report["status"] == "pass"
+
+
+def test_expected_columns_reject_names_that_duplicate_after_trimming(tmp_path):
+    source = _write_csv(tmp_path, "sensor,value\\ns1,1.0\\n")
+    with pytest.raises(ValueError, match="unique non-empty strings"):
+        profile_csv_dataset(
+            source,
+            expected_columns=["sensor", " sensor "],
+        )
