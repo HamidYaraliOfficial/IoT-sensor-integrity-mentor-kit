@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
+from iot_sensor_integrity.registry.dataset_card import render_dataset_card
 from iot_sensor_integrity.registry.dataset_registry import DatasetArtifactRegistry
 
 
@@ -42,6 +44,20 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--registry", type=Path, required=True)
     verify.add_argument("--dataset-id", required=True)
     verify.add_argument("--version", required=True)
+
+    card = commands.add_parser(
+        "card",
+        help="export a draft Dataset Card from registered metadata",
+    )
+    card.add_argument("--registry", type=Path, required=True)
+    card.add_argument("--dataset-id", required=True)
+    card.add_argument("--version", required=True)
+    card.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="new Markdown output path; existing files are never overwritten",
+    )
 
     return parser
 
@@ -86,6 +102,26 @@ def main(argv: list[str] | None = None) -> int:
         record = registry.get(args.dataset_id, args.version)
         if args.command == "show":
             _emit({"status": "ok", "dataset": record})
+            return 0
+
+        if args.command == "card":
+            if not registry.verify(args.dataset_id, args.version):
+                raise ValueError("registered dataset failed checksum verification")
+            markdown = render_dataset_card(record)
+            output = args.output.expanduser().resolve()
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8", newline="\\n") as stream:
+                stream.write(markdown)
+            _emit(
+                {
+                    "status": "card_exported",
+                    "output": str(output),
+                    "sha256": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
+                    "size_bytes": len(markdown.encode("utf-8")),
+                    "dataset_id": args.dataset_id,
+                    "version": args.version,
+                }
+            )
             return 0
 
         verified = registry.verify(args.dataset_id, args.version)
