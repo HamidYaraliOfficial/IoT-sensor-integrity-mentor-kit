@@ -350,7 +350,38 @@ Token باید Role مجاز (پیش‌فرض `administrator`) و Scope دقیق
 
 علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
-## ۱۱. چک‌لیست Production Readiness
+## ۱۱. مسیرهای تکمیلی احراز هویت: MQTT و Prometheus
+
+دو مسیر مستقل دیگر نیز در مخزن وجود دارند. این‌ها نباید با HMAC دستگاه یا OIDC کاربران یکی فرض شوند.
+
+### ۱۱-۱. احراز هویت MQTT Bridge با mTLS
+
+پیاده‌سازی در `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` قرار دارد:
+
+- `IOT_MQTT_CA_CERTFILE`: فایل CA برای اعتبارسنجی گواهی Broker.
+- `IOT_MQTT_CLIENT_CERTFILE`: گواهی هویت خود فرایند Bridge.
+- `IOT_MQTT_CLIENT_KEYFILE`: کلید خصوصی متناظر با گواهی Bridge.
+- Bridge با MQTT 5 متصل می‌شود، از گواهی Broker اعتبارسنجی‌شده استفاده می‌کند و `tls_insecure_set(False)` را اعمال می‌کند؛ فایل‌های گواهی/کلید ناموجود در تنظیمات رد می‌شوند.
+- این mTLS هویت **Bridge به Broker** را ثابت می‌کند؛ به‌تنهایی احراز هویت گواهی همه حسگرهای منتشرکننده را انجام نمی‌دهد. Broker عملیاتی باید mTLS دستگاه‌ها و ACL محدودکننده Topic برای هر Device را جداگانه اعمال کند.
+- پیام دستگاه همان پنج مقدار HMAC را در MQTT 5 User Properties حمل می‌کند. Bridge شناسه Topic را با `X-Device-ID` تطبیق می‌دهد و بایت‌های payload و metadata امضا را بدون بازسازی به `POST /api/v1/measurements` می‌فرستد؛ API همان HMAC، Timestamp، Nonce و Replay Guard را دوباره بررسی می‌کند.
+
+آزمون‌ها: `tests/test_mqtt_bridge.py` و Job مستقل `mqtt-bridge` در CI. Job مربوطه هویت‌های mTLS موقت و Broker آزمایشی Mosquitto با ACL را ایجاد می‌کند. این آزمون، استقرار CA/Broker/ACL واقعی یا پذیرش Gateway فیزیکی را اثبات نمی‌کند.
+
+### ۱۱-۲. Bearer Authentication در Prometheus Exporter
+
+پیاده‌سازی مستقل در `src/iot_sensor_integrity/ingestion/prometheus_exporter.py` است و OIDC API را فراخوانی نمی‌کند:
+
+- `IOT_METRICS_BIND_HOST` به‌صورت پیش‌فرض `127.0.0.1` است؛ در حالت Loopback، Token می‌تواند تنظیم نشود.
+- برای Bind غیرمحلی، `IOT_METRICS_BEARER_TOKEN` الزامی است و باید حداقل ۳۲ نویسه داشته باشد.
+- در صورت تنظیم Token، هر دو Endpoint یعنی `GET /metrics` و `GET /healthz` هدر `Authorization: Bearer ...` می‌خواهند.
+- مقایسه Token با `hmac.compare_digest()` انجام می‌شود؛ مقدار Token در Log یا پاسخ HTTP نوشته نمی‌شود.
+- این Token نه OIDC Access Token است و نه Secret دستگاه. Bearer Token به‌تنهایی ترافیک را رمزنگاری نمی‌کند؛ برای Scrape از میزبان دیگر باید شبکه خصوصی یا Reverse Proxy دارای TLS استفاده شود و Secret در سمت Prometheus از Secret Store خوانده شود.
+
+آزمون‌ها: `tests/test_prometheus_exporter.py`، شامل سیاست Bind، حداقل طول Token، پاسخ 401، دسترسی مجاز به metrics/health و عدم افشای Token.
+
+مرجع عملیات: `docs/DISTRIBUTED_ONLINE_WORKER_FA.md`. جدول همه Credentialها و مرزهای اعتماد در `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` آمده است.
+
+## ۱۲. چک‌لیست Production Readiness
 
 - TLS اجباری و بررسی گواهی در همه اتصال‌ها؛ خود FastAPI در این مخزن TLS termination ندارد.
 - در Production، `IOT_OIDC_ISSUER` و `IOT_OIDC_JWKS_URL` باید HTTPS باشند؛ Issuer، Audience و JWKS باید هر سه با هم تنظیم شوند و Access Token باید Scope `models:read` داشته باشد.
@@ -366,6 +397,6 @@ Token باید Role مجاز (پیش‌فرض `administrator`) و Scope دقیق
 
 برای اجرای مرحله‌ای چرخش و ابطال کلید در محیط عملیاتی، محدودیت Refresh هر Worker و روش واکنش به افشای Secret، [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) را دنبال کنید.
 
-**جمع‌بندی:** مسیر دستگاه از Credential اختصاصی و HMAC درخواست‌محور استفاده می‌کند؛ Secret می‌تواند از Environment یا فایل Secret خوانده شود، Replay با Memory یا Redis کنترل می‌شود و داده پس از احراز هویت اعتبارسنجی و با Audit ذخیره می‌شود. مسیر انسانی یک Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope `models:read` اعتبارسنجی می‌کند. API هیچ Password، Login، MFA، Access/Refresh Token یا حساب کاربری صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، KMS/Vault/HSM، چرخش و ابطال متمرکز چند Worker/Host، Runbook و Audit عملیاتی، Rate Limiting، Redis Failover، ACL/TLS/Persistence و مانیتورینگ/آزمون بار لازم است.
+**جمع‌بندی:** مسیر دستگاه از HMAC درخواست‌محور و Replay/Rate Limit مشترک استفاده می‌کند؛ مسیر انسانی Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope اعتبارسنجی می‌کند؛ MQTT Bridge برای اتصال خود به Broker از mTLS و برای payload دستگاه از همان HMAC استفاده می‌کند؛ Prometheus Exporter نیز Bearer Token مستقل و محدود به endpointهای مانیتورینگ دارد. API هیچ Password، Login، MFA یا Access/Refresh Token صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، KMS/Vault/HSM، چرخش و ابطال متمرکز چند Worker/Host، PKI و ACL واقعی Broker، Redis HA/Failover، SIEM/WORM و مانیتورینگ/آزمون بار لازم است.
 
 </div>
