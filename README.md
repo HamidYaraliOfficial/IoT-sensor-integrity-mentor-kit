@@ -51,8 +51,11 @@ iot-integrity generate --samples 1000 --seed 42 \
 
 ```bash
 iot-integrity evaluate data/generated/sensor_data.csv \
-  --sensor-id temperature-01 --threshold 3.5
+  --sensor-id temperature-01 --threshold 3.5 \
+  --output reports/temperature-01-point-report.json
 ```
+
+این فرمان سه خروجی کنار هم می‌سازد: JSON report، Markdown report و Manifest شامل SHA-256/اندازه بایت CSV ورودی و هر دو گزارش. جزئیات و روش Verify مستقل در [راهنمای گزارش Point-Level](docs/POINT_EVALUATION_REPORT_BUNDLE_FA.md) آمده است. این ارزیابی Point-Level است و معیارهای Event-Level را محاسبه نمی‌کند.
 
 ## نقشه مفهومی پروژه
 
