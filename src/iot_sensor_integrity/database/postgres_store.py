@@ -124,6 +124,13 @@ class PostgresStore:
                         AND to_regclass('public.online_stream_states') IS NOT NULL
                         AND to_regclass('public.online_stream_events') IS NOT NULL
                         AND to_regclass('public.online_event_outbox') IS NOT NULL
+                        AND EXISTS (
+                            SELECT 1
+                            FROM information_schema.columns
+                            WHERE table_schema = current_schema()
+                              AND table_name = 'model_monitoring_snapshots'
+                              AND column_name = 'model_artifact_sha256'
+                        )
                     """
                 )
             ).scalar_one()
