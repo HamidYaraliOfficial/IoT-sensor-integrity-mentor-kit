@@ -206,9 +206,9 @@ def load_registered_sensor_trust_policy(
         raise ValueError("registered trust policy artifact cannot be inspected") from exc
     if actual_size != expected_size:
         raise ValueError("registered trust policy artifact size differs from Registry metadata")
-    if not registry.verify(model_name, version):
-        raise ValueError(f"registered trust policy {model_name}@{version} failed SHA-256 verification")
-
+    # Verify the exact immutable record read above against the bytes read below.
+    # Avoid a second Registry index read that could observe a different version
+    # during a concurrent administrative mutation.
     try:
         with artifact.open("rb") as stream:
             payload = stream.read(_MAX_POLICY_BYTES + 1)
