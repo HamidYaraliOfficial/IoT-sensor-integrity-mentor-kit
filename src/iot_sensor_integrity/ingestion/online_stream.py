@@ -13,14 +13,12 @@ from concurrent.futures import Future
 from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
-import numpy as np
 
 from iot_sensor_integrity.database.online_stream_records import (
     OnlineStreamSequenceConflictError,
     OnlineStreamStateConflictError,
 )
 from iot_sensor_integrity.detection.online import (
-    OnlineDetectionResult,
     OnlineDetectorConfig,
     OnlineSensorIntegrityMonitor,
 )
@@ -127,7 +125,12 @@ class OnlineStreamProcessor:
     def _validate_event(event: OnlineStreamEvent) -> None:
         if not isinstance(event, OnlineStreamEvent):
             raise TypeError("event must be an OnlineStreamEvent")
-        if not event.device_id.strip() or not event.sensor_id.strip():
+        if (
+            not isinstance(event.device_id, str)
+            or not isinstance(event.sensor_id, str)
+            or not event.device_id.strip()
+            or not event.sensor_id.strip()
+        ):
             raise ValueError("device_id and sensor_id must be non-empty")
         if (
             isinstance(event.sequence_number, bool)
