@@ -352,3 +352,32 @@ Synthetic/Robustness Benchmark #51152954789 به‌طور مستقل روی SHA 
 
 **مرز امنیتی و عملیاتی:** Digest به پنجره پایش هویت بایت‌های Artifact ثبت‌شده را متصل می‌کند؛ امضای دیجیتال، منشأ ناشر، صحت مدل، کیفیت پیش‌بینی یا ایمنی Host/Registry محلی را اثبات نمی‌کند. Registry فعلی محلی و single-filesystem است؛ KMS/Vault/HSM، signed artifacts، trusted remote storage و هماهنگی چندمیزبانه باز هستند.
 
+## پذیرش کالیبراسیون گروه‌محور Sensor Trust — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و مرزهای روش
+
+- `detection/trust_score.py` بدون تغییر معنایی باقی مانده است: امتیاز پایه یک Heuristic قابل‌توضیح است، نه احتمال فیزیکی.
+- `detection/trust_calibration.py` چهار Split مستقل را اجباری می‌کند: Weight-Fit، Calibration، Operating و Holdout.
+- وزن چهار مؤلفه freshness، signal quality، physical consistency و history reliability فقط روی Weight-Fit و با Youden J انتخاب می‌شود؛ سهم Authentication ثابت است و شکست اصالت Hard Veto غیرقابل‌Override باقی می‌ماند.
+- نگاشت Platt فقط از Calibration Split Fit می‌شود؛ شیب غیرمنفی است.
+- آستانه فقط روی Operating Split و تحت `max_false_accept_rate` و `min_trusted_recall` انتخاب می‌شود؛ نبود آستانه شدنی Fail-Closed است.
+- هر Split حداقل ۸ ردیف، دو نمونه از هر کلاس و دو Group مستقل لازم دارد. شناسه گروه حسگر/دستگاه/Session بین هر چهار Split باید disjoint باشد.
+- Holdout فقط برای Brier، Log Loss، ECE، MCE، Reliability Bins و Decision Metrics استفاده می‌شود. Baseline Brier از شیوع کلاس در Calibration ساخته می‌شود؛ Labelهای Holdout برای تنظیم آن استفاده نمی‌شوند.
+- Policy قابل‌سریال‌سازی است و Sample/Group Counts، Operating Metrics، Calibration Prevalence و Holdout Metrics را ثبت می‌کند. API پیش‌بینی به Label دسترسی ندارد.
+- تست ضدنشت، Labelهای Holdout را تغییر می‌دهد و ثابت می‌کند وزن‌ها، Platt و Threshold ثابت می‌مانند؛ فقط گزارش Holdout تغییر می‌کند.
+
+### شواهد قطعی CI
+
+- SHA کد/تست: `e14d6d8f4ba268033ead067b3bbc8b44620cae472ea37537396d7c20422b9825`.
+- Python CI #51176400710: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۵۹۷ passed و ۱۸ skipped**.
+- API/OIDC: **۶۲**؛ PostgreSQL: **۲۶**؛ Redis: **۱۲**؛ MQTT Bridge: **۲۳**؛ TimescaleDB: **۱۵** تست موفق.
+- Dataset/PIADE Gateها: **۷۹** و **۲۴** تست موفق؛ Coverage به‌ترتیب **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51176400416: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51176400652 روی همان SHA موفق.
+- SBOM #51176369064 روی SHA `72088ad30f35f8e7f35703519964c093b484c5db4a4e1d4c09ef3941ea2a2535` موفق؛ از آن Commit تا کد پذیرفته‌شده، وابستگی Runtime جدیدی اضافه نشده است.
+
+### محدودیت اعتبار علمی
+
+این CI فقط صحت پیاده‌سازی، جداسازی Splitها، رفتار الگوریتم، حفظ Hard Veto و گزارش Metricها را روی داده‌های آزمون تأیید می‌کند. هنوز Dataset فیزیکی دارای مجوز، Ground Truth مستقل تأییدشده، Cross-Device/Cross-Time Holdout واقعی، confidence interval و مطالعه موردی Plant اجرا نشده‌اند. Platt/ECE فقط احتمال Label عملیاتی ورودی را می‌سنجند؛ نه صحت فیزیکی حسگر، اصالت منبع داده یا تضمین Integrity.
+
