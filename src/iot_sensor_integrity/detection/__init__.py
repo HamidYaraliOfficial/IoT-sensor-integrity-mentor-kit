@@ -16,6 +16,12 @@ from .statistical import (
     detect_reference_zscore,
     detect_robust_zscore,
 )
+from .trust_calibration import (
+    CalibratedSensorTrustPolicy,
+    fit_calibrated_sensor_trust_policy,
+    predict_sensor_trust_policy,
+)
+from .trust_score import TrustScoreWeights, compute_sensor_trust_score
 
 __all__ = [
     "DriftConfig",
@@ -34,4 +40,9 @@ __all__ = [
     "detect_robust_zscore",
     "detect_rate_of_change",
     "detect_reference_zscore",
+    "TrustScoreWeights",
+    "compute_sensor_trust_score",
+    "CalibratedSensorTrustPolicy",
+    "fit_calibrated_sensor_trust_policy",
+    "predict_sensor_trust_policy",
 ]
