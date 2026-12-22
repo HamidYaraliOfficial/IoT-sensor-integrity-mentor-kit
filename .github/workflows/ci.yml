@@ -74,6 +74,14 @@ jobs:
           src/iot_sensor_integrity/registry/dataset_quality.py
           src/iot_sensor_integrity/registry/dataset_card.py
           src/iot_sensor_integrity/registry/dataset_cli.py
+      - name: Static security analysis for Dataset Registry modules
+        run: >-
+          bandit
+          --quiet
+          --recursive
+          --severity-level medium
+          --confidence-level medium
+          src/iot_sensor_integrity/registry
       - name: Lint
         run: ruff check src tests
 
