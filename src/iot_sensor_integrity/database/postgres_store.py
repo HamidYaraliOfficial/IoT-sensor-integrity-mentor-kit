@@ -17,7 +17,6 @@ import pandas as pd
 
 from .monitoring_records import normalize_monitoring_report
 from .online_stream_records import (
-    OnlineStreamSequenceConflictError,
     OnlineStreamStateConflictError,
     decode_online_stream_event,
     decode_online_stream_state,
