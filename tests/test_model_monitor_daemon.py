@@ -151,6 +151,7 @@ def test_daemon_keeps_invalid_windows_in_inbox_for_retry(tmp_path: Path) -> None
     assert invalid.exists()
     assert list(archive.glob("*.csv")) == []
     store = SQLiteStore(database)
+    store.initialize()
     try:
         assert store.monitoring_count() == 0
     finally:
