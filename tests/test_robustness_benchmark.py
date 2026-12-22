@@ -172,6 +172,7 @@ def test_robustness_benchmark_writes_deterministic_point_and_event_reports(
     assert "Ground-truth isolation" in report_markdown
     assert "Aggregate results" in report_markdown
     assert "Perturbation fingerprints" in report_markdown
+    assert "Perturbation scenario configuration" in report_markdown
 
     manifest = json.loads(
         (tmp_path / "first" / "robustness_manifest.json").read_text(encoding="utf-8")
@@ -180,6 +181,7 @@ def test_robustness_benchmark_writes_deterministic_point_and_event_reports(
     assert manifest["manifest_self_hash"] is None
     assert manifest["dataset_sha256"] == first["dataset_sha256"]
     assert manifest["perturbation_sha256"] == first["perturbation_sha256"]
+    assert manifest["run_configuration"]["scenario_configurations"] == first["scenario_configurations"]
     assert set(manifest["artifacts"]) == {
         "runs_csv",
         "aggregates_csv",
