@@ -8,6 +8,7 @@ import os
 import socket
 import threading
 import time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.parse import urlsplit
@@ -73,6 +74,7 @@ def _collect_online_metrics() -> dict[str, Any]:
             "redis_consumer_group_exists": queue_status.get("consumer_group_exists"),
             "redis_dead_letter_entries": queue_status["dead_letter_entries"],
             "redis_stream_capacity": queue_status["max_stream_length"],
+            "model_monitoring_reports": store.latest_monitoring_reports(limit=100),
         }
     finally:
         if client is not None:
@@ -149,6 +151,145 @@ def render_prometheus_metrics(
             "Whether the configured Redis consumer group exists.",
             1 if group_exists else 0,
         )
+
+    model_reports = snapshot.get("model_monitoring_reports", [])
+    alert_categories = {
+        "missing_rate",
+        "feature_drift",
+        "anomaly_rate",
+        "inference_latency_p95",
+    }
+    labelled_metric_names = {
+        "precision",
+        "recall",
+        "f1",
+        "accuracy",
+        "specificity",
+        "false_positive_rate",
+        "balanced_accuracy",
+    }
+
+    def escape_label(value: Any) -> str:
+        return (
+            str(value)
+            .replace("\\\\", "\\\\\\\\")
+            .replace('"', '\\"')
+            .replace("\\n", "\\\\n")
+        )
+
+    for report in model_reports:
+        model_name = escape_label(report["model_name"])
+        model_version = escape_label(report["model_version"])
+        model_labels = f'model_name="{model_name}",model_version="{model_version}"'
+        gauge(
+            "iot_model_monitor_latest_sample_count",
+            "Sample count in the latest persisted monitoring window.",
+            report["sample_count"],
+            model_labels,
+        )
+        gauge(
+            "iot_model_monitor_latest_anomaly_rate",
+            "Positive prediction rate in the latest persisted monitoring window.",
+            report["anomaly_rate"],
+            model_labels,
+        )
+        gauge(
+            "iot_model_monitor_latest_latency_p50_ms",
+            "p50 inference latency in milliseconds in the latest monitoring window.",
+            report["latency_p50_ms"],
+            model_labels,
+        )
+        gauge(
+            "iot_model_monitor_latest_latency_p95_ms",
+            "p95 inference latency in milliseconds in the latest monitoring window.",
+            report["latency_p95_ms"],
+            model_labels,
+        )
+        observed_at = datetime.fromisoformat(
+            str(report["observed_at"]).replace("Z", "+00:00")
+        )
+        gauge(
+            "iot_model_monitor_latest_snapshot_age_seconds",
+            "Age of the latest persisted monitoring window.",
+            max(0.0, time.time() - observed_at.timestamp()),
+            model_labels,
+        )
+
+        missing_values = [
+            float(value)
+            for value in report.get("missing_rates", {}).values()
+            if isinstance(value, (int, float)) and not isinstance(value, bool)
+        ]
+        gauge(
+            "iot_model_monitor_mean_missing_rate",
+            "Mean feature missing rate in the latest monitoring window.",
+            sum(missing_values) / len(missing_values) if missing_values else 0,
+            model_labels,
+        )
+        gauge(
+            "iot_model_monitor_mean_missing_rate_available",
+            "Whether the latest monitoring window contains feature missing-rate values.",
+            1 if missing_values else 0,
+            model_labels,
+        )
+
+        psi_values = [
+            float(value)
+            for value in report.get("psi_by_feature", {}).values()
+            if isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and value >= 0
+        ]
+        gauge(
+            "iot_model_monitor_max_feature_psi",
+            "Maximum feature PSI in the latest monitoring window.",
+            max(psi_values) if psi_values else 0,
+            model_labels,
+        )
+        gauge(
+            "iot_model_monitor_max_feature_psi_available",
+            "Whether a finite feature PSI value is available in the latest monitoring window.",
+            1 if psi_values else 0,
+            model_labels,
+        )
+
+        alerts = report.get("alerts", [])
+        gauge(
+            "iot_model_monitor_active_alerts",
+            "Number of active alerts in the latest monitoring window.",
+            len(alerts),
+            model_labels,
+        )
+        categories: dict[str, int] = {}
+        for alert in alerts:
+            category = str(alert).split(":", 1)[0]
+            category = category if category in alert_categories else "other"
+            categories[category] = categories.get(category, 0) + 1
+        for category in sorted(alert_categories | {"other"}):
+            gauge(
+                "iot_model_monitor_alerts_by_category",
+                "Active alerts by fixed alert category in the latest monitoring window.",
+                categories.get(category, 0),
+                f'{model_labels},category="{category}"',
+            )
+
+        labelled = report.get("labelled_metrics")
+        if isinstance(labelled, dict):
+            for metric_name in sorted(labelled_metric_names):
+                value = labelled.get(metric_name)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    gauge(
+                        f"iot_model_monitor_labelled_{metric_name}",
+                        f"Latest trusted labelled quality metric: {metric_name}.",
+                        value,
+                        model_labels,
+                    )
+
+    gauge(
+        "iot_model_monitor_versions_exported",
+        "Number of latest model-version monitoring snapshots included in this scrape.",
+        len(model_reports),
+    )
 
     gauge(
         "iot_online_exporter_scrape_success",
