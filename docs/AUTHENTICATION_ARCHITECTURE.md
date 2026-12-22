@@ -20,7 +20,8 @@ The implementation does not provide a local password database, login page, accou
 | `POST /api/v1/measurements` | Device or trusted gateway | HMAC-SHA256, timestamp, nonce, shared replay protection, and per-device rate limit |
 | `GET /api/v1/admin/models` | Human user | OIDC/JWT validation, configured role allowlist, and `models:read` scope |
 | `POST /api/v1/admin/device-keys/reload` | Device-key administrator | OIDC/JWT validation, configured administration role, and `device-keys:rotate` scope |
-| `GET /healthz` | Operator / health probe | No user authentication; reports service, storage, replay-guard, and rate-limiter health |
+| `GET /healthz` | Operator / health probe | No user authentication on the FastAPI ingestion API; reports service, storage, replay-guard, and rate-limiter health |
+| `GET /metrics`, `GET /healthz` on the standalone Prometheus exporter | Prometheus scraper / monitoring operator | Optional Bearer token on loopback; mandatory Bearer token of at least 32 characters on non-loopback binds; both routes are protected when a token is configured |
 
 The endpoint wiring is in `src/iot_sensor_integrity/api/app.py::create_app`.
 
@@ -228,6 +229,10 @@ A successful response contains `scope=this_api_process`. This is deliberately na
 | OIDC access token | Human caller | Supplied as a Bearer token and validated against JWKS/issuer/audience/claims |
 | Refresh token | Human/IdP session | Not issued, stored, or refreshed by this repository |
 | JWKS public key | API verifier | Resolved from the configured IdP JWKS endpoint; public verification material |
+| Prometheus exporter Bearer token | Prometheus scraper | Read from `IOT_METRICS_BEARER_TOKEN`; required for a non-loopback bind; compared in constant time and never logged |
+| MQTT Bridge client certificate and private key | MQTT Bridge process | File paths from `IOT_MQTT_CLIENT_CERTFILE` and `IOT_MQTT_CLIENT_KEYFILE`; used for the bridge's mTLS client identity to the Broker |
+| MQTT Broker CA certificate | MQTT Bridge process | File path from `IOT_MQTT_CA_CERTFILE`; used to validate the Broker certificate; certificate and key distribution/rotation remain deployment responsibilities |
+| PostgreSQL / Redis connection credentials | API, exporter, and workers | Supplied through deployment connection URLs such as `IOT_POSTGRES_URL` and `IOT_REDIS_URL`; they are infrastructure credentials, not user/device tokens, and must be delivered through the deployment secret store |
 
 The service audit model is defined in `src/iot_sensor_integrity/security/audit.py::SecurityAuditEvent`. It stores bounded identity and decision metadata such as request ID, outcome, reason, verified actor subject/issuer, roles/scopes, and ingestion counts. The design deliberately excludes bearer tokens, authorization headers, device secrets, HMAC signatures, raw nonces, and raw measurement bodies from audit messages.
 
@@ -252,6 +257,67 @@ The ingestion middleware in `api/app.py` creates a request ID and audits rejecte
 For successful ingestion, the measurement batch and its corresponding audit event are stored atomically. For human administration, authorization outcomes and device-key reload intent/result events are written to `system_logs`. If the audit store is unavailable, protected operations fail closed rather than proceeding without the required record.
 
 This is durable application-level audit storage. It is not, by itself, a central SIEM, immutable/WORM archive, tamper-evident remote log service, retention policy, or alert-routing system.
+
+### 7.1 Prometheus Exporter Bearer authentication
+
+The standalone monitoring exporter is a separate HTTP service implemented in
+`src/iot_sensor_integrity/ingestion/prometheus_exporter.py`; it does not reuse
+the FastAPI OIDC verifier and it does not issue or validate OIDC JWTs.
+
+- Configuration: `IOT_METRICS_BEARER_TOKEN`, `IOT_METRICS_BIND_HOST`,
+  `IOT_METRICS_PORT`, and `IOT_METRICS_REFRESH_SECONDS`.
+- The default bind address is loopback (`127.0.0.1`). A loopback-only
+  deployment may omit the Bearer token.
+- A non-loopback bind is rejected unless a token is configured. The token must
+  contain at least 32 characters.
+- When configured, the same `Authorization: Bearer <token>` check protects
+  both `GET /metrics` and `GET /healthz`. The comparison uses
+  `hmac.compare_digest()`; failed requests receive HTTP 401 and a Bearer
+  challenge.
+- The HTTP handler does not log authorization headers or query strings.
+  The token is read from the process environment and must not be put in Git,
+  command-line arguments, public configuration, or logs.
+
+This Bearer token is a monitoring-service credential, not an OIDC access
+token and not a device HMAC secret. It grants access to the exporter's
+read-only telemetry endpoints only. A Bearer token does not encrypt HTTP
+traffic: when Prometheus runs on another host, keep the exporter on a private
+network or place it behind a TLS-terminating reverse proxy and configure
+Prometheus to read the token from its own secret store. Do not expose the
+plain HTTP exporter directly to the public Internet.
+
+### 7.2 MQTT 5 Bridge mutual TLS and forwarded device authentication
+
+The MQTT adapter in `src/iot_sensor_integrity/ingestion/mqtt_bridge.py`
+establishes an MQTT 5 client connection to the Broker using mutual TLS:
+
+- `IOT_MQTT_CA_CERTFILE` supplies the CA bundle used to validate the Broker.
+- `IOT_MQTT_CLIENT_CERTFILE` and `IOT_MQTT_CLIENT_KEYFILE` supply the
+  bridge process's client certificate and private key.
+- The bridge calls Paho's TLS setup with the CA, certificate, and key, and
+  explicitly disables insecure certificate verification
+  (`tls_insecure_set(False)`). Missing certificate files are rejected.
+- The bridge's mTLS identity authenticates the **bridge client** to the
+  Broker. It does not by itself authenticate every sensor publisher. The
+  Broker must independently require client certificates for device
+  publishers and enforce per-device topic ACLs, for example restricting a
+  certificate to `iot/v1/devices/{device_id}/measurements`.
+- A device signs the exact HTTP-equivalent request using the existing
+  `sign_request()` contract. The five HMAC headers are carried as MQTT 5
+  User Properties. The bridge checks that the topic's device ID matches
+  `X-Device-ID`, then forwards the unchanged payload bytes and authentication
+  properties to `POST /api/v1/measurements`.
+- The HTTP API remains the final authentication authority: it verifies the
+  HMAC, timestamp, nonce, replay claim, rate limit, schema, and audit/storage
+  transaction. The MQTT certificate is not a replacement for the device
+  HMAC credential.
+
+The default bridge-to-API URL is loopback HTTP. A non-loopback API URL must
+use HTTPS; production deployments still need a valid API certificate chain,
+private network policy, Broker PKI lifecycle, device-side mTLS, and Broker ACL
+configuration. The repository tests exercise the bridge using temporary mTLS
+identities and an ACL-configured test Broker in CI, but those tests do not
+deploy or operate the production Broker or its certificate authority.
 
 ## 8. HTTP response behavior
 
@@ -307,12 +373,15 @@ The GitHub Actions `api-integration` job installs the API, database, distributed
 - Credential-free audit records for accepted/rejected ingestion and human authorization/key administration.
 - Atomic file-based key-map reload within one API process.
 - API integration tests using Redis and PostgreSQL service containers in GitHub Actions.
+- Prometheus Exporter Bearer authentication, loopback/non-loopback bind policy, constant-time comparison, and HTTP route tests.
+- MQTT 5 Bridge mandatory client mTLS, Broker certificate verification, HMAC User Property forwarding, and a CI test Broker/ACL path.
 
 ### Not provided or not proven as a production deployment
 
 - KMS, HSM, or Vault-backed key storage and automated secret delivery.
 - Fleet-wide worker/host key-reload fan-out, centralized revocation, and background file watching.
-- A deployed production TLS terminator, certificate lifecycle, and network policy.
+- A deployed production TLS terminator, certificate lifecycle, and network policy for the FastAPI API and non-loopback exporter.
+- Production MQTT Broker PKI, device-publisher mTLS enforcement, per-device ACLs, certificate issuance/revocation/rotation, and Broker/network operations.
 - Redis production high availability, failover drills, ACL/TLS configuration, persistence, capacity, and monitoring.
 - Production IdP provisioning, account lifecycle, MFA, login UX, token issuance/refresh/revocation, and organization-specific role governance.
 - Central SIEM forwarding, immutable audit archive, operational retention, and alert routing.
@@ -327,6 +396,8 @@ These are explicit deployment and operations boundaries. They must not be descri
 | Device key loading, canonical request, HMAC, replay guards | `src/iot_sensor_integrity/security/auth.py` |
 | OIDC/JWT validation and principal extraction | `src/iot_sensor_integrity/security/oidc.py` |
 | Per-device rate limiting | `src/iot_sensor_integrity/security/rate_limit.py` |
+| Prometheus Exporter Bearer authentication | `src/iot_sensor_integrity/ingestion/prometheus_exporter.py` |
+| MQTT 5 Bridge mTLS and HMAC forwarding | `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` |
 | Security audit event model | `src/iot_sensor_integrity/security/audit.py` |
 | HTTP routes, middleware, request validation, storage wiring | `src/iot_sensor_integrity/api/app.py` |
 | Device-authentication unit tests | `tests/test_auth.py` |
@@ -335,12 +406,16 @@ These are explicit deployment and operations boundaries. They must not be descri
 | Human OIDC and key-reload API tests | `tests/integration/test_oidc_api.py` |
 | Redis replay and rate-limit integration tests | `tests/integration/test_redis_replay_guard.py`, `tests/integration/test_redis_rate_limiter.py` |
 | PostgreSQL/Redis end-to-end ingestion test | `tests/integration/test_api_postgres_redis_e2e.py` |
+| Prometheus Bearer, route, and bind-policy tests | `tests/test_prometheus_exporter.py` |
+| MQTT bridge mTLS, HMAC-forwarding, and delivery tests | `tests/test_mqtt_bridge.py`; CI job `mqtt-bridge` starts temporary mTLS identities and an ACL-configured Mosquitto Broker |
 | Authentication sequence diagram | `docs/diagrams/authentication_flow.mmd` |
 | Persian code walkthrough | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` |
 | Persian security guide | `docs/SECURITY_AUTHENTICATION_FA.md` |
 | Persian OIDC/RBAC guide | `docs/OIDC_RBAC_FA.md` |
 | Authenticated ingestion API guide | `docs/AUTHENTICATED_INGESTION_API_FA.md` |
 | Key rotation runbook | `docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md` |
+| MQTT bridge and Broker requirements | `docs/MQTT_BRIDGE_FA.md` |
+| Prometheus exporter deployment and Bearer policy | `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` |
 | Security audit and implementation status | `docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md` |
 
 ## 12. Current CI evidence
