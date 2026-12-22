@@ -2045,3 +2045,20 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Hash گزارش، بایت‌های دقیق JSON ضمیمه‌شده را مشخص می‌کند، اما امضای دیجیتال یا اثبات منشأ مستقل گزارش نیست؛ برای زنجیرهٔ ممیزی سازمانی به امضای کلید مورد اعتماد و کنترل دسترسی نیاز است.
 - CSV profiler فقط ساختار و کیفیت مقادیر تعریف‌شده را می‌سنجد؛ واحد فیزیکی، معناشناسی حسگر، صحت Label، حقوق انتشار، privacy یا کفایت علمی را تأیید نمی‌کند.
 - Dataset Card همچنان Draft است و `usage_rights_verified` فقط Metadata اظهارشده توسط ثبت‌کننده باقی می‌ماند؛ تأیید License/DOI/Terms و Data Card نهایی برای داده واقعی همچنان نیازمند بازبینی انسانی است.
+
+## فاز Quality Gate پوشش شاخه‌ای برای Dataset Registry/Card — ۲۲ دسامبر ۲۰۲۶
+
+- [x] `pytest-cov>=5,<8` به Extra توسعه اضافه شد.
+- [x] Python CI پس از اجرای Unit Tests، تست‌های اختصاصی `tests/test_dataset_card.py` و `tests/test_dataset_registry_cli.py` را با Branch Coverage اجرا می‌کند.
+- [x] Gate روی دو ماژول `dataset_card.py` و `dataset_cli.py` متمرکز است تا پوشش کدهای واقعی Renderer/CLI سنجیده شود؛ حداقل Coverage برابر ۷۵٪ تنظیم شده است.
+- [x] ماتریس ۱۷۱ الزام، ردیف Automated Quality Control را به‌روز کرد.
+
+### شواهد در انتظار
+
+- Workflow Python CI روی HEAD کد `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85` در صف است؛ مقدار واقعی branch coverage هنوز از گزارش CI استخراج نشده است.
+- اگر Gate شکست بخورد، ابتدا Branchهای بدون پوشش با تست تکمیل می‌شوند؛ پایین‌آوردن حد بدون تحلیل پوشش انجام نمی‌شود.
+
+### مرزها
+
+- این Gate صرفاً دو ماژول Dataset Card/CLI را هدف می‌گیرد و به معنی coverage threshold جامع برای همهٔ ۱۷۱ الزام یا کل مخزن نیست.
+- Type checking و SAST عمیق هنوز در CI اضافه نشده‌اند.
