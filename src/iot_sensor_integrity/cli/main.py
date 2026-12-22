@@ -70,6 +70,33 @@ def build_parser() -> argparse.ArgumentParser:
     piade_prepare.add_argument("--min-reference-samples", type=int, default=30)
     piade_prepare.add_argument("--output-dir", type=Path, default=Path("data/derived/piade"))
 
+    piade_evaluate = subparsers.add_parser(
+        "piade-evaluate",
+        help="اجرای مستقیم ارزیابی Cross-Device روی CSV خام رسمی PIADE",
+    )
+    piade_evaluate.add_argument("--raw-csv", type=Path, required=True)
+    piade_evaluate.add_argument("--source-device-id", required=True)
+    piade_evaluate.add_argument("--target-device-id", required=True)
+    piade_evaluate.add_argument(
+        "--channels", nargs="+", choices=("pi", "po", "speed"),
+        default=("pi", "po", "speed"),
+    )
+    piade_evaluate.add_argument("--healthy-states", nargs="+", default=("production",))
+    piade_evaluate.add_argument(
+        "--impairment-states", nargs="+",
+        default=("downtime", "performance_loss"),
+    )
+    piade_evaluate.add_argument("--min-reference-samples", type=int, default=30)
+    piade_evaluate.add_argument("--zscore-threshold", type=float, default=3.5)
+    piade_evaluate.add_argument("--ewma-threshold", type=float, default=3.0)
+    piade_evaluate.add_argument("--cusum-threshold", type=float, default=5.0)
+    piade_evaluate.add_argument("--min-votes", type=int, default=2)
+    piade_evaluate.add_argument("--tolerance-seconds", type=float, default=0.0)
+    piade_evaluate.add_argument("--merge-gap-seconds", type=float, default=0.0)
+    piade_evaluate.add_argument(
+        "--output", type=Path, default=Path("reports/piade_cross_device_report.json")
+    )
+
     cross_domain = subparsers.add_parser(
         "cross-domain-evaluate",
         help="ارزیابی Online با کالیبراسیون سالم از دامنه مبدأ و آزمون دامنه مقصد",
@@ -326,8 +353,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"--source-device-id {metadata['source_device_id']} "
                 f"--target-device-id {metadata['target_device_id']} "
                 f"--source-license {metadata['license']} --target-license {metadata['license']} "
-                "--source-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746' "
-                "--target-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746'"
+                "--source-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071747' "
+                "--target-citation 'Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071747'"
             ),
         }
         manifest_path = output_dir / "piade_preparation_manifest.json"
@@ -336,6 +363,104 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "piade-evaluate":
+        raw_path = args.raw_csv.expanduser().resolve()
+        if not raw_path.is_file():
+            raise SystemExit(f"PIADE raw CSV does not exist: {raw_path}")
+        raw_frame = pd.read_csv(raw_path)
+        source, target, truth, mapping, metadata = prepare_piade_cross_device_frames(
+            raw_frame,
+            source_device_id=args.source_device_id,
+            target_device_id=args.target_device_id,
+            channels=args.channels,
+            healthy_states=args.healthy_states,
+            impairment_states=args.impairment_states,
+            min_reference_samples=args.min_reference_samples,
+        )
+        config = OnlineDetectorConfig(
+            min_reference_samples=args.min_reference_samples,
+            zscore_threshold=args.zscore_threshold,
+            ewma_threshold=args.ewma_threshold,
+            cusum_threshold=args.cusum_threshold,
+            min_votes=args.min_votes,
+        )
+        citation = f"Tosato et al. (2022), PIADE, DOI {metadata['doi']}"
+        report = run_cross_domain_online_evaluation(
+            source,
+            target,
+            truth,
+            source_dataset_id=metadata["dataset_id"],
+            target_dataset_id=metadata["dataset_id"],
+            source_domain=metadata["domain"],
+            target_domain=metadata["domain"],
+            source_device_id=metadata["source_device_id"],
+            target_device_id=metadata["target_device_id"],
+            source_license=metadata["license"],
+            target_license=metadata["license"],
+            source_citation=citation,
+            target_citation=citation,
+            sensor_mapping=mapping,
+            config=config,
+            tolerance_seconds=args.tolerance_seconds,
+            merge_gap_seconds=args.merge_gap_seconds,
+        )
+        report["dataset"] = {
+            **metadata,
+            "name": "Packaging Industry Anomaly DEtection (PIADE)",
+            "version": "1.0.0",
+            "record_url": "https://zenodo.org/records/7071747",
+            "raw_csv_path": str(raw_path),
+            "raw_csv_sha256": _sha256_file(raw_path),
+            "raw_csv_rows": int(len(raw_frame)),
+        }
+        report["label_policy"] = {
+            "healthy_reference_states": list(args.healthy_states),
+            "positive_operational_states": list(args.impairment_states),
+            "excluded_states": metadata["excluded_operational_states"],
+            "meaning": "operational impairment, not cybersecurity attack",
+        }
+        report["derived_inputs"] = {
+            "source_reference": {
+                "sha256": hashlib.sha256(
+                    source.to_json(orient="records", date_format="iso").encode("utf-8")
+                ).hexdigest(),
+                "rows": int(len(source)),
+            },
+            "target_measurements": {
+                "sha256": hashlib.sha256(
+                    target.to_json(orient="records", date_format="iso").encode("utf-8")
+                ).hexdigest(),
+                "rows": int(len(target)),
+            },
+            "target_ground_truth": {
+                "sha256": hashlib.sha256(
+                    truth.to_json(orient="records", date_format="iso").encode("utf-8")
+                ).hexdigest(),
+                "rows": int(len(truth)),
+            },
+        }
+        report["reproducibility"] = {
+            "command": "iot-integrity piade-evaluate",
+            "source_device_id": args.source_device_id,
+            "target_device_id": args.target_device_id,
+            "channels": list(args.channels),
+            "min_reference_samples": args.min_reference_samples,
+            "detector_config": {
+                "zscore_threshold": args.zscore_threshold,
+                "ewma_threshold": args.ewma_threshold,
+                "cusum_threshold": args.cusum_threshold,
+                "min_votes": args.min_votes,
+            },
+            "target_labels_used_for_fit_or_prediction": False,
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
+            encoding="utf-8",
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
 
     if args.command == "cross-domain-evaluate":

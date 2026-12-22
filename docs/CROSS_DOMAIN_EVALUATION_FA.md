@@ -2,7 +2,7 @@
 
 # راهنمای ارزیابی Cross-Domain برای آشکارساز Online
 
-**وضعیت:** زیرساخت اجرا و تست نشت پیاده‌سازی شده؛ اجرای پژوهشی روی دیتاست مستقل هنوز انجام نشده است.  
+**وضعیت:** Adapter و CLI یکپارچهٔ PIADE پیاده‌سازی و با Fixture مصنوعی آزموده شده‌اند؛ اجرای تجربی روی فایل خام رسمی هنوز انجام نشده است.  
 **ماژول:** `iot_sensor_integrity.evaluation.cross_domain`  
 **فرمان CLI:** `iot-integrity cross-domain-evaluate`
 
@@ -126,5 +126,29 @@ iot-integrity cross-domain-evaluate \
 - اجرای CLI از CSVها تا گزارش JSON و Hash فایل‌های ورودی.
 
 **این تست‌ها صحت نرم‌افزاری Runner را نشان می‌دهند، نه عملکرد روی دیتاست خارجی یا دستگاه واقعی.** تا زمانی که حداقل یک دیتاست مستقل با مجوز روشن وارد و ارزیابی شود، ردیف Cross-Domain در ماتریس پذیرش Pending باقی می‌ماند.
+
+
+## ۸. اجرای مستقیم Cross-Device روی PIADE
+
+PIADE یک Benchmark عملیاتی صنعتی از پنج ماشین بسته‌بندی است. DOI رسمی مجموعه‌داده **[10.5281/zenodo.7071747](https://doi.org/10.5281/zenodo.7071747)** است؛ نسخهٔ منتشرشده شامل فایل raw_data.csv با ۴۲۹٬۳۹۴ ردیف و فایل تجمیع یک‌ساعته است و مجوز ثبت‌شده CC BY 4.0 است. منبع رسمی: [Zenodo record 7071747](https://zenodo.org/records/7071747).
+
+پس از دریافت raw_data.csv از رکورد رسمی و رعایت انتساب CC BY 4.0، هر دو دستگاه را می‌توان بدون ساخت دستی سه CSV و Mapping ارزیابی کرد:
+
+```bash
+iot-integrity piade-evaluate \
+  --raw-csv data/external/piade/raw_data.csv \
+  --source-device-id s_1 \
+  --target-device-id s_2 \
+  --channels pi po speed \
+  --healthy-states production \
+  --impairment-states downtime performance_loss \
+  --min-reference-samples 30 \
+  --min-votes 2 \
+  --output reports/piade_s1_to_s2.json
+```
+
+این فرمان به‌صورت خودکار Reference سالم مبدأ، Measurement مقصد، Ground Truth عملیاتی، Mapping، Hash داده خام/ورودی‌های مشتق‌شده، تنظیمات Detector، Point/Event metrics و DOI/License را در گزارش ثبت می‌کند. مسیر Label همچنان از Fit و Prediction جدا است. برای ارزیابی معکوس، شناسه‌های مبدأ و مقصد را جابه‌جا کنید. اجرای این فرمان برای هر جفت دستگاه باید جداگانه ثبت شود؛ یک نتیجهٔ Cross-Device به‌معنای اعتبارسنجی عمومی تمام پنج دستگاه نیست.
+
+**محدودیت اجرا در وضعیت فعلی مخزن:** تست CLI فقط با Fixture مصنوعی اجرا شده است. فایل ۴۹٫۳ MB دادهٔ خام در این Commit قرار داده نشده و در این محیط امکان دریافت آن از Zenodo فراهم نشد؛ بنابراین هنوز هیچ Metric تجربی PIADE تولید یا ادعا نمی‌شود. پس از قراردادن فایل رسمی در مسیر محلی، فرمان بالا اجرای واقعی را انجام می‌دهد؛ تا آن زمان ردیف ارزیابی Cross-Device در ماتریس پذیرش باید باز بماند.
 
 </div>

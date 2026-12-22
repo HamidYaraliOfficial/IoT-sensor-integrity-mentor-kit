@@ -12,6 +12,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+PIADE_DOI = "10.5281/zenodo.7071747"
+PIADE_RECORD_URL = "https://zenodo.org/records/7071747"
+
+
 _REQUIRED_COLUMNS = {
     "interval_start",
     "equipment_ID",
@@ -188,9 +192,10 @@ def prepare_piade_cross_device_frames(
     target_measurements = pd.DataFrame(target_records)
     target_ground_truth = pd.DataFrame(truth_records)
     metadata = {
-        "dataset_id": "piade-doi-10.5281/zenodo.7071746",
-        "doi": "10.5281/zenodo.7071746",
+        "dataset_id": f"piade-doi-{PIADE_DOI}",
+        "doi": PIADE_DOI,
         "license": "CC-BY-4.0",
+        "record_url": PIADE_RECORD_URL,
         "domain": "industrial packaging process",
         "source_device_id": source_id,
         "target_device_id": target_id,

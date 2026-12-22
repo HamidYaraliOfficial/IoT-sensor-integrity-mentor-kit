@@ -134,8 +134,8 @@ def test_cross_device_holdout_can_use_same_dataset_and_domain():
         target_device_id="machine-s2",
         source_license="CC-BY-4.0",
         target_license="CC-BY-4.0",
-        source_citation="PIADE dataset DOI:10.5281/zenodo.7071746",
-        target_citation="PIADE dataset DOI:10.5281/zenodo.7071746",
+        source_citation="PIADE dataset DOI:10.5281/zenodo.7071747",
+        target_citation="PIADE dataset DOI:10.5281/zenodo.7071747",
         sensor_mapping={"target-pressure": "source-pressure"},
         config=OnlineDetectorConfig(min_reference_samples=30),
     )

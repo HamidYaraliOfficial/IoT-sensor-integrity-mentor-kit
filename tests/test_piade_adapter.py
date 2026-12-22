@@ -64,6 +64,8 @@ def test_piade_adapter_emits_separate_source_target_and_operational_truth():
     assert len(truth) == len(target)
     assert truth["label"].sum() == 7 * 3
     assert truth.loc[truth["record_id"].str.contains(":17:"), "label"].eq(0).all()
+    assert meta["doi"] == "10.5281/zenodo.7071747"
+    assert meta["record_url"] == "https://zenodo.org/records/7071747"
     assert meta["label_semantics"].startswith("operational impairment")
     assert meta["target_event_count"] == 2
 
@@ -79,8 +81,8 @@ def test_piade_adapter_emits_separate_source_target_and_operational_truth():
         target_device_id=meta["target_device_id"],
         source_license=meta["license"],
         target_license=meta["license"],
-        source_citation="Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746",
-        target_citation="Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071746",
+        source_citation="Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071747",
+        target_citation="Tosato et al. (2022), PIADE, DOI 10.5281/zenodo.7071747",
         sensor_mapping=mapping,
         config=OnlineDetectorConfig(min_reference_samples=30),
     )
@@ -147,3 +149,30 @@ def test_piade_prepare_cli_writes_three_inputs_and_hash_manifest(tmp_path):
     assert manifest["outputs"]["source_reference"]["sha256"]
     assert manifest["outputs"]["target_measurements"]["rows"] == 28 * 3
     assert manifest["label_policy"]["meaning"] == "operational impairment, not cybersecurity attack"
+
+
+
+def test_piade_evaluate_cli_runs_complete_cross_device_protocol(tmp_path):
+    raw_path = tmp_path / "piade_raw.csv"
+    output_path = tmp_path / "piade_report.json"
+    _piade_fixture().to_csv(raw_path, index=False)
+
+    assert main([
+        "piade-evaluate",
+        "--raw-csv", str(raw_path),
+        "--source-device-id", "s_1",
+        "--target-device-id", "s_2",
+        "--min-reference-samples", "30",
+        "--min-votes", "1",
+        "--output", str(output_path),
+    ]) == 0
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert report["dataset"]["doi"] == "10.5281/zenodo.7071747"
+    assert report["dataset"]["raw_csv_sha256"]
+    assert report["transfer_axes"] == ["cross_device"]
+    assert report["ground_truth_used_for_fit_or_prediction"] is False
+    assert report["reproducibility"]["target_labels_used_for_fit_or_prediction"] is False
+    assert report["label_policy"]["meaning"] == "operational impairment, not cybersecurity attack"
+    assert report["derived_inputs"]["target_measurements"]["rows"] == 28 * 3
+    assert "event_f1" in report["event_metrics"]
