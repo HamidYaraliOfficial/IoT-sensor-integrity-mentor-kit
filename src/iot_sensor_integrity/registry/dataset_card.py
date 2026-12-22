@@ -37,11 +37,11 @@ def _display(value: Any) -> str:
     text = _plain_text(value)
     if not text:
         return "Not provided"
-    # Escape HTML first. Escaping Markdown before this step can corrupt the
-    # expected HTML entities (for example, '&lt;script&gt;').
-    html_safe = html.escape(text, quote=True)
-    markdown_special = set("\\*_{}[]()#+-.!|>~") | {chr(96)}
-    return _escape_markdown(html_safe, special=markdown_special)
+    # Escape Markdown syntax first, but leave angle brackets to HTML escaping;
+    # escaping '>' with a backslash would corrupt entities such as &lt;script&gt;.
+    markdown_special = set("\\*_{}[]()#+-.!|~") | {chr(96)}
+    markdown_safe = _escape_markdown(text, special=markdown_special)
+    return html.escape(markdown_safe, quote=True)
 
 
 def _heading(value: Any) -> str:
