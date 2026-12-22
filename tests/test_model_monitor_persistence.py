@@ -108,3 +108,44 @@ def test_sqlite_latest_monitoring_reports_returns_newest_per_model_version(tmp_p
     for invalid_limit in (0, 1001, True):
         with pytest.raises(ValueError, match="between 1 and 1000"):
             store.latest_monitoring_reports(limit=invalid_limit)
+
+
+def test_sqlite_monitoring_history_returns_recent_rows_with_optional_model_filter(
+    tmp_path,
+) -> None:
+    store = SQLiteStore(tmp_path / "monitoring-history.sqlite3")
+    store.initialize()
+    base = make_report().to_dict()
+    first = dict(base, observed_at="2026-12-22T10:00:00+00:00")
+    second = dict(base, observed_at="2026-12-22T11:00:00+00:00")
+    other_model = dict(
+        base,
+        model_name="pressure-detector",
+        model_version="2.0.0",
+        observed_at="2026-12-22T10:30:00+00:00",
+    )
+    first_id = store.store_monitoring_report(first)
+    other_id = store.store_monitoring_report(other_model)
+    second_id = store.store_monitoring_report(second)
+
+    history = store.monitoring_history(limit=10)
+    assert [row["monitoring_id"] for row in history] == [
+        second_id,
+        other_id,
+        first_id,
+    ]
+    assert history[0]["observed_at"] == "2026-12-22T11:00:00+00:00"
+    assert history[0]["alerts"]
+    filtered = store.monitoring_history(
+        limit=10,
+        model_name="sensor-detector",
+        model_version="1.2.0",
+    )
+    assert [row["monitoring_id"] for row in filtered] == [second_id, first_id]
+    assert len(store.monitoring_history(limit=1)) == 1
+
+    with pytest.raises(ValueError, match="supplied together"):
+        store.monitoring_history(model_name="sensor-detector")
+    for invalid_limit in (0, 1001, True):
+        with pytest.raises(ValueError, match="between 1 and 1000"):
+            store.monitoring_history(limit=invalid_limit)
