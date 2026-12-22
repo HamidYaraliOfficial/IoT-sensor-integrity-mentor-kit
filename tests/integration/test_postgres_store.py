@@ -915,3 +915,64 @@ def test_postgres_outbox_age_and_expired_lease_metrics(
 
     with pytest.raises(ValueError, match="status must be pending or leased"):
         postgres_store.outbox_oldest_age_seconds("published")
+
+
+def test_postgres_model_monitoring_history_returns_ordered_snapshots(
+    postgres_store: PostgresStore,
+) -> None:
+    rng = np.random.default_rng(2026)
+    reference = pd.DataFrame(
+        {
+            "temperature_z": rng.normal(0.0, 1.0, 80),
+            "pressure_delta": rng.normal(0.0, 0.8, 80),
+        }
+    )
+    current = reference.copy(deep=True)
+    current["temperature_z"] += 3.0
+    model_name = f"pg-history-detector-{uuid.uuid4().hex}"
+    model_version = "1.0.0"
+    monitor = ModelMonitor(model_name, model_version).fit_reference(reference)
+
+    first = monitor.evaluate(
+        current,
+        predictions=np.zeros(len(current), dtype=int),
+        inference_latency_ms=np.full(len(current), 8.0),
+        observed_at=datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc),
+    )
+    second = monitor.evaluate(
+        current,
+        predictions=np.ones(len(current), dtype=int),
+        inference_latency_ms=np.full(len(current), 12.0),
+        observed_at=datetime(2026, 12, 22, 11, 0, tzinfo=timezone.utc),
+    )
+    other_model = ModelMonitor("pg-history-other", "2.0.0").fit_reference(reference)
+    other_report = other_model.evaluate(
+        current,
+        predictions=np.zeros(len(current), dtype=int),
+        inference_latency_ms=np.full(len(current), 9.0),
+        observed_at=datetime(2026, 12, 22, 10, 30, tzinfo=timezone.utc),
+    )
+    first_id = postgres_store.store_monitoring_report(first)
+    other_id = postgres_store.store_monitoring_report(other_report)
+    second_id = postgres_store.store_monitoring_report(second)
+
+    history = postgres_store.monitoring_history(limit=10)
+    recent_ids = [
+        row["monitoring_id"]
+        for row in history
+        if row["monitoring_id"] in {first_id, other_id, second_id}
+    ]
+    assert recent_ids == [second_id, other_id, first_id]
+
+    filtered = postgres_store.monitoring_history(
+        limit=10,
+        model_name=model_name,
+        model_version=model_version,
+    )
+    assert [row["monitoring_id"] for row in filtered] == [second_id, first_id]
+    assert filtered[0]["latency_p50_ms"] == pytest.approx(12.0)
+    assert filtered[0]["sample_count"] == 80
+    assert filtered[0]["alerts"]
+
+    with pytest.raises(ValueError, match="supplied together"):
+        postgres_store.monitoring_history(model_version=model_version)
