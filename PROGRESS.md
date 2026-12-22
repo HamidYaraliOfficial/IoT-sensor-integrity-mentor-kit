@@ -1963,3 +1963,33 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Scheduler دائمی ModelMonitor، Dashboard چندکاربره/RBAC، Alertmanager/SIEM/OpenTelemetry و استقرار Production هنوز اجرا نشده‌اند.
 - Branch protection/Required status checks همچنان به مجوز مدیریتی Repository نیاز دارد.
 - PIADE خام با مجوز و Cross-Domain واقعی، GPU/HIL/Gateway، Redis HA/ACL/TLS، Backup/DR، KMS/Vault/HSM و پذیرش Desktop/Office باید در محیط هدف انجام شوند.
+
+## Snapshot پذیرش Shapley، Dataset Card و CI یکپارچه — ۲۲ دسامبر ۲۰۲۶
+
+### کد و تست آزموده‌شده
+
+- **Commit کد/تست:** `8b4e748f004f6306e81e4b77124bf6c2e76b67f4cfa7fa1b40df9cf8cd2532ce`.
+- Python CI #51106888606: **۷/۷ Job موفق**؛ Python 3.11 و Python 3.12 هرکدام **۴۸۲ passed و ۱۸ skipped**؛ API **۶۲ passed**؛ PostgreSQL **۲۶ passed**؛ TimescaleDB **۱۵ passed**؛ MQTT **۲۳ passed**؛ Redis **۱۲ passed**؛ Ruff در همه Jobها موفق.
+- Clean OS acceptance #51106888575: **۴/۴ Runner** مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51106888532 موفق.
+- Software supply-chain audit #51106888483 موفق: CycloneDX 1.6 با ۷۲ مؤلفه؛ یک یافته خام برای Pillow 13.0.0؛ یک ارزیابی VEX محدود برای مسیر فعلی؛ صفر یافته تأییدنشده؛ Artifact #17566173706 Upload شد. VEX وصله‌کردن Pillow نیست و برای بازبینی در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
+- **Commitهای مستندات پس از CI:** ماتریس `1c87e7e9ec0f0a75d4bb04707e21cb685fbccb95d1caa6d5fa01aea68674f114` و سند پذیرش `7e3bcff801cdd745f60fd76211661b28502f57b7e9de1d619151df00135875e5`؛ این تغییرها مستنداتی‌اند و SHA آزموده‌شده کد/تست را عوض نمی‌کنند.
+
+### قابلیت‌های تثبیت‌شده در این Snapshot
+
+- [x] Interventional Monte Carlo Shapley با Reference سالم، permutationهای seedدار، جمع‌پذیری، SE/quantile، محدودیت workload و تست‌های مدل additive/interaction، ورودی نامعتبر و عدم تغییر داده.
+- [x] Dataset Card پیش‌نویس از Dataset Registry با Hash Artifact و Hash خروجی Markdown، provenance/license، چک‌لیست Human Review؛ فایل موجود overwrite نمی‌شود، Metadata نامطمئن HTML/Markdown escape می‌شود و Export پس از Verify Hash انجام می‌شود.
+- [x] Model Monitoring یک‌پنجره‌ای از CSV با Reference و Window جدا، Ground Truth اختیاری، ذخیره SQLite/PostgreSQL، latest/history queries، Prometheus exporter و صفحه Dashboard تاریخچهٔ read-only.
+- [x] Streaming Outbox/Redis status CLI و Prometheus metrics در Python CI یکپارچه آزموده شده‌اند.
+
+### مرزهای باز؛ پروژه هنوز پذیرش کامل ۱۷۱ الزام را ندارد
+
+- دادهٔ واقعی مستقل دارای مجوز، DOI/Terms و Label semantics تأییدشده؛ Dataset Card بازبینی‌شده برای هر نسخه؛ DATA-04 همچنان Blocked است تا مجوز/حقوق/منبع واقعی بررسی شوند.
+- ارزیابی Cross-Domain/Holdout و calibration چنددستگاهی، benchmark واقعی، uncertainty و داده میدانی.
+- Conditional SHAP/TreeSHAP، counterfactual با قید فیزیکی، fidelity/stability و interaction-aware explanation؛ Shapley فعلی interventional است، conditional یا causal نیست.
+- Scheduler/Daemon دائمی برای Model Monitoring، Dashboard چندکاربره و RBAC، Prometheus/Alertmanager/Grafana و SIEM/OpenTelemetry مستقر و routing مرکزی.
+- Redis/Broker Production HA، PKI/ACL/TLS، persistence/replication، Backup/DR، retention/partition دفتر Replay و DLQ، load/throughput/p50/p95/failover چندمیزبانه.
+- HIL/Gateway واقعی، CPU/RAM/Power، GPU واقعی، Office/Desktop acceptance.
+- KMS/Vault/HSM، IdP/MFA/token lifecycle، SIEM/WORM، تصمیم حقوقی مالک برای دارایی‌های ثالث، DR/retention سازمانی و Branch Protection/Required Checks.
+
+**نتیجه:** کد/تست این Snapshot روی دو نسخه Python و چهار Runner سیستم‌عامل موفق است؛ این پذیرش CI و نرم‌افزاری است، نه پذیرش کل Production/داده میدانی/موارد پژوهشی یا تکمیل همه ۱۷۱ الزام.
