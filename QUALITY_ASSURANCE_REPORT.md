@@ -329,3 +329,26 @@ Workflow #51152954789 روی SHA `a05e82785abf2e75fabc566c54a4ede3302e76876688b6
 Synthetic/Robustness Benchmark #51152954789 به‌طور مستقل روی SHA `a05e827` موفق شد؛ آمار و Artifact آن به همان Commit نسبت داده شده است و با SHA `de8c5c2` مخلوط نشده است.
 
 **محدودیت:** این کنترل‌ها اصالت بایت فایل و تکرارپذیری Generator را بررسی می‌کنند؛ صحت Label، منشأ حقوقی، واحد فیزیکی یا عملکرد Plant واقعی را اثبات نمی‌کنند.
+
+## پذیرش Model Registry → Monitoring lineage — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+
+- `ModelMonitor` در صورت اتصال `ModelArtifactRegistry`، پیش از هر Window نسخه `model_name@model_version` را دریافت و فایل Artifact را با SHA-256 Verify می‌کند؛ Digest تأییدشده در `ModelMonitoringReport` درج می‌شود.
+- CLI و Daemon با گزینه `--model-registry-dir` به Registry وصل می‌شوند. نسخهٔ ثبت‌نشده یا فایل دستکاری‌شده پیش از DB write رد می‌شود؛ Daemon Window ناموفق را در Inbox نگه می‌دارد.
+- `model_artifact_sha256` در SQLite/PostgreSQL `model_monitoring_snapshots` ذخیره و در latest/history query، Dashboard read-only و Manifest پردازش Daemon قابل مشاهده است.
+- Migration افزایشی `0006_model_artifact_digest` ستون nullable را به دیتابیس‌های Alembic-managed اضافه می‌کند؛ Snapshotهای موجود `NULL` می‌گیرند و حفظ می‌شوند. `SQLiteStore.initialize()` نیز دیتابیس SQLite قدیمی را به‌صورت additive به‌روز می‌کند.
+- تست‌ها شامل Artifact سالم، مدل ثبت‌نشده، فایل tampered، نگهداری Digest در CLI/Daemon/SQLite/PostgreSQL، سازگاری جدول قدیمی SQLite، حفظ ردیف Legacy در Alembic، Upgrade/Downgrade/Re-upgrade و Dashboard هستند.
+
+### شواهد قطعی CI
+
+- SHA کد/تست: `570ff1ba6cf8e474a4f6d383ed073f41ba658b1abf74ec3a08bdca5f37b4d413`.
+- Python CI #51165866693: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۵۸۶ passed و ۱۸ skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL: ۲۶؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- Dataset/PIADE branch-coverage gates: ۷۹ و ۲۴ تست موفق؛ coverage به‌ترتیب ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51165866928: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51165867034 روی همان SHA موفق.
+
+**مرز امنیتی و عملیاتی:** Digest به پنجره پایش هویت بایت‌های Artifact ثبت‌شده را متصل می‌کند؛ امضای دیجیتال، منشأ ناشر، صحت مدل، کیفیت پیش‌بینی یا ایمنی Host/Registry محلی را اثبات نمی‌کند. Registry فعلی محلی و single-filesystem است؛ KMS/Vault/HSM، signed artifacts، trusted remote storage و هماهنگی چندمیزبانه باز هستند.
+
