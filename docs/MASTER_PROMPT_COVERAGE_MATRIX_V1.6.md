@@ -127,7 +127,7 @@
 | ۱۰۵ | مستندات آموزشی | Partial | ۱۹ جزوه و Coursebook | تکمیل عمق تدریس و منابع |
 | ۱۰۶ | اسناد قابل ویرایش | Partial | Word/PPTX sources | تأیید Word/PowerPoint rendering |
 | ۱۰۷ | کدهای عملی | Partial | Python modules and CLI | DL, Postgres, API, integration |
-| ۱۰۸ | دیتاست | Partial / immutable artifact registry + automated structural CSV quality profile | `simulation/dataset_builder.py`؛ DatasetArtifactRegistry و CLI برای register/list/show/verify/profile/card؛ SHA-256 و Metadata immutable؛ CSV profiler streaming با Schema/row count/Missing/Malformed/Duplicate، numeric/timestamp per-column invalid rate و Threshold worst-column؛ CSV بدون data row FAIL؛ quality report به Hash همان artifact و Dataset Card متصل می‌شود؛ Python CI #51122715043 و Branch coverage 88.80% | Data Quality Profile ساختاری پیاده‌سازی شده؛ تأیید انسانی schema/units/labels/semantics، License/DOI/Terms، Cross-Domain empirical و Registry توزیع‌شده/Off-site هنوز بازند |
+| ۱۰۸ | دیتاست | Partial / immutable registry + structural quality profile + generated-dataset manifest | `simulation/dataset_builder.py`؛ DatasetArtifactRegistry و CLI برای register/list/show/verify/profile/card؛ SHA-256 و Metadata immutable؛ CSV profiler streaming با Schema/row count/Missing/Malformed/Duplicate، numeric/timestamp per-column invalid rate و Threshold worst-column؛ CSV بدون data row FAIL؛ quality report به Hash همان artifact و Dataset Card متصل می‌شود؛ `write_dataset()` علاوه بر CSV و Metadata فایل `.manifest.json` با SHA-256/byte size هر دو Artifact، Seed، Level و generator version می‌نویسد؛ `tests/test_dataset_writer_manifest.py` صحت hash و reproducibility را می‌سنجد | Data Quality Profile ساختاری و Manifest فایل‌محور پیاده‌سازی شده؛ تأیید انسانی schema/units/labels/semantics، License/DOI/Terms، Cross-Domain empirical، Registry توزیع‌شده/Off-site و امضای Manifest باقی‌اند |
 | ۱۰۹ | پایگاه داده | Partial / بهبود‌یافته | SQLite/PostgresStore؛ Alembic 0001–0005؛ Outbox اتمیک؛ Lease هم‌زمان و reclaim؛ Runtime permissions؛ Backup/Verify/Restore؛ پایش read-only Outbox و شاخص‌های سن Pending/Lease منقضی در SQLite/PostgreSQL؛ TimescaleDB Hypertable opt-in روی PostgreSQL 16 در CI | Compression/Retention/Continuous Aggregate، backup encryption/Off-site، PITR/DR، مانیتورینگ مرکزی/Alert routing و benchmark میدانی |
 | ۱۱۰ | آزمایش و ارزیابی | Partial | metrics, protocol, figures | واقعی‌سازی نتایج و اجرای benchmark |
 | ۱۱۱ | ابزار منتور | Partial | handbook, notes, exercises, score sheet | question bank and grading pack |
@@ -571,4 +571,10 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 ## تکمیل گزارش و Manifest مسیر Cross-Domain — ۲۲ دسامبر ۲۰۲۶
 
 فرمان‌های `iot-integrity cross-domain-evaluate` و `iot-integrity piade-evaluate` اکنون یک بسته سه‌فایلی تولید می‌کنند: JSON report، Markdown report و Manifest. Manifest شامل Hash و اندازه بایت ورودی‌ها و هر دو Report است؛ برای PIADE، raw CSV و Hash داده‌های مشتق‌شده نیز در گزارش حفظ می‌شوند. تست‌های CLI با Fixture مصنوعی Hashها را از روی بایت‌های واقعی Verify می‌کنند. این فاز تنها پذیرش نرم‌افزاری بسته گزارش است؛ داده خام PIADE دریافت و اجرای تجربی Cross-Device هنوز انجام نشده و ردیف Cross-Domain همچنان Partial باقی می‌ماند.
+
+## تکمیل Manifest برای Dataset مصنوعی تولیدشده — ۲۲ دسامبر ۲۰۲۶
+
+تابع `write_dataset()` بدون تغییر قرارداد دو مقدار بازگشتی خود، اکنون علاوه بر CSV و Metadata یک `*.manifest.json` ایجاد می‌کند. Manifest پارامترهای Seed/Level/تعداد نمونه/نسخه Generator و SHA-256/byte size فایل CSV و JSON Metadata را ثبت می‌کند. تست مستقل `tests/test_dataset_writer_manifest.py` تطابق Hashها، اندازه فایل، سازگاری Metadata و تکرارپذیری برای Seed/Level یکسان را بررسی می‌کند.
+
+این Manifest یک کنترل یکپارچگی فایل است؛ امضای دیجیتال یا اثبات منشأ مستقل نیست. تأیید License، Schema/Units/Labels و داده‌های خارجی/میدانی همچنان نیازمند بررسی انسانی است.
 
