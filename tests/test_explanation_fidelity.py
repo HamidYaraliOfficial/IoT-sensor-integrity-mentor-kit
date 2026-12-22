@@ -66,7 +66,10 @@ def test_wrong_attribution_ranking_scores_worse_than_correct_ranking():
         background_samples=3,
         random_state=10,
     )
-    reversed_attributions = attributions.iloc[::-1].reset_index(drop=True)
+    reversed_attributions = attributions.copy(deep=True)
+    reversed_attributions["shapley_value"] = reversed_attributions[
+        "shapley_value"
+    ].iloc[::-1].to_numpy()
     reversed_result = explanation_fidelity_benchmark(
         reference,
         instance,
