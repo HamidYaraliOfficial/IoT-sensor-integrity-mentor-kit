@@ -2,7 +2,7 @@
 
 # گزارش پیشرفت پروژه
 
-**به‌روزرسانی:** ۲۱ دسامبر ۲۰۲۶ — توسعه مسیر تشخیص/تحلیل آماری و پذیرش CI  
+**به‌روزرسانی:** ۲۲ دسامبر ۲۰۲۶ — ممیزی و یکپارچه‌سازی مستندات احراز هویت، Credential و شواهد CI  
 **مسئول مجموعه:** حمید یارعلی
 
 این سند تنها مرجع وضعیت تحویل است. «طراحی‌شده» به معنی «پیاده‌سازی‌شده» نیست و «پیاده‌سازی‌شده» نیز تا پیش از اجرای آزمون موفق، «آزمایش‌شده» محسوب نمی‌شود.
@@ -18,10 +18,10 @@
 | ۵ | شبیه‌ساز | پنج حسگر مصنوعی و شش تبدیل آفلاین پیاده‌سازی شده‌اند |
 | ۶ | تشخیص | Robust Z-score، EWMA/CUSUM/IQR، ML/DL baselines، Robustness، Conformal، Online و Weighted Ensemble دارای CI هستند؛ کالیبراسیون Ensemble اکنون Max FPR/Min Recall دارد؛ ارزیابی عملی روی داده واقعی هنوز باز است |
 | ۷ | پایگاه داده | SQLite/PostgreSQL، Alembic 0001–0004، Runtime least privilege، CAS State و Event Ledger، Backup/Restore و TimescaleDB Hypertable اختیاری در CI آزموده شده‌اند؛ Retention/WAL/PITR/DR Production باز است |
-| ۸ | پروژه مرجع | CLI و داشبورد آفلاین، HMAC HTTP، OIDC/RBAC، MQTT 5 mTLS/QoS1، Online Stream Consumer محدودظرفیت و retry-safe sequence/replay semantics پیاده‌سازی و CI-tested؛ Broker Production/PKI/ACL و Gateway واقعی باز است |
+| ۸ | پروژه مرجع | CLI و داشبورد آفلاین، HMAC HTTP، OIDC/RBAC، MQTT 5 Bridge با mTLS سمت Bridge و QoS1، Prometheus Exporter با Bearer مستقل، Online Stream Consumer محدودظرفیت و retry-safe sequence/replay semantics پیاده‌سازی و CI-tested؛ Broker Production/PKI/ACL دستگاه‌ها، Gateway واقعی و TLS/شبکه عملیاتی باز است |
 | ۹ | طراحی آزمایش | Point-Level و Event-Level، Delay و Split ضدنشت مستند شده‌اند |
 | ۱۰ | PDF/DOCX/اسلاید | نسخه ۱٫۲ شامل کتابچه ۱۵ صفحه‌ای، ارائه ۱۶ اسلایدی، متن سخنرانی ۷ صفحه‌ای و ارائه ۲۰ اسلایدی ۱۹ ماژول تولید و QA شده؛ جزوه‌های مستقل ماژول/حمله نسخه ۱٫۰ هستند |
-| ۱۱ | تضمین کیفیت | Commit 6e7c4dc: Python CI 7/7، 353 passed و 17 skipped در هر Python؛ API 56، PostgreSQL 22، Timescale 15، MQTT 23، Redis 3؛ OS 4/4، Gitleaks و Ruff موفق |
+| ۱۱ | تضمین کیفیت | Commit کد `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab`: Python CI #51126502932 با 7/7 Job؛ Python 3.11/3.12 هرکدام 567 passed و 18 skipped؛ API 62، PostgreSQL 26، Redis 12، MQTT 23، TimescaleDB 15؛ Ruff، Clean OS چهار Runner و Gitleaks موفق |
 | ۱۲ | انتشار GitHub | بسته v1.6 در main commit شده: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX، Manifest/Checksum و دارایی‌های فنی؛ Workflow انتشار موفق است |
 | ۱۳ | تحویل نهایی | تکمیل نشده |
 
@@ -2097,3 +2097,45 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Adapter/CLI ارزیابی PIADE وجود دارد، اما تا دریافت Dataset خام، نگاشت معنایی مستقل و اجرای Holdout واقعی، هیچ Metric Cross-Domain تجربی گزارش نمی‌شود.
 - Bandit کل بستهٔ اصلی Python را پوشش می‌دهد، اما SAST جامع همهٔ Workflowها، Docker/base imageها، IaC و کل زنجیرهٔ Supply Chain نیست.
 - Mypy هنوز فقط چهار ماژول Dataset Registry/Quality/Card/CLI را بررسی می‌کند؛ تعمیم Type Checking به کل مخزن باز است.
+
+---
+
+## ممیزی نهایی دامنه احراز هویت و Credential — ۲۲ دسامبر ۲۰۲۶
+
+این Snapshot ادامه کارهای موجود است و جایگزین تاریخچه Commitها/فازهای قبلی نیست. هدف، پوشش‌دادن تمام مسیرهای احراز هویت موجود در مخزن در یک معماری و ماتریس ردیابی واحد است.
+
+### تکمیل مستندات و Commit/Push
+
+- [x] سند انگلیسی `docs/AUTHENTICATION_ARCHITECTURE.md` برای Prometheus Bearer و MQTT Bridge mTLS تکمیل شد؛ جدول Credentialها، مسئولیت‌های استقرار، مرز Broker و مسیرهای CI نیز اضافه شدند.
+- [x] سند جدید `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` ساخته شد و تمام Device HMAC، OIDC Access Token، MQTT certificates، Prometheus Bearer و PostgreSQL/Redis runtime credentials را با منبع، مصرف‌کننده، کنترل، Rotation و Owner فهرست می‌کند.
+- [x] نمودار `docs/diagrams/authentication_flow.mmd` با چهار مرز Device HTTP، MQTT، Human OIDC و Prometheus بازنویسی شد.
+- [x] راهنمای فارسی `AUTHENTICATION_CODE_WALKTHROUGH_FA.md` مسیرهای MQTT mTLS و Prometheus Bearer را به‌صورت کدبه‌کد شرح می‌دهد.
+- [x] `SECURITY_AUTHENTICATION_FA.md` مرزبندی Credentialها، Broker mTLS و Token Exporter را پوشش می‌دهد.
+- [x] `OIDC_RBAC_FA.md` محدوده خود را به هویت انسانی محدود می‌کند و به مرجع همه Credentialها لینک می‌دهد.
+- [x] `MQTT_BRIDGE_FA.md` و `DISTRIBUTED_ONLINE_WORKER_FA.md` به ماتریس و معماری مرکزی ارجاع می‌دهند.
+- [x] `FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md` و ماتریس ۱۷۱ الزام، وضعیت MQTT و Prometheus و مرزهای Production را ثبت می‌کنند.
+- [x] README با آخرین SHA کد آزموده‌شده و لینک مستندات یکپارچه به‌روزرسانی شد.
+- [x] هر فایل در Commit مستقل به شاخه `main` Push شد؛ هیچ تغییر اجرایی Python در این فاز انجام نشد.
+
+### شواهد کد و CI
+
+- SHA آخرین کد آزموده‌شده: `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab`.
+- Python CI #51126502932: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **567 passed و 18 skipped**؛ 18 مورد به‌دلیل نصب‌نشدن Extraهای اختیاری در Job عمومی Skip شده‌اند.
+- API/OIDC: **62 passed**؛ PostgreSQL 16: **26 passed**؛ Redis: **12 passed**؛ MQTT Bridge: **23 passed**؛ TimescaleDB: **15 passed**.
+- Ruff موفق؛ Clean OS #51126502959 چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51126503066 موفق.
+- این شمارش‌ها مربوط به SHA کد بالا هستند. Commitهای مستنداتی این Snapshot به‌عنوان Commit کد آزموده‌شده معرفی نمی‌شوند.
+
+### وضعیت نهایی دامنه احراز هویت
+
+| مرز | وضعیت نرم‌افزار | مورد Production باز |
+|---|---|---|
+| Device HTTP HMAC | Implemented / CI | KMS/Vault/HSM، چرخش چند Worker/Host، TLS termination و Gateway واقعی |
+| Human OIDC/JWT + RBAC | Implemented / CI | IdP عملیاتی، MFA، Login/Account lifecycle و Token issuance/refresh/revocation |
+| MQTT Bridge mTLS | Implemented / CI | PKI/Broker واقعی، mTLS مجزای Publisherها، ACL واقعی، rotation/revocation و HIL |
+| Prometheus Bearer | Implemented / CI | TLS/private networking برای Scrape غیرمحلی و Token rotation عملیاتی |
+| Redis Replay/Rate Limit | Implemented / CI | HA/failover، ACL/TLS، persistence، capacity و monitoring |
+| Audit | Local durable audit implemented | SIEM/WORM مرکزی، retention، tamper-evidence و alert routing |
+
+**نتیجه:** دامنه نرم‌افزاری احراز هویت درخواستی مستند و قابل ردیابی شده است؛ این موضوع به معنی تکمیل تحویل نهایی کل پروژه یا پذیرش استقرار Production نیست. فازهای Partial/Blocked دیگر پروژه در ماتریس ۱۷۱ الزام و چک‌لیست تحویل حفظ می‌شوند.
+
