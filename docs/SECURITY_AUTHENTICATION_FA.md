@@ -158,7 +158,7 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 
 - OIDC/OAuth 2.0 Authorization Code + PKCE برای ورود کاربر.
 - Access Token کوتاه‌عمر و محدود به Audience و Scope.
-- اعتبارسنجی `iss`، `aud`، `exp`، `nbf`، `kid` و الگوریتم مجاز.
+- اعتبارسنجی `iss`، `aud`، `exp`، `iat`، `kid` و الگوریتم مجاز در Resource Server؛ Claim اختیاری `nbf` نیز در صورت وجود توسط اعتبارسنج JWT بررسی می‌شود، اما در کد به‌عنوان Claim اجباری مطالبه نشده است.
 - عدم اعتماد به `alg` انتخابی ورودی؛ الگوریتم‌های مجاز باید سمت سرویس ثابت شوند.
 - Refresh Token چرخشی، قابل ابطال و نگهداری‌شده در Cookie امن `HttpOnly` و `SameSite` برای وب، متناسب با معماری نهایی.
 - RBAC/Least Privilege با Claimهای roles/groups و مسیرهای رایج Keycloak؛ فهرست مجاز Endpoint مدل از Environment قابل تنظیم است.
@@ -224,4 +224,4 @@ Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با
 - `SecurityAuditEvent`: ثبت تصمیم‌های ingestion، authorization و credential management در `system_logs`.
 - `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
-برای توضیح خط‌به‌خط به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و برای اتصال IdP به `docs/OIDC_RBAC_FA.md` مراجعه کنید. ورود/ثبت‌نام و مدیریت حساب در IdP خارجی انجام می‌شود؛ صدور/تمدید JWT در این مخزن وجود ندارد.
+برای توضیح خط‌به‌خط به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و برای اتصال IdP به `docs/OIDC_RBAC_FA.md` مراجعه کنید. مرجع جامع انگلیسی اجزا، گردش درخواست و مدیریت Credential/Token در `docs/AUTHENTICATION_ARCHITECTURE.md` قرار دارد. ورود/ثبت‌نام و مدیریت حساب در IdP خارجی انجام می‌شود؛ صدور/تمدید JWT در این مخزن وجود ندارد.
