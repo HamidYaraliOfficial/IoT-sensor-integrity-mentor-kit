@@ -225,3 +225,44 @@ Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با
 - `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
 برای توضیح خط‌به‌خط به `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و برای اتصال IdP به `docs/OIDC_RBAC_FA.md` مراجعه کنید. مرجع جامع انگلیسی اجزا، گردش درخواست و مدیریت Credential/Token در `docs/AUTHENTICATION_ARCHITECTURE.md` قرار دارد. ورود/ثبت‌نام و مدیریت حساب در IdP خارجی انجام می‌شود؛ صدور/تمدید JWT در این مخزن وجود ندارد.
+
+## ۱۳. مسیرهای مکمل Credential: MQTT mTLS و Prometheus Bearer
+
+احراز هویت مخزن تنها به دو مسیر HMAC و OIDC محدود نیست. دو سرویس مستقل نیز اعتبارنامه مختص خود دارند:
+
+### MQTT 5 Bridge
+
+در `src/iot_sensor_integrity/ingestion/mqtt_bridge.py`، اتصال فرایند Bridge به Broker با Mutual TLS برقرار می‌شود:
+
+| تنظیم | کاربرد |
+|---|---|
+| `IOT_MQTT_CA_CERTFILE` | اعتبارسنجی زنجیره گواهی Broker |
+| `IOT_MQTT_CLIENT_CERTFILE` | گواهی کلاینت Bridge |
+| `IOT_MQTT_CLIENT_KEYFILE` | کلید خصوصی کلاینت Bridge |
+
+گواهی Bridge تنها هویت همان Bridge را در اتصال Broker ثابت می‌کند. برای هویت دستگاه‌های منتشرکننده، Broker باید mTLS دستگاهی و ACL مستقل Topic را اعمال کند. داده منتشرشده همچنان باید امضای HMAC دستگاه را در User Properties داشته باشد؛ Bridge بایت‌های payload و این Properties را به API می‌فرستد و API اعتبارسنجی نهایی HMAC و Replay را انجام می‌دهد. ACL و PKI عملیاتی Broker، صدور/ابطال/تمدید گواهی‌ها و آزمون Gateway واقعی مسئولیت استقرارند.
+
+### Prometheus Exporter
+
+در `src/iot_sensor_integrity/ingestion/prometheus_exporter.py`، یک Bearer Token مستقل برای سرویس مانیتورینگ وجود دارد:
+
+- تنظیم: `IOT_METRICS_BEARER_TOKEN`.
+- Bind پیش‌فرض: `127.0.0.1`؛ در این حالت Token اختیاری است.
+- Bind غیرمحلی: Token اجباری با حداقل طول ۳۲ نویسه.
+- در صورت تنظیم Token، هر دو Endpoint یعنی `/metrics` و `/healthz` با هدر `Authorization: Bearer ...` محافظت می‌شوند.
+- مقایسه با `hmac.compare_digest()` انجام می‌شود و Header احراز هویت در Log ثبت نمی‌شود.
+
+این Token فقط برای Exporter است و با OIDC Access Token یا HMAC Secret دستگاه مشترک نیست. Token جایگزین TLS نیست؛ Scrape از میزبان دیگر باید روی شبکه خصوصی یا پشت Reverse Proxy دارای TLS انجام شود. Secret باید از Secret Store سمت Prometheus خوانده شود، نه از فایل عمومی یا مخزن Git.
+
+### اصل جداسازی اعتبارنامه‌ها
+
+| نوع | نباید با این مورد اشتباه شود |
+|---|---|
+| Device HMAC Secret | OIDC JWT یا Bearer Token |
+| OIDC Access Token | Device HMAC یا Prometheus Token |
+| MQTT Bridge client certificate/private key | گواهی دستگاه منتشرکننده یا HMAC payload |
+| Prometheus Bearer Token | OIDC Access Token یا Redis/PostgreSQL password |
+| Redis/PostgreSQL connection credentials | هویت کاربر انسانی یا دستگاه |
+
+جدول یکپارچه منبع Credential، مصرف‌کننده، کنترل اعتبارسنجی و مسئولیت چرخش در `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` قرار دارد. نمودار جریان همه مرزها در `docs/diagrams/authentication_flow.mmd` نگهداری می‌شود.
+
