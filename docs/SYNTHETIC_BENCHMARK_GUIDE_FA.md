@@ -15,7 +15,9 @@ iot-integrity benchmark --seeds 7 17 29 --levels 1 2 3 --samples-per-sensor 1000
 
 - `benchmark_runs.csv`: یک ردیف برای هر ترکیب Seed، Level و Detector.
 - `benchmark_aggregates.csv`: میانگین و انحراف معیار معیارها برای هر Level و Detector.
-- `benchmark_summary.json`: پیکربندی، Hash دیتاست‌ها، سیاست جلوگیری از Leakage و محدودیت‌ها.
+- `benchmark_summary.json`: پیکربندی، Hash دیتاست‌ها، سیاست جلوگیری از Leakage، آمار Bootstrap/مقایسه زوجی و محدودیت‌ها.
+- `benchmark_report.md`: گزارش خوانا شامل پارامترها، جداسازی Ground Truth، جدول تجمیع معیارها، محدودیت‌ها و فهرست خروجی‌ها.
+- `benchmark_manifest.json`: SHA-256 و اندازه بایت CSVها، Summary JSON و گزارش Markdown؛ Manifest خودش را Hash نمی‌کند.
 
 ## روش‌ها
 
@@ -61,3 +63,8 @@ Generator برای شش رخداد حمله، شروع پنجره را در `sam
 - مقایسه بین دستگاه، بین Dataset، Cross-Plant و داده واقعی در این آزمایش انجام نمی‌شود.
 - آستانه‌ها Baseline آموزشی‌اند، نه پارامتر Production.
 - نتایج برای انتخاب روش یا ادعای عملکرد میدانی کافی نیستند؛ ارزیابی واقعی به داده دارای مجوز، پروتکل زمانی، Split مستقل و Ground Truth معتبر نیاز دارد.
+
+### بررسی سلامت خروجی‌ها
+
+برای هر اجرا، Manifest مستقل تولید می‌شود. تمام مسیرها، اندازه‌ها و SHA-256 فایل‌های خروجی را می‌توان با Python دوباره محاسبه کرد. این کنترل، یکپارچگی فایل‌های Artifact پس از تولید/انتقال را بررسی می‌کند؛ صحت علمی داده یا تعمیم به Plant واقعی را اثبات نمی‌کند.
+
