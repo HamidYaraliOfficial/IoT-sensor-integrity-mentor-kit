@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 import pandas as pd
 
@@ -71,7 +72,7 @@ def test_evaluate_command_writes_json_markdown_and_hash_manifest(tmp_path):
     assert manifest["input"]["size_bytes"] == csv_path.stat().st_size
     assert set(manifest["artifacts"]) == {"report_json", "report_markdown"}
     for artifact in manifest["artifacts"].values():
-        artifact_path = tmp_path / artifact["path"].split("/")[-1]
+        artifact_path = Path(artifact["path"])
         assert artifact_path.is_file()
         assert artifact["size_bytes"] == artifact_path.stat().st_size
         assert artifact["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
