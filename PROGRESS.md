@@ -2268,3 +2268,43 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 **مرز علمی:** Report/Manifest تمامیت فایل و provenance را مستند می‌کنند؛ به‌خودی‌خود صحت برچسب، سازگاری فیزیکی حسگرها یا عملکرد واقعی مدل را اثبات نمی‌کنند.
 
+---
+
+## فاز Manifest یکپارچگی برای دیتاست مصنوعی — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push
+
+- [x] تابع `write_dataset()` در `simulation/dataset_builder.py` بدون تغییر امضای قبلی و دو مقدار بازگشتی، پس از نوشتن CSV و Metadata فایل `*.manifest.json` می‌سازد.
+- [x] Manifest نوع `iot-sensor-integrity-synthetic-dataset`، شناسه دیتاست، مبدأ Synthetic، Seed، Level، تعداد نمونه، نسخه Generator و استاندارد Timestamp را ثبت می‌کند.
+- [x] برای CSV داده و Metadata JSON، مسیر نسبی، SHA-256 و اندازه دقیق بایت با Hash کردن Streaming ثبت می‌شود.
+- [x] Manifest عمداً خودش را Hash نمی‌کند و این مرز در فایل نوشته می‌شود.
+- [x] تست جدید `tests/test_dataset_writer_manifest.py` وجود هر سه فایل، سازگاری Metadata، اندازه و Hash واقعی بایت‌ها، تعداد ردیف‌های CSV و تکرارپذیری Hashهای CSV/Metadata با Seed و Level یکسان را کنترل می‌کند.
+- [x] راهنمای پروفایل دیتاست‌ها، README، ماتریس ۱۷۱ الزام و معیار پذیرش نهایی هماهنگ شدند.
+
+### Commitهای این فاز
+
+- `a2f03f91` — نوشتن Manifest برای Dataset Builder.
+- `84b63af9` — تست Hash و reproducibility دیتاست.
+- `d53c44ee` — راهنمای پروفایل دیتاست.
+- `60c7792a` — لینک README.
+- `4496084e` — ماتریس ۱۷۱ الزام.
+- `09ea5261` — معیار پذیرش.
+
+### شواهد CI
+
+- Python CI #51151561830 روی SHA کد/تست `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348` در زمان ثبت این Snapshot در حال اجراست.
+- Clean OS #51151562406 چهار Runner Windows/Ubuntu × Python 3.11/3.12 روی همین SHA در حال اجراست.
+- Gitleaks #51151561978 و Benchmark/Scikit-learn/SBOM نیز در زمان ثبت این یادداشت در حال اجرا هستند.
+- نتیجه PASS فقط پس از تکمیل Workflowها ثبت خواهد شد؛ نتایج SHA قبلی به این SHA تعمیم داده نمی‌شوند.
+
+### محدوده باقی‌مانده
+
+- [x] Manifest خام CSV و Metadata در دیتاست مصنوعی.
+- [ ] امضای دیجیتال Manifest یا attestation منشأ مستقل.
+- [ ] انتقال کلید/Artifact به Object Storage امن، Backup/Retention و registry توزیع‌شده.
+- [ ] تأیید انسانی Schema، Units، Sensor Mapping و Label Semantics برای هر Dataset خارجی.
+- [ ] تأیید License/DOI/Terms و اجرای Cross-Domain تجربی روی داده دارای مجوز.
+- [ ] تأیید روی Plant/Gateway واقعی و HIL.
+
+**مرز علمی و امنیتی:** Hash فقط تغییر بایت فایل پس از تولید را آشکار می‌کند؛ صحت معنایی، Label، واحد فیزیکی، مجوز استفاده یا اصالت ناشر را به‌تنهایی اثبات نمی‌کند. داده‌های این Builder همچنان Synthetic هستند.
+
