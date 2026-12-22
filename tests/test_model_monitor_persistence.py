@@ -50,6 +50,36 @@ def test_sqlite_persists_monitoring_report_and_json_fields(tmp_path) -> None:
     assert json.loads(row["psi_by_feature_json"])["temperature_z"] > 0
     assert "feature_drift:temperature_z" in json.loads(row["alerts_json"])
     assert row["labelled_metrics_json"] is None
+    assert row["model_artifact_sha256"] is None
+
+
+def test_sqlite_persists_verified_model_artifact_digest(tmp_path) -> None:
+    store = SQLiteStore(tmp_path / "model-lineage.sqlite3")
+    store.initialize()
+    report = make_report().to_dict()
+    expected_digest = "a" * 64
+    report["model_artifact_sha256"] = expected_digest
+
+    monitoring_id = store.store_monitoring_report(report)
+    latest = store.latest_monitoring_reports()
+    history = store.monitoring_history()
+
+    assert latest[0]["monitoring_id"] == monitoring_id
+    assert latest[0]["model_artifact_sha256"] == expected_digest
+    assert history[0]["model_artifact_sha256"] == expected_digest
+    store.close()
+
+
+@pytest.mark.parametrize("digest", ["bad", "A" * 64, "z" * 64, 123])
+def test_sqlite_rejects_invalid_model_artifact_digest(tmp_path, digest) -> None:
+    store = SQLiteStore(tmp_path / "invalid-model-lineage.sqlite3")
+    store.initialize()
+    report = make_report().to_dict()
+    report["model_artifact_sha256"] = digest
+    with pytest.raises(ValueError, match="model_artifact_sha256"):
+        store.store_monitoring_report(report)
+    assert store.monitoring_count() == 0
+    store.close()
 
 
 def test_sqlite_rejects_invalid_monitoring_report_without_writing(tmp_path) -> None:
