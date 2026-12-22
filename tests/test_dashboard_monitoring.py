@@ -45,6 +45,9 @@ def test_dashboard_loads_read_only_sqlite_monitoring_history(tmp_path) -> None:
         )
     )
     store.store_monitoring_report(
+        _report(observed_at="2026-12-22T10:00:00+00:00")
+    )
+    store.store_monitoring_report(
         _report(
             model_name="pressure-detector",
             model_version="2.0.0",
