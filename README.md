@@ -112,6 +112,7 @@ flowchart RL
 - [راهنمای Online Detection چندحسگری](docs/ONLINE_DETECTION_FA.md)
 - [راهنمای پردازشگر Redis Streams و Worker مشترک](docs/DISTRIBUTED_ONLINE_WORKER_FA.md)
 - [پایش عملیاتی Outbox، Redis Pending و DLQ](docs/DISTRIBUTED_ONLINE_WORKER_FA.md#۹-پایش-عملیاتی-صف-و-outbox)
+- [Prometheus Exporter برای پایش برخط](docs/DISTRIBUTED_ONLINE_WORKER_FA.md#۱۰-اتصال-به-prometheus)
 - [ارزیابی VEX آسیب‌پذیری Pillow](docs/security/VEX_ASSESSMENT_FA.md)
 - [راهنمای Ensemble/Hybrid کالیبره‌شده](docs/ENSEMBLE_HYBRID_FA.md)
 - [راهنمای تشخیص مبتنی بر قیود فیزیکی و گراف حسگرها](docs/PHYSICS_INFORMED_DETECTION_FA.md)
