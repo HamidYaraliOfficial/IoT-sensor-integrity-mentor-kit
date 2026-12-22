@@ -349,3 +349,35 @@ def test_transactional_outbox_dispatches_through_redis_into_detection_worker(tmp
     finally:
         client.delete(queue.stream_name, queue.dead_letter_stream)
         client.close()
+
+
+def test_queue_status_snapshot_tracks_pending_and_dead_letter_entries() -> None:
+    url = _redis_url()
+    client = redis.Redis.from_url(url, decode_responses=True)
+    queue = _queue(client, "status-snapshot")
+    try:
+        queue.enqueue(_event(11))
+        queued = queue.status_snapshot()
+        assert queued["stream_entries"] == 1
+        assert queued["pending_entries"] == 0
+        assert queued["dead_letter_entries"] == 0
+        assert queued["consumer_group"] == queue.group_name
+        assert queued["max_stream_length"] == 100
+
+        delivery = queue.read_new("status-worker", count=1)
+        assert len(delivery) == 1
+        pending = queue.status_snapshot()
+        assert pending["stream_entries"] == 1
+        assert pending["pending_entries"] == 1
+        assert pending["pending_min_id"] == delivery[0].message_id
+        assert pending["pending_max_id"] == delivery[0].message_id
+        assert pending["pending_consumers"] == [{"name": "status-worker", "pending": 1}]
+
+        assert queue.dead_letter(delivery[0], "status snapshot integration test")
+        dead_lettered = queue.status_snapshot()
+        assert dead_lettered["stream_entries"] == 0
+        assert dead_lettered["pending_entries"] == 0
+        assert dead_lettered["dead_letter_entries"] == 1
+    finally:
+        client.delete(queue.stream_name, queue.dead_letter_stream)
+        client.close()
