@@ -280,3 +280,21 @@
 
 این پذیرش، تولید Manifest و آزمون Hash/size/Seed را در محیط CI ثابت می‌کند. آن را نباید به‌عنوان اعتبارسنجی حقوقی یا علمی داده، امضای دیجیتال Manifest یا ارزیابی روی Plant واقعی تفسیر کرد.
 
+## پذیرش Point-Level CLI و گزارش/Manifest — ۲۲ دسامبر ۲۰۲۶
+
+فرمان `iot-integrity evaluate` اکنون برای هر ارزیابی تک‌حسگر، JSON report، Markdown report و Manifest تولید می‌کند. Manifest، مسیر/اندازه/SHA-256 ورودی CSV و دو Report را ذخیره می‌کند؛ فرمان ستون‌های الزامی `sensor_id`, `value`, `label` را کنترل می‌کند و CSV ناقص را رد می‌کند. این مسیر فقط Point-Level Robust Z-score baseline است و Event metrics یا provenance/units/license را استنتاج نمی‌کند.
+
+تست `tests/test_point_evaluation_cli.py` اجرای موفق، سه خروجی، تطبیق byte-size/SHA-256 و رد CSV ناقص را کنترل می‌کند.
+
+### شواهد CI روی SHA کد/تست
+
+- SHA: `a05e82785abf2e75fabc566c54a4ede3302e76876688b6e2a1f38c08f0e6ffaf`.
+- Python CI #51152953959: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **571 passed و 18 skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL: ۲۶؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- دو Gate اختصاصی: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51152954810: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51152954807 و SBOM #51152954812 روی همین SHA موفق.
+
+Synthetic Benchmark #51152954789 در زمان ثبت این گزارش هنوز در حال اجراست؛ نتیجه آن جداگانه و فقط با SHA خودش ثبت خواهد شد. این CI نرم‌افزار/آزمون‌ها را می‌سنجد؛ داده واقعی، صحت برچسب، مجوز یا عملکرد میدانی را اثبات نمی‌کند.
+
