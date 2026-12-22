@@ -245,6 +245,108 @@ def outbox_prune_main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def status_main(argv: list[str] | None = None) -> int:
+    """Report PostgreSQL Outbox and Redis Streams backlog for monitoring jobs."""
+    parser = argparse.ArgumentParser(
+        prog="iot-integrity-online-status",
+        description=(
+            "Read-only operational snapshot of the PostgreSQL Outbox, Redis pending "
+            "entries, stream capacity, and dead-letter backlog."
+        ),
+    )
+    parser.add_argument("--max-outbox-pending", type=int)
+    parser.add_argument("--max-outbox-leased", type=int)
+    parser.add_argument("--max-redis-pending", type=int)
+    parser.add_argument("--max-dead-letter", type=int)
+    args = parser.parse_args(argv)
+
+    thresholds = {
+        "outbox_pending": args.max_outbox_pending,
+        "outbox_leased": args.max_outbox_leased,
+        "redis_pending": args.max_redis_pending,
+        "dead_letter_entries": args.max_dead_letter,
+    }
+    for name, value in thresholds.items():
+        if value is not None and value < 0:
+            parser.error(f"--max-{name.replace('_', '-')} must be non-negative")
+
+    postgres_url = _required_environment("IOT_POSTGRES_URL")
+    redis_url = _required_environment("IOT_REDIS_URL")
+    try:
+        import redis
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise RuntimeError(
+            "Online status requires the 'auth-distributed' extra"
+        ) from exc
+
+    store: PostgresStore | None = None
+    client: Any | None = None
+    try:
+        store = PostgresStore(postgres_url)
+        postgres_health = store.health_check()
+        client = redis.Redis.from_url(redis_url, decode_responses=True)
+        queue = _create_queue(client)
+        if not queue.health_check():
+            raise RuntimeError("Redis Streams health check failed")
+
+        outbox = {
+            "pending": store.outbox_count("pending"),
+            "leased": store.outbox_count("leased"),
+            "published": store.outbox_count("published"),
+        }
+        queue_status = queue.status_snapshot()
+        metrics = {
+            "outbox_pending": outbox["pending"],
+            "outbox_leased": outbox["leased"],
+            "redis_pending": queue_status["pending_entries"],
+            "dead_letter_entries": queue_status["dead_letter_entries"],
+        }
+        violations = [
+            {
+                "metric": name,
+                "actual": actual,
+                "maximum": thresholds[name],
+            }
+            for name, actual in metrics.items()
+            if thresholds[name] is not None and actual > thresholds[name]
+        ]
+        has_thresholds = any(value is not None for value in thresholds.values())
+        status = "degraded" if violations else ("healthy" if has_thresholds else "connected")
+
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+                    "postgres": {
+                        "status": postgres_health.get("status", "ok"),
+                        "version": postgres_health.get("postgres_version"),
+                    },
+                    "outbox": {
+                        **outbox,
+                        "total": sum(outbox.values()),
+                    },
+                    "redis_streams": queue_status,
+                    "thresholds": {
+                        name: value for name, value in thresholds.items() if value is not None
+                    },
+                    "violations": violations,
+                    "thresholds_applied": has_thresholds,
+                },
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+        )
+        return 2 if violations else 0
+    finally:
+        if client is not None:
+            client.close()
+        if store is not None:
+            store.close()
+
+
+
 def worker_main(argv: list[str] | None = None) -> int:
     """Run one Redis Streams worker until SIGINT or SIGTERM."""
     parser = argparse.ArgumentParser(
