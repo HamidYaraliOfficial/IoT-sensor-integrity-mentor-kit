@@ -461,3 +461,13 @@ Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسا�
 
 نتایج Benchmark کامل #51152954789 روی SHA قبلی `a05e827` جداگانه پذیرفته شده‌اند و به SHA کد فعلی نسبت داده نمی‌شوند. این تغییرات منشأ یا اعتبار علمی داده مصنوعی را اثبات نمی‌کنند.
 
+### الحاقیه پذیرش خروجی CLI تولید داده — ۲۲ دسامبر ۲۰۲۶
+
+روی SHA کد/تست `de8c5c21f060b125d604daab8e804e8a3276d13c8c168882bf3b1977f2443c85`:
+
+- Python CI #51156269243: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **575 passed و 18 skipped**.
+- API/OIDC ۶۲، PostgreSQL ۲۶، Redis ۱۲، MQTT Bridge ۲۳ و TimescaleDB ۱۵ تست موفق؛ دو Gate اختصاصی ۷۹ و ۲۴ تست موفق؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51156269121: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51156269146: موفق روی همان SHA.
+
+تست‌های جدید `generate` و `dataset` در این Run پذیرفته شدند: Generate سه فایل CSV/Metadata/Manifest می‌سازد، Event ID را برای Seed ثابت قطعی می‌کند و بدون Sensor ID حمله را رد می‌کند؛ Dataset CLI مسیر Manifest را در JSON خروجی چاپ می‌کند. این پذیرش نرم‌افزاری هیچ ادعای صحت برچسب یا عملکرد میدانی ایجاد نمی‌کند.
