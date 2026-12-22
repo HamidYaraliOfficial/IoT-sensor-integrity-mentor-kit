@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
             markdown = render_dataset_card(record)
             output = args.output.expanduser().resolve()
             output.parent.mkdir(parents=True, exist_ok=True)
-            with output.open("x", encoding="utf-8", newline="\\n") as stream:
+            with output.open("x", encoding="utf-8") as stream:
                 stream.write(markdown)
             _emit(
                 {
