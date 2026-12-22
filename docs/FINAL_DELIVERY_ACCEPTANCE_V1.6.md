@@ -26,6 +26,7 @@
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
 | SW-03 | Benchmark مصنوعی چندSeedی و Robustness | PASS برای اجرای بازتولیدپذیر مصنوعی | ۱۰ Seed × ۳ Level × ۶ Detector = ۱۸۰ اجرای پایه؛ ۱٬۲۶۰ اجرای Robustness، ۱۸/۴۲ تجمیع و ۶۰ مقایسه زوجی؛ Artifactها در Run #50840195755 | Cross-Dataset، Cross-Device، calibration و داده میدانی دارای مجوز باز است؛ این نتایج ادعای عملکرد صنعتی نیستند |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
+| SW-08 | گزارش آزمایش و صحت Artifact | Implemented / CI test added | پروژه مرجع JSON + Markdown report و `run_manifest.json` تولید می‌کند؛ Manifest اندازه و SHA-256 شش Artifact از جمله دیتاست، Prediction، گزارش و SQLite را ثبت می‌کند؛ `tests/test_reference_project.py` همه Hashها را Verify می‌کند | اتصال یک قرارداد مشترک گزارش/Manifest به Benchmark، Robustness و Cross-Domain باقی است |
 | SW-05 | پذیرش CI و سیستم‌عامل | PASS برای Runnerهای میزبانی‌شده؛ Desktop/HIL باز | Python CI #50840195750 هفت Job موفق؛ Windows/Ubuntu × Python 3.11/3.12 در #50840195794 چهار Runner موفق؛ MQTT/Redis/PostgreSQL/Timescale integration نیز سبز | پذیرش دستی روی Desktop، Broker/IdP واقعی، Gateway/HIL و بار Production جداگانه لازم است |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial / software implementation and CI PASS | Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley؛ ModelMonitor و latest/history query در SQLite/PostgreSQL؛ CLI یک‌پنجره‌ای CSV و Daemon مبتنی بر Inbox؛ Prometheus exporter و Dashboard history محلی read-only؛ Python CI #51118422459: ۷ Job موفق، ۵۵۱ passed/۱۸ skipped در هر Python، branch coverage چهار ماژول Dataset برابر ۸۸٫۷۸٪ و Mypy در چهار ماژول بدون خطا | Conditional SHAP/TreeSHAP، counterfactual مقید، fidelity/stability، calibration و Holdout واقعی، Scheduler مرکزی چندمیزبانه، Dashboard چندکاربره/RBAC، Alert routing مرکزی و پایش چندWorker باقی‌اند |
 | SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
@@ -387,3 +388,20 @@
 - PIADE Downloader: URL و Redirect به HTTPS روی Zenodo/زیر‌دامنه‌ها با Port 443 و بدون Userinfo/Fragment محدود شده؛ سقف پنج Redirect و سقف فایل 128 MiB؛ انتشار فایل فقط پس از تطبیق MD5 رسمی و ثبت SHA-256. تست‌ها از پاسخ‌های ساختگی/Redirectهای آزمایشی استفاده می‌کنند.
 
 **محدودهٔ باز:** این CI دانلود واقعی PIADE یا تحلیل تجربی آن را اجرا نکرده است. همچنین Data Quality Profile ساختاری، واحدهای فیزیکی/معناشناسی Label/مجوز حقوقی را تأیید نمی‌کند؛ Branch Protection، Object Storage/Backup توزیع‌شده، Production HA/ACL/TLS، SIEM/Alert routing و HIL/Gateway واقعی خارج از این پذیرش باقی‌اند.
+
+## الحاقیه پذیرش گزارش و Manifest پروژه مرجع — ۲۲ دسامبر ۲۰۲۶
+
+فرمان `iot-integrity reference-project` علاوه بر CSV داده، Metadata، Prediction، JSON report و SQLite، اکنون دو خروجی دیگر تولید می‌کند:
+
+- `evaluation_report.md`: گزارش انسانی با تنظیمات اجرا، Point/Event metrics، وضعیت دیتابیس و محدودیت‌های Detector؛ Synthetic-only بودن نتایج صریح است.
+- `run_manifest.json`: پیکربندی اجرا و SHA-256/size برای Dataset CSV، Metadata JSON، Prediction CSV، JSON report، Markdown report و SQLite database. Manifest عمداً خودش را Hash نمی‌کند.
+
+تست `tests/test_reference_project.py` اجرای کامل این مسیر را بررسی می‌کند و Hash/size هر Artifact را از روی بایت‌های واقعی مجدداً محاسبه و Verify می‌کند. این افزوده، خروجی قابل‌ردیابی برای نمونه پروژه مرجع می‌سازد؛ نتایج همچنان داده مصنوعی‌اند و به‌عنوان کارایی Plant واقعی، Cross-Domain یا ادعای صنعتی قابل تفسیر نیستند.
+
+Commitهای پیاده‌سازی:
+- `a60162a5` — تولید Markdown report و run manifest.
+- `c8696e0e` و `e48467e2` — تست Artifactها و اصلاح import آزمون.
+- `89fad7c7` — اصلاح Markdown delimiters.
+
+شواهد CI این الحاقیه پس از تکمیل اجرای Python CI روی HEAD نهایی ثبت می‌شوند؛ نتایج Commitهای میانی به SHA نهایی نسبت داده نمی‌شوند.
+
