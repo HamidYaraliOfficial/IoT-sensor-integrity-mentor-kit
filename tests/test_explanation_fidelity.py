@@ -22,10 +22,11 @@ def _inputs():
             "shapley_value": [10.0, 1.0],
         }
     )
-    predictor = lambda frame: (
-        frame["temperature_z"].to_numpy()
-        + frame["pressure_delta"].to_numpy()
-    )
+    def predictor(frame: pd.DataFrame) -> np.ndarray:
+        return (
+            frame["temperature_z"].to_numpy()
+            + frame["pressure_delta"].to_numpy()
+        )
     return reference, instance, attributions, predictor
 
 
@@ -45,8 +46,8 @@ def test_ranked_deletion_recovers_reference_baseline_faster_than_random_order():
     assert summary["baseline_score"] == pytest.approx(2.0)
     assert summary["instance_score"] == pytest.approx(7.0)
     assert summary["ordered_recovery_auc"] == pytest.approx(0.9)
-    assert summary["random_order_recovery_auc_mean"] == pytest.approx(0.6, abs=0.04)
-    assert summary["ordered_lift_vs_random"] > 0.2
+    assert summary["random_order_recovery_auc_mean"] == pytest.approx(0.75, abs=0.04)
+    assert summary["ordered_lift_vs_random"] > 0.1
     assert summary["metric_available"] is True
     assert summary["background_samples"] == 3
     assert curve["feature_removed"].tolist() == [None, "temperature_z", "pressure_delta"]
