@@ -15,6 +15,7 @@ import pandas as pd
 
 from iot_sensor_integrity.database import PostgresStore, SQLiteStore
 from iot_sensor_integrity.monitoring.model_monitor import ModelMonitor, ModelMonitoringPolicy
+from iot_sensor_integrity.registry import ModelArtifactRegistry
 
 _RESERVED_REFERENCE_COLUMNS = {"prediction", "inference_latency_ms", "true_label"}
 
@@ -80,6 +81,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--model-name", required=True)
     parser.add_argument("--model-version", required=True)
+    parser.add_argument(
+        "--model-registry-dir",
+        type=Path,
+        help="optional immutable model registry; when set, the model version must verify before monitoring",
+    )
     parser.add_argument("--reference-csv", type=Path, required=True)
     parser.add_argument("--window-csv", type=Path, required=True)
     parser.add_argument("--policy-json", type=Path)
@@ -141,7 +147,17 @@ def main(argv: list[str] | None = None) -> int:
         labels = window["true_label"].to_numpy(copy=True) if "true_label" in window else None
 
         policy = _load_policy(args.policy_json)
-        monitor = ModelMonitor(args.model_name.strip(), args.model_version.strip(), policy=policy)
+        registry = (
+            ModelArtifactRegistry(args.model_registry_dir)
+            if args.model_registry_dir is not None
+            else None
+        )
+        monitor = ModelMonitor(
+            args.model_name.strip(),
+            args.model_version.strip(),
+            policy=policy,
+            registry=registry,
+        )
         monitor.fit_reference(reference)
         report = monitor.evaluate(
             current_features,
@@ -167,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
             "monitoring_id": monitoring_id,
             "model_name": report.model_name,
             "model_version": report.model_version,
+            "model_artifact_sha256": report.model_artifact_sha256,
             "observed_at": report.observed_at,
             "sample_count": report.sample_count,
             "anomaly_rate": report.anomaly_rate,
