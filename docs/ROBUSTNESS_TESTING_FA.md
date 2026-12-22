@@ -71,6 +71,8 @@ iot-integrity robustness-benchmark \\
 | \`robustness_runs.csv\` | نتیجهٔ هر Detector، Seed، Level و Scenario با Point/Event Metrics |
 | \`robustness_aggregates.csv\` | میانگین و انحراف معیار معیارها برای هر Scenario/Detector |
 | \`robustness_summary.json\` | تنظیمات، سیاست Ground Truth، نسخهٔ سناریو، Hash داده و اغتشاش، شمار اجراها و محدودیت‌ها |
+| \\`robustness_report.md\\` | گزارش قابل‌خواندن تنظیمات، جداسازی Ground Truth، جدول معیارهای تجمیعی، Fingerprintها و محدودیت‌ها |
+| \\`robustness_manifest.json\\` | SHA-256 و اندازه بایت CSVها، Summary JSON و Markdown report برای Verify مستقل |
 
 SHA-256 دیتاست اصلی و بردار مقدارهای اغتشاش‌یافته ذخیره می‌شود تا ورودی هر اجرای تکراری قابل مقایسه باشد. Seed مؤثر هر سناریو از Seed، Level و شمارهٔ سناریو ساخته می‌شود؛ ترتیب اجرا و نام سناریوها در Hash خروجی منعکس می‌شود.
 
@@ -107,3 +109,7 @@ Workflow \`.github/workflows/synthetic-benchmark.yml\` اکنون Benchmark پا
 - Cross-Dataset/Cross-Device، calibration و uncertainty، ablation، آزمون بار و دادهٔ واقعی دارای مجوز همچنان الزامی‌اند.
 
 </div>
+
+### گزارش و یکپارچگی Artifactها
+
+هر بار اجرای Benchmark سه فایل اصلی قبلی را حفظ می‌کند و دو خروجی تکمیلی نیز می‌سازد: robustness_report.md و robustness_manifest.json. Manifest شامل Hash و اندازه بایت فایل‌های Run CSV، Aggregate CSV، Summary JSON و Report Markdown است؛ خود Manifest عمداً از فهرست Hashها کنار گذاشته می‌شود تا چرخهٔ خودارجاعی ایجاد نشود. گزارش نیز Synthetic-only بودن آزمایش و محدودیت تعمیم میدانی را صریحاً حفظ می‌کند.
