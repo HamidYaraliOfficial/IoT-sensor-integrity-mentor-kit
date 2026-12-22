@@ -13,6 +13,7 @@ redis = pytest.importorskip("redis")
 
 from iot_sensor_integrity.database import SQLiteStore  # noqa: E402
 from iot_sensor_integrity.detection.online import OnlineDetectorConfig  # noqa: E402
+from iot_sensor_integrity.ingestion.redis_worker import dispatch_outbox_once  # noqa: E402
 from iot_sensor_integrity.ingestion.online_stream import (  # noqa: E402
     OnlineStreamEvent,
     OnlineStreamProcessor,
