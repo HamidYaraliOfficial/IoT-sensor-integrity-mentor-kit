@@ -21,7 +21,7 @@ def shapley_feature_attribution(
     predict_score_fn: PredictScoreFn,
     *,
     n_permutations: int = 128,
-    background_samples: int = 32,
+    background_samples: int | None = None,
     random_state: int | None = 42,
 ) -> pd.DataFrame:
     """Estimate interventional Shapley attributions for one numeric observation.
@@ -55,22 +55,26 @@ def shapley_feature_attribution(
         or n_permutations > 10_000
     ):
         raise ValueError("n_permutations must be an integer between 1 and 10000")
-    if (
-        isinstance(background_samples, bool)
-        or not isinstance(background_samples, int)
-        or background_samples < 1
-        or background_samples > 256
-    ):
-        raise ValueError("background_samples must be an integer between 1 and 256")
-    if background_samples > len(reference_features):
-        raise ValueError("background_samples cannot exceed the number of reference rows")
+    if background_samples is None:
+        effective_background_samples = min(32, len(reference_features))
+    else:
+        if (
+            isinstance(background_samples, bool)
+            or not isinstance(background_samples, int)
+            or background_samples < 1
+            or background_samples > 256
+        ):
+            raise ValueError("background_samples must be an integer between 1 and 256")
+        if background_samples > len(reference_features):
+            raise ValueError("background_samples cannot exceed the number of reference rows")
+        effective_background_samples = background_samples
     if random_state is not None and (
         isinstance(random_state, bool) or not isinstance(random_state, int)
     ):
         raise ValueError("random_state must be an integer or None")
 
     feature_count = reference_features.shape[1]
-    total_model_rows = n_permutations * feature_count * background_samples
+    total_model_rows = n_permutations * feature_count * effective_background_samples
     if total_model_rows > 5_000_000:
         raise ValueError("requested Shapley workload exceeds 5000000 model rows")
 
@@ -112,7 +116,7 @@ def shapley_feature_attribution(
     rng = np.random.default_rng(random_state)
     selected_indices = rng.choice(
         len(reference_features),
-        size=background_samples,
+        size=effective_background_samples,
         replace=False,
     )
     background = numeric_reference.iloc[selected_indices].copy(deep=True).reset_index(drop=True)
@@ -159,7 +163,7 @@ def shapley_feature_attribution(
                 "prediction_score": prediction_score,
                 "efficiency_residual": efficiency_residual,
                 "n_permutations": n_permutations,
-                "background_samples": background_samples,
+                "background_samples": effective_background_samples,
             }
         )
 
