@@ -5,6 +5,7 @@ import hashlib
 import json
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from iot_sensor_integrity.detection import (
@@ -13,6 +14,8 @@ from iot_sensor_integrity.detection import (
     predict_sensor_trust_policy,
 )
 from iot_sensor_integrity.detection.online import OnlineSensorIntegrityMonitor
+from iot_sensor_integrity.database import SQLiteStore
+from iot_sensor_integrity.monitoring import ModelMonitor
 from iot_sensor_integrity.registry import (
     ModelArtifactRegistry,
     load_sensor_trust_policy,
@@ -186,6 +189,40 @@ def test_online_monitor_loads_versioned_policy_and_emits_policy_identity(tmp_pat
     assert result["trust_policy"] == monitor.trust_policy_reference
     assert result["hard_veto"].tolist() == [False, True]
     assert result["calibrated_trust_probability"][1] == 0.0
+
+
+def test_model_monitoring_persists_registered_trust_policy_identity(tmp_path) -> None:
+    registry = ModelArtifactRegistry(tmp_path / "monitoring-policy-registry")
+    record = register_sensor_trust_policy(
+        registry,
+        _policy(),
+        model_name="monitored-trust",
+        version="4.0.0",
+    )
+    monitor = ModelMonitor(
+        "monitored-trust",
+        "4.0.0",
+        registry=registry,
+    ).fit_reference(
+        pd.DataFrame({"trust_feature": np.linspace(0.0, 1.0, 40)})
+    )
+    report = monitor.evaluate(
+        pd.DataFrame({"trust_feature": [0.1, 0.5, 0.9]}),
+        predictions=np.asarray([0, 1, 1]),
+        inference_latency_ms=np.asarray([2.0, 2.5, 3.0]),
+        y_true=np.asarray([0, 1, 1]),
+    )
+
+    assert report.model_artifact_sha256 == record["sha256"]
+    store = SQLiteStore(tmp_path / "trust-policy-monitoring.sqlite3")
+    store.initialize()
+    monitoring_id = store.store_monitoring_report(report)
+    latest = store.latest_monitoring_reports()
+    assert latest[0]["monitoring_id"] == monitoring_id
+    assert latest[0]["model_name"] == "monitored-trust"
+    assert latest[0]["model_version"] == "4.0.0"
+    assert latest[0]["model_artifact_sha256"] == record["sha256"]
+    store.close()
 
 
 def test_online_monitor_requires_policy_reload_after_state_restore(tmp_path) -> None:
