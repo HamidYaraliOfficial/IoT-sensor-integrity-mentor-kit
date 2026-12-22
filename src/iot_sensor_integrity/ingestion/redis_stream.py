@@ -330,7 +330,9 @@ class RedisOnlineEventQueue:
 
         xinfo_groups = getattr(self.client, "xinfo_groups", None)
         group_info = None
-        if callable(xinfo_groups):
+        exists = getattr(self.client, "exists", None)
+        stream_exists = bool(exists(self.stream_name)) if callable(exists) else None
+        if callable(xinfo_groups) and stream_exists is not False:
             for group in xinfo_groups(self.stream_name) or []:
                 group_name = field(group, "name")
                 if group_name is not None and self._text(group_name) == self.group_name:
