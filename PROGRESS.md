@@ -2055,8 +2055,10 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 ### شواهد در انتظار
 
-- Workflow Python CI روی HEAD کد `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85` در صف است؛ مقدار واقعی branch coverage هنوز از گزارش CI استخراج نشده است.
-- اگر Gate شکست بخورد، ابتدا Branchهای بدون پوشش با تست تکمیل می‌شوند؛ پایین‌آوردن حد بدون تحلیل پوشش انجام نمی‌شود.
+- Python CI #51116466411 روی کد/Workflow SHA `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff سبز.
+- Branch Coverage در هر دو نسخه: `dataset_card.py` **۹۰٪**، `dataset_cli.py` **۸۹٪**، مجموع **۸۹٫۴۱٪** در برابر حد ۷۵٪؛ تست‌های Gate **۳۸ passed**.
+- Gitleaks #51116598214 روی HEAD مستندات `0406931e9b3a6475a522b96792f6cc8858e9c99f0569c6970908f308e57ff779` موفق است.
+- Clean OS #51116445289 روی ancestor کد `aa7776ab8cdbdc118f694ea68e158eb84aeeaeecc28ca99e27b929ed1b790498`: Runner نخست Ubuntu/Python 3.11 موفق؛ سه Runner دیگر در زمان آخرین بررسی در حال اجرا بودند. این شاهد را ۴/۴ نمی‌نامیم تا پایان Run.
 
 ### مرزها
 
