@@ -276,10 +276,12 @@ def main(argv: list[str] | None = None) -> int:
             seed=args.seed,
             level=args.level,
         )
+        manifest_path = csv_path.with_suffix(".manifest.json")
         print(json.dumps({
             "status": "generated",
             "csv": str(csv_path),
             "metadata": str(metadata_path),
+            "manifest": str(manifest_path),
         }, ensure_ascii=False, indent=2))
         return 0
 
