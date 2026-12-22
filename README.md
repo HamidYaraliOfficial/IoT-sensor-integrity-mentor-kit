@@ -16,7 +16,7 @@
 - [گزارش تضمین کیفیت و شواهد CI](QUALITY_ASSURANCE_REPORT.md)
 - [ماتریس پوشش ۱۷۱ الزام](docs/MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md)
 - [معیارهای پذیرش تحویل نسخه ۱٫۶](docs/FINAL_DELIVERY_ACCEPTANCE_V1.6.md)
-- [راهنمای ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
+- [راهنمای ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md) — CLI با JSON/Markdown report و Manifest ورودی/خروجی؛ PIADE واقعی هنوز نیازمند دریافت فایل رسمی و بررسی مجوز است
 
 ## شروع سریع
 
