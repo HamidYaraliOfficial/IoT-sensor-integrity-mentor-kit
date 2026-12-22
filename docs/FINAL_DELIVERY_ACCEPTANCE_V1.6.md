@@ -37,7 +37,7 @@
 |---|---|---|---|
 | DATA-01 | داده سالم و شش حمله | Implemented synthetic | Dataset Builder و Metadata |
 | DATA-02 | برچسب نقطه‌ای و رخدادی | Implemented synthetic | label، attack_type و attack_event_id |
-| DATA-03 | Seed و Metadata/Hash | Partial / immutable registry + quality profile + generated-dataset manifest | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency/tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/profile/card`؛ CSV profiler با Schema/Missing/Malformed/Duplicate و invalid numeric/timestamp per-column؛ Threshold بدترین ستون و رد CSV بدون ردیف داده؛ `card --quality-report` با تطبیق dataset_id/version/registry_sha256/source_sha256؛ `write_dataset()` همچنان دو مسیر CSV/Metadata را برمی‌گرداند و Manifest مستقل `*.manifest.json` با SHA-256/size هر دو فایل، Seed/Level/Generator version می‌نویسد؛ `tests/test_dataset_writer_manifest.py` Hash و reproducibility را Verify می‌کند | Registry محلی/single-filesystem است؛ امضای دیجیتال Manifest، backup/encryption/retention، registry توزیع‌شده، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
+| DATA-03 | Seed و Metadata/Hash | Partial / immutable registry + quality profile + generated-dataset manifest | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency/tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/profile/card`؛ CSV profiler با Schema/Missing/Malformed/Duplicate و invalid numeric/timestamp per-column؛ Threshold بدترین ستون و رد CSV بدون ردیف داده؛ `card --quality-report` با تطبیق dataset_id/version/registry_sha256/source_sha256؛ `write_dataset()` همچنان دو مسیر CSV/Metadata را برمی‌گرداند و Manifest مستقل `*.manifest.json` با SHA-256/size هر دو فایل، Seed/Level/Generator version می‌نویسد؛ `tests/test_dataset_writer_manifest.py` Hash و reproducibility را Verify می‌کند؛ Python CI #51151561830، ۷/۷ Job PASS و Unit 569/18 در هر Python؛ Clean OS #51151562406 چهار Runner PASS | Registry محلی/single-filesystem است؛ امضای دیجیتال Manifest، backup/encryption/retention، registry توزیع‌شده، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
 | DATA-04 | داده واقعی مجاز | Blocked تا بررسی مجوز | هر Dataset عمومی باید از نظر دسترسی/License/Label بررسی شود |
 | DATA-05 | کیفیت و تعمیم داده | Partial / structural CSV profiling implemented and CI-gated | CSV quality profiler با Hash، expected schema/row count، missing/malformed/duplicate، numeric/timestamp validation و Thresholdهای قابل پیکربندی؛ quality report به کارت همان Artifact با SHA identity متصل می‌شود؛ Coverage شاخه‌ای ماژول Profiler در CI برابر 90% است؛ کل چهار ماژول Dataset Coverage برابر 88.78% | کیفیت‌سنجی ساختاری جایگزین واحد فیزیکی/semantic label review یا ارزیابی علمی نیست؛ سه Level مصنوعی باقی‌اند؛ کالیبراسیون Plant، Cross-Domain و داده واقعی مجاز باز است |
 
@@ -428,3 +428,11 @@ Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسا�
 
 **محدودیت:** این Manifest کنترل یکپارچگی فایل است، نه امضای دیجیتال یا اثبات منشأ مستقل. داده‌های تولیدشده همچنان Synthetic هستند؛ تأیید انسانی License، schema/units/labels و ارزیابی روی داده واقعی به‌صورت جداگانه لازم است.
 
+
+
+### شواهد نهایی Manifest دیتاست
+
+- Python CI #51151561830 روی SHA `84b63af9e149e8c252c68b67beae4ee32acb2b4e6d0348d9949939c0d6bbb348`: هفت از هفت Job موفق؛ Python 3.11/3.12 هرکدام ۵۶۹ تست موفق و ۱۸ Skip؛ API ۶۲، PostgreSQL ۲۶، Redis ۱۲، MQTT ۲۳ و TimescaleDB ۱۵ تست موفق؛ Ruff موفق.
+- دو Gate اختصاصی: ۷۹ تست و ۲۴ تست موفق؛ پوشش ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy بدون خطا در پنج فایل.
+- Clean OS #51151562406: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51151914128 روی Snapshot مستنداتی بعدی موفق؛ این Run به SHA مستندات نسبت دارد، نه به SHA کد.
