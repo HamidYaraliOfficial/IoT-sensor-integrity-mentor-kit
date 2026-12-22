@@ -325,3 +325,11 @@
 - تست‌ها مسیر موفق profile→card، اختلاف dataset ID، گزارش JSON نامعتبر، گزارش ناقص و Status ناسازگار را پوشش می‌دهند.
 - **محدودیت تضمین:** Hash گزارش برای شناسایی بایت‌های دقیق است و به‌تنهایی امضای دیجیتال یا اثبات منشأ مستقل محسوب نمی‌شود؛ خروجی همچنان Draft است و تأیید License/DOI/Units/Label semantics به بازبینی انسانی نیاز دارد.
 - Python CI روی SHA کد/تست نهایی `1e88bec2058cddb2017fad01d5da8ba64c3f671d86826c9884080ca470817921` در زمان این الحاقیه queued است؛ PASS/FAIL نهایی این فاز بعد از پایان Workflow ثبت خواهد شد.
+
+## الحاقیه پذیرش گیت پوشش شاخه‌ای Dataset Registry/Card — ۲۲ دسامبر ۲۰۲۶
+
+- Extra توسعه شامل `pytest-cov` شد و Python CI یک Gate مستقل برای تست‌های Dataset Card و Dataset CLI اجرا می‌کند.
+- پوشش Branch دو ماژول `iot_sensor_integrity.registry.dataset_card` و `iot_sensor_integrity.registry.dataset_cli` سنجیده می‌شود و حد پذیرش ۷۵٪ است.
+- این کنترل فقط دو ماژول مذکور را پوشش می‌دهد و ادعای پوشش جامع کل مخزن نیست.
+- Commit کد/Workflow: `aa7776ab` و `72052114`. Commit مستندات ماتریس/پیشرفت بعد از آن ثبت شده است.
+- Python CI روی SHA کد/Workflow `72052114a7b67ebc80163ce0f009ca82eeb60a4008bd97ff27f615884a645f85` در زمان این الحاقیه queued است؛ مقدار Coverage و نتیجهٔ Gate تا پایان Workflow PASS محسوب نمی‌شود.
