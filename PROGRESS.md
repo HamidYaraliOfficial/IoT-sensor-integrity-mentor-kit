@@ -1721,3 +1721,28 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - VEX مربوط به Pillow 13.0.0 وصله‌شدن خود وابستگی نیست و طبق سیاست فعلی در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
 
 **نتیجه:** نسخه‌بندی محلی، integrity verification و CLI رجیستری Dataset کدنویسی و روی Windows/Ubuntu و Python 3.11/3.12 آزموده شده‌اند؛ این فاز پذیرش کامل داده‌های واقعی/مجاز یا رجیستری توزیع‌شده را ادعا نمی‌کند.
+
+
+## فاز Prometheus Exporter برای پایش برخط — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] ماژول `iot_sensor_integrity.ingestion.prometheus_exporter` و فرمان `iot-integrity-online-exporter` اضافه شد؛ برای جمع‌آوری Outbox/Redis از PostgreSQL Runtime و Redis استفاده می‌کند.
+- [x] خروجی Prometheus text exposition نسخه 0.0.4؛ HELP/TYPE یکتا برای هر Metric؛ سن Outbox، Pending/Leased/Published، Lease منقضی، Stream length، Redis Pending/lag، Consumer count و DLQ.
+- [x] Refresh مستقل از HTTP Scrape با Cache thread-safe؛ خطای Poll آخر را به `iot_online_exporter_scrape_success=0` و `/healthz=503` تبدیل می‌کند و خطای اتصال/Secret را در Metric/HTTP body افشا نمی‌کند.
+- [x] Endpointهای `/metrics` و `/healthz`؛ مسیرهای دیگر 404؛ Bearer با مقایسه constant-time؛ Bind پیش‌فرض 127.0.0.1؛ Bind غیرمحلی نیازمند Token حداقل ۳۲ نویسه؛ پشتیبانی از IPv6 loopback.
+- [x] هیچ device_id، sensor_id، URL پایگاه داده یا credential در Labels/Metric/HTTP خروجی قرار نمی‌گیرد.
+- [x] تست‌های exposition، cache failure، Redis/PostgreSQL collection با Fakeها، HTTP auth/status/health و policy مربوط به Bind اضافه شده‌اند.
+- [x] README، ماتریس ۱۷۱ الزام و راهنمای Worker برای استقرار و نمونه Prometheus scrape config به‌روز شدند.
+
+### شواهد در انتظار
+
+- کد Exporter و تست‌ها در Commitهای `1563881d`، `67d717a4`، `c7ab1881`، `0b0115dd` و `03e4a401` قرار دارند.
+- Workflowهای Python CI، Clean OS و Gitleaks پس از این تغییرات هنوز باید روی SHA نهایی اجرا و تأیید شوند؛ تا آن زمان این فاز را PASS نهایی تلقی نمی‌کنیم.
+
+### مرزها
+
+- Exporter فقط زیرساخت Outbox/Redis را مانیتور می‌کند؛ Metricهای مدل، PSI/Drift، performance مدل یا snapshot history را جمع‌آوری نمی‌کند.
+- Exporter خودش Prometheus/Alertmanager/Grafana/SIEM را نصب نمی‌کند و Alert rule تعریف‌شدهٔ سازمان را جایگزین نمی‌کند.
+- Token از محیط خوانده می‌شود؛ برای Bind غیرمحلی TLS از طریق Reverse Proxy یا شبکه خصوصی و Firewall الزامی است. Bearer روی HTTP رمزنگاری مسیر را تأمین نمی‌کند.
+- Redis ACL/TLS/HA/Backup/DR، load/failover چندمیزبانه، Gateway/HIL، داده Cross-Domain واقعی و مدل Holdout مستقل همچنان به زیرساخت/داده بیرونی وابسته‌اند.
