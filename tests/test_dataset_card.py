@@ -224,6 +224,18 @@ def test_dataset_card_rejects_quality_report_from_another_artifact(
             "partial status requires an incomplete scan",
         ),
         (
+            lambda report: (report.update(status="partial", scan_complete=False), report["violations"].append({"metric": "max_missing_rate"})),
+            "partial status requires an incomplete scan without violations",
+        ),
+        (
+            lambda report: report.update(status=[]),
+            "status is unsupported",
+        ),
+        (
+            lambda report: report.update(status="profiled_review_required"),
+            "review-required status must not contain thresholds",
+        ),
+        (
             lambda report: report.update(
                 status="fail",
                 violations=[],
@@ -261,3 +273,14 @@ def test_dataset_card_requires_digest_when_quality_report_is_present() -> None:
 def test_dataset_card_rejects_digest_without_quality_report() -> None:
     with pytest.raises(ValueError, match="requires a quality report"):
         render_dataset_card(_record(), quality_report_sha256="b" * 64)
+
+
+def test_dataset_card_rejects_quality_report_missing_identity_fields() -> None:
+    report = _valid_quality_report()
+    del report["source_sha256"]
+    with pytest.raises(ValueError, match="quality report is missing fields"):
+        render_dataset_card(
+            _record(),
+            quality_report=report,
+            quality_report_sha256="b" * 64,
+        )
