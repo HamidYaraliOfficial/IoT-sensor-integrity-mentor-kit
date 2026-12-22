@@ -181,3 +181,157 @@ def test_outbox_prune_rejects_runtime_database_url(monkeypatch):
     monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql+psycopg://runtime/db")
     with pytest.raises(RuntimeError, match="IOT_POSTGRES_MIGRATION_URL"):
         redis_worker.outbox_prune_main(["--retention-days", "30"])
+
+
+def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsys):
+    import sys
+    from types import SimpleNamespace
+
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    class FakeStore:
+        def __init__(self, url):
+            self.url = url
+            self.closed = False
+
+        def health_check(self):
+            return {"status": "ok", "postgres_version": "PostgreSQL test"}
+
+        def outbox_count(self, status):
+            return {"pending": 3, "leased": 2, "published": 7}[status]
+
+        def close(self):
+            self.closed = True
+
+    class FakeClient:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    class FakeQueue:
+        def __init__(self, _client):
+            pass
+
+        def health_check(self):
+            return True
+
+        def status_snapshot(self):
+            return {
+                "stream_name": "iot:test:events",
+                "consumer_group": "iot-test",
+                "dead_letter_stream": "iot:test:dead",
+                "stream_entries": 5,
+                "pending_entries": 4,
+                "pending_min_id": "1-0",
+                "pending_max_id": "4-0",
+                "pending_consumers": [{"name": "worker-1", "pending": 4}],
+                "consumer_lag": 1,
+                "consumer_count": 1,
+                "dead_letter_entries": 1,
+                "max_stream_length": 100,
+            }
+
+    created = {}
+    fake_store = FakeStore("postgresql://runtime/db")
+    fake_client = FakeClient()
+
+    def store_factory(url):
+        created["store_url"] = url
+        return fake_store
+
+    fake_redis = SimpleNamespace(
+        Redis=SimpleNamespace(from_url=lambda url, decode_responses: fake_client)
+    )
+    monkeypatch.setattr(redis_worker, "PostgresStore", store_factory)
+    monkeypatch.setattr(redis_worker, "_create_queue", lambda client: FakeQueue(client))
+    monkeypatch.setitem(sys.modules, "redis", fake_redis)
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://redis/db")
+
+    result = redis_worker.status_main(
+        [
+            "--max-outbox-pending", "3",
+            "--max-outbox-leased", "2",
+            "--max-redis-pending", "4",
+            "--max-dead-letter", "1",
+        ]
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert report["status"] == "healthy"
+    assert report["outbox"] == {"pending": 3, "leased": 2, "published": 7, "total": 12}
+    assert report["redis_streams"]["pending_entries"] == 4
+    assert report["thresholds_applied"] is True
+    assert report["violations"] == []
+    assert created["store_url"] == "postgresql://runtime/db"
+    assert fake_store.closed is True
+    assert fake_client.closed is True
+
+
+def test_online_status_exits_nonzero_when_configured_threshold_is_exceeded(
+    monkeypatch, capsys
+):
+    import sys
+    from types import SimpleNamespace
+
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    class FakeStore:
+        def __init__(self, _url):
+            pass
+
+        def health_check(self):
+            return {"status": "ok", "postgres_version": "PostgreSQL test"}
+
+        def outbox_count(self, status):
+            return {"pending": 5, "leased": 0, "published": 0}[status]
+
+        def close(self):
+            pass
+
+    class FakeClient:
+        def close(self):
+            pass
+
+    class FakeQueue:
+        def __init__(self, _client):
+            pass
+
+        def health_check(self):
+            return True
+
+        def status_snapshot(self):
+            return {
+                "pending_entries": 0,
+                "dead_letter_entries": 0,
+            }
+
+    monkeypatch.setattr(redis_worker, "PostgresStore", FakeStore)
+    monkeypatch.setattr(redis_worker, "_create_queue", lambda client: FakeQueue(client))
+    monkeypatch.setitem(
+        sys.modules,
+        "redis",
+        SimpleNamespace(Redis=SimpleNamespace(from_url=lambda *args, **kwargs: FakeClient())),
+    )
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://redis/db")
+
+    result = redis_worker.status_main(["--max-outbox-pending", "4"])
+    report = json.loads(capsys.readouterr().out)
+    assert result == 2
+    assert report["status"] == "degraded"
+    assert report["violations"] == [
+        {"metric": "outbox_pending", "actual": 5, "maximum": 4}
+    ]
+
+
+def test_online_status_rejects_negative_threshold(monkeypatch):
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://redis/db")
+    with pytest.raises(SystemExit) as error:
+        redis_worker.status_main(["--max-dead-letter", "-1"])
+    assert error.value.code == 2
