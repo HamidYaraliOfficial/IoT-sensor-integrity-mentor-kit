@@ -1690,3 +1690,34 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Branch protection/Required checks، KMS/Vault/HSM، IdP/MFA، SIEM/WORM، تصمیم مجوز مالک برای دارایی‌های ثالث و عملیات DR/retention سازمانی همچنان نیازمند دسترسی یا تصمیم مالک مخزن/محیط عملیاتی هستند.
 
 **نتیجه:** پایش read-only و توضیح محلی به کد مخزن افزوده شده و CI/OS/Secret/SBOM روی SHA کد مشخص موفق است؛ این وضعیت معادل تکمیل کل ۱۷۱ الزام یا پذیرش Production/پژوهشی نیست.
+
+## فاز رجیستری Immutable دیتاست، Metadata و CLI — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push روی main
+
+- [x] `DatasetArtifactRegistry` در `src/iot_sensor_integrity/registry/dataset_registry.py` اضافه شد؛ فایل Dataset در مسیر content-addressed مبتنی بر SHA-256 ذخیره می‌شود و Index JSON با نوشتن اتمیک و FileLock بین‌پردازه‌ای مدیریت می‌شود.
+- [x] نسخه‌های Dataset immutable هستند: ثبت دوبارهٔ همان ID/Version با Bytes و Metadata یکسان idempotent است؛ تغییر محتوا یا Metadata همان نسخه رد می‌شود.
+- [x] Verify مسیر، اندازه و SHA-256؛ تشخیص فایل دست‌کاری‌شده و orphan خراب؛ اعتبارسنجی data_origin، License، rights flag، DOI/Citation، row_count و columns اضافه شد.
+- [x] رجیستری Dataset در Index، Lock و Artifact path از `ModelArtifactRegistry` جدا شده است؛ آزمون اشتراک یک root بین دو رجیستری و Verify مستقل هر دو سبز است.
+- [x] CLI `iot-integrity-datasets` با فرمان‌های `register`، `list`، `show` و `verify` اضافه شد؛ JSON output و Exit Code غیرصفر برای خطا/خرابی دارد.
+- [x] Metadata Template، راهنمای Dataset Profile، README، ماتریس ۱۷۱ الزام و Final Acceptance به‌روز شدند.
+- [x] تست‌های رجیستری برای idempotency، immutability، hash/tamper/orphan، metadata invalid، process concurrency، model-registry co-location و چهار عملیات CLI اضافه شدند.
+
+### شواهد نهایی CI
+
+- **Commit کد/تست آزموده‌شده:** `d45e789f936de6115ef470330ade92da4558cf58cfa3123e37831637d174db0e`.
+- Python CI #51099173036: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۴۱۷ passed و ۱۸ skipped**؛ API **۶۲ passed**؛ PostgreSQL **۲۵ passed**؛ TimescaleDB **۱۵ passed**؛ MQTT **۲۳ passed**؛ Redis **۱۲ passed**؛ Ruff در همه Jobها موفق.
+- Clean OS acceptance #51099173147: **۴/۴ Runner** مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51099173198 موفق.
+- Supply-chain audit #51098984872 روی Commit اجرایی `6ec424ec`، شامل کد رجیستری/CLI پیش از اصلاح صرفاً تستی `d45e789`: CycloneDX 1.6 با ۷۲ مؤلفه؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940؛ یک ارزیابی VEX محدود و صفر یافته تأییدنشده.
+- Commitهای مستندات پذیرش پس از CI: `705c50535f2880054f42f73c3ddb476fe20e256af33a2cde7007ef7c5cc65a2b` و `85045363f5ce5b6b1080afd77f7dfc36bc20b8d70834713f1b5064d43423ddcc`؛ این دو Commit فقط اسناد پذیرش را تغییر می‌دهند و SHA اجرای CI کد را عوض نمی‌کنند.
+
+### محدودیت‌ها و کارهای باز
+
+- رجیستری فعلی محلی است و FileLock آن فقط پردازه‌های همکار روی همان فایل‌سیستم را هماهنگ می‌کند؛ سرویس مرکزی چندمیزبانه، Object Storage، قفل توزیع‌شده، backup/encryption/retention و امضای Manifest هنوز پیاده‌سازی نشده‌اند.
+- `usage_rights_verified` فقط Metadata اظهارشده توسط ثبت‌کننده است؛ ابزار License، Terms، DOI، Citation یا حقوق بازتوزیع را مستقلاً تأیید نمی‌کند.
+- هیچ Dataset خارجی تازه‌ای در این فاز دانلود/ثبت یا از نظر مجوز بازبینی نشده است؛ DATA-04 تا بررسی منبع و License واقعی Blocked می‌ماند.
+- Dataset Card کامل، schema/units/labels validation و Data Quality Report برای هر Dataset Version هنوز تکمیل نشده‌اند؛ ردیف‌های ۴۷، ۴۹، ۱۰۸ و ۱۳۰ ماتریس همچنان Partial هستند.
+- VEX مربوط به Pillow 13.0.0 وصله‌شدن خود وابستگی نیست و طبق سیاست فعلی در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
+
+**نتیجه:** نسخه‌بندی محلی، integrity verification و CLI رجیستری Dataset کدنویسی و روی Windows/Ubuntu و Python 3.11/3.12 آزموده شده‌اند؛ این فاز پذیرش کامل داده‌های واقعی/مجاز یا رجیستری توزیع‌شده را ادعا نمی‌کند.
