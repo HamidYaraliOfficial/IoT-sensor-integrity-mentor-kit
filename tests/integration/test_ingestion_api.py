@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import sys
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -730,3 +732,51 @@ def test_queue_backpressure_releases_nonce_for_safe_signed_retry():
         assert len(queue.events) == 1
     finally:
         client.close()
+
+
+def test_environment_flag_creates_and_closes_owned_redis_queue_client(monkeypatch):
+    class FakeRedisClient:
+        def __init__(self):
+            self.closed = False
+            self.created_groups = []
+
+        def ping(self):
+            return True
+
+        def xgroup_create(self, *, name, groupname, id, mkstream):
+            self.created_groups.append((name, groupname, id, mkstream))
+
+        def eval(self, *args):
+            return 1
+
+        def close(self):
+            self.closed = True
+
+    fake_client = FakeRedisClient()
+    monkeypatch.setenv("IOT_ONLINE_QUEUE_ENABLED", "true")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://fake/0")
+    monkeypatch.setitem(
+        sys.modules,
+        "redis",
+        SimpleNamespace(Redis=SimpleNamespace(from_url=lambda *args, **kwargs: fake_client)),
+    )
+    store = FakeMeasurementStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    assert app.state.online_stream_queue is not None
+    assert fake_client.created_groups
+    with TestClient(app):
+        pass
+    assert fake_client.closed
+
+
+def test_environment_queue_flag_rejects_invalid_values(monkeypatch):
+    monkeypatch.setenv("IOT_ONLINE_QUEUE_ENABLED", "sometimes")
+    from iot_sensor_integrity.api.app import _online_queue_enabled
+
+    with pytest.raises(RuntimeError, match="must be a boolean"):
+        _online_queue_enabled()

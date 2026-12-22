@@ -27,6 +27,7 @@ from iot_sensor_integrity.ingestion.online_stream import (
     OnlineStreamReplayError,
     OnlineStreamSequenceGapError,
 )
+from iot_sensor_integrity.ingestion.redis_stream import RedisOnlineEventQueue
 from iot_sensor_integrity.security.auth import (
     AuthenticationError,
     AuthSettings,
@@ -135,6 +136,63 @@ def _create_replay_guard() -> tuple[Any, Any | None]:
     return RedisReplayGuard(client), client
 
 
+
+
+
+def _online_queue_enabled() -> bool:
+    """Read the explicit opt-in flag for the shared Redis Streams transport."""
+    value = os.getenv("IOT_ONLINE_QUEUE_ENABLED", "false").strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"", "0", "false", "no", "off"}:
+        return False
+    raise RuntimeError("IOT_ONLINE_QUEUE_ENABLED must be a boolean value")
+
+
+def _create_online_queue(
+    redis_client: Any | None = None,
+) -> tuple[RedisOnlineEventQueue | None, Any | None]:
+    """Create the opt-in shared queue and return a separately owned Redis client."""
+    if not _online_queue_enabled():
+        return None, None
+
+    owns_client = redis_client is None
+    client = redis_client
+    if client is None:
+        redis_url = os.getenv("IOT_REDIS_URL")
+        if not redis_url:
+            raise RuntimeError("IOT_REDIS_URL is required when IOT_ONLINE_QUEUE_ENABLED is true")
+        try:
+            import redis
+        except ImportError as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "Install the 'auth-distributed' extra to enable the Redis online queue"
+            ) from exc
+        client = redis.Redis.from_url(redis_url, decode_responses=True)
+
+    try:
+        try:
+            max_length = int(os.getenv("IOT_ONLINE_QUEUE_MAX_LENGTH", "100000"))
+        except ValueError as exc:
+            raise RuntimeError("IOT_ONLINE_QUEUE_MAX_LENGTH must be a positive integer") from exc
+        queue = RedisOnlineEventQueue(
+            client,
+            stream_name=os.getenv("IOT_ONLINE_STREAM_NAME", "iot:online:events"),
+            group_name=os.getenv("IOT_ONLINE_CONSUMER_GROUP", "iot-online-processors"),
+            dead_letter_stream=os.getenv("IOT_ONLINE_DEAD_LETTER_STREAM") or None,
+            max_stream_length=max_length,
+        )
+        if not queue.health_check():
+            raise RuntimeError("Redis online queue health check failed")
+        return queue, client if owns_client else None
+    except Exception:
+        if owns_client:
+            close = getattr(client, "close", None)
+            if callable(close):
+                close()
+        raise
+
+
 def _create_store() -> MeasurementStore:
     """Create PostgreSQL in production and SQLite only for local development."""
     environment = os.getenv("IOT_ENV", "development").strip().lower()
@@ -230,9 +288,13 @@ def create_app(
     """
     if max_body_bytes <= 0 or max_records <= 0:
         raise ValueError("max_body_bytes and max_records must be positive")
+    if online_consumer is not None and online_queue is None and _online_queue_enabled():
+        raise ValueError("online_consumer cannot be combined with IOT_ONLINE_QUEUE_ENABLED")
 
     owns_store = store is None
     owns_replay_client = False
+    owns_online_queue_client = False
+    online_queue_client = None
     replay_client = None
     if key_store is None:
         key_store = DeviceKeyStore.from_environment()
@@ -246,6 +308,9 @@ def create_app(
 
     if store is None:
         store = _create_store()
+    if online_queue is None:
+        online_queue, online_queue_client = _create_online_queue(replay_client)
+        owns_online_queue_client = online_queue_client is not None
     if settings is None:
         settings = _environment_settings()
     if oidc_verifier is None:
@@ -1176,7 +1241,7 @@ def create_app(
             }
         return response_payload
 
-    if owns_store or owns_replay_client:
+    if owns_store or owns_replay_client or owns_online_queue_client:
         @app.on_event("shutdown")
         def close_owned_dependencies() -> None:
             if owns_store:
@@ -1185,6 +1250,10 @@ def create_app(
                     close()
             if owns_replay_client and replay_client is not None:
                 close = getattr(replay_client, "close", None)
+                if callable(close):
+                    close()
+            if owns_online_queue_client and online_queue_client is not None:
+                close = getattr(online_queue_client, "close", None)
                 if callable(close):
                     close()
 
