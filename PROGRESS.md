@@ -1644,10 +1644,14 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - [x] تست‌های واحد برای thresholdها، Consumer Group ناموجود و سن/Lease؛ تست Integration واقعی Redis برای Pending/DLQ؛ تست Integration PostgreSQL برای سن و Lease منقضی اضافه شده‌اند.
 - [x] راهنمای `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` و README به‌روز شده‌اند.
 
-### شواهد در انتظار
+### شواهد نهایی CI
 
-- Python CI run #51095376485 روی Commit کد/تست `a68c86ed91e8bca3c5ca5dbf0cf90b6f73fc9eced50f4b0b22476a1cc5022dd5` در زمان ثبت این Snapshot هنوز queued است؛ نتیجه PASS تا پایان Run ادعا نمی‌شود.
-- Clean OS acceptance #51095375960 و Gitleaks #51095375952 نیز برای همان SHA در صف هستند.
+- Commit نهایی کد/تست این فاز: `dfc818fbdab94fc32bb922d6ba27a2d02100fa8aa056893560027027d98ed1f6`.
+- Python CI #51096529391: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۳۹۵ passed و ۱۸ skipped**؛ API **۶۲ passed**؛ PostgreSQL **۲۵ passed**؛ TimescaleDB **۱۵ passed**؛ MQTT **۲۳ passed**؛ Redis **۱۲ passed**؛ Ruff در تمام Jobها موفق.
+- Clean OS acceptance #51096529352: **۴/۴ Runner** مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51096529403 و Supply-chain audit #51096529436 موفق.
+- SBOM از نوع CycloneDX 1.6 با ۷۲ مؤلفه تولید شد؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940، یک ارزیابی VEX محدود به همان نسخه/مسیر جاری و صفر یافته تأییدنشده. VEX وصله‌کردن Pillow نیست و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
+
 
 ### محدودیت‌ها و ادامه کار
 
@@ -1663,5 +1667,26 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - [x] مدل‌agnostic است؛ برای classifier باید تابع امتیاز عددی مانند احتمال کلاس هدف از `predict_proba` داده شود.
 - [x] ۹ حالت آزمون واحد برای جهت تغییر Score، رتبه‌بندی، تکرارپذیری، ورودی/Prediction نامعتبر و عدم تغییر Reference/Instance اضافه شد.
 - [x] راهنمای Explainability، README و ردیف SW-06/الزام ۱۱۳ به‌روز شدند.
-- [ ] CI جدید بعد از این تغییر هنوز نتیجه نهایی نداده است؛ تا زمان Run سبز، قابلیت از نظر CI پذیرفته‌شده تلقی نمی‌شود.
+- [x] Python CI #51096529391 روی Commit کد/تست `dfc818f` سبز است؛ ۹ تست مربوط به توضیح محلی در مجموعه Unit هر دو Python 3.11/3.12 اجرا و پذیرفته شده‌اند (۳۹۵ passed/۱۸ skipped برای کل مجموعه).
 - [ ] SHAP/Shapley، Counterfactual معتبر با قیود فیزیکی، تعامل ویژگی‌ها و Benchmark وفاداری/پایداری توضیح همچنان باز هستند؛ Feature Ablation ادعای معادل‌بودن با آن‌ها ندارد.
+
+
+## Snapshot نهایی فاز پایش عملیاتی و توضیح محلی — ۲۲ دسامبر ۲۰۲۶
+
+### شواهد کد و CI
+
+- کد آزموده‌شده: `dfc818fbdab94fc32bb922d6ba27a2d02100fa8aa056893560027027d98ed1f6`.
+- Commit مستندات پذیرش: `03dd5df835105c5e9a80a186bcd163ef0edf7d5b1926fb67c113ca527e3ed408`. تغییرات این Commit فقط مستندات پذیرش است؛ شواهد CI روی SHA کد جداگانه ثبت شده است.
+- Python CI #51096529391: هفت از هفت Job موفق. Unit در Python 3.11 و 3.12 هرکدام ۳۹۵ passed و ۱۸ skipped؛ API ۶۲؛ PostgreSQL ۲۵؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۱۲؛ Ruff موفق.
+- Clean OS #51096529352 چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51096529403 موفق؛ Software supply-chain #51096529436 موفق.
+
+### مرزهای باز و کارهای خارج از CI
+
+- فرمان وضعیت فعلی Snapshot CLI است؛ Prometheus exporter، push gateway، ارسال اعلان، OpenTelemetry/SIEM و Alert Routing پیاده‌سازی نشده‌اند.
+- Redis ACL/TLS، persistence/replication/HA، Backup/DR، retention/partition دفتر Replay و DLQ، Job زمان‌بندی‌شده prune و آزمون بار/latency/failover چندمیزبانه هنوز به محیط Stage/Production نیاز دارند.
+- توضیح محلی Feature Ablation یک perturbation تک‌ویژگی نسبت به میانه Reference سالم است؛ SHAP/Shapley، Counterfactual با قید فیزیکی، fidelity/stability benchmark و تحلیل interaction همچنان بازند.
+- داده واقعی مستقل دارای مجوز، ارزیابی Cross-Domain/PIADE خام، calibration و Holdout چنددستگاهی، Gateway/HIL و GPU واقعی همچنان نیازمند داده و سخت‌افزار بیرونی‌اند.
+- Branch protection/Required checks، KMS/Vault/HSM، IdP/MFA، SIEM/WORM، تصمیم مجوز مالک برای دارایی‌های ثالث و عملیات DR/retention سازمانی همچنان نیازمند دسترسی یا تصمیم مالک مخزن/محیط عملیاتی هستند.
+
+**نتیجه:** پایش read-only و توضیح محلی به کد مخزن افزوده شده و CI/OS/Secret/SBOM روی SHA کد مشخص موفق است؛ این وضعیت معادل تکمیل کل ۱۷۱ الزام یا پذیرش Production/پژوهشی نیست.
