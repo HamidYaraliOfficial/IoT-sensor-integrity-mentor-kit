@@ -44,6 +44,38 @@ print(local_report[
 
 این توضیح‌گر فقط ویژگی‌های عددی را می‌پذیرد، مرجع سالم را تغییر نمی‌دهد و هیچ Label یا Ground Truthای را وارد Prediction نمی‌کند. جایگزینی تک‌ویژگی ممکن است نمونه‌ای خارج از توزیع یا ترکیب فیزیکی نامعتبر بسازد؛ هم‌بستگی و تعامل بین ویژگی‌ها را مدل نمی‌کند و نتیجه additive یا causal نیست. این روش SHAP/Shapley value محسوب نمی‌شود و جایگزین اعتبارسنجی دامنه‌ای یا Counterfactual معتبر نیست.
 
+## تقریب Interventional Shapley با Monte Carlo
+
+برای توزیع Score مدل بین چند ویژگی می‌توان از تقریب Shapley مبتنی بر ترتیب‌های تصادفی استفاده کرد. این تابع مدل‌مستقل است و فقط به یک تابع Score عددی نیاز دارد؛ در طبقه‌بندی معمولاً احتمال کلاس موردنظر مناسب است:
+
+~~~python
+from iot_sensor_integrity.explainability import shapley_feature_attribution
+
+shapley_report = shapley_feature_attribution(
+    reference_features=X_healthy_reference,
+    instance=one_observation,
+    predict_score_fn=lambda frame: model.predict_proba(frame)[:, 1],
+    n_permutations=256,
+    background_samples=32,
+    random_state=42,
+)
+print(shapley_report[
+    ["feature", "shapley_value", "attribution_se", "attribution_q025", "attribution_q975"]
+])
+~~~
+
+الگوریتم، چند ردیف از Reference سالم را به‌عنوان Background برمی‌گزیند. برای هر تکرار، ترتیب ویژگی‌ها تصادفی است؛ ویژگی‌ها به‌ترتیب با مقدار مشاهدهٔ جاری جایگزین می‌شوند و تغییر Score متوسط به ویژگی همان گام نسبت داده می‌شود. میانگین این سهم‌های حاشیه‌ای، تخمین Shapley است. با جایگزینی تمام ویژگی‌ها، امتیاز هر ردیف Background به امتیاز همان مشاهده می‌رسد؛ بنابراین مجموع سهم‌ها باید با اختلاف Score مشاهده و میانگین Score مرجع هم‌خوان باشد. ستون `efficiency_residual` خطای عددی این خاصیت را گزارش می‌کند.
+
+- `shapley_value`: سهم علامت‌دار تخمینی هر ویژگی نسبت به baseline مرجع.
+- `mean_absolute_attribution`: میانگین قدرمطلق سهم در مسیرهای تصادفی؛ برای رتبه‌بندی پایداری اثر به‌کار می‌رود.
+- `attribution_std` و `attribution_se`: پراکندگی و خطای استاندارد Monte Carlo بین ترتیب‌ها.
+- `attribution_q025` و `attribution_q975`: صدک‌های تجربی مسیرها، نه فاصله اطمینان جمعیتی.
+- `baseline_score`، `prediction_score` و `efficiency_residual`: مبنای مقایسه و کنترل جمع‌پذیری.
+
+پارامتر `n_permutations` بین ۱ تا ۱۰٬۰۰۰، `background_samples` بین ۱ تا ۲۵۶ و سقف کار محاسباتی ۵٬۰۰۰٬۰۰۰ ردیف مدل است. Reference باید فقط شامل ویژگی‌های عددی، متناهی و سالم باشد؛ نمونه نیز باید دقیقاً همان نام و ترتیب ویژگی‌ها را داشته باشد. Seed ثابت خروجی را برای مدل قطعی و ورودی ثابت بازتولیدپذیر می‌کند.
+
+**مرز علمی مهم:** این یک تقریب Shapley از نوع *interventional* است، نه Conditional Shapley یا TreeSHAP. جایگزینی مستقل ویژگی‌های هم‌بسته ممکن است ترکیب‌های خارج از توزیع یا ناسازگار با قیود فیزیکی بسازد. سهم‌ها به‌تنهایی اثر علّی نیستند. خطای استاندارد/صدک‌ها تغییرپذیری عددی بین permutationها را می‌سنجند، نه عدم‌قطعیت تعمیم مدل. برای داده‌های هم‌بسته، نتیجه باید با دانش دامنه، ارزیابی وفاداری و در صورت نیاز روش‌های شرطی/Counterfactual معتبر تکمیل شود.
+
 ## توضیح گروهی برای حسگرها
 
 برای داده چندحسگری می‌توان group_labels را برابر sensor_id قرار داد. در این حالت هر ویژگی فقط درون همان حسگر جابه‌جا می‌شود؛ اختلاف مقیاس پایه‌ای حسگرها به‌صورت مصنوعی در هم مخلوط نمی‌شود. این حالت رابطه ویژگی با برچسب را درون گروه می‌سنجد و می‌تواند از تفسیر گمراه‌کننده‌ای که صرفاً هویت حسگر را منعکس می‌کند، جلوگیری کند.
@@ -65,6 +97,6 @@ print(local_report[
 
 ## مرز علمی
 
-Permutation importance یک وابستگی مدل به ویژگی را در مجموعه ارزیابی می‌سنجد؛ توضیح محلی نیز در تابع `local_feature_ablation` با perturbation تک‌ویژگی ارائه شده است. هیچ‌یک اثر علّی یا SHAP value نیستند. SHAP/Shapley، Counterfactual با قیود فیزیکی و benchmark وفاداری توضیح همچنان مستقل از این دو روش‌اند.
+Permutation importance وابستگی مدل به ویژگی را در مجموعه ارزیابی می‌سنجد؛ `local_feature_ablation` Score delta یک مشاهده را با جایگزینی تک‌ویژگی با میانه Reference نشان می‌دهد؛ `shapley_feature_attribution` سهم‌های Shapley بین ویژگی‌ها را با Monte Carlo و جایگزینی interventional تقریب می‌زند. هیچ‌یک اثر علّی نیستند. Conditional Shapley/TreeSHAP، Counterfactual دارای قیود فیزیکی و benchmark وفاداری/پایداری توضیح همچنان مستقل و باز هستند.
 
 </div>
