@@ -255,3 +255,11 @@ def test_http_health_endpoint_reports_failed_initial_collection() -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
+
+
+def test_non_loopback_bind_rejects_short_bearer_token(monkeypatch, capsys) -> None:
+    monkeypatch.setenv("IOT_METRICS_BEARER_TOKEN", "too-short-token")
+    with pytest.raises(SystemExit) as error:
+        exporter.main(["--host", "0.0.0.0"])
+    assert error.value.code == 2
+    assert "at least 32 characters" in capsys.readouterr().err
