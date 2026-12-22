@@ -257,3 +257,213 @@ def test_dataset_cli_refuses_to_export_card_for_tampered_dataset(tmp_path, capsy
     assert result == 2
     assert "checksum verification" in error["message"]
     assert not output.exists()
+
+
+def _set_quality_metadata(metadata_path, *, max_missing_rate=0.0):
+    payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    payload.update(
+        {
+            "row_count": 2,
+            "columns": ["timestamp", "sensor", "value"],
+            "required_columns": ["sensor"],
+            "numeric_columns": ["value"],
+            "timestamp_columns": ["timestamp"],
+            "quality_thresholds": {
+                "max_missing_rate": max_missing_rate,
+                "max_malformed_row_rate": 0.0,
+                "max_invalid_numeric_rate": 0.0,
+                "max_invalid_timestamp_rate": 0.0,
+            },
+        }
+    )
+    metadata_path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _register_quality_dataset(tmp_path, capsys, *, csv_content, max_missing_rate=0.0):
+    dataset, metadata = _write_inputs(
+        tmp_path,
+        content=csv_content,
+    )
+    _set_quality_metadata(metadata, max_missing_rate=max_missing_rate)
+    registry = tmp_path / "quality-registry"
+    result = main(
+        [
+            "register",
+            "--registry",
+            str(registry),
+            "--file",
+            str(dataset),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--metadata-json",
+            str(metadata),
+        ]
+    )
+    record = json.loads(capsys.readouterr().out)["dataset"]
+    assert result == 0
+    return registry, record
+
+
+def test_dataset_cli_profiles_registered_csv_and_hashes_report(tmp_path, capsys):
+    registry, record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    output = tmp_path / "quality" / "report.json"
+    result = main(
+        [
+            "profile",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--output",
+            str(output),
+        ]
+    )
+    response = json.loads(capsys.readouterr().out)
+    report = json.loads(output.read_text(encoding="utf-8"))
+
+    assert result == 0
+    assert response["status"] == "profiled"
+    assert response["profile_status"] == "pass"
+    assert response["sha256"] == hashlib.sha256(output.read_bytes()).hexdigest()
+    assert response["size_bytes"] == output.stat().st_size
+    assert report["status"] == "pass"
+    assert report["dataset_id"] == "quality-sensors"
+    assert report["version"] == "v1"
+    assert report["registry_sha256"] == record["sha256"]
+    assert report["source_sha256"] == record["sha256"]
+    assert report["rows_scanned"] == 2
+    assert report["scan_complete"] is True
+
+
+def test_dataset_cli_writes_failure_report_and_returns_nonzero(tmp_path, capsys):
+    registry, _record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,,2.0\n"
+        ),
+    )
+    output = tmp_path / "quality-fail.json"
+    result = main(
+        [
+            "profile",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--output",
+            str(output),
+        ]
+    )
+    response = json.loads(capsys.readouterr().out)
+    report = json.loads(output.read_text(encoding="utf-8"))
+
+    assert result == 2
+    assert response["status"] == "profiled"
+    assert response["profile_status"] == "fail"
+    assert report["required_missing_counts"]["sensor"] == 1
+    assert report["violations"]
+
+
+def test_dataset_cli_reports_partial_sample_and_requires_bound_for_duplicates(
+    tmp_path, capsys
+):
+    registry, _record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    output = tmp_path / "partial.json"
+    result = main(
+        [
+            "profile",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--output",
+            str(output),
+            "--max-rows",
+            "1",
+        ]
+    )
+    response = json.loads(capsys.readouterr().out)
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert result == 2
+    assert response["profile_status"] == "partial"
+    assert report["scan_complete"] is False
+    assert report["rows_scanned"] == 1
+
+    duplicate_output = tmp_path / "duplicate-check.json"
+    duplicate_result = main(
+        [
+            "profile",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--output",
+            str(duplicate_output),
+            "--check-duplicates",
+        ]
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert duplicate_result == 2
+    assert "requires max_rows" in error["message"]
+    assert not duplicate_output.exists()
+
+
+def test_dataset_cli_refuses_to_profile_tampered_registered_csv(tmp_path, capsys):
+    registry, record = _register_quality_dataset(
+        tmp_path,
+        capsys,
+        csv_content=(
+            b"timestamp,sensor,value\n"
+            b"2026-01-01T00:00:00Z,s1,1.0\n"
+            b"2026-01-01T00:01:00Z,s2,2.0\n"
+        ),
+    )
+    (registry / record["artifact_path"]).write_bytes(b"tampered\n")
+    output = tmp_path / "tampered-profile.json"
+
+    result = main(
+        [
+            "profile",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "quality-sensors",
+            "--version",
+            "v1",
+            "--output",
+            str(output),
+        ]
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 2
+    assert "checksum verification" in error["message"]
+    assert not output.exists()
