@@ -2046,22 +2046,25 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - CSV profiler فقط ساختار و کیفیت مقادیر تعریف‌شده را می‌سنجد؛ واحد فیزیکی، معناشناسی حسگر، صحت Label، حقوق انتشار، privacy یا کفایت علمی را تأیید نمی‌کند.
 - Dataset Card همچنان Draft است و `usage_rights_verified` فقط Metadata اظهارشده توسط ثبت‌کننده باقی می‌ماند؛ تأیید License/DOI/Terms و Data Card نهایی برای داده واقعی همچنان نیازمند بازبینی انسانی است.
 
-## فاز Quality Gate پوشش شاخه‌ای برای Dataset Registry/Card — ۲۲ دسامبر ۲۰۲۶
+## فاز Quality Gate پوشش شاخه‌ای و Type Checking هدفمند Dataset — ۲۲ دسامبر ۲۰۲۶
 
 - [x] `pytest-cov>=5,<8` به Extra توسعه اضافه شد.
 - [x] Python CI پس از اجرای Unit Tests، تست‌های اختصاصی `tests/test_dataset_registry.py`، `tests/test_dataset_quality.py`، `tests/test_dataset_card.py` و `tests/test_dataset_registry_cli.py` را با Branch Coverage اجرا می‌کند.
 - [x] Gate چهار ماژول `dataset_registry.py`، `dataset_quality.py`، `dataset_card.py` و `dataset_cli.py` را می‌سنجد؛ حداقل Coverage برابر ۷۵٪ تنظیم شده است.
+- [x] Mypy با گزینهٔ --check-untyped-defs برای چهار ماژول Registry/Quality/Card/CLI به Python CI اضافه شد.
 - [x] ماتریس ۱۷۱ الزام، ردیف Automated Quality Control را به‌روز کرد.
 
 ### شواهد پذیرش نهایی این Gate
 
-- Python CI #51117581956 روی کد/Workflow SHA `13c6b7a2afe1e76c9ba2e841a22a91cfa8a7c467cb166d8913f45bb197dbe715`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff سبز.
-- Branch Coverage در هر دو نسخه: `dataset_registry.py` **۸۵٪**، `dataset_quality.py` **۹۰٪**، `dataset_card.py` **۹۰٪**، `dataset_cli.py` **۸۹٪**؛ مجموع **۸۸٫۷۸٪** در برابر حد ۷۵٪؛ تست‌های Gate **۷۷ passed**.
-- Clean OS #51116445289 روی SHA `aa7776ab8cdbdc118f694ea68e158eb84aeeaeecc28ca99e27b929ed1b790498`: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
-- Gitleaks #51117581556 روی همان کد SHA `13c6b7a2` موفق.
-- Supply-chain/SBOM #51116445359، Dashboard smoke #51116445399، Deep Learning CPU #51116445226 و Synthetic Benchmark #51116445186 روی ancestor `aa7776ab` موفق‌اند؛ این نتایج به SHAهای خودشان نسبت داده می‌شوند، نه SHAهای بعدی.
+- Python CI #51118422459 روی کد/Workflow SHA `e15fb88adad54c291afffa6c18565f54899d759977e084be9e9b597fc4318b8e`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۵۱ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff سبز.
+- Branch Coverage در هر دو نسخه: `dataset_registry.py` **۸۵٪**، `dataset_quality.py` **۹۰٪**، `dataset_card.py` **۹۰٪**، `dataset_cli.py` **۸۹٪**؛ مجموع **۸۸٫۷۸٪** در برابر حد ۷۵٪؛ تست‌های Gate **۷۷ passed** در هر نسخه.
+- Mypy در Python 3.11 و 3.12: **Success: no issues found in 4 source files**؛ گزینهٔ `--check-untyped-defs` فعال است.
+- Clean OS #51118394434 روی SHA `12343f903a212c8eee11c74317d161a8e98a82d204b2095caf45b6e557b85821`: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51118422501 روی کد/Workflow SHA `e15fb88a` موفق است.
+- Supply-chain/SBOM #51118394285، Dashboard smoke #51118394322 و Deep Learning CPU #51118394364 روی SHA `12343f90` موفق‌اند؛ این نتایج به SHAهای خودشان نسبت داده می‌شوند، نه SHAهای بعدی.
+- Synthetic Benchmark #51118394328 روی SHA `12343f90` هنگام ثبت این Snapshot هنوز در حال اجرا بود؛ PASS تا پایان Run اعلام نمی‌شود.
 
 ### مرزها
 
 - این Gate چهار ماژول Dataset Registry/Quality/Card/CLI را هدف می‌گیرد و به معنی coverage threshold جامع برای همهٔ ۱۷۱ الزام یا کل مخزن نیست.
-- Type checking و SAST عمیق هنوز در CI اضافه نشده‌اند.
+- Type checking هدفمند فقط چهار ماژول Dataset را پوشش می‌دهد؛ تعمیم آن به کل مخزن و SAST عمیق/گسترده هنوز باز است.
