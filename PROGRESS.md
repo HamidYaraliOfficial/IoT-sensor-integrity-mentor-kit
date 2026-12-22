@@ -1802,3 +1802,29 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - این فرمان هر بار فقط یک Window را ارزیابی می‌کند؛ Cron/Windows Task Scheduler می‌تواند آن را اجرا کند، اما Scheduler دائمی داخل پروژه در این فاز پیاده نشده است.
 - اعتبار Ground Truth و نماینده‌بودن Reference بر عهدهٔ تهیه‌کننده داده است؛ CLI مجوز Dataset یا صحت برچسب را مستقلاً تأیید نمی‌کند.
 - Holdout مستقل، داده Cross-Domain/میدانی، Calibration چنددستگاهی، model drift scheduler، dashboard history، Alert Routing و پذیرش Production همچنان بازند.
+
+## Snapshot وضعیت پذیرش پس از افزودن Dataset Card، Prometheus و Model Monitoring CLI — ۲۲ دسامبر ۲۰۲۶
+
+- آخرین HEAD مستندات این Snapshot: `7c17ed376a5f9f5ba5fb1e9732f79b772e9ef4bd8980ce3c409a8d73681d36df`.
+- آخرین Commit کد/تست این بسته: `6b21a333567bf03c9c9e22301d34632fe7b1efcef05b5a15f9e10c637334ca24`; پس از آن Commitهای مستندات README/Matrix/Progress آمده‌اند.
+- Python CI #51102525864 روی SHA کد/تست در زمان ثبت هنوز queued است؛ نتیجهٔ Unit، API، PostgreSQL، TimescaleDB، Redis، MQTT و Ruff تا تکمیل Run اعلام نمی‌شود.
+- Clean OS #51102526188 روی همان SHA: چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51102743824 روی HEAD مستندات `7c17ed3`: موفق.
+- Supply-chain audit #51102129772، Optional Deep Learning CPU #51102129776، Synthetic Benchmark #51102129755 و Dashboard smoke #51102129313 روی ancestor کد `4b02b66` موفق؛ این نتایج به SHAهای بعدی به‌عنوان Workflow همان Commit نسبت داده نمی‌شوند.
+- CI پایهٔ رجیستری Dataset پیش از تولید Dataset Card در Python CI #51099173036 و Clean OS #51099173147 موفق بود؛ تست‌های جدید Card/CLI همراه Model Monitoring CLI در Run #51102525864 منتظر شروع/پایان هستند.
+
+### تحویل‌های نرم‌افزاری تازه در این بسته
+
+- [x] Dataset Card پیش‌نویس از Registry metadata تولید می‌شود؛ Hash Artifact، provenance، license caveat، ساختار، label policy، limitations و چک‌لیست human review دارد؛ HTML/Markdown داخل Metadata escape می‌شود و فایل موجود overwrite نمی‌شود.
+- [x] `iot-integrity-model-monitor` یک Reference CSV سالم و یک Window CSV را جدا دریافت می‌کند؛ Ground Truth اختیاری فقط برای labelled metrics است؛ ذخیره Snapshot در SQLite/PostgreSQL، اعتبارسنجی CSV/Policy/Row Limit و fail-on-alert دارد.
+- [x] Prometheus Exporter شاخص‌های Outbox/Redis و latest Model Monitoring snapshot را صادر می‌کند؛ نام Feature و متن Alert خام در Labels نیستند؛ `/metrics` و `/healthz` و Bearer برای Bind غیرمحلی فراهم‌اند.
+- [x] `latest_monitoring_reports(limit)` در SQLite/PostgreSQL آخرین Snapshot هر مدل/نسخه را از تاریخچه انتخاب می‌کند؛ Exporter خودش ModelMonitor را زمان‌بندی یا اجرا نمی‌کند.
+
+### محدودیت‌ها
+
+- Dataset Card همچنان Draft است؛ هیچ License/DOI/Source یا حقوق بازتوزیع را مستقلاً تأیید نمی‌کند. DATA-04 برای Dataset واقعی دارای مجوز همچنان Blocked است تا منبع/Terms/Label واقعی بررسی شوند.
+- Model Monitoring CLI اجرای یک Window است؛ Scheduler/Daemon دائمی، Dashboard history، Alertmanager/SIEM، OpenTelemetry و routing مرکزی پیاده نشده‌اند.
+- Prometheus exporter در مخزن موجود است، اما Deploy/Prometheus server/Scrape عملیاتی/Alertmanager/Grafana production از این CI اثبات نمی‌شود.
+- Redis HA/ACL/TLS، Backup/DR، load/latency/failover واقعی، HIL/Gateway، داده Cross-Domain واقعی، calibration/Holdout چنددستگاهی، KMS/Vault/HSM، IdP/MFA، SIEM/WORM و Branch Protection همچنان باز یا نیازمند محیط/تصمیم بیرونی‌اند.
+
+**نتیجهٔ موقت:** Clean OS و Secret Scan موفق‌اند؛ Python CI برای آخرین مجموعه هنوز queued است. تا پایان آن Run، این سه تحویل از نظر ساختار در مخزن موجودند، اما PASS نهایی Unit/Integration ادعا نمی‌شود.
