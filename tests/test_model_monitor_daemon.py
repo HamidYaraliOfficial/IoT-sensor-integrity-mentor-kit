@@ -178,7 +178,7 @@ def test_daemon_enforces_window_file_size_limit(tmp_path: Path) -> None:
     inbox = tmp_path / "inbox"
     inbox.mkdir()
     source = _write_window(inbox)
-    with pytest.raises(ValueError, match="max_window_bytes must be positive"):
+    with pytest.raises(ValueError, match="max_window_bytes must be a positive integer"):
         daemon.process_inbox_once(
             inbox_dir=inbox,
             archive_dir=tmp_path / "processed",
