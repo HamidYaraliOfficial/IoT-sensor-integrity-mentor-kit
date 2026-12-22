@@ -28,7 +28,7 @@
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
 | SW-08 | گزارش آزمایش و صحت Artifact | Implemented / CI PASS for reference, benchmark, robustness, cross-domain, point-evaluate and dataset/generate CLI outputs | پروژه مرجع، Synthetic Benchmark، Robustness، `cross-domain-evaluate`, `piade-evaluate`, `evaluate`, `generate` و `dataset` خروجی‌های JSON/CSV + Metadata/Markdown + Manifest متناسب با مسیر می‌سازند؛ SHA-256 و byte-size Artifactها با تست و Benchmark workflow اعتبارسنجی می‌شوند؛ Python CI #51156269243 ۷/۷ Job و Clean OS #51156269121 چهار Runner موفق روی SHA `de8c5c2`؛ Benchmark #51152954789 روی SHA `a05e827` Validator و Artifact Upload موفق | گزارش تمام مسیرهای آموزشی/تیمی هنوز یکپارچه نیست؛ Event-level در `evaluate` تک‌حسگر محاسبه نمی‌شود؛ داده PIADE/Cross-Domain واقعی مجاز، Holdout مستقل و پذیرش میدانی باز است |
 | SW-05 | پذیرش CI و سیستم‌عامل | PASS برای Runnerهای میزبانی‌شده؛ Desktop/HIL باز | Python CI #50840195750 هفت Job موفق؛ Windows/Ubuntu × Python 3.11/3.12 در #50840195794 چهار Runner موفق؛ MQTT/Redis/PostgreSQL/Timescale integration نیز سبز | پذیرش دستی روی Desktop، Broker/IdP واقعی، Gateway/HIL و بار Production جداگانه لازم است |
-| SW-06 | XAI/Uncertainty/Monitoring | Partial / software implementation and CI PASS | Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley؛ ModelMonitor و latest/history query در SQLite/PostgreSQL؛ CLI یک‌پنجره‌ای CSV و Daemon مبتنی بر Inbox؛ Prometheus exporter و Dashboard history محلی read-only؛ Python CI #51118422459: ۷ Job موفق، ۵۵۱ passed/۱۸ skipped در هر Python، branch coverage چهار ماژول Dataset برابر ۸۸٫۷۸٪ و Mypy در چهار ماژول بدون خطا | Conditional SHAP/TreeSHAP، counterfactual مقید، fidelity/stability، calibration و Holdout واقعی، Scheduler مرکزی چندمیزبانه، Dashboard چندکاربره/RBAC، Alert routing مرکزی و پایش چندWorker باقی‌اند |
+| SW-06 | XAI/Uncertainty/Monitoring | Partial / software implementation and CI PASS; verified model-to-snapshot lineage implemented | Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley؛ ModelMonitor در SQLite/PostgreSQL؛ CLI/Daemon با `--model-registry-dir` برای Verify نسخه مدل پیش از هر Window؛ `model_artifact_sha256` در Report و Snapshot و Dashboard history؛ Migration افزایشی `0006_model_artifact_digest`؛ تست tampered/unregistered fail-closed، SQLite legacy preservation، Postgres latest/history و migration upgrade/downgrade؛ Python CI #51165866693 روی SHA `570ff1b`: ۷/۷ Job، Python 3.11/3.12 هرکدام 586 passed/18 skipped؛ API 62، PostgreSQL 26، Redis 12، MQTT 23، TimescaleDB 15؛ Clean OS #51165866928 چهار Runner و Gitleaks #51165867034 موفق | Conditional SHAP/TreeSHAP، counterfactual مقید، fidelity/stability، trust calibration و Holdout واقعی، Scheduler مرکزی چندمیزبانه، Dashboard چندکاربره/RBAC، Alert routing مرکزی، پایش چندWorker، امضای Artifact، KMS/Vault/HSM و استقرار Production باقی‌اند |
 | SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
 
 ## ۳. معیار دیتاست
@@ -471,3 +471,25 @@ Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسا�
 - Gitleaks #51156269146: موفق روی همان SHA.
 
 تست‌های جدید `generate` و `dataset` در این Run پذیرفته شدند: Generate سه فایل CSV/Metadata/Manifest می‌سازد، Event ID را برای Seed ثابت قطعی می‌کند و بدون Sensor ID حمله را رد می‌کند؛ Dataset CLI مسیر Manifest را در JSON خروجی چاپ می‌کند. این پذیرش نرم‌افزاری هیچ ادعای صحت برچسب یا عملکرد میدانی ایجاد نمی‌کند.
+
+## الحاقیه پذیرش Model Registry → Monitoring lineage — ۲۲ دسامبر ۲۰۲۶
+
+### رفتار پذیرفته‌شده
+
+- وقتی `--model-registry-dir` فعال است، CLI و Daemon پیش از هر Window باید `model_name@model_version` را در `ModelArtifactRegistry` پیدا و SHA-256 فایل را Verify کنند.
+- اگر نسخه ثبت نشده، فایل حذف یا محتوای فایل عوض شده باشد، پایش Fail-Closed است؛ Snapshot جدید ذخیره نمی‌شود و فایل Window Daemon برای بررسی/Retry در Inbox باقی می‌ماند.
+- مقدار `model_artifact_sha256` در `ModelMonitoringReport`، خروجی CLI، رکورد Manifest Daemon و ستون Snapshot در SQLite/PostgreSQL ذخیره و از طریق latest/history و Read-only Dashboard قابل خواندن است.
+- بدون اتصال Registry، مقدار ستون nullable برابر NULL باقی می‌ماند؛ این حالت سازگاری برای اجرای آموزشی/قدیمی حفظ شده است.
+- Migration افزایشی Alembic با شناسه `0006_model_artifact_digest` ستون را به DBهای قدیمی اضافه می‌کند؛ SQLiteStore.initialize نیز دیتابیس SQLite قدیمی را به‌صورت additive به‌روز می‌کند. Snapshotهای موجود حذف یا بازنویسی نمی‌شوند.
+
+### شواهد CI
+
+- Python CI #51165866693 روی SHA `570ff1ba6cf8e474a4f6d383ed073f41ba658b1abf74ec3a08bdca5f37b4d413`: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **586 passed و 18 skipped**؛ ۱۸ Skip به‌دلیل Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integration: API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT **23**، TimescaleDB **15** تست موفق.
+- دو Gate Dataset/PIADE: **79** و **24** تست موفق؛ Coverage برابر **88.80%** و **90.41%**؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51165866928: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51165867034 روی همان SHA موفق.
+
+**مرز:** این کار lineage و یکپارچگی نسخه فایل مدل را به Snapshot متصل می‌کند؛ اصالت ناشر، امضای دیجیتال، امنیت Registry در برابر مدیر میزبان یا کیفیت/درستی پیش‌بینی را اثبات نمی‌کند. Registry فعلی محلی و single-filesystem است.
+
