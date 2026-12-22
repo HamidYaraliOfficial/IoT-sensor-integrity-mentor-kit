@@ -1582,3 +1582,41 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 ### وضعیت VEX و وابستگی Pillow
 
 یک یافته خام برای Pillow 13.0.0/CVE-2026-137940 باقی است. ارزیابی VEX فقط برای مسیر فعلی مخزن که PIL.ImageMath را فراخوانی نمی‌کند ثبت شده است؛ این آسیب‌پذیری در خود وابستگی وصله نشده تلقی نمی‌شود. Workflow هر بار کدهای src/ و dashboard/ را از نظر استفاده از ImageMath بررسی می‌کند. استثنا در ۵ ژانویه ۲۰۲۷ منقضی است و نیازمند بازبینی مجدد خواهد بود.
+
+
+## Snapshot نهایی مسیر Streaming با Transactional Outbox — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
+
+### موارد پیاده‌سازی و پوش‌شده
+
+- [x] Migration 0005_online_event_outbox برای SQLite و PostgreSQL؛ Outbox با وضعیت‌های pending/leased/published، زمان Lease، مالک Lease، شمار تلاش، زمان انتشار و آخرین خطا.
+- [x] SQLiteStore و PostgresStore: ذخیره Measurement + Security Audit + Outbox Envelope در یک تراکنش؛ Claim امن و انقضای Lease؛ Mark Published؛ Release برای Retry؛ شمارش وضعیت‌ها و حذف فقط ردیف‌های published قدیمی.
+- [x] Runtime role مجوز SELECT/INSERT و UPDATE محدود به ستون‌های وضعیت Outbox دارد؛ UPDATE payload و identity قابل انجام نیست و DELETE مجاز نیست.
+- [x] API در حالت IOT_ONLINE_QUEUE_ENABLED=true فقط به PostgreSQL Outbox می‌نویسد؛ Redis از Process API جدا شده است. پاسخ outbox_committed به معنی ثبت پایدار در DB است، نه تشخیص/انتشار نهایی.
+- [x] Worker مستقل ابتدا Outbox را Lease، سپس با XADD منتشر، و بعد DB row را published می‌کند؛ در شکست Redis Lease آزاد می‌شود و در Crash پنجره XADD/Mark احتمال Duplicate at-least-once باقی می‌ماند.
+- [x] Detection Consumer با Redis Streams Consumer Group، Pending Entries، XAUTOCLAIM، Sequence Gap Retry، Dead-Letter و ACK پس از State+Replay commit کار می‌کند.
+- [x] Nonce همان پیام پس از شکست موقت تراکنش DB آزاد می‌شود تا دستگاه/MQTT بتواند با همان امضا/Nonce Retry کند.
+- [x] فرمان iot-integrity-online-outbox-prune --retention-days N فقط Outboxهای published قدیمی را با IOT_POSTGRES_MIGRATION_URL پاک می‌کند؛ Runtime Role مجوز حذف ندارد و Pending/Leased هرگز prune نمی‌شوند.
+- [x] راهنمای docs/DISTRIBUTED_ONLINE_WORKER_FA.md و README/Acceptance/Report همگام شدند.
+
+### شواهد CI روی Commit 43aa49a5
+
+- Python CI #51061240782: هفت Job اصلی موفق؛ Unit در Python 3.11 و 3.12 هرکدام ۳۷۰ passed و ۱۸ skipped؛ API ۶۲ passed؛ PostgreSQL ۲۳؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۹؛ Ruff در همه Jobها موفق.
+- Clean OS #51061240799: چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51061240660 موفق.
+- Supply-chain #51061240690: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940 با VEX محدود به مسیر فعلی، صفر یافته تأییدنشده.
+- Dashboard smoke #51061240749: هفت تست موفق.
+
+### عملیات لازم پیش از Production
+
+- [ ] IOT_POSTGRES_MIGRATION_URL برای Migration و Job پاک‌سازی؛ IOT_POSTGRES_URL برای API/Worker Runtime؛ جداسازی Secretها و Rotation سازمانی.
+- [ ] زمان‌بندی تأییدشده برای iot-integrity-online-outbox-prune؛ انتخاب retention بر اساس Audit policy؛ پایش سن Outboxهای pending/leased و alert روی backlog.
+- [ ] Redis ACL/TLS، persistence، replication/failover، HA، Backup/DR، restore drill و retention واقعی DLQ/Replay Ledger.
+- [ ] آزمون بار چندWorker و اندازه‌گیری throughput/latency p50/p95، contention Lease، Crash/failover و recovery روی Stage.
+- [ ] PIADE خام با مجوز و Dataset مستقل Cross-Domain؛ Fixture آزمون فعلی را نمی‌توان نتیجه تجربی دانست.
+- [ ] Holdout مستقل برای کالیبراسیون و ارزیابی مدل؛ Macro-F1/FPR/Event Recall، latency و drift در چند Device/Plant.
+- [ ] HIL/Gateway واقعی، CPU/RAM/Power، GPU واقعی و پذیرش دستی Office/Desktop.
+- [ ] تصمیم مجوز مالک برای دارایی‌های ثالث، Branch Protection/Required Checks، KMS/Vault/HSM، SIEM/WORM و سیاست DR/retention سازمانی.
+
+### مرز تضمین
+
+Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکنش Measurement/Audit را Commit کرد، پیام قابل انتشار نیز در DB وجود دارد. Redis delivery همچنان at-least-once است؛ در صورت توقف پس از XADD و پیش از Mark Published، پیام ممکن است دوباره منتشر شود. Replay Ledger از اجرای دوباره تغییر State Detector جلوگیری می‌کند؛ ادعای exactly-once شبکه‌ای یا حذف کامل رکورد خام تکراری مطرح نیست.

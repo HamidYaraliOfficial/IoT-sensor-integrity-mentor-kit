@@ -195,7 +195,7 @@
 
 | GH-18 | Direct PIADE Cross-Device evaluation | Software path PASS / real dataset evaluation pending | Commit f81412d؛ DOI 10.5281/zenodo.7071747؛ piade-prepare و piade-evaluate؛ source healthy reference، target measurements و operational ground truth جدا؛ SHA-256 input/report manifest؛ CLI tests روی synthetic fixture | فایل خام رسمی دریافت/اجرا نشده؛ هیچ نتیجه تجربی در PIADE تولید نشده؛ labelها فقط downtime/performance_loss عملیاتی هستند و cyberattack ground truth نیستند |
 | GH-19 | Ensemble operating-point constraints | PASS / validation-only calibration CI-tested | Commit 1730c1a؛ Youden J per-detector threshold search؛ constrained ensemble threshold با max_false_positive_rate و min_recall؛ fail-closed در constraints infeasible؛ Calibration metrics و tests | کالیبراسیون واقعی مجاز، بهبود Macro-F1/FPR روی independent holdout، ablation و model registry integration هنوز اثبات نشده‌اند |
-| GH-20 | پردازش جریانی پایدار و تحویل مجدد | PASS / پیاده‌سازی نرم‌افزاری و CI-tested؛ پذیرش استقرار باز | Migration 0004، CAS State + Event Ledger، Redis Streams با Consumer Group، ظرفیت محدود، XAUTOCLAIM، Dead-Letter، ACK پس از ثبت پایدار، retry/idempotency و API opt-in با IOT_ONLINE_QUEUE_ENABLED؛ فرمان‌های iot-integrity-online-register و iot-integrity-online-worker؛ Commitهای 55598c4، 90979c8، 06b8b56، 2a7a5d8، 3221d2f و 02ec90e؛ Python CI #51040555011 (Redis=9 passed)، OS #51040555368 چهار Runner موفق | صف at-least-once است؛ ذخیره Measurement/Audit و انتشار Redis دو مرحله‌اند و Retry می‌تواند Measurement خام تکراری ثبت کند؛ Redis/DB Production HA، PKI/ACL/TLS، retention/partition، چندمیزبانه بودن Reorder Buffer/fan-out، stress/load، p50/p95 latency، failover میدانی و Gateway/HIL باز هستند |
+| GH-20 | پردازش جریانی پایدار، Outbox تراکنشی و تحویل مجدد | PASS / پیاده‌سازی نرم‌افزاری و CI-tested؛ پذیرش استقرار Production باز | Migration 0005؛ Measurement + Security Audit + Outbox در یک تراکنش؛ PostgreSQL FOR UPDATE SKIP LOCKED و SQLite exclusive lease؛ وضعیت‌های pending/leased/published؛ API opt-in با IOT_ONLINE_QUEUE_ENABLED که پاسخ outbox_committed می‌دهد؛ Dispatcher و Redis Streams Consumer Group؛ XAUTOCLAIM، DLQ، ACK پس از State+Replay commit؛ Retry nonce پس از شکست تراکنش؛ فرمان‌های iot-integrity-online-register، iot-integrity-online-worker و Owner-only iot-integrity-online-outbox-prune؛ Commit 43aa49a5; Python CI #51061240782: Unit 370/370 در هر نسخه، API 62، PostgreSQL 23، Timescale 15، MQTT 23، Redis 9؛ OS #51061240799 چهار Runner | Redis at-least-once است؛ در پنجره XADD-success/DB-publish-mark ممکن است Duplicate وارد Redis شود؛ Replay Ledger از تغییر دوباره State Detector جلوگیری می‌کند، نه exactly-once خام. Redis/Broker Production HA، ACL/TLS، Backup/DR، سیاست Retention عملیاتی، Outbox backlog alerting، stress/load، p50/p95 latency، failover چندمیزبانه و Gateway/HIL باز هستند |
 
 ## الحاقیه پذیرش Commit 6e7c4dc — ۲۱ دسامبر ۲۰۲۶
 
@@ -224,3 +224,24 @@
 - Workflow #51040554866 روی Commit 02ec90ec موفق شد: SBOM نوع CycloneDX 1.6 با ۷۲ مؤلفه؛ ممیزی ۷۱ وابستگی ثالث نسخه‌دار؛ یک یافته خام در Pillow 13.0.0 با شناسه CVE-2026-137940؛ یک ارزیابی VEX دقیق برای همین بسته/نسخه/شناسه و صفر یافته تأییدنشده.
 - VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` است. دلیل عدم‌تأثیر فعلی این است که کد src/ و dashboard/ از PIL.ImageMath استفاده نمی‌کند و داشبورد CSV می‌پذیرد؛ این ارزیابی به معنی وصله‌شدن Pillow نیست.
 - CI در هر اجرای ممیزی مسیرهای کد را برای ImageMath می‌سنجد؛ استثنا فقط برای Pillow 13.0.0/CVE-2026-137940 است و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود. هر نسخه، CVE یا آسیب‌پذیری جدید تأییدنشده باعث شکست ممیزی خواهد شد.
+
+
+## الحاقیه پذیرش Transactional Outbox — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
+
+- Migration افزایشی 0005_online_event_outbox برای SQLite و PostgreSQL اضافه شد؛ Runtime grants فقط SELECT/INSERT و UPDATE ستون‌های Lease/Status را می‌دهند و حذف Outbox به حساب Owner محدود است.
+- store_dataframe در هر دو Store، Measurement، Security Audit و Outbox Envelope را در یک تراکنش ثبت می‌کند. شکست هر Insert باعث Rollback کل Batch می‌شود.
+- API در حالت IOT_ONLINE_QUEUE_ENABLED=true دیگر اتصال Redis یا XADD مستقیم ندارد؛ پاسخ 201 با وضعیت outbox_committed یعنی Outbox در PostgreSQL پایدار شده است.
+- Worker ابتدا Outbox را Lease می‌کند، در Redis منتشر می‌کند، و سپس published را در DB ثبت می‌کند؛ سپس Consumer Group مرحله تشخیص و Replay Ledger را انجام می‌دهد.
+- Retry انتشار Redis، Lease expiry، Duplicate بعد از Crash پنجره XADD/Mark و اجرای idempotent Detector پوشش داده شده‌اند.
+- iot-integrity-online-outbox-prune --retention-days N فقط Outboxهای منتشرشده و قدیمی را با IOT_POSTGRES_MIGRATION_URL پاک می‌کند؛ Runtime Role عمداً مجوز DELETE ندارد و Pending/Leased حذف نمی‌شوند.
+- خطای موقت تراکنش، Nonce همان تحویل احرازشده را آزاد می‌کند تا Retry با همان امضا/Nonce امکان‌پذیر باشد.
+
+### شواهد CI روی Commit 43aa49a5
+
+- Python CI #51061240782: Python 3.11 و 3.12 هرکدام ۳۷۰ passed و ۱۸ skipped؛ API ۶۲؛ PostgreSQL ۲۳؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۹؛ Ruff سبز.
+- Clean OS #51061240799: چهار از چهار Runner مستقل Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51061240660 موفق.
+- Supply-chain audit #51061240690: CycloneDX 1.6 با ۷۲ مؤلفه؛ ۷۱ وابستگی ثالث؛ یک یافته خام Pillow 13.0.0/CVE-2026-137940، یک ارزیابی VEX محدود و صفر یافته تأییدنشده.
+- Dashboard smoke #51061240749: هفت تست موفق.
+
+**مرز پذیرش:** تحویل Redis at-least-once است. Outbox اتمیک بودن ثبت Measurement/Audit/پیام قابل انتشار را تضمین می‌کند، نه exactly-once در شبکه. HA/ACL/TLS، Backup/DR، اجرای زمان‌بندی‌شده Retention، backlog alerting، throughput/latency، failover و Gateway/HIL باید در محیط هدف پذیرفته شوند.

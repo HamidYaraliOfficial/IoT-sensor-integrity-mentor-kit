@@ -309,3 +309,46 @@ Migration افزایشی 0004 دو جدول online_stream_states و online_strea
 ## الحاقیه VEX آسیب‌پذیری Pillow — ۲۲ دسامبر ۲۰۲۶
 
 ممیزی وابستگی‌ها در ۷۱ بسته ثالث، یک یافته خام برای Pillow 13.0.0 با شناسه CVE-2026-137940 گزارش کرد. این مورد در مسیر Integer divide/modulo ماژول ImageMath قرار دارد. کد فعلی مخزن ImageMath را وارد یا اجرا نمی‌کند و رابط داشبورد فقط CSV می‌پذیرد؛ بنابراین استثنای VEX محدود به همین مسیر کد، همین نسخه و همین CVE ثبت شده است. این تصمیم به معنی وصله‌شدن یا ایمن‌بودن Pillow در کاربردهای دیگر نیست. Workflow هر بار مسیرهای src/ و dashboard/ را برای استفاده از ImageMath بررسی می‌کند؛ استثنا در ۵ ژانویه ۲۰۲۷ منقضی خواهد شد و باید در صورت انتشار نسخه اصلاحی یا تغییر کد، بازبینی شود.
+
+
+## الحاقیه نهایی: Transactional Outbox و مسیر کامل API تا Detection — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
+
+### ۱. معماری نهایی
+
+در نسخه نهایی مسیر Streaming، API دیگر Redis را مستقیماً فراخوانی نمی‌کند. رویدادها در یک Transaction پایگاه داده، همراه اندازه‌گیری و Audit ثبت می‌شوند. Migration 0005_online_event_outbox جدول Outbox را برای SQLite/PostgreSQL اضافه می‌کند و هر ردیف شامل Outbox ID، JSON canonical رخداد، وضعیت انتشار، Attempt Count، Lease Owner، Lease Expiry، زمان ایجاد/انتشار و آخرین خطاست.
+
+مسیر کامل:
+
+1. HMAC و Nonce و محدودیت نرخ و Schema اعتبارسنجی می‌شوند.
+2. API Envelopeهای برخط را از Measurementهای معتبر می‌سازد.
+3. store_dataframe Measurement، Security Audit و تمام Outbox Envelopeهای Batch را در یک تراکنش Commit می‌کند.
+4. API با 201 و وضعیت outbox_committed پاسخ می‌دهد. این پاسخ تنها پذیرش پایدار داده/پیام در PostgreSQL را تأیید می‌کند، نه انجام Detector.
+5. Outbox Dispatcher با Lease امن DB پیام‌ها را Claim کرده، با XADD به Redis Streams می‌فرستد و سپس وضعیت Outbox را published می‌کند.
+6. Detection Consumer از Consumer Group دریافت می‌کند؛ OnlineStreamProcessor State+Replay Ledger را به‌صورت اتمیک Commit و سپس پیام را ACK می‌کند.
+
+### ۲. Lease، Retry و جلوگیری از گم‌شدن پیام
+
+در PostgreSQL انتخاب ردیف‌ها با FOR UPDATE SKIP LOCKED انجام می‌شود و در SQLite تراکنش انحصاری به‌کار می‌رود. اگر Redis در دسترس نباشد، Outbox به pending برمی‌گردد؛ اگر Worker پیش از Mark Published متوقف شود، Lease منقضی و Worker دیگر آن را بازیابی می‌کند. پنجره Crash پس از XADD و پیش از ثبت published می‌تواند Duplicate تولید کند؛ بنابراین تحویل at-least-once است.
+
+Redis Consumer Group، Pending Entries List و XAUTOCLAIM بازیابی Worker متوقف‌شده را فراهم می‌کنند. Sequence Gap در Pending می‌ماند و پس از رسیدن Sequence گمشده دوباره امتحان می‌شود. پیام دائماً نامعتبر به DLQ منتقل می‌شود؛ ابتدا DLQ ثبت می‌شود و بعد پیام اصلی ACK می‌شود تا شکست DLQ پیام را از بین نبرد.
+
+### ۳. رفتار API در شکست تراکنش
+
+اگر تراکنش DB شکست بخورد، API پاسخ 503 می‌دهد و Nonce همان تحویل امضاشده را آزاد می‌کند تا Retry با همان Nonce ممکن باشد. پس از Commit موفق، Nonce آزاد نمی‌شود. اگر کلاینت پاسخ Commit را گم کند و با Nonce جدید همان داده را دوباره بفرستد، رکورد خام تکراری ممکن است در جدول شواهد باقی بماند؛ Sequence/Source Replay Ledger از اجرای دوباره تغییر State Detector جلوگیری می‌کند.
+
+### ۴. نگهداری Outbox و حداقل مجوز
+
+Runtime Role فقط SELECT/INSERT و UPDATE محدود به Status/Lease/Attempt/Published fields دارد؛ payload و identity قابل Update نیستند و DELETE نیز ممنوع است. فرمان iot-integrity-online-outbox-prune --retention-days N برای نگهداری کنترل‌شده فقط ردیف‌های published قدیمی را پاک می‌کند. این فرمان به IOT_POSTGRES_MIGRATION_URL و حساب Owner نیاز دارد؛ Retention اجباری است و Pending/Leased هرگز حذف نمی‌شوند.
+
+### ۵. آزمون و شواهد
+
+Commit 43aa49a5 با شواهد زیر آزموده شد:
+
+- Python CI #51061240782: Python 3.11 و 3.12 هرکدام ۳۷۰ passed و ۱۸ skipped؛ API ۶۲؛ PostgreSQL ۲۳؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۹؛ Ruff موفق.
+- Clean OS #51061240799: Windows/Ubuntu × Python 3.11/3.12، چهار Runner موفق.
+- Gitleaks #51061240660 موفق؛ Dashboard smoke #51061240749 هفت تست موفق.
+- Supply-chain #51061240690: CycloneDX 1.6 با ۷۲ مؤلفه، ۷۱ وابستگی ثالث؛ یک یافته خام در Pillow 13.0.0/CVE-2026-137940 با VEX محدود بررسی شد و یافته تأییدنشده صفر ماند.
+
+### ۶. محدودیت‌های باقی‌مانده
+
+Outbox اتمیک بودن ثبت Measurement/Audit/پیام قابل انتشار در PostgreSQL را تأمین می‌کند، نه exactly-once انتقال Redis. Redis HA/ACL/TLS، persistence، Backup/DR، مانیتورینگ backlog، retention/partition واقعی، stress/load، throughput، latency p50/p95، failover چندمیزبانه و HIL/Gateway هنوز باید در Stage/Production تأیید شوند. اجرای PIADE خام و Dataset مستقل Cross-Domain دارای مجوز، ارزیابی مدل روی Holdout واقعی و GPU/HIL نیز باز هستند.

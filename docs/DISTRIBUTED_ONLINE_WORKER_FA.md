@@ -1,22 +1,49 @@
 <div dir="rtl" align="right">
 
-# راه‌اندازی صف مشترک و Worker پردازش برخط
+# راه‌اندازی پردازش برخط با Transactional Outbox و Redis Streams
 
-این راهنما مسیر دریافت داده دستگاه تا Redis Streams و سپس تشخیص پایدار با PostgreSQL را توضیح می‌دهد. Redis لایه انتقال و صف‌بندی است؛ جدول‌های وضعیت و دفتر ثبت رخداد در PostgreSQL مرجع جلوگیری از پردازش دوباره هستند.
+این راهنما مسیر کامل دریافت اندازه‌گیری احرازشده، ثبت اتمیک داده و Audit، انتشار قابل‌بازیابی در Redis و اجرای تشخیص برخط را توضیح می‌دهد.
 
-## ۱. پیش‌نیازها
+## ۱. معماری و مرز مسئولیت‌ها
 
-- PostgreSQL با Migrationهای پروژه تا نسخه 0004 اجراشده؛
-- حساب Runtime با مجوزهای تعریف‌شده در فایل postgresql_roles.sql؛
-- Redis با پشتیبانی از Streams، Consumer Groups، Lua و XAUTOCLAIM؛
-- نصب بسته با افزونه‌های api، database و auth-distributed؛
-- کالیبراسیون سالم و تأییدشده برای تمام حسگرهای هر دستگاه.
+مسیر نهایی چهار مرحله دارد:
 
-## ۲. ثبت کالیبراسیون دستگاه
+1. **API احرازشده:** بدنه خام درخواست با HMAC بررسی می‌شود؛ هویت دستگاه، Nonce، محدودیت نرخ، Schema، واحدها و فیلدهای مجاز کنترل می‌شوند.
+2. **تراکنش PostgreSQL:** اندازه‌گیری‌ها، Security Audit و رکوردهای online_event_outbox در یک تراکنش واحد ثبت می‌شوند.
+3. **Outbox Dispatcher:** Worker مستقل رکوردهای Outbox را Lease می‌کند، با XADD در Redis Streams منتشر می‌کند و پس از موفقیت انتشار، وضعیت رکورد را published می‌کند.
+4. **Detection Consumer:** همان Worker یا Workerهای دیگر پیام Redis را با Consumer Group دریافت می‌کنند، OnlineStreamProcessor را اجرا می‌کنند و پس از Commit وضعیت Detector و Replay Ledger پیام را ACK می‌کنند.
 
-فایل JSON باید شناسه حسگرها را به آرایه نمونه‌های سالم نگاشت کند. مقدارها باید عددی، متناهی و حداقل به تعداد min_reference_samples باشند.
+API برای ثبت موفق به اتصال لحظه‌ای Redis احتیاج ندارد. پاسخ 201 با وضعیت outbox_committed به معنی ثبت اتمیک Measurement، Audit و Outbox در PostgreSQL است؛ نه تکمیل تشخیص یا ACK در Redis.
 
-نمونه فایل calibration.json:
+## ۲. پیش‌نیازها و Migration
+
+- PostgreSQL با Migration تا 0005_online_event_outbox؛
+- حساب مجزای Schema Owner برای اجرای Alembic؛
+- Runtime Role با حداقل مجوزهای تعریف‌شده در postgresql_roles.sql؛
+- Redis 7 یا نسخه سازگار، با Streams، Consumer Groups، Lua و XAUTOCLAIM؛
+- نصب افزونه‌های api، database و auth-distributed؛
+- Calibration سالم و تأییدشده برای تمام حسگرهای هر دستگاه.
+
+در محیط Production ابتدا با حساب مالک Schema اجرا کنید:
+
+~~~bash
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot'
+alembic upgrade head
+~~~
+
+سپس مجوزهای Runtime را با حساب Administrator طبق سیاست سازمان اعمال کنید:
+
+~~~bash
+psql "$IOT_POSTGRES_ADMIN_URL" \
+  --no-psqlrc --set ON_ERROR_STOP=1 \
+  --file src/iot_sensor_integrity/database/postgresql_roles.sql
+~~~
+
+API و Worker عملیاتی باید از IOT_POSTGRES_URL با Runtime Role استفاده کنند، نه از حساب Migration/Owner. Runtime Role مجوز DDL یا حذف Measurement ندارد. عملیات پاک‌سازی Outbox یک دستور نگهداری مجزا است و در بخش ۸ آمده است.
+
+## ۳. ثبت Calibration دستگاه
+
+فایل JSON باید شناسه حسگرها را به آرایه‌ای از مقادیر سالم، عددی و متناهی نگاشت کند:
 
 ~~~json
 {
@@ -25,9 +52,9 @@
 }
 ~~~
 
-تعداد نمونه در مثال بالا فقط برای نمایش قالب است؛ با مقدار پیش‌فرض OnlineDetectorConfig که ۳۰ نمونه است، برای هر حسگر باید حداقل ۳۰ مقدار سالم ارائه شود.
+مثال بالا فقط قالب را نشان می‌دهد. با مقدار پیش‌فرض OnlineDetectorConfig یعنی min_reference_samples=30، برای هر حسگر حداقل ۳۰ نمونه سالم لازم است. از داده‌ای که سلامت آن تأیید نشده یا شامل حمله است برای Calibration استفاده نکنید.
 
-پس از تنظیم IOT_POSTGRES_URL و یکسان‌سازی IOT_ONLINE_DETECTOR_CONFIG_JSON در ثبت کالیبراسیون و تمام Workerها، فرمان زیر را اجرا کنید:
+تنظیم Detector باید بین API/ثبت Calibration/تمام Workerها یکسان باشد. پس از تنظیم IOT_POSTGRES_URL و در صورت نیاز IOT_ONLINE_DETECTOR_CONFIG_JSON، دستگاه را ثبت کنید:
 
 ~~~bash
 iot-integrity-online-register \
@@ -36,35 +63,47 @@ iot-integrity-online-register \
   --initial-sequence 103
 ~~~
 
-فرمان، شناسه Stream، Revision اولیه، حسگرهای ثبت‌شده و SHA-256 فایل کالیبراسیون را گزارش می‌کند. این فرمان Migration یا DDL اجرا نمی‌کند؛ پایگاه داده باید قبلاً توسط حساب مالک Schema مهاجرت داده شده باشد.
+فرمان، Stream ID، Revision اولیه، فهرست حسگرها و SHA-256 فایل Calibration را گزارش می‌کند. این فرمان Migration یا DDL اجرا نمی‌کند.
 
-## ۳. فعال‌سازی صف در API
+## ۴. فعال‌سازی Outbox در API
 
-برای فعال‌سازی صف مشترک در اجرای معمول API، متغیر زیر را تنظیم کنید:
+متغیرهای محیطی نمونه:
 
 ~~~bash
+IOT_ENV=production
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+IOT_REDIS_URL='rediss://...'
 IOT_ONLINE_QUEUE_ENABLED=true
-IOT_REDIS_URL=redis://redis-host:6379/0
-IOT_POSTGRES_URL=postgresql+psycopg://...
+IOT_ONLINE_STREAM_NAME='iot:online:events'
+IOT_ONLINE_CONSUMER_GROUP='iot-online-processors'
+IOT_ONLINE_QUEUE_MAX_LENGTH=100000
 ~~~
 
-تنظیمات اختیاری:
+IOT_ONLINE_QUEUE_ENABLED یک گزینه صریح است. API در زمان راه‌اندازی وجود URL مربوط به Redis و تنظیمات صف را اعتبارسنجی می‌کند، ولی به Redis متصل نمی‌شود و رویداد را مستقیماً منتشر نمی‌کند.
 
-| متغیر | پیش‌فرض |
-|---|---|
-| IOT_ONLINE_STREAM_NAME | iot:online:events |
-| IOT_ONLINE_CONSUMER_GROUP | iot-online-processors |
-| IOT_ONLINE_DEAD_LETTER_STREAM | نام صف اصلی به‌علاوه :dead-letter |
-| IOT_ONLINE_QUEUE_MAX_LENGTH | 100000 |
-| IOT_ONLINE_DETECTOR_CONFIG_JSON | تنظیم پیش‌فرض OnlineDetectorConfig |
+وقتی یک Batch معتبر دریافت شد، API هر اندازه‌گیری را به یک Envelope با Outbox ID یکتا تبدیل می‌کند و store_dataframe را با outbox_events صدا می‌زند. در SQLite و PostgreSQL، Measurement، Security Audit و تمام Outbox Envelopeهای همان Batch در یک تراکنش ذخیره می‌شوند. اگر هر بخش از درج شکست بخورد، تراکنش Rollback می‌شود و API پاسخ موفق نمی‌دهد.
 
-در صورت نیاز می‌توان به‌جای متغیر محیطی، نمونه RedisOnlineEventQueue را مستقیماً به پارامتر online_queue در create_app تزریق کرد. دو مسیر online_consumer محلی و online_queue مشترک را نمی‌توان هم‌زمان فعال کرد.
+پاسخ موفق نمونه شامل این بخش است:
 
-## ۴. اجرای Worker
+~~~json
+{
+  "status": "accepted",
+  "online_queue": {
+    "status": "outbox_committed",
+    "outbox_ids": ["..."]
+  }
+}
+~~~
 
-هر Worker باید نام مصرف‌کننده یکتا داشته باشد:
+outbox_committed را با processed اشتباه نگیرید. تشخیص در Worker انجام می‌شود. در حالت معمول، API فقط پس از Commit پایدار در PostgreSQL پاسخ 201 می‌دهد.
+
+## ۵. اجرای Worker و تنظیمات
+
+Worker مستقل هم Outbox را به Redis منتشر می‌کند و هم پیام‌های Redis را برای تشخیص پردازش می‌کند:
 
 ~~~bash
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+IOT_REDIS_URL='rediss://...' \
 iot-integrity-online-worker \
   --consumer-name worker-node-01 \
   --batch-size 32 \
@@ -72,30 +111,63 @@ iot-integrity-online-worker \
   --poll-block-ms 1000
 ~~~
 
-برای راه‌اندازی چند Worker، همین فرمان را با consumer-name متفاوت روی هر میزبان اجرا کنید. همه Workerها باید به همان Redis Stream، Consumer Group، PostgreSQL و تنظیم Detector یکسان متصل باشند.
+برای Workerهای بیشتر، --consumer-name یکتا تعیین کنید. همه Workerها باید به همان PostgreSQL، Redis Stream، Consumer Group و تنظیم Detector متصل باشند.
 
-پارامتر min-idle-ms باید از بیشینه زمان معمول پردازش یک Batch بیشتر باشد؛ در غیر این صورت ممکن است پیام یک Worker سالم و کند، زودتر از موعد به Worker دیگری منتقل شود. با توقف Worker، پیام‌های ACK‌نشده در Pending Entries List می‌مانند و با XAUTOCLAIM قابل بازیابی‌اند.
+| متغیر | پیش‌فرض | کاربرد |
+|---|---:|---|
+| IOT_ONLINE_STREAM_NAME | iot:online:events | نام Redis Stream |
+| IOT_ONLINE_CONSUMER_GROUP | iot-online-processors | گروه مصرف‌کنندگان |
+| IOT_ONLINE_DEAD_LETTER_STREAM | پسوند :dead-letter | Stream رخدادهای غیرقابل‌پردازش |
+| IOT_ONLINE_QUEUE_MAX_LENGTH | 100000 | سقف طول صف اصلی |
+| IOT_ONLINE_OUTBOX_BATCH_SIZE | مقدار --batch-size | تعداد Outboxهای Lease‌شده در هر دور |
+| IOT_ONLINE_OUTBOX_LEASE_SECONDS | 60 | مدت Lease هر Outbox |
+| IOT_ONLINE_WORKER_MIN_IDLE_MS | 30000 | حداقل عمر Pending پیش از XAUTOCLAIM |
+| IOT_ONLINE_POLL_BLOCK_MS | 1000 | زمان انتظار خواندن Redis |
+| IOT_ONLINE_DETECTOR_CONFIG_JSON | تنظیم پیش‌فرض | پیکربندی مشترک Detector |
 
-## ۵. قرارداد تحویل و بازیابی
+min-idle-ms را از بیشینه زمان معمول پردازش یک Batch بزرگ‌تر انتخاب کنید؛ مقدار کوچک می‌تواند پیام Worker سالم و کند را زودتر از موعد به Worker دیگر منتقل کند.
 
-- API ابتدا Measurement و Security Audit را در PostgreSQL ثبت می‌کند و سپس رویداد را در Redis منتشر می‌کند.
-- پاسخ موفق API شامل شناسه پیام‌های صف است؛ Worker مستقل تشخیص را انجام می‌دهد.
-- تحویل Redis Streams در این طراحی at-least-once است؛ یعنی در Retry ممکن است یک رویداد بیش از یک بار تحویل شود.
-- Worker پس از Commit موفق وضعیت Detector و Replay Ledger در PostgreSQL، پیام را ACK و از Stream حذف می‌کند.
-- اگر Worker پس از Commit دیتابیس و پیش از ACK متوقف شود، پیام دوباره تحویل می‌شود. Replay Ledger نتیجه قبلی را برمی‌گرداند و Detector دوباره به‌روزرسانی نمی‌شود.
-- رویدادی که از Sequence مورد انتظار جلوتر باشد در حالت Pending می‌ماند. پس از دریافت Sequence گمشده، Worker آن را دوباره امتحان می‌کند؛ پس از Restart نیز XAUTOCLAIM مسیر بازیابی را فراهم می‌کند.
-- پیام‌هایی که قالب نامعتبر دارند یا با دفتر ثبت توالی تعارض دائمی دارند، به Dead-Letter Stream منتقل می‌شوند. این پیام‌ها باید برای بررسی اپراتور حفظ شوند.
+## ۶. وضعیت‌های Outbox، Lease و بازیابی
 
-## ۶. مرز تراکنش و Retry در API
+هر Outbox یکی از سه وضعیت را دارد:
 
-ثبت Measurement/Audit در PostgreSQL و انتشار رویداد در Redis دو مرحله مستقل‌اند و در یک تراکنش توزیع‌شده مشترک نیستند. بنابراین اگر PostgreSQL موفق شود ولی Redis در میانه یک Batch در دسترس نباشد، API پاسخ موقت 429 یا 503 می‌دهد و داده ذخیره‌شده را حذف نمی‌کند. ارسال مجدد همان Batch می‌تواند رکورد خام تکراری در جدول شواهد ایجاد کند؛ این رفتار برای حفظ شواهد خام قابل مشاهده است. Replay Ledger از اجرای دوباره تغییر وضعیت Detector جلوگیری می‌کند، اما ادعای exactly-once برای ذخیره Measurement خام مطرح نیست.
+- pending: آماده انتشار یا آماده Retry؛
+- leased: موقتاً در اختیار یک Dispatcher با مالک و زمان انقضا؛
+- published: انتشار Redis موفق بوده و Dispatcher وضعیت را ثبت کرده است.
 
-برای محیطی که exactly-once انتشار یا حذف کامل رکورد خام تکراری لازم است، باید الگوی Transactional Outbox با ثبت Outbox در همان تراکنش Measurement/Audit و Dispatcher مستقل پیاده‌سازی شود. مسیر فعلی این تضمین را ارائه نمی‌کند.
+PostgreSQL از FOR UPDATE SKIP LOCKED و SQLite از تراکنش انحصاری برای Lease استفاده می‌کنند. پس از انقضای Lease، Worker دیگر می‌تواند همان Outbox را Claim کند. اگر XADD خطا دهد، Dispatcher Lease را آزاد می‌کند تا ردیف دوباره pending شود. اگر Worker بعد از XADD و قبل از ثبت published متوقف شود، ممکن است پیام دوباره منتشر شود؛ این طراحی عمداً at-least-once است.
 
-## ۷. ظرفیت، پایش و عملیات
+پس از انتشار در Redis، Detection Consumer از Consumer Group استفاده می‌کند. پیام پس از Commit State و Replay Ledger در PostgreSQL ACK می‌شود. اگر پردازه بعد از Commit و قبل از ACK متوقف شود، Redis پیام را دوباره تحویل می‌دهد؛ Replay Ledger از اجرای مجدد انتقال State آشکارساز جلوگیری می‌کند.
 
-طول صف اصلی، شمار پیام‌های Pending، تعداد Dead-Letter، Sequence Gap، نرخ Duplicate، خطاهای Redis/PostgreSQL و زمان پردازش باید پایش شوند. ظرفیت صف، اندازه Batch و min-idle-ms را بر اساس تعداد دستگاه، نرخ نمونه‌برداری و زمان پردازش تنظیم کنید.
+Sequence Gap در مرحله تشخیص Pending می‌ماند. وقتی Sequence گمشده رسید، Worker پیام معوق را دوباره امتحان می‌کند. XAUTOCLAIM بازیابی Pendingهای Worker متوقف‌شده را نیز فراهم می‌کند.
 
-پیش از استقرار Production باید Redis ACL/TLS، persistence، replication/failover، backup، retention، alerting و آزمون بار/latency/throughput روی محیط هدف انجام شوند. CI با Redis 7 و PostgreSQL 16 رفتار نرم‌افزاری را تأیید می‌کند؛ این شواهد به‌تنهایی پذیرش Broker یا Gateway صنعتی نیست.
+پیام‌های دائماً نامعتبر یا متعارض به Dead-Letter Stream منتقل می‌شوند. انتقال Dead-Letter ابتدا پیام را در DLQ ثبت می‌کند و فقط پس از موفقیت آن، پیام اصلی را ACK می‌کند. اگر انتشار DLQ شکست بخورد، پیام اصلی Pending می‌ماند.
+
+## ۷. تضمین اتمیک و مرز exactly-once
+
+در این نسخه، Measurement + Security Audit + Outbox در یک تراکنش PostgreSQL ثبت می‌شوند. در نتیجه قطع Redis پس از دریافت API باعث از بین رفتن پیام قابل انتشار نمی‌شود؛ Outbox در پایگاه داده باقی می‌ماند و Worker پس از بازگشت Redis آن را منتشر می‌کند.
+
+انتشار Outbox به Redis و ثبت وضعیت published در PostgreSQL دو سامانه جدا هستند؛ بنابراین ممکن است Redis یک پیام را بیش از یک بار دریافت کند. Replay Ledger از تغییر مجدد State Detector جلوگیری می‌کند، اما این پروژه ادعای exactly-once برای انتقال Redis یا جلوگیری مطلق از تکرار رکورد خام Measurement ندارد. اگر کلاینت پس از Commit پاسخ را از دست بدهد و با Nonce جدید درخواست جدیدی بفرستد، رکورد خام تکراری ممکن است باقی بماند؛ Sequence/Source Record Ledger از پیشروی دوباره Detector جلوگیری می‌کند.
+
+اگر تراکنش پایگاه داده قبل از موفقیت رد شود، API خطای موقت می‌دهد و Nonce معتبر همان تحویل را برای Retry آزاد می‌کند. پس از Commit پایدار Outbox، Nonce آزاد نمی‌شود.
+
+## ۸. نگهداری و پاک‌سازی Outbox
+
+Outboxهای pending و leased را به‌صورت زمان‌بندی‌شده حذف نکنید؛ این ردیف‌ها پیام‌های تحویل‌نشده یا در حال پردازش را نگه می‌دارند. فقط ردیف‌های published که از بازه نگهداری مورد تأیید سازمان قدیمی‌ترند قابل پاک‌سازی‌اند.
+
+Runtime Role عمداً مجوز DELETE ندارد. فرمان نگهداری باید به‌صورت One-shot با حساب مجزای Owner/Migration اجرا شود:
+
+~~~bash
+IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot' \
+iot-integrity-online-outbox-prune --retention-days 30
+~~~
+
+--retention-days اجباری است و باید بر اساس نیاز Audit، قوانین نگهداری و سیاست Backup سازمان تعیین شود. فرمان فقط Outboxهای published قدیمی‌تر از Cutoff را حذف می‌کند و تعداد ردیف‌های حذف‌شده و Cutoff UTC را گزارش می‌دهد. این فرمان به‌صورت خودکار زمان‌بندی نمی‌شود؛ آن را در Job نگهداری کنترل‌شده اجرا کنید.
+
+## ۹. پایش، ظرفیت و محدودیت Production
+
+حداقل این موارد را پایش کنید: تعداد Outboxهای pending و leased، سن قدیمی‌ترین Outbox، تعداد پیام‌های Pending در Redis، طول DLQ، نرخ Retry/Duplicate، تعداد Sequence Gap، زمان پردازش و خطاهای PostgreSQL/Redis.
+
+CI با PostgreSQL 16 و Redis 7 رفتار نرم‌افزاری را بررسی می‌کند. این شواهد به‌تنهایی پذیرش Production را اثبات نمی‌کنند. Redis ACL/TLS، persistence، replication/failover، HA، Backup/DR، retention/partition، load/throughput، latency p50/p95، چندWorker روی میزبان‌های مستقل، مانیتورینگ و آزمون Gateway/HIL باید در محیط هدف جداگانه بررسی شوند.
 
 </div>
