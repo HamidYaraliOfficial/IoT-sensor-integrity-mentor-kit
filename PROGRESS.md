@@ -2068,3 +2068,32 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 
 - این Gate چهار ماژول Dataset Registry/Quality/Card/CLI را هدف می‌گیرد و به معنی coverage threshold جامع برای همهٔ ۱۷۱ الزام یا کل مخزن نیست.
 - Type checking هدفمند فقط چهار ماژول Dataset را پوشش می‌دهد؛ تعمیم آن به کل مخزن و SAST عمیق/گسترده هنوز باز است.
+
+## فاز سخت‌سازی دانلودر PIADE و اسکن امنیتی کل Source — ۲۲ دسامبر ۲۰۲۶
+
+### اصلاحات کد و Commit/Push
+
+- [x] دانلودر PIADE از `urlopen` عمومی خارج شد؛ درخواست‌ها با `build_opener` و Redirect Handler اختصاصی ارسال می‌شوند.
+- [x] URL اولیه و تمام مقصدهای Redirect باید HTTPS، میزبان `zenodo.org` یا زیردامنهٔ آن، پورت پیش‌فرض/۴۴۳، بدون userinfo و بدون fragment باشند؛ Redirect به HTTP، file، FTP، دامنهٔ مشابه مهاجم یا میزبان غیرمجاز رد می‌شود.
+- [x] فایل دانلود ابتدا در فایل موقت نوشته می‌شود؛ MD5 رسمی Zenodo قبل از جایگزینی فایل مقصد بررسی می‌شود؛ SHA-256 محلی در Manifest ثبت می‌شود.
+- [x] تست‌های رد Scheme غیرمجاز، credential، host spoofing، پورت غیر ۴۴۳ و Redirect غیرمجاز اضافه/به‌روز شدند.
+- [x] تست Fixture دانلودر PIADE بدون نیاز به شبکه، صحت checksum، SHA-256، رفتار فایل موجود و رد Redirect خارجی را پوشش می‌دهد.
+- [x] Bandit از پوشهٔ Registry به کل `src/iot_sensor_integrity` گسترش یافت؛ حداقل Severity و Confidence هر دو Medium هستند و suppress/baseline برای دورزدن Gate استفاده نشده است.
+
+### شواهد CI روی آخرین SHA کد
+
+- آخرین SHA کد در این Snapshot: `b0933c64ab52937ce29eda1d413e1eab4758fdcdeeeaa9074582da9c34882b27`.
+- Python CI #51122715043: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۵۶۶ passed و ۱۸ skipped**؛ API **۶۲**، PostgreSQL **۲۶**، TimescaleDB **۱۵**، MQTT **۲۳**، Redis **۱۲**؛ Ruff موفق.
+- Branch coverage Gate در هر دو Python: Registry **۸۵٪**، Quality Profiler **۹۰٪**، Dataset Card **۹۰٪**، Dataset CLI **۸۹٪**؛ مجموع **۸۸٫۸۰٪**؛ **۷۹ تست اختصاصی** در هر نسخه موفق.
+- Mypy با `--check-untyped-defs` در Python 3.11 و 3.12: **Success: no issues found in 4 source files**.
+- Bandit روی کل `src/iot_sensor_integrity` در هر دو Python: **All checks passed**؛ هیچ یافتهٔ Medium/High گزارش نشد.
+- Clean OS #51122714929: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51122714967 و Software supply-chain/SBOM #51122714893 روی همین SHA موفق.
+- Synthetic Benchmark #51118394328 روی SHA `12343f903a212c8eee11c74317d161a8e98a82d204b2095caf45b6e557b85821` نیز موفق است؛ این Run به SHA خودش نسبت داده می‌شود.
+
+### محدودیت‌ها و ادامه کار
+
+- تست دانلودر روی Fixture و CI بدون تماس با Zenodo انجام شده است؛ فایل خام رسمی PIADE هنوز برای اجرای تجربی Cross-Device دریافت و از نظر schema/units/labels/terms بازبینی نشده است.
+- Adapter/CLI ارزیابی PIADE وجود دارد، اما تا دریافت Dataset خام، نگاشت معنایی مستقل و اجرای Holdout واقعی، هیچ Metric Cross-Domain تجربی گزارش نمی‌شود.
+- Bandit کل بستهٔ اصلی Python را پوشش می‌دهد، اما SAST جامع همهٔ Workflowها، Docker/base imageها، IaC و کل زنجیرهٔ Supply Chain نیست.
+- Mypy هنوز فقط چهار ماژول Dataset Registry/Quality/Card/CLI را بررسی می‌کند؛ تعمیم Type Checking به کل مخزن باز است.
