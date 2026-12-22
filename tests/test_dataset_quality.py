@@ -178,9 +178,9 @@ def test_no_threshold_means_review_required_not_pass(tmp_path):
 def test_invalid_profile_options_are_rejected(tmp_path, kwargs, error, message):
     source = _write_csv(tmp_path, "value\n1\n")
     if kwargs.get("numeric_columns") == ["missing"]:
-        with pytest.raises(error) as raised:
-            profile_csv_dataset(source, **kwargs)
-        assert "missing" in str(raised.value)
+        report = profile_csv_dataset(source, **kwargs)
+        assert report["status"] == "fail"
+        assert report["schema"]["configured_columns_missing"] == ["missing"]
     else:
         with pytest.raises(error, match=message):
             profile_csv_dataset(source, **kwargs)
