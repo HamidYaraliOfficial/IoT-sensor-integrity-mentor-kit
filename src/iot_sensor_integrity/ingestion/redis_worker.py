@@ -16,7 +16,7 @@ import numpy as np
 
 from iot_sensor_integrity.database import PostgresStore
 from iot_sensor_integrity.detection.online import OnlineDetectorConfig
-from iot_sensor_integrity.ingestion.online_stream import OnlineStreamProcessor
+from iot_sensor_integrity.ingestion.online_stream import OnlineStreamEvent, OnlineStreamProcessor
 from iot_sensor_integrity.ingestion.redis_stream import (
     RedisOnlineEventQueue,
     RedisOnlineStreamWorker,
@@ -144,6 +144,58 @@ def register_main(argv: list[str] | None = None) -> int:
     finally:
         store.close()
     return 0
+
+
+
+
+def dispatch_outbox_once(
+    store: Any,
+    queue: RedisOnlineEventQueue,
+    *,
+    worker_id: str,
+    limit: int = 32,
+    lease_seconds: int = 60,
+) -> dict[str, int]:
+    """Publish a leased batch of database outbox rows into Redis Streams.
+
+    If XADD succeeds but marking the row as published fails, a later lease may
+    publish a duplicate. The online stream replay ledger deduplicates detector
+    state transitions, so delivery remains explicitly at-least-once.
+    """
+    required = (
+        "claim_online_event_outbox",
+        "mark_online_event_outbox_published",
+        "release_online_event_outbox",
+    )
+    if any(not callable(getattr(store, name, None)) for name in required):
+        raise TypeError("store does not implement the transactional outbox API")
+    rows = store.claim_online_event_outbox(
+        worker_id, limit=limit, lease_seconds=lease_seconds
+    )
+    report = {"claimed": len(rows), "published": 0, "retryable": 0, "lease_lost": 0}
+    for row in rows:
+        outbox_id = str(row["outbox_id"])
+        try:
+            event = OnlineStreamEvent(**row["event"])
+            queue.enqueue(event)
+        except Exception as exc:  # noqa: BLE001 - preserve the outbox row for retry
+            released = store.release_online_event_outbox(
+                outbox_id, worker_id, f"{type(exc).__name__}: {exc}"
+            )
+            report["retryable"] += 1
+            if not released:
+                report["lease_lost"] += 1
+            LOGGER.warning(
+                "Outbox publish failed outbox_id=%s error_type=%s",
+                outbox_id,
+                type(exc).__name__,
+            )
+            continue
+        if store.mark_online_event_outbox_published(outbox_id, worker_id):
+            report["published"] += 1
+        else:
+            report["lease_lost"] += 1
+    return report
 
 
 def worker_main(argv: list[str] | None = None) -> int:
