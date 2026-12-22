@@ -197,7 +197,46 @@ iot-integrity-online-status \
 
 فرمان پیام‌ها را نمی‌خواند، ACK نمی‌کند، Consumer Group جدید نمی‌سازد و داده‌ای را حذف نمی‌کند. برای پایش پیوسته، آن را در Job زمان‌بندی‌شده اجرا و کد خروج/JSON را به سیستم مانیتورینگ سازمان منتقل کنید؛ این ابزار به‌تنهایی سرویس ارسال ایمیل، پیامک یا SIEM نیست. در دوره استقرار اولیه، نبود Consumer Group نیز degraded محسوب می‌شود تا پردازشگری که راه‌اندازی نشده پنهان نماند.
 
-## ۱۰. پایش، ظرفیت و محدودیت Production
+## ۱۰. اتصال به Prometheus
+
+برای Scrape پیوسته، Exporter جداگانهٔ زیر را اجرا کنید. وابستگی‌های پایگاه داده و Redis باید نصب باشند:
+
+~~~bash
+pip install -e ".[database,auth-distributed]"
+export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+export IOT_REDIS_URL='rediss://...'
+export IOT_METRICS_BIND_HOST='127.0.0.1'
+export IOT_METRICS_PORT=9108
+export IOT_METRICS_REFRESH_SECONDS=15
+iot-integrity-online-exporter
+~~~
+
+Bind پیش‌فرض فقط روی Loopback است. برای دسترسی Prometheus روی همان میزبان، Target را به `127.0.0.1:9108` تنظیم کنید. اگر لازم است روی Interface غیرمحلی Bind کنید، متغیر `IOT_METRICS_BEARER_TOKEN` الزامی است و باید حداقل ۳۲ نویسهٔ تصادفی داشته باشد. Token را در فایل پیکربندی عمومی، command-line argument یا Log قرار ندهید.
+
+نمونه پیکربندی Prometheus برای Scrape محلی:
+
+~~~yaml
+scrape_configs:
+  - job_name: iot-online-pipeline
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:9108"]
+~~~
+
+اگر Prometheus روی میزبان دیگری است، Exporter را پشت Reverse Proxy با TLS و کنترل دسترسی اجرا کنید یا آن را به شبکهٔ خصوصی محدود کنید. Bearer Token به‌تنهایی محرمانگی/رمزنگاری مسیر HTTP را فراهم نمی‌کند. از انتشار مستقیم پورت روی اینترنت خودداری کنید. در محیط غیرمحلی، Prometheus باید هدر `Authorization: Bearer ...` را از Secret Store خودش بفرستد؛ Token داخل فایل نسخه‌بندی‌شدهٔ مخزن قرار نمی‌گیرد.
+
+Endpointهای HTTP:
+
+- `GET /metrics`: خروجی استاندارد Prometheus text exposition نسخه 0.0.4؛ فقط برچسب‌های ثابت مانند state دارد و شناسه دستگاه/حسگر یا اطلاعات اتصال را منتشر نمی‌کند.
+- `GET /healthz`: کد 200 بعد از جمع‌آوری موفق و کد 503 در صورت شکست آخرین جمع‌آوری.
+- سایر مسیرها: 404؛ نبود/نامعتبر بودن Bearer Token در حالت احراز‌شده: 401.
+
+متریک‌های اصلی شامل تعداد Outbox به تفکیک state، سن قدیمی‌ترین Pending/Leased، Lease منقضی، طول Stream، تعداد Pending، Consumer lag/count در صورت پشتیبانی Redis، تعداد DLQ و سقف طول صف هستند. `iot_online_exporter_scrape_success` شکست/موفقیت آخرین Poll را نشان می‌دهد و `iot_online_exporter_last_success_timestamp_seconds` زمان آخرین Poll موفق را نگه می‌دارد. شکست Poll باعث پاک‌شدن Snapshot سالم قبلی نمی‌شود، اما Scrape success به صفر و Health به 503 می‌رود تا داده قدیمی به‌عنوان داده تازه تفسیر نشود.
+
+این Exporter Pushgateway، Alertmanager، SIEM، داشبورد آماده یا تنظیمات TLS را نصب/پیکربندی نمی‌کند. تعریف Rule، آستانه و Alert routing با SLO و سیاست سازمان انجام می‌شود.
+
+## ۱۱. پایش، ظرفیت و محدودیت Production
 
 حداقل این موارد را پایش کنید: تعداد Outboxهای pending و leased، سن قدیمی‌ترین Outbox، تعداد پیام‌های Pending در Redis، طول DLQ، نرخ Retry/Duplicate، تعداد Sequence Gap، زمان پردازش و خطاهای PostgreSQL/Redis.
 
