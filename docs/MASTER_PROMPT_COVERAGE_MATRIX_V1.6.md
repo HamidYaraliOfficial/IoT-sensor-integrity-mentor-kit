@@ -44,7 +44,7 @@
 | ۲۲ | ماژول سیزده: Database Engineering | Partial / بهبود‌یافته در v1.6 | SQLite/PostgresStore؛ Alembic 0001–0005؛ Owner/Runtime separation؛ Outbox تراکنشی برای Measurement/Audit/Outbox؛ Backup/Verify/Restore و TimescaleDB Hypertable با PostgreSQL 16 در CI | Compression/Retention/Continuous Aggregate، backup encryption/Off-site، PITR/DR، benchmark میدانی و پذیرش Production باقی است |
 | ۲۳ | ماژول چهارده: معماری سامانه تشخیص | Partial | Module_14 و reference pipeline | نمودار sequence/deployment و قرارداد APIهای هر بلوک |
 | ۲۴ | ماژول پانزده: آزمایش و ارزیابی مدل | Partial | Lab Manual و Evaluation Split | اجرای آزمایش واقعی با چند Seed و گزارش uncertainty |
-| ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ tests/test_reference_project.py | Classifier نوع/حسگر/زمان، چندSeed و داده واقعی مستقل باقی است |
+| ۲۵ | ماژول شانزده: توسعه پروژه نهایی | Implemented baseline / CI pass | reference-project CLI؛ Generator → Calibration → Detection → Point/Event Metrics → SQLite؛ JSON و Markdown report؛ SHA-256 run manifest برای CSV/Metadata/Predictions/Reports/SQLite؛ آزمون Verify تمام Artifactها در `tests/test_reference_project.py` | Classifier نوع/حسگر/زمان، چندSeed، داده واقعی مستقل و پذیرش میدانی باقی است |
 | ۲۶ | ماژول هفده: گزارش و ارائه | Partial | Speaker Script و Competition Deck | توسعه نمونه گزارش نهایی مستند به نتایج واقعی |
 | ۲۷ | ماژول هجده: نوآوری و روش‌های پیشرفته | Partial | Module_18 | پیاده‌سازی پژوهشی و ablation برای یک نوآوری مشخص |
 | ۲۸ | آموزش عمیق، نه جزوه خلاصه | Partial | Complete Course Book v1.4 | گسترش فصل‌ها به درس عمیق، منابع و مثال‌های محاسباتی |
@@ -78,7 +78,7 @@
 | ۵۶ | امنیت Database | Partial / hardening و Role separation آزموده‌شده | Query پارامتری، Audit، Owner/Runtime role separation، عدم اجرای DDL توسط API، UPDATE محدود Lease/Status و عدم DELETE یا Update Payload برای Outbox Runtime؛ تست واقعی PostgreSQL 16 | Secret Manager سازمانی، backup encryption، امضای Manifest، Off-site retention، SIEM مرکزی و DR |
 | ۵۷ | نام‌گذاری پروژه یکپارچه | Done | README و CLI package | تثبیت نام و نسخه‌بندی |
 | ۵۸ | معماری پروژه یکپارچه | Partial | architecture docs | deployment و sequence diagrams |
-| ۵۹ | ۲۰ قابلیت پروژه | Partial | CLI و simulator | ادغام classifier/event/time localization و reporting |
+| ۵۹ | ۲۰ قابلیت پروژه | Partial / reference-report generation improved | CLI و simulator؛ پروژه مرجع اکنون JSON/Markdown report و Manifest هش‌محور خروجی‌ها را تولید می‌کند | ادغام classifier/event/time localization، چندSeed و reporting کامل برای تمام مسیرهای Benchmark/Cross-Domain باقی است |
 | ۶۰ | معماری نرم‌افزار تفصیلی | Partial | package structure | component API و end-to-end contracts |
 | ۶۱ | داشبورد اختیاری | Partial / offline lab + read-only Model Monitoring history | `dashboard/app.py` دو بخش آزمایشگاه آفلاین و تاریخچه پایش مدل دارد؛ `dashboard/monitoring.py` SQLite موجود یا PostgreSQL را با Runtime URL و بدون DDL می‌خواند؛ فیلتر model/version، جدول، میانگین missing، max PSI، تعداد Alert و نمودار anomaly/latency؛ تست Helperها و Streamlit smoke موفق روی Commit `4bf66b6f` | اتصال داده زنده از API، احراز هویت/نقش‌های کاربری، Dashboard مرکزی/چندکاربره، Alert routing و آزمون بار/Deployment Production باز است؛ نسخه فعلی فقط برای اجرای محلی است و برای انتشار شبکه‌ای نیازمند Proxy/TLS و کنترل دسترسی است |
 | ۶۲ | طراحی آزمایش | Partial | Evaluation Protocol | ثبت preregistered hypotheses و execution artifacts |
@@ -86,7 +86,7 @@
 | ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
 | ۶۵ | Point/Event evaluation | Partial | event metrics و handbook | آزمون تطبیق رخداد، tolerance و matching rule |
 | ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline + robustness measured | شش Detector با Calibration ثابت؛ سه Seed × سه Level؛ Point/Event؛ هفت سناریوی Robustness (Noise/Missingness/Drift/Spike)؛ Hash ورودی/اغتشاش و عدم‌نشت Ground Truth | F1 پایه، حساسیت آستانه، ablation، uncertainty، ML/DL و داده واقعی لازم‌اند |
-| ۶۷ | گزارش نهایی آزمایش | Partial | Experiment Template | تولید خودکار report از خروجی اجرا |
+| ۶۷ | گزارش نهایی آزمایش | Partial / reference-project automated reporting implemented | `run_reference_project()` خروجی `evaluation_report.json`، `evaluation_report.md` و `run_manifest.json` شامل SHA-256/size برای Dataset، Metadata، Predictions، گزارش‌ها و SQLite تولید می‌کند؛ `tests/test_reference_project.py` تمام Hashها را Verify می‌کند | گزارش واحد و خودکار برای همه مسیرهای Benchmark، Robustness و Cross-Domain و تحلیل آماری چندSeed هنوز باید به همین قرارداد متصل شود |
 | ۶۸ | جست‌وجوی منابع معتبر | Partial | منابع و Research Guide | مرور نظام‌مند با تاریخ/DOI/کیفیت منبع |
 | ۶۹ | اطلاعات کامل هر مقاله | Partial | Bib و references | DOI، venue، سال، dataset و limitation برای هر مقاله |
 | ۷۰ | مدیریت منابع | Partial | bib files | تکمیل citation keys و cross-reference با متن |
