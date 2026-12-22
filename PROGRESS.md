@@ -1654,3 +1654,14 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - ابزار فعلی Snapshot CLI است؛ Prometheus exporter، push gateway، ارسال اعلان یا SIEM integration پیاده‌سازی نشده است.
 - Thresholdها به‌صورت پیش‌فرض تحمیل نمی‌شوند؛ مقدار عملیاتی باید از SLO، نرخ ورود، ظرفیت و RTO استقرار تعیین شود.
 - Redis ACL/TLS/HA/Backup/DR، retention دفتر Replay و DLQ، load/failover واقعی، alert routing مرکزی و HIL/Gateway همچنان نیازمند محیط پذیرش هدف‌اند.
+
+
+## فاز توضیح محلی نمونه برای مدل‌های حسگر — ۲۲ دسامبر ۲۰۲۶
+
+- [x] تابع `local_feature_ablation` به `iot_sensor_integrity.explainability` اضافه شد؛ هر ویژگی به‌صورت مستقل با میانه داده سالم Reference جایگزین و اختلاف Score مدل برای یک نمونه ثبت می‌شود.
+- [x] خروجی شامل مقدار مشاهده‌شده، میانه مرجع، Score اصلی، Score پس از Ablation، تغییر علامت‌دار و قدرمطلق تغییر است؛ ورودی‌ها بدون تغییر می‌مانند.
+- [x] مدل‌agnostic است؛ برای classifier باید تابع امتیاز عددی مانند احتمال کلاس هدف از `predict_proba` داده شود.
+- [x] ۹ حالت آزمون واحد برای جهت تغییر Score، رتبه‌بندی، تکرارپذیری، ورودی/Prediction نامعتبر و عدم تغییر Reference/Instance اضافه شد.
+- [x] راهنمای Explainability، README و ردیف SW-06/الزام ۱۱۳ به‌روز شدند.
+- [ ] CI جدید بعد از این تغییر هنوز نتیجه نهایی نداده است؛ تا زمان Run سبز، قابلیت از نظر CI پذیرفته‌شده تلقی نمی‌شود.
+- [ ] SHAP/Shapley، Counterfactual معتبر با قیود فیزیکی، تعامل ویژگی‌ها و Benchmark وفاداری/پایداری توضیح همچنان باز هستند؛ Feature Ablation ادعای معادل‌بودن با آن‌ها ندارد.
