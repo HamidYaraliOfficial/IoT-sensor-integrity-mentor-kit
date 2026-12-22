@@ -28,7 +28,14 @@ def _plain_text(value: Any) -> str:
 def _display(value: Any) -> str:
     """Render one metadata value as escaped, single-line Markdown text."""
     text = _plain_text(value)
-    return html.escape(text, quote=True) if text else "Not provided"
+    if not text:
+        return "Not provided"
+    markdown_special = set("\\\\`*_{}[]()#+-.!|>~")
+    escaped = "".join(
+        f"\\\\{character}" if character in markdown_special else character
+        for character in text
+    )
+    return html.escape(escaped, quote=True)
 
 
 def _bullet(metadata: Mapping[str, Any], key: str, label: str) -> str:
