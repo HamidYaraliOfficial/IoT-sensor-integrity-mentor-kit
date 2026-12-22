@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -11,6 +12,15 @@ import pandas as pd
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
 from iot_sensor_integrity.simulation.environment import EnvironmentalProfile
 from iot_sensor_integrity.simulation.sensor_simulator import generate_sensor_data
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash a generated dataset artifact in bounded memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 LEVELS = {
@@ -131,5 +141,37 @@ def write_dataset(
     data.to_csv(csv_path, index=False)
     metadata_path.write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    manifest_path = target / f"iot_sensor_integrity_L{level}_seed{seed}.manifest.json"
+    manifest = {
+        "schema_version": 1,
+        "manifest_type": "iot-sensor-integrity-synthetic-dataset",
+        "data_origin": metadata["data_origin"],
+        "dataset_id": metadata["dataset_id"],
+        "run_configuration": {
+            "samples_per_sensor": samples_per_sensor,
+            "seed": seed,
+            "level": level,
+            "generator_version": metadata["generator_version"],
+            "timestamp_standard": metadata["timestamp_standard"],
+        },
+        "artifacts": {
+            "dataset_csv": {
+                "path": csv_path.name,
+                "sha256": _sha256_file(csv_path),
+                "size_bytes": csv_path.stat().st_size,
+            },
+            "metadata_json": {
+                "path": metadata_path.name,
+                "sha256": _sha256_file(metadata_path),
+                "size_bytes": metadata_path.stat().st_size,
+            },
+        },
+        "manifest_self_hash": None,
+        "manifest_note": "The manifest intentionally excludes its own hash.",
+    }
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False),
+        encoding="utf-8",
     )
     return csv_path, metadata_path
