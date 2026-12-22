@@ -17,7 +17,7 @@ API برای ثبت موفق به اتصال لحظه‌ای Redis احتیاج 
 
 ## ۲. پیش‌نیازها و Migration
 
-- PostgreSQL با Migration تا 0005_online_event_outbox؛
+- PostgreSQL با Migration تا `0006_model_artifact_digest` (شامل Outbox و lineage هش مدل در Snapshotهای پایش)؛
 - حساب مجزای Schema Owner برای اجرای Alembic؛
 - Runtime Role با حداقل مجوزهای تعریف‌شده در postgresql_roles.sql؛
 - Redis 7 یا نسخه سازگار، با Streams، Consumer Groups، Lua و XAUTOCLAIM؛
