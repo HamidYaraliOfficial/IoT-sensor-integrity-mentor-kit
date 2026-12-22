@@ -37,13 +37,11 @@ def test_dashboard_loads_read_only_sqlite_monitoring_history(tmp_path) -> None:
     store = SQLiteStore(db_path)
     store.initialize()
     store.store_monitoring_report(
-        _report(model_artifact_sha256="b" * 64)
-    )
-    store.store_monitoring_report(
         _report(
             observed_at="2026-12-22T11:00:00+00:00",
             anomaly_rate=0.25,
             alerts=["feature_drift:temperature_z"],
+            model_artifact_sha256="b" * 64,
         )
     )
     store.store_monitoring_report(
@@ -65,8 +63,8 @@ def test_dashboard_loads_read_only_sqlite_monitoring_history(tmp_path) -> None:
     assert frame.iloc[0]["anomaly_rate"] == pytest.approx(0.25)
     assert frame.iloc[0]["mean_missing_rate"] == pytest.approx(0.15)
     assert frame.iloc[0]["max_feature_psi"] == pytest.approx(0.3)
-    assert frame.iloc[0]["model_artifact_sha256"] is None
-    assert frame.iloc[1]["model_artifact_sha256"] == "b" * 64
+    assert frame.iloc[0]["model_artifact_sha256"] == "b" * 64
+    assert frame.iloc[1]["model_artifact_sha256"] is None
     assert frame.iloc[0]["alert_count"] == 1
     assert frame.iloc[0]["alerts"] == "feature_drift:temperature_z"
 
