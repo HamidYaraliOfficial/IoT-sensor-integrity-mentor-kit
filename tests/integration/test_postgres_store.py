@@ -956,7 +956,7 @@ def test_postgres_model_monitoring_history_returns_ordered_snapshots(
     other_id = postgres_store.store_monitoring_report(other_report)
     second_id = postgres_store.store_monitoring_report(second)
 
-    history = postgres_store.monitoring_history(limit=10)
+    history = postgres_store.monitoring_history(limit=1000)
     recent_ids = [
         row["monitoring_id"]
         for row in history
