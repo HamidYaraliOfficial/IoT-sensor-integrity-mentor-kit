@@ -107,6 +107,14 @@ def normalize_monitoring_report(report: Any) -> dict[str, Any]:
     ):
         raise ValueError("alerts must be a list of non-empty strings")
 
+    model_artifact_sha256 = report.get("model_artifact_sha256")
+    if model_artifact_sha256 is not None and (
+        not isinstance(model_artifact_sha256, str)
+        or len(model_artifact_sha256) != 64
+        or any(character not in "0123456789abcdef" for character in model_artifact_sha256)
+    ):
+        raise ValueError("model_artifact_sha256 must be a lowercase SHA-256 digest or None")
+
     labelled_metrics = report.get("labelled_metrics")
     if labelled_metrics is not None:
         if not isinstance(labelled_metrics, Mapping):
@@ -138,6 +146,7 @@ def normalize_monitoring_report(report: Any) -> dict[str, Any]:
         "labelled_metrics_json": (
             encode(dict(labelled_metrics)) if labelled_metrics is not None else None
         ),
+        "model_artifact_sha256": model_artifact_sha256,
         "created_at": created_at,
     }
 
