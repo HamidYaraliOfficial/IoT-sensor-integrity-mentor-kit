@@ -43,12 +43,13 @@ sequenceDiagram
 
     rect rgb(240, 250, 240)
         Note over D,DB: MQTT transport adds Broker TLS identity; device HMAC remains the final ingestion authentication
-        D->>D: Sign HTTP-equivalent request with HMAC
-        D->>B: MQTT 5 publish over TLS with device client certificate
-        Note over B: Broker must independently verify each device certificate and enforce per-device Topic ACLs.
         MB->>B: MQTT 5 connect over mTLS using Bridge client certificate
         B-->>MB: Broker certificate validated; Bridge client authenticated
         MB->>B: Subscribe to authorized measurements topics (QoS 1)
+        B-->>MB: Subscription ready (SUBACK)
+        Note over B: Broker must independently verify each device certificate and enforce per-device Topic ACLs.
+        D->>D: Sign HTTP-equivalent request with HMAC
+        D->>B: MQTT 5 publish over TLS with device client certificate
         B-->>MB: Deliver payload + HMAC User Properties
         MB->>MB: Match Topic device_id to X-Device-ID
         MB->>API: Forward exact payload bytes + five HMAC properties
