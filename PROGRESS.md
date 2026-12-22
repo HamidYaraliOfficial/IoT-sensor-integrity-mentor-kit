@@ -2479,3 +2479,80 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 پس از تکمیل Model Registry → Monitoring lineage، گلوگاه نرم‌افزاری بعدی در ماتریس، **Sensor Trust Scoring** است. پیاده‌سازی کنونی در `detection/trust_score.py` یک heuristic وزن‌دار با hard veto احراز اصالت است و خودش تصریح می‌کند احتمال کالیبره‌شده نیست. کار بعدی باید یک روش reproducible برای انتخاب operating point/وزن/آستانه روی Validation labels مستقل، گزارش Reliability/Calibration metrics و کنترل عدم‌نشت بسازد؛ تا قبل از اجرای داده مجاز واقعی، نتیجه فقط Validation/CI-tested باقی می‌ماند و نباید Calibration میدانی معرفی شود.
 
+---
+
+## فاز کالیبراسیون گروه‌محور Sensor Trust Score و کنترل نشت Holdout — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] شاخص پایه `detection/trust_score.py` بدون تغییر معنایی باقی ماند: خروجی آن همچنان heuristic و غیر احتمالاتی است.
+- [x] ماژول مستقل `detection/trust_calibration.py` با NumPy هسته‌ای اضافه شد؛ وابستگی Runtime جدیدی ندارد.
+- [x] چهار Split اجباری و مستقل هستند: Weight-Fit، Calibration، Operating و Holdout.
+- [x] Group ID برای هر ردیف اجباری است و هر شناسهٔ حسگر/دستگاه/Session باید بین هر چهار Split disjoint باشد؛ هم‌پوشانی با خطای Leakage متوقف می‌شود.
+- [x] وزن‌های چهار Feature غیر از Authentication، فقط روی Weight-Fit و با Youden J انتخاب می‌شوند؛ وزن‌ها نرمال و در صورت نبود Utility مثبت، Uniform Fallback با پرچم آشکار فعال می‌شود.
+- [x] سهم Authentication ثابت است؛ `message_authentic=False` همواره Hard Veto است، باید Label صفر داشته باشد، امتیاز/احتمال صفر می‌گیرد و توسط هیچ Threshold پذیرفته نمی‌شود.
+- [x] نگاشت احتمالاتی Platt فقط با Calibration Split برازش می‌شود؛ شیب غیرمنفی مقید است.
+- [x] آستانه فقط با Operating Split انتخاب می‌شود؛ قید `max_false_accept_rate` و `min_trusted_recall` اعمال می‌شوند؛ حالت غیرقابل‌تحقق Fail-Closed است.
+- [x] Holdout در هیچ مرحلهٔ وزن‌دهی/Platt/Threshold استفاده نمی‌شود؛ Brier، Log Loss، ECE، MCE، Reliability Bins و Decision Metrics فقط پس از Fit روی Holdout محاسبه می‌شوند.
+- [x] Baseline سادهٔ Brier از شیوع کلاس در Calibration محاسبه و روی Holdout ارزیابی می‌شود؛ Labelهای Holdout برای تنظیم Baseline به کار نمی‌روند.
+- [x] Policy در `to_dict()` وزن‌ها، Platt، Threshold، تعداد نمونه و Groupهای مستقل، نرخ‌های Operating، Calibration Prevalence و Metricهای Holdout را ثبت می‌کند.
+- [x] Prediction API هیچ آرگومان Label ندارد و فقط State ثابت Policy را اجرا می‌کند.
+- [x] APIهای `CalibratedSensorTrustPolicy`، `fit_calibrated_sensor_trust_policy` و `predict_sensor_trust_policy` از `iot_sensor_integrity.detection` Export شده‌اند.
+- [x] README، راهنمای Trust، راهنمای مستقل `docs/SENSOR_TRUST_CALIBRATION_FA.md`، ماتریس ۱۷۱ الزام، معیار پذیرش و QA Report به‌روز شدند.
+
+### تست‌های افزوده
+
+- [x] وزن‌های غیرمنفی با مجموع یک و Hard Veto احراز اصالت.
+- [x] Group Leakage بین هر دو Split.
+- [x] عدم تطابق Label با Authentication failure.
+- [x] Platt غیرنزولی و API پیش‌بینی بدون Label.
+- [x] انتخاب آستانهٔ شدنی با False-Accept/Recall constraints و رد Fail-Closed در حالت غیرقابل‌تحقق.
+- [x] Brier، Log Loss، ECE، MCE، Reliability Bin count و Calibration-prevalence Brier baseline.
+- [x] تست ضدنشت: تغییر Labelهای Holdout وزن‌ها، Platt و Threshold را تغییر نمی‌دهد و فقط Metricهای Holdout را تغییر می‌دهد.
+- [x] رد Featureهای NaN/Inf/out-of-range و Feature schema نامعتبر.
+
+### Commitهای مهم این فاز
+
+- `942682f4` — پیاده‌سازی group-disjoint trust calibration.
+- `e15434d4` — حداقل Support کلاس‌ها در Splitها و تعداد گروه‌ها.
+- `0c093d3c`, `67b95953` — تست‌های اولیه و اصلاح Helper تست.
+- `480d5ded` — Export عمومی API از detection package.
+- `306f0795`, `f3333a4b` — راهنمای کالیبراسیون و تکمیل سند Trust Score.
+- `085add32` — لینک README.
+- `e2ebdc67`, `c77e4414` — اصلاح و ثبت وضعیت ردیف ۱۱۹ ماتریس.
+- `a012e0f3`, `17be5e06` — Brier baseline فقط با شیوع Calibration Split.
+- `9c1eb27f` — مستندسازی Baseline ضدنشت.
+- `72088ad3` — ذخیره Operating Metrics، Group Counts و Calibration Prevalence در Policy.
+- `e14d6d8f` — تست ثابت‌بودن Fit در برابر تغییر Labelهای Holdout.
+- `b2080735`, `9319db19` — معیار تحویل و QA Report.
+
+### شواهد نهایی CI
+
+- SHA کد/تست: `e14d6d8f4ba268033ead067b3bbc8b44620cae472ea37537396d7c20422b9825`.
+- Python CI #51176400710: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **597 passed و 18 skipped**؛ ۱۸ Skip مربوط به Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integrationها: API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- Dataset/PIADE Gateها: **79** و **24** تست موفق؛ Coverage به‌ترتیب **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51176400416: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51176400652 روی همان SHA موفق.
+- SBOM #51176369064 روی SHA `72088ad30f35f8e7f35703519964c093b484c5db4a4e1d4c09ef3941ea2a2535` موفق؛ بعد از آن وابستگی Runtime جدیدی اضافه نشد.
+
+### مرز علمی/عملیاتی و موارد باز
+
+- [x] پیاده‌سازی نرم‌افزاری انتخاب وزن، Platt و Operating Point با چهار Split ضدنشت.
+- [x] گزارش Reliability/Calibration و Decision Metrics روی Holdout مستقل در قرارداد نرم‌افزاری.
+- [ ] دریافت و بررسی مجوز Dataset واقعی، DOI/Terms و پروتکل مستقل Ground Truth.
+- [ ] Cross-Device/Cross-Time واقعی، Split بر اساس دستگاه/سایت/دوره و Holdout بیرون از دستگاه/سایت.
+- [ ] Confidence Interval، اثر اندازه، Calibration Stability بین دستگاه‌ها و تغییر Operating Mode.
+- [ ] Calibration Drift در Model Monitoring و مسیر Alert/Review.
+- [ ] ذخیره/بازیابی نسخه‌بندی‌شدهٔ Policy کالیبره‌شده در Model Registry، با Hash و Approval/Priority.
+- [ ] تأیید فیزیکی قیدها/Signal Quality و case study با متخصص فرایند.
+
+**مرز:** خروجی `calibrated_trust_probability` احتمال Label عملیاتی تعریف‌شده توسط مالک داده است، نه اثبات صحت فیزیکی اندازه‌گیری. تست‌های CI، الگوریتم و جلوگیری از Leakage را می‌سنجند؛ Calibration میدانی را اثبات نمی‌کنند.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+گام نرم‌افزاری بعدی **ذخیره، بازیابی و اجرای نسخه‌بندی‌شدهٔ Policy کالیبره‌شده در ModelArtifactRegistry** است: تعریف Schema Version برای Policy، serialization/deserialization سخت‌گیرانه، Hash verification، تست Tamper/rollback، و وصل‌کردن نسخهٔ Policy به Online Trust Prediction و Model Monitoring. دادهٔ واقعی/مجوزدار و کالیبراسیون میدانی همچنان به‌عنوان کار وابسته به منبع خارجی باز خواهند ماند.
+
