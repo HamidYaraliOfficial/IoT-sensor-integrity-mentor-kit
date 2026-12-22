@@ -123,6 +123,8 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 | File-mounted device-key secret | Implemented through `IOT_DEVICE_KEYS_JSON_FILE`; production secret delivery remains deployment-owned |
 | Device-ingestion accept/reject security audit | Implemented: every HTTP outcome audited; authenticated device identity only after HMAC; successful batch and audit committed atomically |
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
+| MQTT Bridge client mTLS | Implemented and CI-tested with temporary client identities and ACL-configured test Broker; production Broker PKI, publisher mTLS and device Topic ACL remain deployment work |
+| Prometheus Exporter Bearer authentication | Implemented; loopback-only token-optional policy, non-loopback minimum 32-character token, constant-time check for `/metrics` and `/healthz`; unit tests present |
 
 ### شواهد احراز هویت انسانی (OIDC)
 
@@ -191,3 +193,47 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 راهنمای انگلیسی `docs/AUTHENTICATION_ARCHITECTURE.md` به‌عنوان مرجع یکپارچه اضافه شد. این فایل اجزای واقعی کد، ترتیب HMAC، جریان ingestion، اعتبارسنجی OIDC/JWT، استخراج Role/Scope، سیاست‌های Credential و Token، رفتار Audit، Endpointها، پاسخ‌های HTTP، فرمان‌های تست و محدودیت‌های Production را مستند می‌کند. این مستند قابلیت‌های خارج از مخزن را به‌عنوان پیاده‌سازی موجود معرفی نمی‌کند.
 
 **موارد خارج از تکمیل مستندات و همچنان باز:** استقرار TLS و گواهی‌ها، KMS/Vault/HSM، fan-out و ابطال هماهنگ کلید در همه Workerها/Hostها، Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، IdP عملیاتی و چرخه حساب/MFA/Token، SIEM/WORM و آزمون سخت‌افزار/بار Production. بستن این موارد نیازمند محیط، سرویس، زیرساخت و تصمیم عملیاتی خارج از GitHub CI است.
+
+## ۱۰. ممیزی تکمیلی همه مرزهای Credential — ۲۲ دسامبر ۲۰۲۶
+
+این تکمیل، مسیرهایی را که خارج از دو endpoint اصلی HMAC/OIDC قرار دارند نیز وارد ممیزی مرکزی می‌کند؛ پیاده‌سازی کد این فاز تغییر نکرده و فقط مستندات و نقشه ردیابی به‌روز شده‌اند.
+
+| مرز اعتماد | شاهد کد | سیاست Credential و وضعیت |
+|---|---|---|
+| Device HTTP HMAC | `security/auth.py`, `api/app.py` | کلید مستقل دستگاه، Key ID، HMAC روی Canonical Request، Timestamp، Nonce و Redis Replay Guard؛ پیاده‌سازی و CI-tested |
+| Human OIDC/JWT | `security/oidc.py`, endpointهای مدیریتی | Access Token خارجی از IdP؛ JWKS، Issuer/Audience/Expiry/Issued-at، الگوریتم نامتقارن، Role و Scope؛ پیاده‌سازی و CI-tested؛ صدور/ابطال Token در IdP |
+| MQTT Bridge mTLS | `ingestion/mqtt_bridge.py` | CA Broker و گواهی/کلید خصوصی Bridge الزامی؛ TLS peer verification فعال؛ CI job با مTLS identities موقت و Broker/ACL آزمایشی؛ PKI و Broker/Device ACL واقعی خارج از مخزن |
+| Prometheus Bearer | `ingestion/prometheus_exporter.py` | در Loopback اختیاری؛ برای Bind غیرمحلی الزامی و حداقل ۳۲ نویسه؛ Constant-time روی هر دو Route؛ TLS و شبکه امن برای Scrape غیرمحلی به استقرار نیاز دارد |
+| PostgreSQL/Redis runtime credentials | `IOT_POSTGRES_URL`, `IOT_REDIS_URL` | اعتبارنامه زیرساختی در Connection URL؛ مدیریت، چرخش و Secret Store بر عهده استقرار است؛ این‌ها JWT یا Device Credential نیستند |
+
+### رفتار دقیق جریان MQTT
+
+گواهی کلاینتی که Bridge ارائه می‌کند، هویت خود Bridge را در اتصال به Broker مشخص می‌کند. این مورد به معنی احراز هویت گواهی همه Publisherهای دستگاه نیست. Broker عملیاتی باید برای هر دستگاه mTLS و ACL موضوعی را جداگانه Require/Enforce کند. دستگاه payload را با قرارداد HMAC امضا می‌کند؛ Bridge پنج فیلد احراز هویت را از MQTT 5 User Properties به درخواست HTTP منتقل می‌کند و FastAPI همچنان HMAC و Replay را مرجع نهایی پذیرش قرار می‌دهد.
+
+### رفتار دقیق Prometheus
+
+`IOT_METRICS_BEARER_TOKEN` یک Secret مستقل Exporter است. اگر Bind روی Loopback بماند، Token اختیاری است؛ با Bind غیرمحلی، startup بدون Token یا Token کوتاه‌تر از ۳۲ نویسه رد می‌شود. در صورت تنظیم Token، هر دو مسیر `/metrics` و `/healthz` در برابر درخواست فاقد/نامعتبر پاسخ 401 می‌دهند. Bearer Token ارتباط را رمزنگاری نمی‌کند و نباید Exporter بدون TLS reverse proxy یا شبکه خصوصی در معرض اینترنت قرار گیرد.
+
+### شواهد CI روی آخرین SHA کد بررسی‌شده
+
+آخرین Commit کد بررسی‌شده در این ممیزی `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab` است. اجرای Python CI شماره `51126502932` روی همین SHA با **۷ از ۷ Job موفق** پایان یافت:
+
+- Python 3.11: **567 passed، 18 skipped**؛ Python 3.12: **567 passed، 18 skipped**.
+- Authenticated API/OIDC integration: **62 passed**.
+- PostgreSQL 16 integration: **26 passed**.
+- Redis replay/rate-limit integration: **12 passed**.
+- MQTT bridge integration: **23 passed**.
+- TimescaleDB integration: **15 passed**.
+- Ruff در Jobهای مربوط موفق بود؛ Clean OS acceptance `51126502959` چهار از چهار Runner را پذیرفت و Gitleaks `51126503066` موفق شد.
+
+Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیاری در Job عمومی است؛ آزمون‌های API/OIDC، Redis، PostgreSQL و MQTT در Jobهای جداگانه با وابستگی‌ها و سرویس‌های مربوط اجرا شدند. این نتایج به SHA فوق نسبت دارند؛ Commitهای مستنداتی بعدی به‌عنوان Commit کد آزموده‌شده معرفی نمی‌شوند.
+
+### مستندات یکپارچه
+
+- `docs/AUTHENTICATION_ARCHITECTURE.md`: اجزا و گردش تمام مرزهای احراز هویت.
+- `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md`: فهرست Credentialها، منبع، مصرف‌کننده، کنترل و مالک چرخه عمر.
+- `docs/diagrams/authentication_flow.mmd`: نمودار توالی کامل HTTP، MQTT، OIDC و Prometheus.
+- `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و `docs/SECURITY_AUTHENTICATION_FA.md`: تکمیل راهنماهای فارسی.
+
+**مرز پذیرش:** نرم‌افزار و مسیرهای CI فوق پیاده‌سازی/آزموده شده‌اند؛ این به معنی تکمیل استقرار KMS/Vault/HSM، TLS termination عمومی، Redis HA/failover/ACL/TLS/persistence، IdP/MFA عملیاتی، Broker PKI و ACL واقعی، SIEM/WORM، Gateway/HIL یا Load Test محیط Production نیست.
+
