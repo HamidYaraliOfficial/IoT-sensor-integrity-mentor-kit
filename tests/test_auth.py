@@ -114,6 +114,12 @@ class _FakeRedis:
     def ping(self):
         return True
 
+    def delete(self, name: str) -> int:
+        existed = name in self.values
+        self.values.pop(name, None)
+        self.expiries.pop(name, None)
+        return int(existed)
+
 
 def test_auth_settings_require_nonce_ttl_to_cover_timestamp_window() -> None:
     with pytest.raises(ValueError, match="twice"):
@@ -332,3 +338,24 @@ def test_device_key_store_keeps_active_keys_when_rotation_source_is_invalid(
     assert store.get("sensor-01", "key-v1") == active_secret.encode("utf-8")
     with pytest.raises(AuthenticationError, match="Unknown device or key"):
         store.get("sensor-01", "key-v2")
+
+
+
+def test_memory_replay_guard_can_release_a_nonce_for_a_retryable_online_delivery():
+    guard = MemoryReplayGuard(ttl_seconds=600)
+    assert guard.claim("device-01", "retryable-nonce", now=100)
+    assert guard.release("device-01", "retryable-nonce") is True
+    assert guard.claim("device-01", "retryable-nonce", now=101) is True
+    assert guard.release("device-01", "missing-nonce") is False
+
+
+def test_redis_replay_guard_can_release_a_claimed_nonce_key():
+    from iot_sensor_integrity.security.auth import RedisReplayGuard
+
+    client = _FakeRedis()
+    guard = RedisReplayGuard(client, ttl_seconds=600)
+    assert guard.claim("device-01", "retryable-nonce")
+    assert guard.release("device-01", "retryable-nonce") is True
+    assert guard.claim("device-01", "retryable-nonce") is True
+    assert guard.release("device-01", "not-claimed") is False
+    assert len(client.values) == 1

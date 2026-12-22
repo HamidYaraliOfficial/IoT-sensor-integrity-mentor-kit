@@ -141,6 +141,9 @@ class ReplayGuard(Protocol):
     ) -> bool:
         """Atomically claim a nonce and reject duplicates."""
 
+    def release(self, device_id: str, nonce: str) -> bool:
+        """Release a verified nonce for a retryable failure before data persistence."""
+
 
 class MemoryReplayGuard:
     """Bounded, single-process nonce cache for demos and tests.
@@ -198,6 +201,12 @@ class MemoryReplayGuard:
             self._seen[key] = current + ttl
             return True
 
+    def release(self, device_id: str, nonce: str) -> bool:
+        """Release a nonce after an online event was rejected before measurement storage."""
+        key = (device_id, nonce)
+        with self._lock:
+            return self._seen.pop(key, None) is not None
+
 
 class RedisStringSetClient(Protocol):
     """Minimal synchronous Redis interface used by the replay adapter."""
@@ -214,6 +223,9 @@ class RedisStringSetClient(Protocol):
 
     def ping(self) -> object:
         """Check that the Redis connection is responsive."""
+
+    def delete(self, name: str) -> int:
+        """Delete a previously claimed nonce key."""
 
 
 class RedisReplayGuard:
@@ -277,6 +289,22 @@ class RedisReplayGuard:
                 "Replay store is unavailable; request rejected"
             ) from exc
         return bool(created)
+
+    def release(self, device_id: str, nonce: str) -> bool:
+        """Release a nonce for a verified online-stream request that needs retry."""
+        if not device_id or not nonce:
+            raise ValueError("device_id and nonce are required")
+        digest = hashlib.sha256(
+            (device_id + chr(0) + nonce).encode("utf-8")
+        ).hexdigest()
+        key = f"{self.key_prefix}{digest}"
+        delete = getattr(self._client, "delete", None)
+        if not callable(delete):
+            raise AuthenticationError("Replay store does not support safe retry release")
+        try:
+            return bool(delete(key))
+        except Exception as exc:  # noqa: BLE001 - security boundary fails closed
+            raise AuthenticationError("Replay store is unavailable during retry release") from exc
 
 
 def _body_digest(body: bytes) -> str:

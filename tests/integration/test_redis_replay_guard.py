@@ -56,3 +56,23 @@ def test_nonce_claim_is_shared_across_independent_redis_clients() -> None:
         # independent worker clients without deleting shared Redis state.
         client_a.close()
         client_b.close()
+
+
+
+def test_retry_release_removes_only_the_claimed_nonce_from_shared_redis() -> None:
+    redis_url = os.environ.get("IOT_REDIS_URL")
+    if not redis_url:
+        pytest.skip("IOT_REDIS_URL is not configured")
+
+    client = redis.Redis.from_url(redis_url, decode_responses=True)
+    prefix = f"iot:retry-release-test:{uuid.uuid4().hex}:"
+    guard = RedisReplayGuard(client, ttl_seconds=30, key_prefix=prefix)
+    try:
+        assert client.ping()
+        assert guard.claim("device-a", "retry-nonce")
+        assert guard.claim("device-b", "retry-nonce")
+        assert guard.release("device-a", "retry-nonce")
+        assert guard.claim("device-a", "retry-nonce")
+        assert not guard.claim("device-b", "retry-nonce")
+    finally:
+        client.close()
