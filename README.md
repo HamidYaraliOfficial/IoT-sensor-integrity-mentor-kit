@@ -121,8 +121,9 @@ flowchart RL
 - [پروفایل دیتاست‌های عمومی](docs/datasets/dataset_profiles_fa.md)
 - [رجیستری Immutable دیتاست](docs/datasets/dataset_profiles_fa.md#۶-ثبت-نسخه-immutable-و-کنترل-یکپارچگی): ثبت نسخه با SHA-256، Metadata منشأ/License، فرمان‌های register/list/show/verify و تولید Dataset Card پیش‌نویس با چک‌لیست بازبینی انسانی.
 
-- پس از ثبت Dataset، `iot-integrity-datasets profile` گزارش ساختاری CSV را با Hash، Schema، Missing/Malformed/Duplicate و Threshold تولید می‌کند. با `--max-rows` سقف پردازش مشخص کنید؛ `--check-duplicates` بدون این سقف مجاز نیست.
+- پس از ثبت Dataset، `iot-integrity-datasets profile` گزارش ساختاری CSV را با Hash، Schema، Missing/Malformed/Duplicate و Threshold تولید می‌کند. نرخ خطای عددی/Timestamp بر اساس بدترین ستون محاسبه می‌شود، سلول خالی با Token سفارشی هم Missing می‌ماند و CSV بدون ردیف داده هرگز Pass نمی‌شود. با `--max-rows` سقف پردازش مشخص کنید؛ `--check-duplicates` بدون این سقف مجاز نیست.
 - برای ضمیمه کردن گزارش به Dataset Card از `iot-integrity-datasets card --quality-report ./quality/report.json` استفاده کنید. CLI تطبیق Dataset ID، Version و SHA-256 رجیستری/فایل را الزامی می‌کند و SHA گزارش را در کارت ثبت می‌کند. این Hash امضای دیجیتال یا تأیید License نیست؛ کارت Draft باقی می‌ماند و بازبینی انسانی لازم است.
+- دانلودر PIADE فقط HTTPS روی `zenodo.org`/زیردامنه‌ها را می‌پذیرد، Redirect به Host خارج از Allowlist را رد می‌کند، و فایل را فقط پس از تطبیق MD5 رسمی منتشر می‌کند؛ CI دانلود واقعی را شبیه‌سازی می‌کند و جای ارزیابی تجربی روی فایل خام را نمی‌گیرد.
 - [چک‌لیست منتور و داوری](docs/mentor_delivery_checklist_fa.md)
 - [شروع سریع](QUICKSTART_FA.md)
 - [نقشه پیشرفت و اقلام باقی‌مانده](PROGRESS.md)
