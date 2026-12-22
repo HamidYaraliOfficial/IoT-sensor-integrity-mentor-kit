@@ -64,6 +64,16 @@ jobs:
           tests/test_dataset_quality.py
           tests/test_dataset_card.py
           tests/test_dataset_registry_cli.py
+      - name: Type-check Dataset Registry and Quality modules
+        run: >-
+          mypy
+          --ignore-missing-imports
+          --follow-imports=silent
+          --check-untyped-defs
+          src/iot_sensor_integrity/registry/dataset_registry.py
+          src/iot_sensor_integrity/registry/dataset_quality.py
+          src/iot_sensor_integrity/registry/dataset_card.py
+          src/iot_sensor_integrity/registry/dataset_cli.py
       - name: Lint
         run: ruff check src tests
 
