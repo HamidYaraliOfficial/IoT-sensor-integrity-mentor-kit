@@ -83,6 +83,15 @@ def write_benchmark_bundle(
         if key in summary:
             lines.append(f"- {key.replace('_', ' ').title()}: {_display(summary[key])}")
 
+    if summary.get("detector_configuration"):
+        lines.extend(["", "## Detector configuration", "", "| Detector | Configuration |", "|---|---|"])
+        for detector, configuration in summary["detector_configuration"].items():
+            lines.append(f"| {detector} | {_display(configuration)} |")
+    if summary.get("scenario_configurations"):
+        lines.extend(["", "## Perturbation scenario configuration", "", "| Scenario | Configuration |", "|---|---|"])
+        for scenario, configuration in summary["scenario_configurations"].items():
+            lines.append(f"| {scenario} | {_display(configuration)} |")
+
     lines.extend(["", "## Ground-truth isolation", "", "| Policy | Value |", "|---|---|"])
     ground_truth_policy = summary.get("ground_truth_policy", {})
     if ground_truth_policy:
@@ -166,6 +175,14 @@ def write_benchmark_bundle(
                 "scenarios",
                 "samples_per_sensor",
                 "calibration_samples",
+                "sensor_count_per_scenario",
+                "dataset_scenario_count",
+                "detector_names",
+                "detector_configuration",
+                "scenario_configurations",
+                "event_clock",
+                "run_count",
+                "aggregate_count",
                 "ground_truth_policy",
                 "statistical_analysis",
             )
