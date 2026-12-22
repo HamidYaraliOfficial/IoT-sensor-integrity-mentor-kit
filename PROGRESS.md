@@ -1770,3 +1770,35 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Exporter فقط آخرین Snapshot هر زوج model/version را منتشر می‌کند؛ نگهداری تاریخچه همچنان در جدول DB است و داشبورد تاریخچه هنوز اضافه نشده.
 - Alertmanager/SIEM/OpenTelemetry/notification routing و هماهنگی چند Worker باقی است.
 - Metricهای تجمیعی جایگزین ارزیابی Holdout، کالیبراسیون واقعی یا اثبات افت/بهبود کیفیت مدل نیستند.
+
+
+## فاز اجرای یک‌پنجره‌ای Model Monitoring از CSV — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] فرمان `iot-integrity-model-monitor` در `src/iot_sensor_integrity/monitoring/cli.py` ثبت شد.
+- [x] دریافت دو CSV جدا: Reference سالم و Window جاری؛ Reference اجازهٔ `prediction`، `inference_latency_ms` یا `true_label` ندارد.
+- [x] Window باید دقیقاً Featureهای مرجع، Prediction دودویی و Latency میلی‌ثانیه را داشته باشد؛ `true_label` فقط اختیاری و جدا از مسیر Prediction است.
+- [x] ردکردن Header تکراری/خالی، ستون اضافی/مفقود، Policy JSON با فیلد ناشناخته و ورودی بیش از سقف تعداد ردیف.
+- [x] ذخیره گزارش در SQLite یا PostgreSQL با Runtime URL و جدول از پیش Migration‌شده؛ CLI هیچ DDL اجرا نمی‌کند.
+- [x] خروجی JSON با شناسه Snapshot و معیارها؛ `--fail-on-alert` پس از ذخیره گزارش Exit Code برابر ۲ می‌دهد؛ خطای اجرایی فقط نوع Exception را گزارش می‌کند و DSN/Secret را افشا نمی‌کند.
+- [x] تست‌های مربوط به persistence، Ground Truth separation، Window بدون Label، Alert exit code، ورودی نامعتبر، policy سخت‌گیرانه، SQLite و PostgreSQL fake اضافه شدند.
+- [x] راهنمای `docs/MODEL_MONITORING_FA.md`، README و ردیف ۱۲۸ ماتریس پوشش به‌روزرسانی شدند.
+
+### Commitهای این فاز
+
+- CLI: `c5222ff1196d34b44b1988567d3bc61c51efd9bf82889704a46c2ecbc16ff83b`
+- Console script: `4b02b66b497f1efb73199323b522ec539fb909ad9b94bd39363dbedd24414cd1`
+- تست‌ها و سخت‌سازی ورودی: `6d1ddc0ae17be281469e2437e7bc3fe616fa0bd3b902d9d93ef67415c78a4dc4` و `6b21a333567bf03c9c9e22301d34632fe7b1efcef05b5a15f9e10c637334ca24`
+- مستندات CLI: `0863d88439a6aba70b26dd2a3cf4d6673a0945766b04e32f459c5aefb20878c3`، `60ad6858d8a27763660022672982d02fc2df031af0782d9ea0ea6fa2959c3201` و `aac35fdd53e35f9606fe438367472f37b244c448bc1ff4d3621b1ed3d230893c`.
+
+### شواهد در انتظار
+
+- Python CI run #51102525864 روی Commit کد/تست `6b21a333567bf03c9c9e22301d34632fe7b1efcef05b5a15f9e10c637334ca24` آغاز شده؛ نتیجه نهایی PASS تا تکمیل Run ثبت نمی‌شود.
+- Clean OS acceptance #51102526188 و Gitleaks #51102526792 روی همان SHA نیز در صف هستند.
+
+### مرزها
+
+- این فرمان هر بار فقط یک Window را ارزیابی می‌کند؛ Cron/Windows Task Scheduler می‌تواند آن را اجرا کند، اما Scheduler دائمی داخل پروژه در این فاز پیاده نشده است.
+- اعتبار Ground Truth و نماینده‌بودن Reference بر عهدهٔ تهیه‌کننده داده است؛ CLI مجوز Dataset یا صحت برچسب را مستقلاً تأیید نمی‌کند.
+- Holdout مستقل، داده Cross-Domain/میدانی، Calibration چنددستگاهی، model drift scheduler، dashboard history، Alert Routing و پذیرش Production همچنان بازند.
