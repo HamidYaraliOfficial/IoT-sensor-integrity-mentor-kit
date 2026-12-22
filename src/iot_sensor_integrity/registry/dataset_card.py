@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -123,7 +124,7 @@ def _normalize_quality_report(
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
                 raise ValueError(f"quality report {field}.{key} must be numeric")
             number = float(raw)
-            if not 0.0 <= number <= 1.0 or not __import__("math").isfinite(number):
+            if not 0.0 <= number <= 1.0 or not math.isfinite(number):
                 raise ValueError(f"quality report {field}.{key} must lie in [0, 1]")
             normalized[key] = number
         return normalized
@@ -144,7 +145,7 @@ def _normalize_quality_report(
         for key in ("actual", "maximum", "expected"):
             value = item.get(key)
             if value is None or isinstance(value, (str, bool, int, float)):
-                if isinstance(value, float) and not __import__("math").isfinite(value):
+                if isinstance(value, float) and not math.isfinite(value):
                     raise ValueError("quality report violation values must be finite")
                 entry[key] = value
         violations.append(entry)
