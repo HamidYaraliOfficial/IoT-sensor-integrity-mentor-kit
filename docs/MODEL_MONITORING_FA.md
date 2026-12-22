@@ -224,7 +224,68 @@ streamlit run dashboard/app.py
 
 متغیرهای محیطی برای اتصال هستند و در UI چاپ نمی‌شوند. داشبورد برای اجرای محلی طراحی شده است؛ پورت Streamlit را بدون احراز هویت سازمانی و TLS در شبکه عمومی منتشر نکنید. اگر از PostgreSQL استفاده می‌کنید، دسترسی Runtime Role را به خواندن و درج ضروری محدود نگه دارید.
 
-## ۱۰. تست و محدودیت‌ها
+## ۱۰. اجرای Daemon و Inbox برای پایش دوره‌ای
+
+برای پردازش Windowهای جدید بدون اجرای دستی CLI، فرمان `iot-integrity-model-monitor-daemon` را اجرا کنید. فایل‌های ورودی باید به‌صورت CSV کامل در یک Inbox قرار بگیرند؛ Daemon هر فایل را جداگانه با Reference ثابت ارزیابی، Snapshot را ذخیره و در صورت موفقیت فایل را به Archive منتقل می‌کند.
+
+ساختار نمونه:
+
+~~~text
+monitoring/
+  reference.csv
+  inbox/
+    window-000001.csv
+    window-000002.csv
+    processed/
+      .processed-windows.json
+      <sha256-prefix>_window-000001.csv
+~~~
+
+Reference باید بیرون از Inbox باشد. Window ورودی باید همان ستون‌های ویژگی Reference را به‌علاوهٔ `prediction` و `inference_latency_ms` داشته باشد؛ `true_label` اختیاری و فقط برای معیارهای برچسب‌دار است. هر فایل باید با نام `.csv` و در سطح اول Inbox قرار بگیرد. Daemon زیرپوشه‌ها را بازگشتی اسکن نمی‌کند.
+
+**اجرای دائمی با SQLite:**
+
+~~~bash
+iot-integrity-model-monitor-daemon \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --reference-csv ./monitoring/reference.csv \
+  --inbox-dir ./monitoring/inbox \
+  --archive-dir ./monitoring/inbox/processed \
+  --sqlite-path ./data/model-monitoring.sqlite3 \
+  --poll-seconds 30 \
+  --max-files-per-cycle 100 \
+  --max-rows 100000 \
+  --max-window-bytes 104857600
+~~~
+
+**اجرای یک چرخه برای Cron یا Windows Task Scheduler:**
+
+~~~bash
+iot-integrity-model-monitor-daemon \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --reference-csv ./monitoring/reference.csv \
+  --inbox-dir ./monitoring/inbox \
+  --archive-dir ./monitoring/inbox/processed \
+  --postgres \
+  --once
+~~~
+
+در حالت PostgreSQL، متغیر `IOT_POSTGRES_URL` باید به Runtime Role با مجوزهای لازم برای درج Snapshot اشاره کند و Migrationها باید از قبل اجرا شده باشند. Daemon خودش Migration یا DDL اجرا نمی‌کند. برای هر مدل/نسخه فقط یک Reference معتبر و ثابت استفاده کنید؛ تغییر Reference باید با نسخه‌بندی و تغییر مدل/نسخه به‌صورت کنترل‌شده انجام شود.
+
+**قرارداد ورودی و پردازش:**
+
+- Producer باید Window را ابتدا در فایل موقت بنویسد، Flush/Close کند و سپس با Rename اتمیک به Inbox منتقل کند. فایل نیمه‌نوشته را داخل Inbox با پسوند `.csv` ایجاد نکنید.
+- Daemon فایل را به یک staging file کپی می‌کند، Hash آن را محاسبه و تغییر فایل هنگام staging/پردازش را بررسی می‌کند. سقف پیش‌فرض اندازهٔ فایل ۱۰۰ MiB، سقف هر CSV یک‌صد هزار ردیف و سقف پردازش هر چرخه ۱۰۰ فایل است.
+- پس از ذخیره موفق Snapshot، SHA-256 در `.processed-windows.json` به‌صورت اتمیک ثبت و فایل به Archive منتقل می‌شود. محتوای تکراری با همان SHA در چرخه بعد دوباره ارزیابی نمی‌شود؛ فایل تکراری نیز به‌جای حذف، آرشیو خواهد شد.
+- Window نامعتبر، بیش‌ازحد بزرگ یا ناموفق در Inbox باقی می‌ماند تا اصلاح/بررسی و Retry شود. فایل خراب خودکار حذف یا به‌عنوان موفق علامت‌گذاری نمی‌شود.
+- `--fail-on-alert` فقط برای `--once` کاربرد عملی دارد: اگر چرخه موفق باشد اما حداقل یک Alert ثبت شده باشد، Exit Code برابر ۲ است. خطای پردازش هر Window باعث Exit Code برابر ۱ می‌شود.
+- اجرای دائمی با SIGINT/SIGTERM متوقف می‌شود. قفل FileLock مانع اجرای چند Daemon هم‌زمان برای یک Inbox روی یک فایل‌سیستم محلی می‌شود؛ این قفل جایگزین قفل توزیع‌شده برای چند Host/NFS نیست.
+
+**مرز Idempotency:** اگر پردازشگر پس از Commit شدن Snapshot در دیتابیس اما پیش از ثبت Hash در Manifest متوقف شود، همان Window ممکن است در شروع بعدی دوباره ذخیره شود. تحویل این ورودی‌ها در این مرز at-least-once است، نه exactly-once. Manifest نیز برای بازیابی محلی است و جایگزین Audit/Backup/امضای رمزنگاری‌شدهٔ سازمانی نیست. از فایل Manifest نسخه پشتیبان محافظت‌شده بگیرید.
+
+## ۱۱. تست و محدودیت‌ها
 
 `tests/test_model_monitor.py` مسیرهای حالت پایدار، تغییر توزیع، ویژگی ثابت، داده مفقود، نرخ خروجی مثبت، latency، هم‌ترازی آرایه‌ها، برچسب اختیاری و tampering در Artifact ثبت‌شده را پوشش می‌دهد. `tests/test_model_monitor_persistence.py` ذخیره و اعتبارسنجی SQLite را بررسی می‌کند و `tests/integration/test_postgres_store.py::test_postgres_store_persists_model_monitoring_snapshots` مسیر PostgreSQL واقعی را در CI آزمایش می‌کند.
 
