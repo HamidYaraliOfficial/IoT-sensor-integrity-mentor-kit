@@ -2347,13 +2347,13 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - دو Gate اختصاصی Dataset/PIADE: **79** و **24** تست موفق؛ پوشش گزارش‌شده **88.80%** و **90.41%**؛ Mypy در پنج فایل بدون خطا؛ Ruff موفق.
 - Clean OS #51152954810: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
 - Gitleaks #51152954807 و SBOM #51152954812 روی همین SHA موفق.
-- Synthetic multi-seed Benchmark #51152954789 در زمان ثبت این Snapshot هنوز در حال اجراست؛ نتیجه PASS تا پایان Run اعلام نمی‌شود.
+- Synthetic multi-seed Benchmark #51152954789 روی همان SHA موفق شد: ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۱۸ و ۴۲ Aggregate، ۶۰ مقایسه زوجی و ۲۱۰ Perturbation SHA-256 fingerprint؛ Validatorها و Upload Artifact موفق، شناسه Artifact برابر 17588000842.
 
 ### محدوده باقی‌مانده
 
 - [x] گزارش JSON/Markdown/Manifest برای Reference Project، Synthetic Benchmark، Robustness، Cross-Domain/PIADE CLI و Point-Level single-sensor CLI.
 - [ ] اتصال قرارداد گزارش و Manifest به باقی CLIهای داده/پیش‌پردازش و همه مسیرهای آموزشی که هنوز فقط خروجی ساده دارند.
-- [ ] Benchmark کامل #51152954789؛ نتایج فقط پس از تکمیل validator و Artifact upload پذیرفته می‌شوند.
+- [x] Benchmark کامل #51152954789؛ validator گزارش/Manifest و Artifact upload موفق شدند.
 - [ ] Event-Level metrics و Detection Delay در فرمان تک‌حسگر `evaluate`؛ این فرمان عمداً Point-only است.
 - [ ] PIADE رسمی، مجوز/DOI/Terms، تأیید Schema/Units/Labels و اجرای تجربی Cross-Device/Cross-Plant.
 - [ ] HIL/Gateway واقعی، کالیبراسیون/Validation روی Plant، Holdout مستقل و پذیرش Production.
