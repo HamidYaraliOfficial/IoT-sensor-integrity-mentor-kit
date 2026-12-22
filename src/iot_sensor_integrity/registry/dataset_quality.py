@@ -210,7 +210,7 @@ def profile_csv_dataset(
                     else:
                         seen_rows.add(normalized)
 
-                values = dict(zip(columns, normalized))
+                values = dict(zip(columns, normalized, strict=False))
                 for name in columns:
                     value = values.get(name, "")
                     if _is_missing(value, tokens):
