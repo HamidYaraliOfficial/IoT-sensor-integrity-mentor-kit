@@ -37,7 +37,7 @@
 |---|---|---|---|
 | DATA-01 | داده سالم و شش حمله | Implemented synthetic | Dataset Builder و Metadata |
 | DATA-02 | برچسب نقطه‌ای و رخدادی | Implemented synthetic | label، attack_type و attack_event_id |
-| DATA-03 | Seed و Metadata/Hash | Partial / immutable local registry + worst-column quality profile + hash-bound draft card — CI PASS | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency/tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/profile/card`؛ CSV profiler با Schema/Missing/Malformed/Duplicate و invalid numeric/timestamp per-column؛ Threshold بر اساس بدترین ستون و رد CSV بدون ردیف داده؛ `card --quality-report` با تطبیق dataset_id/version/registry_sha256/source_sha256 و Hash گزارش؛ Python CI #51122715043: 7/7 Job، Unit هر Python 566 passed/18 skipped؛ Gate 79 تست و پوشش شاخه‌ای 88.80%؛ Clean OS #51122714929 چهار Runner؛ Bandit کل Source PASS | Registry محلی/single-filesystem است؛ امضای مستقل گزارش/Manifest، backup/encryption/retention، registry توزیع‌شده، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
+| DATA-03 | Seed و Metadata/Hash | Partial / immutable registry + quality profile + generated-dataset manifest | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency/tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/profile/card`؛ CSV profiler با Schema/Missing/Malformed/Duplicate و invalid numeric/timestamp per-column؛ Threshold بدترین ستون و رد CSV بدون ردیف داده؛ `card --quality-report` با تطبیق dataset_id/version/registry_sha256/source_sha256؛ `write_dataset()` همچنان دو مسیر CSV/Metadata را برمی‌گرداند و Manifest مستقل `*.manifest.json` با SHA-256/size هر دو فایل، Seed/Level/Generator version می‌نویسد؛ `tests/test_dataset_writer_manifest.py` Hash و reproducibility را Verify می‌کند | Registry محلی/single-filesystem است؛ امضای دیجیتال Manifest، backup/encryption/retention، registry توزیع‌شده، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
 | DATA-04 | داده واقعی مجاز | Blocked تا بررسی مجوز | هر Dataset عمومی باید از نظر دسترسی/License/Label بررسی شود |
 | DATA-05 | کیفیت و تعمیم داده | Partial / structural CSV profiling implemented and CI-gated | CSV quality profiler با Hash، expected schema/row count، missing/malformed/duplicate، numeric/timestamp validation و Thresholdهای قابل پیکربندی؛ quality report به کارت همان Artifact با SHA identity متصل می‌شود؛ Coverage شاخه‌ای ماژول Profiler در CI برابر 90% است؛ کل چهار ماژول Dataset Coverage برابر 88.78% | کیفیت‌سنجی ساختاری جایگزین واحد فیزیکی/semantic label review یا ارزیابی علمی نیست؛ سه Level مصنوعی باقی‌اند؛ کالیبراسیون Plant، Cross-Domain و داده واقعی مجاز باز است |
 
@@ -419,4 +419,12 @@ Manifestها علاوه بر پیکربندی Detector/Scenario، Hash دیتا�
 Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسانی شد تا وجود دو گزارش و دو Manifest را کنترل و تمام Hashها را در CI مجدداً محاسبه کند. اجرای نهایی روی آخرین SHA پس از پایان Workflow ثبت خواهد شد؛ تا آن زمان این الحاقیه را پیاده‌سازی‌شده با CI در انتظار پذیرش نهایی در نظر بگیرید.
 
 **محدوده:** نتایج همچنان کاملاً مصنوعی‌اند. این تغییر صحت و تکرارپذیری فایل‌های گزارش/آزمایش را تقویت می‌کند و هیچ ادعای عملکرد واقعی، Cross-Domain یا صنعتی ایجاد نمی‌کند.
+
+## الحاقیه پذیرش Manifest دیتاست مصنوعی — ۲۲ دسامبر ۲۰۲۶
+
+`write_dataset()` در `simulation/dataset_builder.py` بعد از نوشتن CSV و Metadata، فایل `*.manifest.json` تولید می‌کند. API قبلی آن تغییر نکرده و دو مسیر CSV/Metadata همچنان بازگردانده می‌شوند. Manifest، Seed/Level/تعداد نمونه/نسخه Generator، و SHA-256/byte size فایل CSV و JSON Metadata را ثبت می‌کند. خودش را Hash نمی‌کند.
+
+تست `tests/test_dataset_writer_manifest.py` سه خروجی، سازگاری Dataset ID/Metadata، صحت SHA-256/byte size و یکسان‌بودن Hashهای خروجی با Seed/Level یکسان را بررسی می‌کند. شواهد نهایی Python CI و Clean OS پس از تکمیل اجرای فعلی روی آخرین SHA ثبت می‌شوند؛ تا آن زمان این مورد «پیاده‌سازی شده با CI در حال اجرا» است.
+
+**محدودیت:** این Manifest کنترل یکپارچگی فایل است، نه امضای دیجیتال یا اثبات منشأ مستقل. داده‌های تولیدشده همچنان Synthetic هستند؛ تأیید انسانی License، schema/units/labels و ارزیابی روی داده واقعی به‌صورت جداگانه لازم است.
 
