@@ -260,3 +260,9 @@
 
 **مرز QA:** این کنترل‌ها اصالت فایل خروجی و تکرارپذیری بستهٔ آزمایش را بررسی می‌کنند؛ داده‌ها هنوز synthetic هستند و این نتایج، Cross-Domain، Plant واقعی یا پذیرش صنعتی را اثبات نمی‌کنند. نتیجهٔ نهایی CI برای SHA نهایی پس از تکمیل Workflow ثبت خواهد شد.
 
+### گزارش Cross-Domain/PIADE
+
+مسیرهای `iot-integrity cross-domain-evaluate` و `iot-integrity piade-evaluate` نیز اکنون JSON، Markdown report و Manifest مستقل می‌سازند. Manifest، مسیر/اندازه/SHA-256 ورودی‌ها و هر دو Report را می‌سنجد؛ در PIADE، Hash فایل خام و داده‌های مشتق‌شده حفظ می‌شوند. تست‌های `tests/test_cross_domain_evaluation.py` و `tests/test_piade_adapter.py` با Fixture مصنوعی، فایل‌ها و Hashها را Verify می‌کنند.
+
+**محدودیت:** این پذیرش نرم‌افزاری است. فایل رسمی PIADE در این Snapshot دانلود و ارزیابی نشده؛ هیچ نتیجهٔ تجربی Cross-Device یا Cross-Domain ادعا نمی‌شود.
+
