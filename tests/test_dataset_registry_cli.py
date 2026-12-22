@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 
 from iot_sensor_integrity.registry.dataset_cli import main
@@ -203,7 +204,7 @@ def test_dataset_cli_exports_draft_card_without_overwriting_existing_file(
     report = json.loads(capsys.readouterr().out)
     assert result == 0
     assert report["status"] == "card_exported"
-    assert report["sha256"]
+    assert report["sha256"] == hashlib.sha256(output.read_bytes()).hexdigest()
     assert report["size_bytes"] == output.stat().st_size
     card = output.read_text(encoding="utf-8")
     assert "# Dataset Card: demo-dataset @ v1" in card
