@@ -474,13 +474,14 @@ class SQLiteStore:
         with self.connect() as connection:
             cursor = connection.execute(
                 """INSERT INTO model_monitoring_snapshots
-                (model_name, model_version, observed_at, sample_count, anomaly_rate,
+                (model_name, model_version, model_artifact_sha256, observed_at, sample_count, anomaly_rate,
                  latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
                  alerts_json, labelled_metrics_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     record["model_name"],
                     record["model_version"],
+                    record["model_artifact_sha256"],
                     record["observed_at"].isoformat(),
                     record["sample_count"],
                     record["anomaly_rate"],
@@ -521,11 +522,11 @@ class SQLiteStore:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be an integer between 1 and 1000")
         query = """
-            SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+            SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                    anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                    psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
             FROM (
-                SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+                SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                        anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                        psi_by_feature_json, alerts_json, labelled_metrics_json, created_at,
                        ROW_NUMBER() OVER (
@@ -565,7 +566,7 @@ class SQLiteStore:
             params.extend((model_name.strip(), model_version.strip()))
         params.append(limit)
         query = f"""
-            SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+            SELECT monitoring_id, model_name, model_version, model_artifact_sha256, observed_at, sample_count,
                    anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
                    psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
             FROM model_monitoring_snapshots
