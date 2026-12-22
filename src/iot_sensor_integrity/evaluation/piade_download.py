@@ -36,19 +36,37 @@ PIADE_FILES: dict[str, dict[str, str]] = {
 
 
 def _require_https_url(url: str) -> None:
-    """Reject non-HTTPS and credential-bearing download or redirect targets."""
-    parsed = urlsplit(url)
+    """Reject non-HTTPS, credential-bearing, or non-Zenodo download targets."""
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").casefold()
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("PIADE download URL is malformed") from exc
+
+    approved_host = any(
+        hostname == allowed.casefold()
+        or hostname.endswith("." + allowed.casefold())
+        for allowed in PIADE_ALLOWED_HOSTS
+    )
     if (
-        parsed.scheme.lower() != "https"
-        or not parsed.hostname
+        parsed.scheme.casefold() != "https"
+        or not hostname
+        or not approved_host
         or parsed.username is not None
         or parsed.password is not None
+        or port not in (None, 443)
+        or parsed.fragment
     ):
-        raise ValueError("PIADE downloads and redirects must use credential-free HTTPS URLs")
+        raise ValueError(
+            "PIADE downloads and redirects must use approved credential-free HTTPS URLs"
+        )
 
 
 class _HTTPSOnlyRedirectHandler(HTTPRedirectHandler):
-    """Allow redirects only when the target remains credential-free HTTPS."""
+    """Allow redirects only to approved Zenodo HTTPS hosts."""
+
+    max_redirections = MAX_REDIRECTS
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         _require_https_url(newurl)
@@ -56,7 +74,7 @@ class _HTTPSOnlyRedirectHandler(HTTPRedirectHandler):
 
 
 def _open_https(request: Request, *, timeout: float):
-    """Open a validated HTTPS request with HTTPS-only redirect enforcement."""
+    """Open a validated HTTPS request with HTTPS-only, host-allowlisted redirects."""
     _require_https_url(request.full_url)
     opener = build_opener(_HTTPSOnlyRedirectHandler())
     return opener.open(request, timeout=timeout)
@@ -201,11 +219,14 @@ def _download_one(
             "source_url": metadata["url"],
         }
 
-    request_headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "text/csv,application/octet-stream;q=0.9,*/*;q=0.8",
-    }
-    _validate_download_url(metadata["url"])
+    request = Request(
+        metadata["url"],
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/csv,application/octet-stream;q=0.9,*/*;q=0.8",
+        },
+    )
+    _require_https_url(request.full_url)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{filename}.", suffix=".part", dir=destination.parent
     )
