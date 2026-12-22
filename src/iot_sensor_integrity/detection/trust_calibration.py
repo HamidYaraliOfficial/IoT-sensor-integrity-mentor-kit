@@ -292,6 +292,7 @@ def _reliability_metrics(
     probabilities: np.ndarray,
     *,
     n_bins: int,
+    baseline_probability: float,
 ) -> tuple[dict[str, float], tuple[tuple[int, float, float], ...]]:
     clipped = np.clip(probabilities, 1e-12, 1.0 - 1e-12)
     brier = float(np.mean((probabilities - labels) ** 2))
@@ -312,15 +313,17 @@ def _reliability_metrics(
         ece += count / len(labels) * error
         maximum_error = max(maximum_error, error)
         bins.append((count, mean_probability, observed_rate))
+    if not isfinite(baseline_probability) or not 0.0 <= baseline_probability <= 1.0:
+        raise ValueError("baseline_probability must be finite and in [0, 1]")
+    baseline_brier = float(np.mean((baseline_probability - labels) ** 2))
     prevalence = float(np.mean(labels))
-    baseline_brier = float(np.mean((prevalence - labels) ** 2))
     return (
         {
             "brier_score": brier,
             "log_loss": log_loss,
             "expected_calibration_error": float(ece),
             "maximum_calibration_error": float(maximum_error),
-            "constant_prevalence_brier_baseline": baseline_brier,
+            "calibration_prevalence_brier_baseline": baseline_brier,
             "mean_predicted_trust_probability": float(np.mean(probabilities)),
             "observed_trusted_rate": prevalence,
         },
@@ -503,6 +506,7 @@ def fit_calibrated_sensor_trust_policy(
         holdout_y,
         holdout_probabilities,
         n_bins=n_reliability_bins,
+        baseline_probability=float(np.mean(calibration_y)),
     )
     holdout_metrics = {
         "sample_count": float(len(holdout_y)),
