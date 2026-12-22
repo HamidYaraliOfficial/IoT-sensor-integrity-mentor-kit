@@ -216,3 +216,19 @@ CREATE INDEX IF NOT EXISTS idx_pg_monitoring_model_time
 
 CREATE INDEX IF NOT EXISTS idx_system_logs_event_time
     ON system_logs(event_type, occurred_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS online_event_outbox (
+    outbox_id TEXT PRIMARY KEY,
+    event_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'leased', 'published')),
+    attempt_count BIGINT NOT NULL DEFAULT 0 CHECK(attempt_count >= 0),
+    lease_owner TEXT,
+    lease_expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL,
+    published_at TIMESTAMPTZ,
+    last_error TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_online_event_outbox_delivery
+    ON online_event_outbox(status, lease_expires_at, created_at);

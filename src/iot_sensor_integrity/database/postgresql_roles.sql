@@ -185,3 +185,15 @@ BEGIN
     END IF;
 END
 $online_stream_grants$;
+
+
+-- Transactional outbox access: immutable payload/identity, leased metadata updates.
+DO $online_outbox_grants$
+BEGIN
+    IF to_regclass('public.online_event_outbox') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT ON TABLE public.online_event_outbox TO iot_integrity_app';
+        EXECUTE 'GRANT INSERT ON TABLE public.online_event_outbox TO iot_integrity_app';
+        EXECUTE 'GRANT UPDATE (status, attempt_count, lease_owner, lease_expires_at, published_at, last_error) ON TABLE public.online_event_outbox TO iot_integrity_app';
+    END IF;
+END
+$online_outbox_grants$;
