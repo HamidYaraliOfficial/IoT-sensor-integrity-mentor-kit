@@ -85,6 +85,10 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         assert "alembic_version" in tables
         assert "sensor_measurements" in tables
         assert "model_monitoring_snapshots" in tables
+        monitoring_columns = {
+            column["name"] for column in inspector.get_columns("model_monitoring_snapshots")
+        }
+        assert "model_artifact_sha256" in monitoring_columns
         assert "online_monitor_states" in tables
         assert "idx_system_logs_event_time" in {
             index["name"] for index in inspector.get_indexes("system_logs")
@@ -99,6 +103,15 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
         assert preserved == "keep-me"
-        assert revision == "0005_online_event_outbox"
+        assert revision == "0006_model_artifact_digest"
+
+        command.downgrade(config, "0005_online_event_outbox")
+        assert "model_artifact_sha256" not in {
+            column["name"] for column in inspect(engine).get_columns("model_monitoring_snapshots")
+        }
+        command.upgrade(config, "head")
+        assert "model_artifact_sha256" in {
+            column["name"] for column in inspect(engine).get_columns("model_monitoring_snapshots")
+        }
     finally:
         engine.dispose()
