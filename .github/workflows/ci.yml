@@ -50,6 +50,16 @@ jobs:
           python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Run unit tests
         run: pytest -q
+      - name: Dataset Registry and Card branch coverage gate
+        run: >-
+          pytest -q
+          --cov=iot_sensor_integrity.registry.dataset_card
+          --cov=iot_sensor_integrity.registry.dataset_cli
+          --cov-branch
+          --cov-report=term-missing:skip-covered
+          --cov-fail-under=75
+          tests/test_dataset_card.py
+          tests/test_dataset_registry_cli.py
       - name: Lint
         run: ruff check src tests
 
