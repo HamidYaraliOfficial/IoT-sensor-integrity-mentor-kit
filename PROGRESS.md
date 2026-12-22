@@ -1828,3 +1828,37 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - Redis HA/ACL/TLS، Backup/DR، load/latency/failover واقعی، HIL/Gateway، داده Cross-Domain واقعی، calibration/Holdout چنددستگاهی، KMS/Vault/HSM، IdP/MFA، SIEM/WORM و Branch Protection همچنان باز یا نیازمند محیط/تصمیم بیرونی‌اند.
 
 **نتیجهٔ موقت:** Clean OS و Secret Scan موفق‌اند؛ Python CI برای آخرین مجموعه هنوز queued است. تا پایان آن Run، این سه تحویل از نظر ساختار در مخزن موجودند، اما PASS نهایی Unit/Integration ادعا نمی‌شود.
+
+
+## فاز تاریخچهٔ Snapshotهای Model Monitoring در داشبورد — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] متد `monitoring_history(limit, model_name, model_version)` به SQLiteStore و PostgresStore اضافه شد؛ Query پارامتری، مرتب‌سازی زمانی و فیلتر اتمی زوج Model/Version؛ Limit در بازه ۱ تا ۱۰۰۰ و رد Filter ناقص.
+- [x] تست SQLite برای ترتیب، فیلتر، Limit و تست PostgreSQL واقعی برای History ordering و فیلتر زوج مدل/نسخه افزوده شد.
+- [x] `dashboard/monitoring.py` مسیر خواندن فقط‌خواندنی از فایل SQLite موجود یا PostgreSQL با Runtime URL را فراهم می‌کند؛ فایل/Schema جدید ایجاد نمی‌شود.
+- [x] `monitoring_history_frame` نرخ خروجی مثبت، p50/p95، Mean Missing Rate، Max PSI، تعداد Alert و Timestamp را به جدول داشبورد تبدیل می‌کند؛ Feature Nameهای داخلی در جدول تجمیعی نمایش داده نمی‌شوند.
+- [x] `dashboard/app.py` صفحهٔ «تاریخچه پایش مدل» با فیلتر مدل/نسخه، محدودیت تعداد Snapshot، جدول، روند anomaly/latency و جزئیات Snapshot اضافه کرد؛ صفحهٔ قبلی آزمایشگاه آفلاین حفظ شده است.
+- [x] UI راست‌چین در هر دو صفحه اعمال شد.
+- [x] تست‌های dashboard برای SQLite history، فیلتر، دادهٔ خالی، تجمیع KPI و انتخاب Backend افزوده شد.
+- [x] راهنمای Model Monitoring، README و ردیف‌های ۶۱ و ۱۲۸ ماتریس به‌روز شدند.
+
+### Commitهای این فاز
+
+- SQLite history: `5987ff9299db06f198a1ff76b9181b59872b139e29f15e801e1ed33b667a45b0`
+- PostgreSQL history: `f40dce216f10ffb1ccedaf58e646f3a8b8e1d80e32172eeea5f753712bbed66f`
+- SQLite/PostgreSQL tests: `b8fbd87d4271e2a518fa1ef8a69e7579a1dedeee4e69e579e4c99aed7615bd72`، `bb471a27d5a6ac3a88e6993982bc15155f05a356c3fd3f07c420003b9ca4b630` و `478ffd7b894b23e7b01feec1aaaff11448b5eb721e239b74a87da1b7a50f0998`
+- Dashboard helpers/tests/page: `36dc44625873abc19ded84cf6d44a22adf66507f9b798af83a1da127930e5995`، `afaf8267a3673b0db4c50bce11630ed3bacbf2320ade7c1a71654ffafc87828d`، `d47178ac15bfda1374d1a392cf2342979dc400b9f9d9ea3ebb0b88b86a462e72`، `fd88267e6cefc8b3e90c78fb0c0415d6ff4bc677744dc601dac3ec000124a932` و `4bf66b6f7523e6c6ccc313de83dc7f7f9d9a5c3bf5e4d837f283eaccdff4f9a8`
+- Docs/matrix: `368efdedafd35650bc381bdb096ad75a2798da0ea663ae6df0f78e9d960b2f1d`، `b1316897a99a9103fe17d38c0da2e204ed854275449d509b776ce33b5ea6b309` و `a1c59fb38118c872e51a9a4e6bc0f8b4b21a1896dc3873d5b1f88354da55e5d2`
+
+### شواهد CI در انتظار
+
+- Python CI روی کد و تست‌های جدید تاریخچه باید SQLite/PostgreSQL/Dashboard و Ruff را سبز کند؛ Workflowهای قدیمی‌تر که پیش از Commitهای آخر اجرا شده‌اند، پذیرش این فاز محسوب نمی‌شوند.
+- Dashboard smoke و Gitleaks برای Commitهای نهایی نیز باید با نتیجهٔ موفق تأیید شوند.
+
+### مرزها
+
+- Dashboard فقط تاریخچهٔ ذخیره‌شده را می‌خواند؛ ارزیابی، تولید Snapshot، Migration یا نوشتن داده انجام نمی‌دهد.
+- SQLite فقط از فایل موجود استفاده می‌کند؛ مسیر از طریق `IOT_SQLITE_PATH` یا ورودی UI تعیین می‌شود. PostgreSQL از `IOT_POSTGRES_URL` و Runtime Role استفاده می‌کند.
+- این UI برای استفادهٔ محلی است؛ احراز هویت چندکاربره، کنترل Role، TLS/Reverse Proxy، Dashboard مرکزی، Alert routing و deployment امن شبکه‌ای پیاده نشده‌اند.
+- Scheduler خودکار برای تولید پنجره‌های جدید ModelMonitor، HIL، داده مستقل مجاز، کالیبراسیون Cross-Device و ارزیابی Holdout واقعی همچنان بازند.
