@@ -86,7 +86,7 @@
 | ۶۴ | معیارهای ارزیابی | Partial | evaluation modules و guides | تأیید implementation تمام معیارها و tests |
 | ۶۵ | Point/Event evaluation | Partial | event metrics و handbook | آزمون تطبیق رخداد، tolerance و matching rule |
 | ۶۶ | مقایسه روش‌ها | Partial / synthetic baseline + robustness measured and reportable | شش Detector با Calibration ثابت؛ ۱۰ Seed × ۳ Level؛ Point/Event؛ Bootstrap CI و ۶۰ مقایسه زوجی؛ هفت سناریوی Robustness با ۱۰ Seed × ۳ Level؛ Hash دیتاست/اغتشاش، گزارش Markdown و Manifest هش‌محور برای هر دو Benchmark و CI validator مستقل | Synthetic-only؛ F1 پایه و هشدار کاذب، حساسیت آستانه، ablation، uncertainty، ML/DL و داده واقعی مستقل برای ادعای علمی/میدانی لازم‌اند |
-| ۶۷ | گزارش نهایی آزمایش | Partial / automated JSON + Markdown + manifest for reference, synthetic benchmark, robustness and Cross-Domain CLI | پروژه مرجع: JSON/Markdown report و Manifest برای Dataset/Metadata/Predictions/SQLite؛ Benchmark و Robustness: Summary/Markdown/Manifest و SHA-256/size تمام Artifactها؛ Cross-Domain و PIADE CLI: JSON/Markdown/Manifest با Hash/size ورودی و خروجی؛ تست‌ها Hash بایت واقعی را Verify می‌کنند؛ Workflow Benchmark نیز Manifestها را مجدداً اعتبارسنجی می‌کند | گزارش‌های همه مسیرهای آموزشی/تیمی و تحلیل تجمیعی کامل هنوز نیازمند اتصال‌اند؛ داده واقعی مجاز و تحلیل مستقل باقی است |
+| ۶۷ | گزارش نهایی آزمایش | Partial / automated JSON + Markdown + manifest for reference, synthetic benchmark, robustness, Cross-Domain and single-sensor CLI | پروژه مرجع: JSON/Markdown report و Manifest برای Dataset/Metadata/Predictions/SQLite؛ Benchmark و Robustness: Summary/Markdown/Manifest و SHA-256/size تمام Artifactها؛ Cross-Domain و PIADE CLI: JSON/Markdown/Manifest با Hash/size ورودی و خروجی؛ `iot-integrity evaluate` نیز JSON/Markdown/Manifest برای Point-Level با Hash CSV ورودی و دو گزارش می‌سازد؛ تست‌های CLI Hash بایت واقعی را Verify می‌کنند؛ Workflow Benchmark Manifestها را مجدداً اعتبارسنجی می‌کند | گزارش همه مسیرهای آموزشی/تیمی و تحلیل تجمیعی کامل هنوز نیازمند اتصال‌اند؛ Event-Level در فرمان تک‌حسگر محاسبه نمی‌شود؛ داده واقعی مجاز و تحلیل مستقل باقی است |
 | ۶۸ | جست‌وجوی منابع معتبر | Partial | منابع و Research Guide | مرور نظام‌مند با تاریخ/DOI/کیفیت منبع |
 | ۶۹ | اطلاعات کامل هر مقاله | Partial | Bib و references | DOI، venue، سال، dataset و limitation برای هر مقاله |
 | ۷۰ | مدیریت منابع | Partial | bib files | تکمیل citation keys و cross-reference با متن |
@@ -577,4 +577,10 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 تابع `write_dataset()` بدون تغییر قرارداد دو مقدار بازگشتی خود، اکنون علاوه بر CSV و Metadata یک `*.manifest.json` ایجاد می‌کند. Manifest پارامترهای Seed/Level/تعداد نمونه/نسخه Generator و SHA-256/byte size فایل CSV و JSON Metadata را ثبت می‌کند. تست مستقل `tests/test_dataset_writer_manifest.py` تطابق Hashها، اندازه فایل، سازگاری Metadata و تکرارپذیری برای Seed/Level یکسان را بررسی می‌کند.
 
 این Manifest یک کنترل یکپارچگی فایل است؛ امضای دیجیتال یا اثبات منشأ مستقل نیست. تأیید License، Schema/Units/Labels و داده‌های خارجی/میدانی همچنان نیازمند بررسی انسانی است.
+
+## تکمیل گزارش Point-Level فرمان evaluate — ۲۲ دسامبر ۲۰۲۶
+
+فرمان `iot-integrity evaluate` اکنون علاوه بر JSON report، یک Markdown report و Manifest مستقل تولید می‌کند. Manifest، مسیر/اندازه/SHA-256 فایل CSV ورودی و هر دو گزارش خروجی را ثبت می‌کند. تست `tests/test_point_evaluation_cli.py` اجرای موفق، وجود سه خروجی، تطبیق Hash/size و رد CSV فاقد ستون `label` را بررسی می‌کند.
+
+این فرمان همچنان فقط Point-Level Robust Z-score baseline است؛ Event metrics، provenance، units، semantics و مجوز Dataset از روی CSV استنتاج نمی‌شوند. راهنما: `docs/POINT_EVALUATION_REPORT_BUNDLE_FA.md`.
 
