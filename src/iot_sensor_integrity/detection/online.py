@@ -126,26 +126,22 @@ class OnlineSensorIntegrityMonitor:
         bytes. After a process restart, load the same immutable name/version
         again so the policy identity is explicit and checksum-verified.
         """
-        from iot_sensor_integrity.registry.trust_policy import load_sensor_trust_policy
+        from iot_sensor_integrity.registry.trust_policy import (
+            load_registered_sensor_trust_policy,
+        )
 
-        record = registry.get(model_name, version)
-        policy = load_sensor_trust_policy(
+        registered = load_registered_sensor_trust_policy(
             registry,
             model_name=model_name,
             version=version,
         )
-        digest = record.get("sha256")
-        if (
-            not isinstance(digest, str)
-            or len(digest) != 64
-            or any(character not in "0123456789abcdef" for character in digest)
-        ):
-            raise ValueError("registered trust policy has invalid SHA-256 metadata")
-        self._trust_policy = policy
+        self._trust_policy = registered.policy
         self._trust_policy_reference = {
-            "model_name": model_name,
-            "version": version,
-            "sha256": digest,
+            "model_name": registered.model_name,
+            "version": registered.version,
+            "sha256": registered.sha256,
+            "dataset_fingerprint": registered.dataset_fingerprint,
+            "label_policy_fingerprint": registered.label_policy_fingerprint,
         }
         return self
 
