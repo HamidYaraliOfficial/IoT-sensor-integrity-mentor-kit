@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 _POLICY_ARTIFACT_TYPE = "sensor_trust_calibration_policy"
 _POLICY_METHOD = "group_disjoint_youden_weights_platt_scaling"
 _POLICY_SCHEMA_VERSION = 1
+_ARTIFACT_SCHEMA_VERSION = 1
 _POLICY_ALGORITHM = "sensor-trust-calibration"
 _POLICY_FRAMEWORK = "native-json"
 _MAX_POLICY_BYTES = 1024 * 1024
@@ -76,8 +77,15 @@ def register_sensor_trust_policy(
     ):
         raise ValueError("label_policy_fingerprint must be a lowercase SHA-256 digest")
 
+    artifact_payload = {
+        "artifact_type": _POLICY_ARTIFACT_TYPE,
+        "artifact_schema_version": _ARTIFACT_SCHEMA_VERSION,
+        "dataset_fingerprint": dataset_fingerprint,
+        "label_policy_fingerprint": label_policy_fingerprint,
+        "policy": validated_policy.to_dict(),
+    }
     payload = json.dumps(
-        validated_policy.to_dict(),
+        artifact_payload,
         ensure_ascii=False,
         allow_nan=False,
         sort_keys=True,
@@ -205,4 +213,39 @@ def load_sensor_trust_policy(
         CalibratedSensorTrustPolicy,
     )
 
-    return CalibratedSensorTrustPolicy.from_dict(decoded)
+    expected_artifact_fields = {
+        "artifact_type",
+        "artifact_schema_version",
+        "dataset_fingerprint",
+        "label_policy_fingerprint",
+        "policy",
+    }
+    if not isinstance(decoded, dict) or set(decoded) != expected_artifact_fields:
+        raise ValueError("registered trust policy artifact schema is invalid")
+    artifact_schema = decoded.get("artifact_schema_version")
+    if (
+        isinstance(artifact_schema, bool)
+        or not isinstance(artifact_schema, int)
+        or artifact_schema != _ARTIFACT_SCHEMA_VERSION
+    ):
+        raise ValueError("registered trust policy artifact schema_version is unsupported")
+    artifact_dataset_fingerprint = decoded.get("dataset_fingerprint")
+    artifact_label_fingerprint = decoded.get("label_policy_fingerprint")
+    if (
+        decoded.get("artifact_type") != _POLICY_ARTIFACT_TYPE
+        or not isinstance(artifact_dataset_fingerprint, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", artifact_dataset_fingerprint)
+        or not isinstance(artifact_label_fingerprint, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", artifact_label_fingerprint)
+        or artifact_dataset_fingerprint != record["dataset_fingerprint"]
+        or artifact_label_fingerprint != tags["label_policy_fingerprint"]
+    ):
+        raise ValueError(
+            "registered trust policy provenance does not match immutable Registry metadata"
+        )
+
+    from iot_sensor_integrity.detection.trust_calibration import (
+        CalibratedSensorTrustPolicy,
+    )
+
+    return CalibratedSensorTrustPolicy.from_dict(decoded["policy"])
