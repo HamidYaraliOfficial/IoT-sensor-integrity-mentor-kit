@@ -143,6 +143,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - `tests/test_auth.py`
 - `docs/SECURITY_AUTHENTICATION_FA.md`
 - `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`
+- `docs/AUTHENTICATION_ARCHITECTURE.md` — English, code-backed component, request-flow, credential, token, audit, and deployment-boundary reference.
 - `docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md`
 - `POST /api/v1/admin/device-keys/reload`؛ Role پیش‌فرض administrator و Scope `device-keys:rotate`
 - `docs/diagrams/authentication_flow.mmd`
@@ -157,3 +158,36 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 - Clean OS #50744168378: چهار از چهار Runner PASS.
 - Gitleaks #50744168301: PASS؛ SBOM #50744168291: ۷۲ مؤلفه CycloneDX 1.6 و صفر آسیب‌پذیری شناخته‌شده؛ Benchmark #50744168275: PASS.
 - `tests/integration/test_postgres_store.py::test_postgres_store_persists_device_key_management_audit` اکنون ذخیره رخداد `security.credential_management` را در PostgreSQL واقعی تأیید می‌کند.
+
+
+## به‌روزرسانی شواهد اجرای جاری — ۲۲ دسامبر ۲۰۲۶
+
+**کد آزموده‌شده:** `3f80e76dd717cca38b0de15d827fc5cfdb0ef9c5494bf10368c8e92ab1856057`. اجرای Python CI با شناسه `51066292423` تکمیل شد و هر ۷ Job آن موفق بود.
+
+| مجموعه آزمون / کنترل | نتیجه ثبت‌شده |
+|---|---:|
+| Unit suite، Python 3.11 | 380 passed، 18 skipped |
+| Unit suite، Python 3.12 | 380 passed، 18 skipped |
+| Authenticated HTTP + OIDC API integration | 62 passed |
+| PostgreSQL 16 integration | 24 passed |
+| Redis 7 replay / rate-limit / online queue integration | 10 passed |
+| TimescaleDB integration | 15 passed |
+| MQTT bridge integration | 23 passed |
+| Ruff در Jobهای مربوط | موفق |
+| Clean OS acceptance | 4 از 4 Runner موفق |
+| Gitleaks | موفق |
+
+**تفسیر Skipها:** اجرای عمومی Unit suite وابستگی‌های اختیاری مانند FastAPI، PyJWT، Redis و SQLAlchemy را نصب نمی‌کند؛ ازاین‌رو بعضی تست‌ها در آن Job به‌صورت شرطی Skip شده‌اند. Jobهای تخصصی CI وابستگی‌های متناظر را نصب می‌کنند. مشخصاً Job مربوط به API، `auth-user`، `auth-distributed`، API و Database extras را نصب و `test_ingestion_api.py`، `test_api_postgres_redis_e2e.py`، `test_oidc_api.py` و `test_oidc_auth.py` را اجرا کرده است؛ نتیجه همان Job برابر ۶۲ تست موفق است.
+
+**لینک‌های اجرای مرتبط:**
+- Python CI: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51066292423
+- Clean OS acceptance: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51066292197
+- Gitleaks: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51066292476
+
+این اجرا روی Commit کد `3f80e76` بوده است. مستندات معماری و به‌روزرسانی README پس از این اجرای CI با Commitهای مستقل مستنداتی ثبت شدند؛ بنابراین شمار آزمون‌ها به Commit مستندات نسبت داده نمی‌شود.
+
+### وضعیت دامنه مستندسازی
+
+راهنمای انگلیسی `docs/AUTHENTICATION_ARCHITECTURE.md` به‌عنوان مرجع یکپارچه اضافه شد. این فایل اجزای واقعی کد، ترتیب HMAC، جریان ingestion، اعتبارسنجی OIDC/JWT، استخراج Role/Scope، سیاست‌های Credential و Token، رفتار Audit، Endpointها، پاسخ‌های HTTP، فرمان‌های تست و محدودیت‌های Production را مستند می‌کند. این مستند قابلیت‌های خارج از مخزن را به‌عنوان پیاده‌سازی موجود معرفی نمی‌کند.
+
+**موارد خارج از تکمیل مستندات و همچنان باز:** استقرار TLS و گواهی‌ها، KMS/Vault/HSM، fan-out و ابطال هماهنگ کلید در همه Workerها/Hostها، Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، IdP عملیاتی و چرخه حساب/MFA/Token، SIEM/WORM و آزمون سخت‌افزار/بار Production. بستن این موارد نیازمند محیط، سرویس، زیرساخت و تصمیم عملیاتی خارج از GitHub CI است.
