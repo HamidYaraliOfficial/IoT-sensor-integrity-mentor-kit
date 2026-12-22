@@ -53,6 +53,52 @@ def test_sqlite_persists_monitoring_report_and_json_fields(tmp_path) -> None:
     assert row["model_artifact_sha256"] is None
 
 
+def test_sqlite_initialize_adds_digest_column_to_legacy_monitoring_table(
+    tmp_path,
+) -> None:
+    database_path = tmp_path / "legacy-monitoring.sqlite3"
+    store = SQLiteStore(database_path)
+    with store.connect() as connection:
+        connection.execute(
+            """
+            CREATE TABLE model_monitoring_snapshots (
+                monitoring_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                model_name TEXT NOT NULL,
+                model_version TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                sample_count INTEGER NOT NULL,
+                anomaly_rate REAL NOT NULL,
+                latency_p50_ms REAL NOT NULL,
+                latency_p95_ms REAL NOT NULL,
+                missing_rates_json TEXT NOT NULL,
+                psi_by_feature_json TEXT NOT NULL,
+                alerts_json TEXT NOT NULL,
+                labelled_metrics_json TEXT,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO model_monitoring_snapshots
+            (model_name, model_version, observed_at, sample_count, anomaly_rate,
+             latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
+             alerts_json, labelled_metrics_json, created_at)
+            VALUES ('legacy-model', 'v1', '2026-12-22T10:00:00+00:00', 10, 0.1,
+                    2.0, 3.0, '{}', '{}', '[]', NULL, '2026-12-22T10:01:00+00:00')
+            """
+        )
+
+    store.initialize()
+    with store.connect() as connection:
+        row = connection.execute(
+            "SELECT model_artifact_sha256 FROM model_monitoring_snapshots "
+            "WHERE model_name = 'legacy-model' AND model_version = 'v1'"
+        ).fetchone()
+    assert row["model_artifact_sha256"] is None
+    store.close()
+
+
 def test_sqlite_persists_verified_model_artifact_digest(tmp_path) -> None:
     store = SQLiteStore(tmp_path / "model-lineage.sqlite3")
     store.initialize()
