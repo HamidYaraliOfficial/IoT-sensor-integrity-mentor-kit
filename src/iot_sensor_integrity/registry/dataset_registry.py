@@ -61,7 +61,7 @@ def _sha256_file(path: Path) -> str:
 def _normalize_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
     normalized = _json_safe_mapping(metadata, "metadata")
     data_origin = normalized.get("data_origin")
-    if data_origin not in _DATA_ORIGINS:
+    if not isinstance(data_origin, str) or data_origin not in _DATA_ORIGINS:
         raise ValueError(
             "metadata.data_origin must be one of synthetic, external, field, or user_provided"
         )
