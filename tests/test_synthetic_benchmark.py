@@ -65,6 +65,7 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
     assert "Synthetic educational evaluation" in report_markdown
     assert "Ground-truth isolation" in report_markdown
     assert "Aggregate results" in report_markdown
+    assert "Detector configuration" in report_markdown
 
     manifest = json.loads(
         (tmp_path / "first" / "benchmark_manifest.json").read_text(encoding="utf-8")
@@ -72,6 +73,7 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
     assert manifest["schema_version"] == 1
     assert manifest["manifest_self_hash"] is None
     assert manifest["dataset_sha256"] == first["dataset_sha256"]
+    assert manifest["run_configuration"]["detector_configuration"] == first["detector_configuration"]
     assert set(manifest["artifacts"]) == {
         "runs_csv",
         "aggregates_csv",
