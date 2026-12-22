@@ -1,6 +1,8 @@
 sequenceDiagram
     autonumber
     participant D as Sensor / Gateway
+    participant B as MQTT 5 Broker
+    participant MB as MQTT Bridge
     participant API as FastAPI Ingestion API
     participant K as DeviceKeyStore
     participant H as HMAC Verifier
@@ -13,66 +15,105 @@ sequenceDiagram
     participant JWKS as JWKS Endpoint
     participant OIDC as OIDC Verifier
     participant MR as Model Registry
+    participant P as Prometheus
+    participant E as Prometheus Exporter
 
-    D->>D: Serialize exact request bytes
-    D->>D: Timestamp + Nonce + HMAC-SHA256
-    D->>API: HTTP behind TLS proxy + 5 auth headers + body
-    API->>API: Enforce Content-Type and streaming body/batch limits
-    API->>K: Resolve device_id + key_id
-    K-->>H: Device secret
-    API->>H: method + path + headers + raw body
-    H->>H: Clock-skew validation
-    H->>H: Recompute HMAC and constant-time compare
-    H->>R: Atomic nonce claim (SET NX EX)
-    R-->>H: New / duplicate / unavailable
-    H-->>API: Authenticated device identity
-    API->>L: Consume authenticated device request budget
-    L-->>API: Allow / 429 / unavailable (503)
-    API->>API: Parse UTF-8 JSON only after authentication and rate limit
-    API->>V: Validate schema, type, unit, device and sensor ownership
-    V->>DB: Store measurement + security.ingestion audit atomically
-    DB-->>API: Commit / rollback
-    API-->>D: Accept / reject response
+    rect rgb(235, 245, 255)
+        Note over D,DB: Direct HTTP device-ingestion trust boundary
+        D->>D: Serialize exact request bytes
+        D->>D: Timestamp + Nonce + HMAC-SHA256
+        D->>API: HTTPS POST + five HMAC headers + body
+        API->>API: Validate Content-Type and streaming body/batch limits
+        API->>K: Resolve device_id + key_id
+        K-->>H: Device secret
+        API->>H: method + path + headers + raw body
+        H->>H: Clock-skew validation
+        H->>H: Recompute HMAC and constant-time compare
+        H->>R: Atomic nonce claim (SET NX EX)
+        R-->>H: New / duplicate / unavailable
+        H-->>API: Authenticated device identity
+        API->>L: Consume authenticated device request budget
+        L-->>API: Allow / 429 / unavailable (503)
+        API->>API: Parse UTF-8 JSON only after authentication and rate limit
+        API->>V: Validate schema, types, units, device and sensor ownership
+        V->>DB: Store measurement + security.ingestion audit atomically
+        DB-->>API: Commit / rollback
+        API-->>D: Accept / reject response
+    end
 
-    Note over API,H: Device HMAC is not human login, JWT or a Bearer token.
-    Note over R,DB: Real Redis 7 + PostgreSQL 16 E2E is covered in GitHub CI.
-    Note over L: Redis uses atomic Lua sliding-window decisions; bounded memory limiter is for local development only.
-    U->>IdP: Authenticate outside this API
-    IdP-->>U: Signed OIDC Access Token
-    U->>API: GET /api/v1/admin/models + Bearer token
-    API->>OIDC: Verify JWT using configured issuer/audience
-    OIDC->>JWKS: Resolve signing key by kid (cached when available)
-    JWKS-->>OIDC: Public signing key
-    OIDC-->>API: Verified subject, roles and scopes
-    API->>API: Require allowed role + models:read
-    API->>MR: list_models()
-    API->>DB: Persist authorization audit decision
-    API-->>U: 200 / 401 / 403 / 503
+    rect rgb(240, 250, 240)
+        Note over D,DB: MQTT transport adds Broker TLS identity; device HMAC remains the final ingestion authentication
+        D->>D: Sign HTTP-equivalent request with HMAC
+        D->>B: MQTT 5 publish over TLS with device client certificate
+        Note over B: Broker must independently verify each device certificate and enforce per-device Topic ACLs.
+        MB->>B: MQTT 5 connect over mTLS using Bridge client certificate
+        B-->>MB: Broker certificate validated; Bridge client authenticated
+        MB->>B: Subscribe to authorized measurements topics (QoS 1)
+        B-->>MB: Deliver payload + HMAC User Properties
+        MB->>MB: Match Topic device_id to X-Device-ID
+        MB->>API: Forward exact payload bytes + five HMAC properties
+        API->>H: Re-run the same HMAC/timestamp/nonce verification
+        H->>R: Shared replay claim
+        H-->>API: Verified device ID or rejection
+        API->>L: Rate limit authenticated device
+        API->>V: Validate payload after authentication
+        V->>DB: Measurement + audit transaction
+        API-->>MB: HTTP outcome
+        MB-->>B: ACK only success/permanent rejection; retry transient failures
+    end
 
-    U->>API: POST /api/v1/admin/device-keys/reload + Bearer token
-    API->>OIDC: Verify JWT + required administrator role
-    OIDC-->>API: Verified subject + device-keys:rotate scope
-    API->>API: Enforce role allowlist + exact device-keys:rotate scope
-    API->>DB: Persist device_key_reload_requested
-    alt Intent audit persisted
-        DB-->>API: Audit committed
-        API->>K: reload_from_environment() in this process
-        K->>K: Read + validate complete key map
-        alt Candidate valid
-            K->>K: Atomic in-process key-map replacement
-            API->>DB: Persist device_key_reload_succeeded
-            DB-->>API: Result audit committed
-            API-->>U: 200 + X-Request-ID + scope=this_api_process
-        else Candidate invalid
-            K-->>API: Error; old key map retained
-            API->>DB: Persist device_key_reload_failed
-            API-->>U: 503 + old key map retained
+    rect rgb(250, 245, 235)
+        Note over U,MR: Human administration is a separate OIDC resource-server trust boundary
+        U->>IdP: Authenticate outside this API
+        IdP-->>U: Signed OIDC Access Token
+        U->>API: GET /api/v1/admin/models + Bearer token
+        API->>OIDC: Verify JWT using configured issuer/audience/JWKS
+        OIDC->>JWKS: Resolve signing key by kid
+        JWKS-->>OIDC: Public signing key
+        OIDC-->>API: Verified subject, roles and scopes
+        API->>API: Require allowed role + models:read
+        API->>MR: list_models()
+        API->>DB: Persist authorization audit decision
+        API-->>U: 200 / 401 / 403 / 503
+
+        U->>API: POST /api/v1/admin/device-keys/reload + Bearer token
+        API->>OIDC: Verify JWT
+        OIDC-->>API: Verified subject + roles + device-keys:rotate scope
+        API->>API: Enforce key-administration role + exact scope
+        API->>DB: Persist device_key_reload_requested
+        alt Intent audit persisted
+            DB-->>API: Audit committed
+            API->>K: reload_from_environment() in this process
+            K->>K: Read + validate complete key map
+            alt Candidate valid
+                K->>K: Atomic in-process key-map replacement
+                API->>DB: Persist device_key_reload_succeeded
+                API-->>U: 200 + scope=this_api_process
+            else Candidate invalid
+                K-->>API: Error; old key map retained
+                API->>DB: Persist device_key_reload_failed
+                API-->>U: 503 + old key map retained
+            end
+        else Intent audit unavailable
+            API-->>U: 503; reload was not attempted
         end
-    else Intent audit unavailable
-        API-->>U: 503; reload was not attempted
+    end
+
+    rect rgb(250, 240, 250)
+        Note over P,E: Standalone monitoring exporter uses a dedicated service token, not OIDC or device HMAC
+        P->>E: GET /metrics or /healthz + Authorization: Bearer token
+        E->>E: Require token off-loopback; constant-time compare when configured
+        alt Token valid or loopback-only mode without token
+            E-->>P: 200 metrics / health status
+        else Missing or invalid token
+            E-->>P: 401 + WWW-Authenticate: Bearer
+        end
+        Note over E: Token is read from IOT_METRICS_BEARER_TOKEN; minimum 32 characters on non-loopback binds.
+        Note over E,P: Bearer authentication does not encrypt HTTP; use private networking or TLS reverse proxy off-host.
     end
 
     Note over U,IdP: Login, passwords, MFA, token issuance/refresh/revocation belong to the external IdP.
-    Note over API,H: Device HMAC and human Bearer-token authentication are separate.
+    Note over API,H: Device HMAC is request-scoped and is not a JWT or Bearer token.
+    Note over MB,B: Bridge mTLS identifies the Bridge client; device-publisher mTLS and Topic ACLs require separate Broker policy.
     Note over API,K: Key reload affects only the receiving API process; there is no worker/host fan-out.
-    Note over API,DB: TLS termination, KMS/Vault integration, MQTT and production operations remain deployment work.
+    Note over API,DB: FastAPI TLS termination, KMS/Vault/HSM, central SIEM/WORM, Redis HA and production operations remain deployment work.
