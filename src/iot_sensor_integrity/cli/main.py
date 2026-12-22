@@ -26,6 +26,7 @@ from iot_sensor_integrity.evaluation.robustness_benchmark import (
 )
 from iot_sensor_integrity.evaluation.artifacts import write_cross_domain_report_bundle
 from iot_sensor_integrity.evaluation.artifacts import write_point_evaluation_bundle
+from iot_sensor_integrity.evaluation.artifacts import write_generated_dataset_bundle
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
@@ -229,8 +230,12 @@ def main(argv: list[str] | None = None) -> int:
     _configure_console_encoding()
     args = build_parser().parse_args(argv)
     if args.command == "generate":
+        if args.attack != "none" and not args.sensor_id:
+            raise SystemExit("--sensor-id is required when --attack is not 'none'")
         data = generate_sensor_data(samples=args.samples, seed=args.seed)
+        event_id = None
         if args.attack != "none":
+            event_id = f"evt-{args.attack}-seed{args.seed}"
             data = apply_attack(
                 data,
                 args.attack,
@@ -239,23 +244,29 @@ def main(argv: list[str] | None = None) -> int:
                 duration=args.duration,
                 intensity=args.intensity,
                 seed=args.seed,
+                event_id=event_id,
             )
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        data.to_csv(args.output, index=False)
-        print(
-            json.dumps(
-                {
-                    "status": "generated",
-                    "output": str(args.output),
-                    "rows": int(len(data)),
-                    "sensors": int(data["sensor_id"].nunique()),
-                    "attack": args.attack,
-                    "seed": args.seed,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+        result = write_generated_dataset_bundle(
+            data,
+            args.output,
+            run_configuration={
+                "command": "iot-integrity generate",
+                "samples_per_sensor": args.samples,
+                "seed": args.seed,
+                "attack": args.attack,
+                "sensor_id": args.sensor_id,
+                "start": args.start if args.attack != "none" else None,
+                "duration": args.duration if args.attack != "none" else None,
+                "intensity": args.intensity if args.attack != "none" else None,
+                "event_id": event_id,
+            },
         )
+        print(json.dumps({
+            "status": "generated",
+            **result,
+            "attack": args.attack,
+            "seed": args.seed,
+        }, ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "dataset":
