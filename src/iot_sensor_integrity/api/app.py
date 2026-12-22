@@ -27,7 +27,6 @@ from iot_sensor_integrity.ingestion.online_stream import (
     OnlineStreamReplayError,
     OnlineStreamSequenceGapError,
 )
-from iot_sensor_integrity.ingestion.redis_stream import RedisOnlineEventQueue
 from iot_sensor_integrity.security.auth import (
     AuthenticationError,
     AuthSettings,
@@ -149,48 +148,33 @@ def _online_queue_enabled() -> bool:
     raise RuntimeError("IOT_ONLINE_QUEUE_ENABLED must be a boolean value")
 
 
-def _create_online_queue(
-    redis_client: Any | None = None,
-) -> tuple[RedisOnlineEventQueue | None, Any | None]:
-    """Create the opt-in shared queue and return a separately owned Redis client."""
+def _create_online_queue() -> bool:
+    """Validate opt-in configuration for the transactional outbox transport.
+
+    The API process writes PostgreSQL outbox rows only. Redis connections belong
+    to the independent dispatcher/consumer worker, so Redis downtime cannot
+    prevent an authenticated measurement and its outbox event from committing.
+    """
     if not _online_queue_enabled():
-        return None, None
-
-    owns_client = redis_client is None
-    client = redis_client
-    if client is None:
-        redis_url = os.getenv("IOT_REDIS_URL")
-        if not redis_url:
-            raise RuntimeError("IOT_REDIS_URL is required when IOT_ONLINE_QUEUE_ENABLED is true")
-        try:
-            import redis
-        except ImportError as exc:  # pragma: no cover - optional dependency
-            raise RuntimeError(
-                "Install the 'auth-distributed' extra to enable the Redis online queue"
-            ) from exc
-        client = redis.Redis.from_url(redis_url, decode_responses=True)
-
-    try:
-        try:
-            max_length = int(os.getenv("IOT_ONLINE_QUEUE_MAX_LENGTH", "100000"))
-        except ValueError as exc:
-            raise RuntimeError("IOT_ONLINE_QUEUE_MAX_LENGTH must be a positive integer") from exc
-        queue = RedisOnlineEventQueue(
-            client,
-            stream_name=os.getenv("IOT_ONLINE_STREAM_NAME", "iot:online:events"),
-            group_name=os.getenv("IOT_ONLINE_CONSUMER_GROUP", "iot-online-processors"),
-            dead_letter_stream=os.getenv("IOT_ONLINE_DEAD_LETTER_STREAM") or None,
-            max_stream_length=max_length,
+        return False
+    if not os.getenv("IOT_REDIS_URL", "").strip():
+        raise RuntimeError(
+            "IOT_REDIS_URL is required when IOT_ONLINE_QUEUE_ENABLED is true"
         )
-        if not queue.health_check():
-            raise RuntimeError("Redis online queue health check failed")
-        return queue, client if owns_client else None
-    except Exception:
-        if owns_client:
-            close = getattr(client, "close", None)
-            if callable(close):
-                close()
-        raise
+    try:
+        max_length = int(os.getenv("IOT_ONLINE_QUEUE_MAX_LENGTH", "100000"))
+    except ValueError as exc:
+        raise RuntimeError("IOT_ONLINE_QUEUE_MAX_LENGTH must be a positive integer") from exc
+    if max_length < 1:
+        raise RuntimeError("IOT_ONLINE_QUEUE_MAX_LENGTH must be a positive integer")
+    for name, default in (
+        ("IOT_ONLINE_STREAM_NAME", "iot:online:events"),
+        ("IOT_ONLINE_CONSUMER_GROUP", "iot-online-processors"),
+    ):
+        value = os.getenv(name, default).strip()
+        if not value:
+            raise RuntimeError(f"{name} must be non-empty")
+    return True
 
 
 def _create_store() -> MeasurementStore:
@@ -275,7 +259,7 @@ def create_app(
     model_registry: Any | None = None,
     rate_limiter: Any | None = None,
     online_consumer: Any | None = None,
-    online_queue: Any | None = None,
+    online_queue: bool | None = None,
 ) -> FastAPI:
     """Create the optional authenticated ingestion API.
 
@@ -293,8 +277,6 @@ def create_app(
 
     owns_store = store is None
     owns_replay_client = False
-    owns_online_queue_client = False
-    online_queue_client = None
     replay_client = None
     if key_store is None:
         key_store = DeviceKeyStore.from_environment()
@@ -309,8 +291,10 @@ def create_app(
     if store is None:
         store = _create_store()
     if online_queue is None:
-        online_queue, online_queue_client = _create_online_queue(replay_client)
-        owns_online_queue_client = online_queue_client is not None
+        online_queue = _create_online_queue()
+    if online_queue not in (None, False, True):
+        raise TypeError("online_queue must be a boolean opt-in flag")
+    online_queue_enabled = online_queue is True
     if settings is None:
         settings = _environment_settings()
     if oidc_verifier is None:
@@ -361,14 +345,13 @@ def create_app(
     assert store is not None
     assert settings is not None
     assert rate_limiter is not None
-    if online_consumer is not None and online_queue is not None:
-        raise ValueError("online_consumer and online_queue are mutually exclusive")
-    if (online_consumer is not None or online_queue is not None) and not callable(
+    if online_consumer is not None and online_queue_enabled:
+        raise ValueError("online_consumer and transactional outbox mode are mutually exclusive")
+    if online_consumer is not None and not callable(
         getattr(replay_guard, "release", None)
     ):
         raise ValueError(
-            "online processing requires a replay_guard with release(device_id, nonce) support "
-            "so signed broker retries can reuse the same authenticated delivery"
+            "online_consumer requires replay_guard.release(device_id, nonce) support"
         )
 
     app = FastAPI(
@@ -387,7 +370,7 @@ def create_app(
     app.state.model_registry = model_registry
     app.state.device_rate_limiter = rate_limiter
     app.state.online_stream_consumer = online_consumer
-    app.state.online_stream_queue = online_queue
+    app.state.online_stream_queue_enabled = online_queue_enabled
 
     bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -902,7 +885,7 @@ def create_app(
 
         def release_retryable_nonce() -> None:
             """Allow the exact signed delivery to be retried after a temporary pre-commit error."""
-            if online_consumer is None and online_queue is None:
+            if online_consumer is None:
                 return
             nonce = request.headers.get("x-nonce", "").strip()
             try:
@@ -1152,12 +1135,27 @@ def create_app(
             records_received=len(frame),
             records_accepted=len(frame),
         )
+        outbox_events: list[dict[str, Any]] = []
+        if online_queue_enabled:
+            for row in frame.to_dict(orient="records"):
+                outbox_events.append({
+                    "outbox_id": uuid4().hex,
+                    "event": {
+                        "device_id": device_id,
+                        "sensor_id": str(row["sensor_id"]),
+                        "sequence_number": int(row["sequence_number"]),
+                        "source_record_id": str(row["source_record_id"]),
+                        "value": row["value"],
+                    },
+                })
+
         try:
             accepted = store.store_dataframe(
                 frame,
                 generator_version="device-api-v1",
                 random_seed=0,
                 security_event=ingestion_audit,
+                outbox_events=outbox_events if online_queue_enabled else None,
             )
             request.state.security_audit_persisted = True
         except ValueError as exc:
@@ -1176,54 +1174,6 @@ def create_app(
                 detail="Measurement storage unavailable",
             ) from exc
 
-        queued_events: list[dict[str, Any]] = []
-        if online_queue is not None:
-            # Measurements and audit are committed before publishing to Redis.
-            # Delivery is at-least-once: the database stream ledger makes worker
-            # redelivery idempotent if a request is retried after partial enqueue.
-            for row in frame.to_dict(orient="records"):
-                online_event = OnlineStreamEvent(
-                    device_id=device_id,
-                    sensor_id=str(row["sensor_id"]),
-                    sequence_number=int(row["sequence_number"]),
-                    source_record_id=str(row["source_record_id"]),
-                    value=row["value"],
-                )
-                try:
-                    message_id = online_queue.enqueue(online_event)
-                    queued_events.append(
-                        {
-                            "message_id": str(message_id),
-                            "sensor_id": online_event.sensor_id,
-                            "sequence_number": online_event.sequence_number,
-                            "source_record_id": online_event.source_record_id,
-                        }
-                    )
-                except OnlineStreamBackpressureError as exc:
-                    release_retryable_nonce()
-                    raise HTTPException(
-                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                        detail=(
-                            "Online event queue is full; retry the signed batch. "
-                            "Measurements were retained and duplicate delivery is safe."
-                        ),
-                        headers={"Retry-After": "1"},
-                    ) from exc
-                except Exception as exc:  # noqa: BLE001
-                    release_retryable_nonce()
-                    LOGGER.error(
-                        "Online queue publish failed request_id=%s error_type=%s",
-                        request_id,
-                        type(exc).__name__,
-                    )
-                    raise HTTPException(
-                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                        detail=(
-                            "Online event queue is unavailable; retry the signed batch. "
-                            "Measurements were retained."
-                        ),
-                        headers={"Retry-After": "1"},
-                    ) from exc
 
         response_payload = {
             "status": "accepted",
@@ -1234,14 +1184,14 @@ def create_app(
         }
         if online_consumer is not None:
             response_payload["online_detections"] = online_detections
-        if online_queue is not None:
+        if online_queue_enabled:
             response_payload["online_queue"] = {
-                "status": "queued",
-                "messages": queued_events,
+                "status": "outbox_committed",
+                "outbox_ids": [item["outbox_id"] for item in outbox_events],
             }
         return response_payload
 
-    if owns_store or owns_replay_client or owns_online_queue_client:
+    if owns_store or owns_replay_client:
         @app.on_event("shutdown")
         def close_owned_dependencies() -> None:
             if owns_store:
@@ -1250,10 +1200,6 @@ def create_app(
                     close()
             if owns_replay_client and replay_client is not None:
                 close = getattr(replay_client, "close", None)
-                if callable(close):
-                    close()
-            if owns_online_queue_client and online_queue_client is not None:
-                close = getattr(online_queue_client, "close", None)
                 if callable(close):
                     close()
 

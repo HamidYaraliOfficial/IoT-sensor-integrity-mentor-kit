@@ -50,3 +50,87 @@ def test_calibration_reference_rejects_invalid_payloads(tmp_path, payload):
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError):
         load_calibration_reference(path, min_samples=5)
+
+
+
+def test_outbox_dispatch_marks_published_only_after_redis_accepts():
+    from iot_sensor_integrity.ingestion.redis_worker import dispatch_outbox_once
+
+    event = {
+        "device_id": "device-a",
+        "sensor_id": "temperature-01",
+        "sequence_number": 9,
+        "source_record_id": "device-a:9",
+        "value": 23.5,
+    }
+
+    class Store:
+        def __init__(self):
+            self.marked = []
+            self.released = []
+
+        def claim_online_event_outbox(self, worker_id, *, limit, lease_seconds):
+            return [{"outbox_id": "outbox-9", "event": event, "attempt_count": 1}]
+
+        def mark_online_event_outbox_published(self, outbox_id, worker_id):
+            self.marked.append((outbox_id, worker_id))
+            return True
+
+        def release_online_event_outbox(self, outbox_id, worker_id, error):
+            self.released.append((outbox_id, worker_id, error))
+            return True
+
+    class Queue:
+        def __init__(self):
+            self.events = []
+
+        def enqueue(self, item):
+            self.events.append(item)
+            return "1700000000000-1"
+
+    store = Store()
+    queue = Queue()
+    report = dispatch_outbox_once(store, queue, worker_id="worker-a")
+    assert report == {"claimed": 1, "published": 1, "retryable": 0, "lease_lost": 0}
+    assert len(queue.events) == 1
+    assert store.marked == [("outbox-9", "worker-a")]
+    assert store.released == []
+
+
+def test_outbox_dispatch_releases_lease_when_redis_is_unavailable():
+    from iot_sensor_integrity.ingestion.redis_worker import dispatch_outbox_once
+
+    event = {
+        "device_id": "device-a",
+        "sensor_id": "temperature-01",
+        "sequence_number": 9,
+        "source_record_id": "device-a:9",
+        "value": 23.5,
+    }
+
+    class Store:
+        def __init__(self):
+            self.marked = []
+            self.released = []
+
+        def claim_online_event_outbox(self, worker_id, *, limit, lease_seconds):
+            return [{"outbox_id": "outbox-9", "event": event, "attempt_count": 1}]
+
+        def mark_online_event_outbox_published(self, outbox_id, worker_id):
+            self.marked.append((outbox_id, worker_id))
+            return True
+
+        def release_online_event_outbox(self, outbox_id, worker_id, error):
+            self.released.append((outbox_id, worker_id, error))
+            return True
+
+    class Queue:
+        def enqueue(self, _event):
+            raise ConnectionError("redis unavailable")
+
+    store = Store()
+    report = dispatch_outbox_once(store, Queue(), worker_id="worker-a")
+    assert report == {"claimed": 1, "published": 0, "retryable": 1, "lease_lost": 0}
+    assert store.marked == []
+    assert store.released[0][:2] == ("outbox-9", "worker-a")
+    assert "redis unavailable" in store.released[0][2]

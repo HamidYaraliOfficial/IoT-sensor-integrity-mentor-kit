@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -42,6 +40,7 @@ class FakeMeasurementStore:
     def __init__(self, *, fail_audit: bool = False) -> None:
         self.batches: list[Any] = []
         self.audit_events: list[Any] = []
+        self.outbox_events: list[dict[str, Any]] = []
         self.fail_audit = fail_audit
 
     def store_dataframe(
@@ -51,12 +50,14 @@ class FakeMeasurementStore:
         generator_version="0.1.0",
         random_seed=42,
         security_event=None,
+        outbox_events=None,
     ):
         if security_event is not None:
             if self.fail_audit:
                 raise RuntimeError("private audit persistence failure")
             self.audit_events.append(security_event)
         self.batches.append(data.copy(deep=True))
+        self.outbox_events.extend(outbox_events or [])
         return len(data)
 
     def record_security_event(self, event):
@@ -661,20 +662,7 @@ def test_online_http_ingestion_exposes_queue_backpressure_as_retryable_429():
     assert store.batches == []
 
 
-class FakeOnlineQueue:
-    def __init__(self, *, fail_once: bool = False) -> None:
-        self.events = []
-        self.fail_once = fail_once
-
-    def enqueue(self, event):
-        if self.fail_once:
-            self.fail_once = False
-            raise OnlineStreamBackpressureError("queue is full")
-        self.events.append(event)
-        return f"1700000000000-{len(self.events)}"
-
-
-def _queue_api_client(queue):
+def _queue_api_client():
     store = FakeMeasurementStore()
     key_store = DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}})
     app = create_app(
@@ -682,84 +670,36 @@ def _queue_api_client(queue):
         replay_guard=MemoryReplayGuard(ttl_seconds=600),
         store=store,
         settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
-        online_queue=queue,
+        online_queue=True,
     )
     return TestClient(app), store
 
 
-def test_authenticated_ingestion_publishes_events_to_shared_queue_after_storage():
-    queue = FakeOnlineQueue()
-    client, store = _queue_api_client(queue)
+def test_authenticated_ingestion_commits_measurement_audit_and_outbox_together():
+    client, store = _queue_api_client()
     try:
         response = make_request(
             client,
             valid_payload(),
-            nonce="nonce-online-queue-success",
+            nonce="nonce-online-outbox-success",
         )
         assert response.status_code == 201
-        assert response.json()["online_queue"]["status"] == "queued"
-        assert len(response.json()["online_queue"]["messages"]) == 1
-        assert len(queue.events) == 1
-        assert queue.events[0].device_id == DEVICE_ID
-        assert queue.events[0].sequence_number == 17
+        outbox = response.json()["online_queue"]
+        assert outbox["status"] == "outbox_committed"
+        assert len(outbox["outbox_ids"]) == 1
+        assert store.outbox_events[0]["outbox_id"] == outbox["outbox_ids"][0]
+        event = store.outbox_events[0]["event"]
+        assert event["device_id"] == DEVICE_ID
+        assert event["sequence_number"] == 17
         assert len(store.batches) == 1
         assert len(store.audit_events) == 1
     finally:
         client.close()
 
 
-def test_queue_backpressure_releases_nonce_for_safe_signed_retry():
-    queue = FakeOnlineQueue(fail_once=True)
-    client, store = _queue_api_client(queue)
-    try:
-        first = make_request(
-            client,
-            valid_payload(),
-            nonce="nonce-online-queue-retry",
-        )
-        assert first.status_code == 429
-        assert first.headers["retry-after"] == "1"
-        assert len(store.batches) == 1
-        assert len(queue.events) == 0
-
-        second = make_request(
-            client,
-            valid_payload(),
-            nonce="nonce-online-queue-retry",
-        )
-        assert second.status_code == 201
-        assert len(store.batches) == 2
-        assert len(queue.events) == 1
-    finally:
-        client.close()
-
-
-def test_environment_flag_creates_and_closes_owned_redis_queue_client(monkeypatch):
-    class FakeRedisClient:
-        def __init__(self):
-            self.closed = False
-            self.created_groups = []
-
-        def ping(self):
-            return True
-
-        def xgroup_create(self, *, name, groupname, id, mkstream):
-            self.created_groups.append((name, groupname, id, mkstream))
-
-        def eval(self, *args):
-            return 1
-
-        def close(self):
-            self.closed = True
-
-    fake_client = FakeRedisClient()
+def test_outbox_mode_does_not_require_redis_during_api_start_or_request(monkeypatch):
     monkeypatch.setenv("IOT_ONLINE_QUEUE_ENABLED", "true")
-    monkeypatch.setenv("IOT_REDIS_URL", "redis://fake/0")
-    monkeypatch.setitem(
-        sys.modules,
-        "redis",
-        SimpleNamespace(Redis=SimpleNamespace(from_url=lambda *args, **kwargs: fake_client)),
-    )
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://unavailable.invalid:6379/0")
     store = FakeMeasurementStore()
     app = create_app(
         key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
@@ -767,11 +707,43 @@ def test_environment_flag_creates_and_closes_owned_redis_queue_client(monkeypatc
         store=store,
         settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
     )
-    assert app.state.online_stream_queue is not None
-    assert fake_client.created_groups
-    with TestClient(app):
-        pass
-    assert fake_client.closed
+    assert app.state.online_stream_queue_enabled is True
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="outbox-no-redis")
+    assert response.status_code == 201
+    assert len(store.outbox_events) == 1
+
+
+def test_outbox_mode_does_not_ack_when_database_transaction_fails():
+    store = FakeMeasurementStore(fail_audit=True)
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_queue=True,
+    )
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="outbox-db-failure")
+    assert response.status_code == 503
+    assert store.batches == []
+    assert store.outbox_events == []
+
+def test_environment_flag_enables_transactional_outbox_without_redis_client(monkeypatch):
+    monkeypatch.setenv("IOT_ONLINE_QUEUE_ENABLED", "true")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://unavailable.invalid:6379/0")
+    store = FakeMeasurementStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+    )
+    assert app.state.online_stream_queue_enabled is True
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="outbox-env-enabled")
+    assert response.status_code == 201
+    assert len(store.outbox_events) == 1
 
 
 def test_environment_queue_flag_rejects_invalid_values(monkeypatch):

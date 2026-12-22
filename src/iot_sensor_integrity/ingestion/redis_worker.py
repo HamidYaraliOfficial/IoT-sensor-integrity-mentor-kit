@@ -202,7 +202,24 @@ def worker_main(argv: list[str] | None = None) -> int:
             queue.group_name,
             store_health.get("postgres_version", "connected"),
         )
-        worker.run_forever(stop_event, poll_block_ms=args.poll_block_ms)
+        outbox_batch_size = _positive_env("IOT_ONLINE_OUTBOX_BATCH_SIZE", args.batch_size)
+        outbox_lease_seconds = _positive_env("IOT_ONLINE_OUTBOX_LEASE_SECONDS", 60)
+        while not stop_event.is_set():
+            try:
+                outbox_report = dispatch_outbox_once(
+                    store,
+                    queue,
+                    worker_id=consumer_name,
+                    limit=outbox_batch_size,
+                    lease_seconds=outbox_lease_seconds,
+                )
+                if outbox_report["retryable"]:
+                    stop_event.wait(0.5)
+                    continue
+                worker.run_once(block_ms=args.poll_block_ms)
+            except Exception:  # noqa: BLE001 - retain DB outbox/Redis pending rows
+                LOGGER.exception("Online worker iteration failed consumer=%s", consumer_name)
+                stop_event.wait(1.0)
         LOGGER.info("Online stream worker stopped consumer=%s", consumer_name)
         return 0
     finally:
