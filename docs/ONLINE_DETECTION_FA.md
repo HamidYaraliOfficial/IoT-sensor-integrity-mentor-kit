@@ -156,9 +156,71 @@ next_revision = store.save_online_monitor_state(
 
 SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکار می‌کند؛ امضای دیجیتال یا احراز اصالت در برابر مهاجم دارای دسترسی نوشتن به DB نیست. CAS از Lost Update جلوگیری می‌کند، اما دو Stream مستقل را Merge نمی‌کند و ترتیب Eventها را تضمین نمی‌کند.
 
-در PostgreSQL، Migration `0003_online_monitor_state` را با حساب Owner اجرا کنید و سپس `postgresql_roles.sql` را دوباره اجرا کنید تا نقش runtime مجوز SELECT/INSERT و UPDATE محدود به ستون‌های Revision/State را بگیرد. `monitor_id` برای نقش runtime غیرقابل‌تغییر است.
+در PostgreSQL، Migration `0004_online_stream_processing` (و جدول قبلی `online_monitor_states`) را با حساب Owner اجرا کنید و سپس `postgresql_roles.sql` را دوباره اجرا کنید تا نقش runtime مجوز SELECT/INSERT و UPDATE محدود به ستون‌های Revision/State را بگیرد. `monitor_id` برای نقش runtime غیرقابل‌تغییر است.
 
-امضای دیجیتال، رمزنگاری at-rest، Event reconciliation، ordering چندWorker و fan-out هنوز پیاده‌سازی نشده‌اند. Snapshot دستکاری‌شده می‌تواند State الگوریتم را منحرف کند؛ در Production باید اصالت و دسترسی فایل/رکورد به‌صورت جداگانه محافظت شود.
+امضای دیجیتال State، رمزنگاری at-rest، Reorder Buffer، retention/partition و fan-out توزیع‌شده هنوز پیاده‌سازی نشده‌اند. پردازش متوالی با Cursor دستگاه، Replay Ledger، CAS و صف محدود در API موجود است. Snapshot دستکاری‌شده می‌تواند State الگوریتم را منحرف کند؛ در Production باید اصالت و دسترسی فایل/رکورد به‌صورت جداگانه محافظت شود.
+
+
+### ۵.۳ پردازش پایدار، ترتیب دستگاه و جلوگیری از Replay
+
+برای اتصال مسیر برخط به HMAC HTTP API، ماژول `iot_sensor_integrity.ingestion.online_stream` دو جزء دارد:
+
+- `OnlineStreamProcessor`: State مدل و Cursor توالی را برای کل دستگاه در SQLite/PostgreSQL نگه می‌دارد. `register_device` باید پیش از پذیرش پیام‌ها و با مرجع سالم تأییدشده برای همه حسگرهای دستگاه اجرا شود.
+- `BoundedOnlineStreamConsumer`: یک صف محدود و یک Worker در هر پردازه اجرا می‌کند. اندازه پیش‌فرض صف ۲۵۶ رویداد است؛ صف پر، به‌جای انباشته‌کردن بی‌حد داده، خطای Backpressure می‌دهد.
+
+نمونه راه‌اندازی:
+
+```python
+import numpy as np
+
+from iot_sensor_integrity.database import PostgresStore
+from iot_sensor_integrity.detection.online import OnlineDetectorConfig
+from iot_sensor_integrity.ingestion.online_stream import (
+    BoundedOnlineStreamConsumer,
+    OnlineStreamProcessor,
+)
+from iot_sensor_integrity.api import create_app
+
+store = PostgresStore()  # IOT_POSTGRES_URL باید به Role runtime اشاره کند.
+processor = OnlineStreamProcessor(
+    store,
+    config=OnlineDetectorConfig(min_reference_samples=50, min_votes=2),
+)
+processor.register_device(
+    "device-01",
+    {
+        "temperature-01": np.asarray(temperature_clean_reference),
+        "pressure-01": np.asarray(pressure_clean_reference),
+    },
+    initial_sequence=103,  # آخرین شماره‌ای که پیش از شروع این Consumer ثبت شده است.
+)
+consumer = BoundedOnlineStreamConsumer(processor, max_queue_size=256)
+
+app = create_app(
+    store=store,
+    online_consumer=consumer,
+    # key_store / replay_guard / سایر تنظیمات احراز هویت باید تزریق شوند.
+)
+```
+
+این API از شماره توالی یکنواخت و پیوسته در سطح هر دستگاه استفاده می‌کند؛ پیام بعدی باید دقیقاً `last_sequence + 1` باشد. مرجع حسگر در Snapshot باید برای هر حسگر یک baseline معتبر داشته باشد. `stream_id` از شناسه دستگاه به‌صورت SHA-256 مشتق می‌شود؛ شناسه خام دستگاه در کلید جدول Stream ذخیره نمی‌شود، اما `device_id` برای تطبیق هویت در رکورد نگه‌داری می‌شود.
+
+**قرارداد پاسخ و تحویل مجدد:**
+
+| وضعیت | رفتار پردازشگر/API | رفتار MQTT QoS 1 |
+|---|---|---|
+| رویداد جدید و شماره توالی بعدی | State و Replay Ledger در یک Transaction ثبت می‌شوند؛ پاسخ شامل `status=processed` است | پس از پاسخ 2xx، ACK |
+| همان Sequence و همان Source Record ID | نتیجه ثبت‌شده برگردانده می‌شود؛ Detector دوباره Update نمی‌شود؛ `status=duplicate` | 2xx و ACK |
+| Sequence قدیمی با شناسه دیگر یا Source ID تکراری روی Sequence دیگر | Replay رد می‌شود؛ HTTP 409 | ACK قطعی پس از Audit |
+| Sequence جلوتر از شماره مورد انتظار | هیچ Stateای تغییر نمی‌کند؛ HTTP 425 و شماره مورد انتظار/دریافت‌شده گزارش می‌شود | بدون ACK؛ Broker باید مجدداً تحویل دهد |
+| صف پردازش پر | HTTP 429 با `Retry-After: 1` | بدون ACK؛ Retry پس از آزادشدن ظرفیت |
+| خطای DB/Consumer | HTTP 503؛ جزئیات داخلی افشا نمی‌شوند | بدون ACK |
+
+در این طراحی، ثبت Snapshot جدید و درج رکورد Replay Ledger در یک Transaction انجام می‌شود. در نتیجه، اگر دو پردازه یک پیام را هم‌زمان پردازش کنند، CAS فقط یک Commit را می‌پذیرد و پردازه دیگر State تازه را می‌خواند و پیام را Duplicate تشخیص می‌دهد. Ledger از روی Sequence و Source Record ID هویت رویداد را بررسی می‌کند.
+
+برای PostgreSQL باید ابتدا Alembic revision **`0004_online_stream_processing`** با Role مالک Schema اجرا شود و سپس `postgresql_roles.sql` دوباره اجرا شود. Role runtime به State جدول دسترسی SELECT/INSERT و UPDATE محدود به ستون‌های State/Revision/Cursor دارد؛ جدول Event Ledger فقط SELECT/INSERT می‌پذیرد. SHA-256 برای تشخیص تغییر Payload است، نه امضای دیجیتال.
+
+**محدودیت‌های مهم:** صف، داخل هر پردازه است و جای Broker/Queue توزیع‌شده را نمی‌گیرد. هماهنگی چند پردازه از طریق Transaction/CAS پایگاه داده انجام می‌شود؛ ترتیب یکپارچهٔ چند Broker مستقل تضمین نمی‌شود. رویداد خارج از ترتیب با 425 رد و منتظر Missing Sequence می‌ماند؛ این نسخه Reorder Buffer یا سیاست Auto-Skip ندارد. Replay Ledger در این نسخه retention/partition خودکار ندارد و رشد آن باید در برنامه نگهداری DB مدیریت شود. State/Replay و ذخیره Measurement نیز دو Transaction مجزا هستند؛ تکرار HTTP پس از Commit State و پیش از ذخیره Measurement با Ledger idempotent می‌شود، اما Atomicity سراسری دو جدول در یک Transaction واحد ادعا نمی‌شود.
 
 ## ۶. رفتار خطا و محدودیت‌های فعلی
 
@@ -172,7 +234,7 @@ SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکا
 
 ## ۷. آزمون‌ها
 
-آزمون‌های `tests/test_online_detection.py` و `tests/test_online_state_persistence.py`، به‌همراه تست‌های PostgreSQL در `tests/integration/test_postgres_store.py`، موارد زیر را پوشش می‌دهند:
+آزمون‌های `tests/test_online_detection.py`، `tests/test_online_state_persistence.py`، `tests/test_online_stream.py` و تست‌های API/PostgreSQL/Role، موارد زیر را پوشش می‌دهند:
 
 - شناسایی شیفت پایدار با چند رأی؛
 - ایزولاسیون State دما و فشار؛
@@ -184,15 +246,19 @@ SHA-256 خرابی ناخواسته یا عدم تطابق Payload را آشکا
 - محدودیت تعداد حسگر و رد تنظیمات نامعتبر؛
 - ذخیره/بازیابی Snapshot در SQLite و PostgreSQL؛
 - تشخیص SHA-256 mismatch و رد Revision قدیمی؛
-- رقابت دو نویسنده با Revision یکسان که دقیقاً یکی موفق می‌شود و دیگری Conflict می‌گیرد.
+- رقابت دو نویسنده با Revision یکسان؛
+- Replay دقیق، Sequence collision، Source ID تکراری، Gap، پردازش پس از Restart و دو Worker هم‌زمان روی SQLite؛
+- Backpressure صف محدود و پاسخ‌های HTTP 425/429/409؛
+- ثبت State و Event Ledger در Transaction واحد SQLite/PostgreSQL.
 
 ## ۸. وضعیت و کار باقی‌مانده
 
-مسیر State الگوریتمی و تست واحد اضافه شده است؛ هنوز به Broker/API ingestion به‌صورت مستقیم متصل نیست. موارد زیر برای استقرار صنعتی نیازمند توسعه‌اند:
+مسیر State الگوریتمی، پردازشگر پایدار و Consumer محدودظرفیت به HTTP ingestion متصل شده‌اند. موارد زیر برای استقرار صنعتی نیازمند توسعه‌اند:
 
-- اتصال Consumer به MQTT/HTTP ingest و مدیریت backpressure؛
-- Event reconciliation، ordering/replay و merge چندWorker؛ CAS فقط Lost Update را تشخیص می‌دهد؛
-- sequence/replay/window ordering و recovery بعد از Restart؛
+- استقرار Broker واقعی و تنظیم ACK/Retry/ACL با گواهی‌های عملیاتی؛
+- Reorder Buffer یا صف توزیع‌شده مرکزی و fan-out/leader coordination در چند Host؛
+- retention/partition/archival برای Replay Ledger و پایش رشد جدول؛
+- تست Failover/Recovery در خرابی هم‌زمان API و DB پس از Restart؛
 - سنجش latency p50/p95، throughput، حافظه و concurrency در سخت‌افزار Edge واقعی؛
 - بهینه‌سازی مدل و آزمون CPU/RAM/Power روی Gateway؛
 - آستانه‌ها و Calibration مجاز/تأییدشده برای هر نوع حسگر و Operating Mode؛
