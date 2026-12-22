@@ -139,7 +139,10 @@ record = register_sensor_trust_policy(
     policy,
     model_name="sensor-trust",
     version="1.0.0",
+    # Canonical SHA-256 of all four splits, their features, labels and group IDs.
     dataset_fingerprint=approved_calibration_bundle_sha256,
+    # SHA-256 of the independently reviewed trusted/untrusted labeling protocol.
+    label_policy_fingerprint=approved_label_policy_sha256,
 )
 
 monitor = OnlineSensorIntegrityMonitor()
@@ -152,7 +155,7 @@ result = monitor.predict_trust(inference_features)
 assert result["trust_policy"]["sha256"] == record["sha256"]
 ~~~
 
-در Load، فایل ابتدا از نظر مسیر، اندازه و SHA-256 Verify می‌شود؛ سپس JSON duplicate-key، NaN/Infinity، فیلدهای اضافی/مفقود، Schema Version نامعتبر، Feature/Metric ناسازگار، Group/Sample count نامعتبر و Operating Metric مغایر با قیود رد می‌شوند. تغییر Policy نیازمند نسخهٔ جدید است؛ نسخهٔ ثبت‌شده قابل جایگزینی نیست.
+ثبت Policy بدون دو Fingerprint اجباری نیست: `dataset_fingerprint` باید Bundle canonical چهار Split (Featureها، Labelها و Group IDها) را شناسایی کند و `label_policy_fingerprint` باید به Rubric/پروتکل مستقل برچسب‌گذاری اشاره کند. هر دو مقدار داخل Envelope JSON و Registry Metadata قرار می‌گیرند. در Load، فایل ابتدا از نظر مسیر، اندازه و SHA-256 Verify می‌شود؛ سپس Envelope و تطبیق Fingerprintها بررسی می‌شوند؛ JSON duplicate-key، NaN/Infinity، فیلدهای اضافی/مفقود، Schema Version نامعتبر، Feature/Metric ناسازگار، Group/Sample count نامعتبر و Operating Metric مغایر با قیود رد می‌شوند. تغییر Policy نیازمند نسخهٔ جدید است؛ نسخهٔ ثبت‌شده قابل جایگزینی نیست.
 
 State مربوط به EWMA/CUSUM در `OnlineSensorIntegrityMonitor`، بایت Policy را در Snapshot خود کپی نمی‌کند. پس از Restart، همان Policy باید دوباره با `load_trust_policy(registry, model_name, version)` بارگذاری شود. هر خروجی آنلاین هویت Policy شامل نام، نسخه و SHA-256 را برمی‌گرداند. در نبود Policy بارگذاری‌شده، Prediction با خطا متوقف می‌شود و به Heuristic پیش‌فرض یا آستانهٔ حدسی برنمی‌گردد.
 
