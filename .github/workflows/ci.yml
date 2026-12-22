@@ -81,7 +81,7 @@ jobs:
           --recursive
           --severity-level medium
           --confidence-level medium
-          src/iot_sensor_integrity/registry
+          src/iot_sensor_integrity
       - name: Lint
         run: ruff check src tests
 
