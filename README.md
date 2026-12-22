@@ -106,6 +106,7 @@ flowchart RL
 - [نمودار توالی جامع احراز هویت](docs/diagrams/authentication_flow.mmd)
 - [Runbook چرخش و ابطال کلید دستگاه](docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md)
 - [واژه‌نامه و فرهنگ داده](docs/data_dictionary_fa.md)
+- [پروفایل دیتاست‌ها و کنترل Hash/Manifest](docs/datasets/dataset_profiles_fa.md)
 - [راهنمای SQLite/PostgreSQL](docs/database_schema_fa.md)
 - [راهنمای PostgreSQL Least Privilege و جداسازی Roleها](docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md)
 - [راهنمای TimescaleDB Hypertable](docs/TIMESCALEDB_HYPERTABLE_FA.md)
