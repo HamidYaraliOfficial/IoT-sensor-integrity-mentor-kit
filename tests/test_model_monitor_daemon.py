@@ -166,11 +166,7 @@ def test_daemon_keeps_window_unprocessed_when_registered_model_is_missing(
     assert result["failed"] == 1
     assert result["processed"] == 0
     assert source.is_file()
-    store = SQLiteStore(database)
-    try:
-        assert store.monitoring_count() == 0
-    finally:
-        store.close()
+    assert not database.exists()
 
 
 def test_daemon_deduplicates_identical_window_content(tmp_path: Path) -> None:
