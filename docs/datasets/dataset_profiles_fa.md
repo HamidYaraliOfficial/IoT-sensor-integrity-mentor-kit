@@ -216,7 +216,28 @@ iot-integrity-datasets profile \
 
 گزینه `--check-duplicates` به `--max-rows` نیاز دارد تا مصرف حافظه محدود بماند. اگر فایل از سقف ردیف بیشتر باشد، گزارش `partial` می‌شود؛ اگر Schema یا Threshold نقض شود، `fail` برمی‌گردد. در هر دو حالت گزارش JSON ذخیره می‌شود تا نتیجهٔ بررسی از بین نرود، اما Exit Code برابر ۲ است. نبود Threshold به معنی `profiled_review_required` است، نه Pass خودکار.
 
-پروفایل ساختاری شامل تعداد ردیف‌های بررسی‌شده، SHA-256 منبع، تطبیق ستون‌ها، مقادیر Missing، ردیف‌های Malformed، Duplicateهای دقیق در صورت فعال بودن، کیفیت مقادیر عددی و Timestamp و نقض Thresholdهای تنظیم‌شده است. این بررسی، واحد فیزیکی، معنای حسگر، صحت برچسب، License یا کفایت علمی Dataset را تعیین نمی‌کند.
+پروفایل ساختاری شامل تعداد ردیف‌های بررسی‌شده، SHA-256 منبع، تطبیق ستون‌ها، مقادیر Missing، ردیف‌های Malformed، Duplicateهای دقیق در صورت فعال بودن، کیفیت مقادیر عددی و Timestamp و نقض Thresholdهای تنظیم‌شده است.
+
+**نحوه تفسیر نرخ‌های خطا:** نرخ خطای عددی و Timestamp در سطح کل Dataset با میانگین تجمیعی محاسبه نمی‌شود؛ بدترین نرخ در میان ستون‌های پیکربندی‌شده، مقدار `max_invalid_numeric_rate` یا `max_invalid_timestamp_rate` است. در بخش `numeric_quality` و `timestamp_quality` برای هر ستون، `values_checked`، `invalid_count` و `invalid_rate` به‌صورت جداگانه ثبت می‌شوند. این کار مانع پنهان‌شدن ستون کاملاً خراب پشت تعداد زیادی ستون سالم می‌شود. Timestamp معتبر اما بدون Timezone در `naive_timestamp_count` جداگانه گزارش می‌شود و به‌صورت خودکار Timestamp نامعتبر محسوب نمی‌شود؛ سیاست timezone باید از سوی مالک Dataset تعیین شود.
+
+سلول خالی همیشه Missing محسوب می‌شود؛ حتی وقتی فهرست سفارشی `missing_tokens` داده شده باشد. CSVیی که فقط Header دارد و هیچ ردیف داده‌ای ندارد، با Threshold صفر نیز FAIL می‌شود. وضعیت `pass` فقط پس از Scan کامل و عبور از Thresholdهای صریح معنی دارد؛ در نبود Threshold، وضعیت `profiled_review_required` است. این بررسی، واحد فیزیکی، معنای حسگر، صحت برچسب، License یا کفایت علمی Dataset را تعیین نمی‌کند.
+
+
+### دانلود امن Dataset عمومی PIADE
+
+برای Dataset عمومی PIADE یک دانلودر checksum-verified در بسته وجود دارد:
+
+~~~bash
+iot-integrity piade-download \
+  --output-dir ./data/piade \
+  --files raw_data.csv sequences_1h_data.csv \
+  --timeout 60
+~~~
+
+دانلودر URLهای اولیه و مقصد هر Redirect را به HTTPS روی `zenodo.org` یا زیر‌دامنه‌های آن محدود می‌کند؛ پورت فقط ۴۴۳ پذیرفته می‌شود و URL دارای Userinfo، Fragment یا طرح غیر HTTPS رد می‌شود. سقف Redirect برابر پنج است. بایت‌ها ابتدا در فایل موقت نوشته می‌شوند و فقط پس از تطبیق MD5 رسمی هر فایل به مسیر نهایی منتقل می‌شوند؛ SHA-256 محلی نیز در Manifest ثبت می‌شود. سقف اندازهٔ هر فایل در کد ۱۲۸ MiB است.
+
+این تست‌ها در CI با Fake Response و Redirectهای ساختگی اجرا می‌شوند؛ بنابراین **دانلود واقعی فایل خام و اجرای ارزیابی تجربی PIADE در این پذیرش انجام نشده است**. برچسب‌های PIADE وضعیت‌های عملیاتی فرایند/افت تولید هستند و Ground Truth حمله سایبری یا جعل حسگر نیستند. پیش از گزارش پژوهشی، License/DOI/Terms، معناشناسی Label و ارتباط آن با مسئلهٔ حسگر باید مستقل بررسی شود.
+
 
 ### اتصال گزارش کیفیت به Dataset Card
 
