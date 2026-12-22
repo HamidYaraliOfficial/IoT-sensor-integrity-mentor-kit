@@ -41,6 +41,12 @@ class CalibratedSensorTrustPolicy:
     n_calibration: int
     n_operating: int
     n_holdout: int
+    n_weight_fit_groups: int
+    n_calibration_groups: int
+    n_operating_groups: int
+    n_holdout_groups: int
+    calibration_prevalence: float
+    operating_metrics: tuple[tuple[str, float], ...]
     uniform_weight_fallback: bool
     holdout_metrics: tuple[tuple[str, float], ...]
     reliability_bins: tuple[tuple[int, float, float], ...]
@@ -70,6 +76,14 @@ class CalibratedSensorTrustPolicy:
                 "operating": self.n_operating,
                 "holdout": self.n_holdout,
             },
+            "independent_group_counts": {
+                "weight_fit": self.n_weight_fit_groups,
+                "calibration": self.n_calibration_groups,
+                "operating": self.n_operating_groups,
+                "holdout": self.n_holdout_groups,
+            },
+            "calibration_prevalence": self.calibration_prevalence,
+            "operating_metrics": dict(self.operating_metrics),
             "uniform_weight_fallback": self.uniform_weight_fallback,
             "holdout_metrics": dict(self.holdout_metrics),
             "reliability_bins": [
@@ -478,7 +492,7 @@ def fit_calibrated_sensor_trust_policy(
     )
 
     candidates = np.unique(np.concatenate(([0.0, 1.0], operating_probabilities)))
-    feasible: list[tuple[tuple[float, ...], float]] = []
+    feasible: list[tuple[tuple[float, ...], float, dict[str, float]]] = []
     for threshold in candidates:
         accepted = operating_probabilities > float(threshold)
         rates = _binary_rates(operating_y, accepted)
@@ -493,12 +507,15 @@ def fit_calibrated_sensor_trust_policy(
             -rates["false_accept_rate"],
             float(threshold),
         )
-        feasible.append((key, float(threshold)))
+        feasible.append((key, float(threshold), rates))
     if not feasible:
         raise ValueError(
             "no operating threshold satisfies max_false_accept_rate and min_trusted_recall"
         )
-    _best_key, threshold = max(feasible, key=lambda item: item[0])
+    _best_key, threshold, selected_operating_metrics = max(
+        feasible, key=lambda item: item[0]
+    )
+    calibration_prevalence = float(np.mean(calibration_y))
 
     holdout_accepted = (holdout_probabilities > threshold) & holdout_auth
     decision_metrics = _binary_rates(holdout_y, holdout_accepted)
@@ -506,7 +523,7 @@ def fit_calibrated_sensor_trust_policy(
         holdout_y,
         holdout_probabilities,
         n_bins=n_reliability_bins,
-        baseline_probability=float(np.mean(calibration_y)),
+        baseline_probability=calibration_prevalence,
     )
     holdout_metrics = {
         "sample_count": float(len(holdout_y)),
@@ -529,6 +546,15 @@ def fit_calibrated_sensor_trust_policy(
         n_calibration=int(len(calibration_y)),
         n_operating=int(len(operating_y)),
         n_holdout=int(len(holdout_y)),
+        n_weight_fit_groups=len(set(weight_groups)),
+        n_calibration_groups=len(set(calibration_groups)),
+        n_operating_groups=len(set(operating_groups)),
+        n_holdout_groups=len(set(holdout_groups)),
+        calibration_prevalence=calibration_prevalence,
+        operating_metrics=tuple(
+            (key, float(value))
+            for key, value in sorted(selected_operating_metrics.items())
+        ),
         uniform_weight_fallback=uniform_fallback,
         holdout_metrics=tuple(
             (key, float(value)) for key, value in sorted(holdout_metrics.items())
