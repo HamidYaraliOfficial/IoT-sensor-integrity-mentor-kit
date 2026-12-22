@@ -140,3 +140,13 @@ def test_dataset_card_rejects_invalid_license_and_rights_types():
     record["metadata"]["usage_rights_verified"] = "yes"
     with pytest.raises(ValueError, match="usage_rights_verified must be boolean"):
         render_dataset_card(record)
+
+
+def test_dataset_card_escapes_markdown_links_and_heading_in_metadata():
+    card = render_dataset_card(
+        _record(description="[click](https://evil.invalid/path) # injected heading")
+    )
+
+    assert "[click](" not in card
+    assert r"\\[click\\]\\(https://evil\\.invalid/path\\)" in card
+    assert r"\\# injected heading" in card
