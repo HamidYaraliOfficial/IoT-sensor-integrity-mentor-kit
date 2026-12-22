@@ -143,3 +143,8 @@ HMAC دستگاه Bearer Token نیست. JWT انسانی نیز جایگزین 
 ## ۹. آزمون
 
 `tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` علاوه بر endpoint رجیستری، Role/Scope مسیر چرخش کلید، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر و توقف عملیات هنگام خرابی Audit Store را می‌آزماید. آزمون SQLite و PostgreSQL نیز ذخیره رخداد را بررسی می‌کنند. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
+
+## دامنه این راهنما و مسیرهای احراز هویت دیگر
+
+این سند فقط مسیر هویت انسانی (OIDC/JWT) و مجوز Role/Scope را پوشش می‌دهد. احراز هویت دستگاه با HMAC در `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`، اتصال MQTT Bridge با mTLS در `docs/MQTT_BRIDGE_FA.md` و Bearer مستقل Prometheus در `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` توضیح داده شده‌اند. برای مشاهده یکپارچه همه Credentialها، منبع نگهداری، مصرف‌کننده، کنترل‌ها و مسئولیت چرخش، به `docs/AUTHENTICATION_CREDENTIALS_MATRIX.md` و برای گردش کامل به `docs/AUTHENTICATION_ARCHITECTURE.md` مراجعه کنید.
+
