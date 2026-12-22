@@ -13,7 +13,6 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from iot_sensor_integrity.api import create_app  # noqa: E402
-from iot_sensor_integrity.ingestion.online_stream import OnlineStreamBackpressureError  # noqa: E402
 from iot_sensor_integrity.api.app import (  # noqa: E402
     _create_oidc_verifier,
     _environment_settings,

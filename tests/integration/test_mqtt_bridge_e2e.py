@@ -40,6 +40,7 @@ class RecordingStore:
     def __init__(self) -> None:
         self.batches: list[Any] = []
         self.audit_events: list[Any] = []
+        self.outbox_events: list[dict[str, Any]] = []
         self.received = threading.Event()
         self.lock = threading.Lock()
 
@@ -50,11 +51,13 @@ class RecordingStore:
         generator_version="0.1.0",
         random_seed=42,
         security_event=None,
+        outbox_events=None,
     ):
         with self.lock:
             self.batches.append(data.copy(deep=True))
             if security_event is not None:
                 self.audit_events.append(security_event)
+            self.outbox_events.extend(outbox_events or [])
         self.received.set()
         return len(data)
 

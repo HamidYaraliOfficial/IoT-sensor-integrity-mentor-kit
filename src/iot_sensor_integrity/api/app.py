@@ -81,8 +81,9 @@ class MeasurementStore(Protocol):
         generator_version: str = "0.1.0",
         random_seed: int = 42,
         security_event: SecurityAuditEvent | None = None,
+        outbox_events: list[dict[str, Any]] | None = None,
     ) -> int:
-        """Persist a batch and, when supplied, its audit event atomically."""
+        """Persist measurements, audit and optional outbox events atomically."""
 
     def health_check(self) -> dict[str, Any]:
         """Return a database connectivity status."""
