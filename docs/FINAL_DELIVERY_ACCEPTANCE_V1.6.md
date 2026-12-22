@@ -36,9 +36,9 @@
 |---|---|---|---|
 | DATA-01 | داده سالم و شش حمله | Implemented synthetic | Dataset Builder و Metadata |
 | DATA-02 | برچسب نقطه‌ای و رخدادی | Implemented synthetic | label، attack_type و attack_event_id |
-| DATA-03 | Seed و Metadata/Hash | Partial / immutable local registry + draft Dataset Card — CI PASS | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency، tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/card`؛ Draft Card با Human Review checklist و escaping؛ Python CI #51106888606 هر دو Python: ۴۸۲ passed/۱۸ skipped، هر هفت Job موفق؛ Clean OS #51106888575 چهار Runner | Registry محلی/single-filesystem است؛ registry توزیع‌شده، backup/encryption/retention، امضای Manifest، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
+| DATA-03 | Seed و Metadata/Hash | Partial / immutable local registry + quality profile + hash-bound draft card; CI pending | `DatasetArtifactRegistry` با SHA-256، Metadata provenance، Idempotency/tamper detection و قفل چندپردازه‌ای؛ CLI `register/list/show/verify/profile/card`؛ CSV profiler با Schema/Missing/Malformed/Duplicate/numeric/timestamp metrics و Threshold؛ `card --quality-report` با تطبیق dataset_id/version/registry_sha256/source_sha256 و ثبت Hash گزارش؛ تست‌های Renderer/CLI مستقیم و یکپارچه افزوده شده؛ Python CI جدید هنوز در حال اجرا است | Registry محلی/single-filesystem است؛ امضای مستقل گزارش/Manifest، backup/encryption/retention، registry توزیع‌شده، Data Card واقعی تأییدشده و تأیید حقوق/منبع واقعی بازند |
 | DATA-04 | داده واقعی مجاز | Blocked تا بررسی مجوز | هر Dataset عمومی باید از نظر دسترسی/License/Label بررسی شود |
-| DATA-05 | کیفیت و تعمیم داده | Partial | سه Level مصنوعی؛ کالیبراسیون Plant و Cross-Domain واقعی موجود نیست |
+| DATA-05 | کیفیت و تعمیم داده | Partial / structural CSV profiling implemented | CSV quality profiler با Hash، expected schema/row count، missing/malformed/duplicate، numeric/timestamp validation و Thresholdهای قابل پیکربندی؛ quality report به کارت همان Artifact با SHA identity متصل می‌شود | کیفیت‌سنجی ساختاری جایگزین واحد فیزیکی/semantic label review یا ارزیابی علمی نیست؛ سه Level مصنوعی باقی‌اند؛ کالیبراسیون Plant، Cross-Domain و داده واقعی مجاز باز است |
 
 ## ۴. معیار پایگاه داده
 
@@ -316,3 +316,12 @@
 - Model Monitoring: CLI یک‌پنجره‌ای CSV، ذخیره SQLite/PostgreSQL، Prometheus metrics و Dashboard تاریخچهٔ محلیِ فقط‌خواندنی؛ همهٔ موارد نرم‌افزاری فوق در همین Python CI سبز هستند.
 
 **مواردی که همچنان به معنی پایان کل پروژه نیستند:** دادهٔ واقعی مستقل دارای مجوز، Dataset Card تأییدشده برای هر منبع، ارزیابی Cross-Domain/Holdout و calibration میدانی، Conditional SHAP/TreeSHAP، counterfactual با قیود فیزیکی، Scheduler دائمی و Dashboard چندکاربره، Prometheus/Alertmanager/SIEM مستقر، Redis HA/PKI/ACL/TLS، load/failover واقعی، HIL/Gateway، GPU واقعی، KMS/Vault/HSM، IdP/MFA، SIEM/WORM، DR سازمانی و Branch Protection/Required Checks.
+
+
+## الحاقیه پذیرش گزارش کیفیت متصل به Dataset Card — ۲۲ دسامبر ۲۰۲۶
+
+- CLI رجیستری اکنون گزارش ساختاری `profile` را با Hash Artifact تولید می‌کند و آن را در صورت تطبیق ID/Version/registry SHA/source SHA به Dataset Card پیش‌نویس ضمیمه می‌کند.
+- Card مقادیر Profile Status، scan completeness، rows scanned، metrics، thresholds و violations و SHA-256 بایت‌های گزارش را ثبت می‌کند. گزارش ناقص یا متعلق به Artifact دیگر رد می‌شود.
+- تست‌ها مسیر موفق profile→card، اختلاف dataset ID، گزارش JSON نامعتبر، گزارش ناقص و Status ناسازگار را پوشش می‌دهند.
+- **محدودیت تضمین:** Hash گزارش برای شناسایی بایت‌های دقیق است و به‌تنهایی امضای دیجیتال یا اثبات منشأ مستقل محسوب نمی‌شود؛ خروجی همچنان Draft است و تأیید License/DOI/Units/Label semantics به بازبینی انسانی نیاز دارد.
+- Python CI روی SHA کد/تست نهایی `1e88bec2058cddb2017fad01d5da8ba64c3f671d86826c9884080ca470817921` در زمان این الحاقیه queued است؛ PASS/FAIL نهایی این فاز بعد از پایان Workflow ثبت خواهد شد.
