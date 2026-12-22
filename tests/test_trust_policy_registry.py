@@ -12,6 +12,7 @@ from iot_sensor_integrity.detection import (
     fit_calibrated_sensor_trust_policy,
     predict_sensor_trust_policy,
 )
+from iot_sensor_integrity.detection.online import OnlineSensorIntegrityMonitor
 from iot_sensor_integrity.registry import (
     ModelArtifactRegistry,
     load_sensor_trust_policy,
@@ -143,6 +144,80 @@ def test_registered_policy_drives_online_prediction_without_labels(tmp_path) -> 
     assert predicted["hard_veto"].tolist() == [False, False, True]
     assert predicted["calibrated_trust_probability"][2] == 0.0
     assert record["sha256"] == registry.get("sensor-trust", "2.0.0")["sha256"]
+
+
+def test_online_monitor_loads_versioned_policy_and_emits_policy_identity(tmp_path) -> None:
+    registry = ModelArtifactRegistry(tmp_path / "online-policy-registry")
+    policy = _policy()
+    record = register_sensor_trust_policy(
+        registry,
+        policy,
+        model_name="online-trust",
+        version="3.1.0",
+    )
+    monitor = OnlineSensorIntegrityMonitor()
+
+    with pytest.raises(RuntimeError, match="load_trust_policy"):
+        monitor.predict_trust({
+            "freshness": np.asarray([0.9]),
+            "signal_quality": np.asarray([0.9]),
+            "physical_consistency": np.asarray([0.9]),
+            "history_reliability": np.asarray([0.9]),
+            "message_authentic": np.asarray([True]),
+        })
+
+    monitor.load_trust_policy(
+        registry,
+        model_name="online-trust",
+        version="3.1.0",
+    )
+    result = monitor.predict_trust({
+        "freshness": np.asarray([0.9, 0.1]),
+        "signal_quality": np.asarray([0.9, 0.1]),
+        "physical_consistency": np.asarray([0.9, 0.1]),
+        "history_reliability": np.asarray([0.9, 0.1]),
+        "message_authentic": np.asarray([True, False]),
+    })
+    assert monitor.trust_policy_reference == {
+        "model_name": "online-trust",
+        "version": "3.1.0",
+        "sha256": record["sha256"],
+    }
+    assert result["trust_policy"] == monitor.trust_policy_reference
+    assert result["hard_veto"].tolist() == [False, True]
+    assert result["calibrated_trust_probability"][1] == 0.0
+
+
+def test_online_monitor_requires_policy_reload_after_state_restore(tmp_path) -> None:
+    registry = ModelArtifactRegistry(tmp_path / "restart-policy-registry")
+    register_sensor_trust_policy(
+        registry,
+        _policy(),
+        model_name="online-trust",
+        version="1.0.0",
+    )
+    monitor = OnlineSensorIntegrityMonitor().load_trust_policy(
+        registry,
+        model_name="online-trust",
+        version="1.0.0",
+    )
+    snapshot = monitor.state_dict()
+
+    restored = OnlineSensorIntegrityMonitor().load_state_dict(snapshot)
+    with pytest.raises(RuntimeError, match="load_trust_policy"):
+        restored.predict_trust({
+            "freshness": np.asarray([0.9]),
+            "signal_quality": np.asarray([0.9]),
+            "physical_consistency": np.asarray([0.9]),
+            "history_reliability": np.asarray([0.9]),
+            "message_authentic": np.asarray([True]),
+        })
+    restored.load_trust_policy(
+        registry,
+        model_name="online-trust",
+        version="1.0.0",
+    )
+    assert restored.trust_policy_reference == monitor.trust_policy_reference
 
 
 def test_registry_loader_fails_closed_after_policy_artifact_tampering(tmp_path) -> None:
