@@ -315,7 +315,7 @@ Migration افزایشی 0004 دو جدول online_stream_states و online_strea
 
 ### ۱. معماری نهایی
 
-در نسخه نهایی مسیر Streaming، API دیگر Redis را مستقیماً فراخوانی نمی‌کند. رویدادها در یک Transaction پایگاه داده، همراه اندازه‌گیری و Audit ثبت می‌شوند. Migration 0005_online_event_outbox جدول Outbox را برای SQLite/PostgreSQL اضافه می‌کند و هر ردیف شامل Outbox ID، JSON canonical رخداد، وضعیت انتشار، Attempt Count، Lease Owner، Lease Expiry، زمان ایجاد/انتشار و آخرین خطاست.
+در نسخه نهایی مسیر Streaming، API دیگر Redis را مستقیماً فراخوانی نمی‌کند. رویدادها در یک Transaction پایگاه داده، همراه اندازه‌گیری و Audit ثبت می‌شوند. Migration 0005_online_event_outbox جدول Outbox را برای SQLite/PostgreSQL اضافه می‌کند و هر ردیف شامل Outbox ID، JSON canonical رخداد، وضعیت انتشار، Attempt Count، Lease Owner، Lease Expiry، زمان ایجاد/انتشار و آخرین خطاست. Migration افزایشی `0006_model_artifact_digest` نیز ستون nullable `model_artifact_sha256` را به Snapshotهای `model_monitoring_snapshots` در SQLite/PostgreSQL اضافه می‌کند؛ در صورت اتصال `ModelArtifactRegistry`، CLI/Daemon نسخهٔ مدل را پیش از هر پنجره Verify کرده و SHA همان فایل را در Report، تاریخچهٔ DB و Manifest پردازش ثبت می‌کنند. Snapshotهای قدیمی با مقدار NULL حفظ می‌شوند.
 
 مسیر کامل:
 
