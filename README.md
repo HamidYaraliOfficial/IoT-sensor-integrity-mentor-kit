@@ -111,6 +111,7 @@ flowchart RL
 - [راهنمای تخمین عدم‌قطعیت و Abstention](docs/UNCERTAINTY_ESTIMATION_FA.md)
 - [راهنمای Online Detection چندحسگری](docs/ONLINE_DETECTION_FA.md)
 - [راهنمای پردازشگر Redis Streams و Worker مشترک](docs/DISTRIBUTED_ONLINE_WORKER_FA.md)
+- [پایش عملیاتی Outbox، Redis Pending و DLQ](docs/DISTRIBUTED_ONLINE_WORKER_FA.md#۹-پایش-عملیاتی-صف-و-outbox)
 - [ارزیابی VEX آسیب‌پذیری Pillow](docs/security/VEX_ASSESSMENT_FA.md)
 - [راهنمای Ensemble/Hybrid کالیبره‌شده](docs/ENSEMBLE_HYBRID_FA.md)
 - [راهنمای تشخیص مبتنی بر قیود فیزیکی و گراف حسگرها](docs/PHYSICS_INFORMED_DETECTION_FA.md)
@@ -128,6 +129,10 @@ flowchart RL
 در مسیر داده دستگاه، الگوی امضای درخواست **HMAC-SHA256** با شناسه دستگاه/کلید، Timestamp، Nonce و SHA-256 بدنه پیاده‌سازی شده است. API اختیاری HTTP در مسیر `POST /api/v1/measurements` امضای بایت‌های خام را پیش از JSON parsing بررسی می‌کند، Nonce را Claim می‌کند، شناسه دستگاه را از Header می‌گیرد و سپس رکوردها را Validate و ذخیره می‌کند. برای چند Worker، Redis مبتنی بر `SET NX EX` برای Replay و Lua اتمیک پنجره لغزان برای Rate Limit استفاده می‌شود؛ سهمیه پیش‌فرض ۱۲۰ درخواست در ۶۰ ثانیه برای هر Device است و پس از HMAC معتبر اعمال می‌شود. `MemoryReplayGuard` و `MemorySlidingWindowRateLimiter` فقط برای توسعه محلی هستند.
 
 این امضا یک **Bearer Token** یا JWT نیست. API، توکن کاربر صادر نمی‌کند و Password Login، Password Reset یا Refresh Token ندارد؛ اما اعتبارسنجی Access Token مبتنی بر OIDC/JWT از Identity Provider خارجی برای `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` پیاده‌سازی شده است. نقش‌های مجاز مشاهده رجیستری به‌صورت پیش‌فرض administrator، mentor و researcher هستند و Scope برابر `models:read` نیز اجباری است. مدیریت کلید فقط با Role پیش‌فرض `administrator` (قابل تنظیم با `IOT_OIDC_KEY_ROTATION_ROLES`) و Scope اختصاصی `device-keys:rotate` مجاز است. این Endpoint قبل از Reload رویداد intent ثبت می‌کند و فقط Key Store همان پردازه را تازه می‌کند؛ برای Worker/Hostهای دیگر باید جداگانه فراخوانی شود. تصمیم‌های authorization، credential management و رخدادهای رد/خطای ingestion در `system_logs` ثبت می‌شوند؛ Device ID تنها پس از HMAC معتبر به Audit افزوده می‌شود و Batch موفق به‌صورت اتمیک همراه Audit ذخیره می‌شود. در محیط Production، Redis و PostgreSQL الزامی‌اند و برنامه به حافظه/SQLite fallback نمی‌کند. برای کلیدهای فایل‌محور، `DeviceKeyStore.reload_from_environment()` چرخش/ابطال کنترل‌شده را با اعتبارسنجی کامل و تعویض اتمیک فراهم می‌کند؛ هر Worker باید جداگانه Refresh شود و این قابلیت جایگزین KMS/Vault/HSM یا مدیریت مرکزی نیست. TLS termination، KMS/Vault/HSM، هماهنگی چند Worker و سخت‌سازی عملیاتی همچنان به استقرار جداگانه نیاز دارند. همچنین HMAC معتبر، درستی فیزیکی اندازه‌گیری حسگر را اثبات نمی‌کند. راهنماها: [HMAC دستگاه](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)، [API دریافت احرازشده](docs/AUTHENTICATED_INGESTION_API_FA.md)، [پل MQTT 5 امن](docs/MQTT_BRIDGE_FA.md)، [راهنمای Rate Limit دستگاه](docs/AUTHENTICATED_INGESTION_API_FA.md) و [OIDC/RBAC انسانی](docs/OIDC_RBAC_FA.md). شرح جامع انگلیسی اجزا، جریان درخواست، نحوه مدیریت Credential/Token و مرزهای عملیاتی در [Authentication Architecture](docs/AUTHENTICATION_ARCHITECTURE.md) موجود است.
+
+## پایش پردازش برخط
+
+برای مشاهده وضعیت Outbox و Redis Streams از فرمان `iot-integrity-online-status` استفاده کنید. این فرمان Snapshot خواندنی و JSON از backlog، Consumer Group و Dead-Letter تولید می‌کند و با گزینه‌های `--max-outbox-pending`، `--max-outbox-leased`، `--max-redis-pending` و `--max-dead-letter` می‌تواند آستانه‌های عملیاتی را کنترل کند. در صورت عبور از حد یا نبود Consumer Group، کد خروج ۲ برمی‌گرداند تا در Cron/Monitoring قابل استفاده باشد. آستانه‌ها باید متناسب با SLO و ظرفیت استقرار تعیین شوند. جزئیات در [راهنمای Worker توزیع‌شده](docs/DISTRIBUTED_ONLINE_WORKER_FA.md) آمده است.
 
 ## اصول داده و ارزیابی
 
