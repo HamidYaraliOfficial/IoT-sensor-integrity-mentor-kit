@@ -298,3 +298,14 @@
 
 Synthetic Benchmark #51152954789 در زمان ثبت این گزارش هنوز در حال اجراست؛ نتیجه آن جداگانه و فقط با SHA خودش ثبت خواهد شد. این CI نرم‌افزار/آزمون‌ها را می‌سنجد؛ داده واقعی، صحت برچسب، مجوز یا عملکرد میدانی را اثبات نمی‌کند.
 
+### پذیرش کامل Synthetic/Robustness Benchmark
+
+Workflow #51152954789 روی SHA `a05e82785abf2e75fabc566c54a4ede3302e76876688b6e2a1f38c08f0e6ffaf` موفق شد:
+
+- Base benchmark: ۱۰ Seed × ۳ Level × ۶ Detector = **۱۸۰ اجرا**؛ ۳۰ سناریوی Dataset، ۱۸ Aggregate.
+- Pairwise comparison: **۶۰ مقایسه** با ۱۰ تکرار.
+- Robustness: ۱۰ Seed × ۳ Level × ۷ Scenario × ۶ Detector = **۱٬۲۶۰ اجرا**؛ ۴۲ Aggregate و **۲۱۰ Perturbation SHA-256 fingerprint**.
+- Validator هر دو Manifest، وجود فایل‌ها، پیکربندی Detector/Scenario، ورودی‌ها، byte size و SHA-256 همه Artifactها را بررسی کرد.
+- Artifact یازده‌فایلی با شناسه **17588000842** و اندازه ۱۸۸٬۵۰۲ بایت با موفقیت Upload شد.
+
+نتایج همچنان Synthetic-only هستند؛ این Benchmark به‌تنهایی تعمیم Cross-Dataset، Cross-Device یا عملکرد صنعتی را ثابت نمی‌کند.
