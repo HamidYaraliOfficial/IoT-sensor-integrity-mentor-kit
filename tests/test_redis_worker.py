@@ -383,6 +383,12 @@ def test_online_status_degrades_when_consumer_group_is_missing(monkeypatch, caps
         def outbox_count(self, _status):
             return 0
 
+        def outbox_oldest_age_seconds(self, _status):
+            return None
+
+        def outbox_expired_lease_count(self):
+            return 0
+
         def close(self):
             pass
 
