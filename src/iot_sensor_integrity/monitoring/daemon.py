@@ -146,6 +146,7 @@ def _monitor_arguments(
     reference_csv: Path,
     window_csv: Path,
     policy_json: Path | None,
+    model_registry_dir: Path | None,
     max_rows: int,
     sqlite_path: Path | None,
     postgres: bool,
@@ -164,6 +165,8 @@ def _monitor_arguments(
     ]
     if policy_json is not None:
         arguments.extend(["--policy-json", str(policy_json)])
+    if model_registry_dir is not None:
+        arguments.extend(["--model-registry-dir", str(model_registry_dir)])
     if postgres:
         arguments.append("--postgres")
     else:
@@ -179,6 +182,7 @@ def _run_monitor(
     model_version: str,
     reference_csv: Path,
     policy_json: Path | None,
+    model_registry_dir: Path | None,
     max_rows: int,
     sqlite_path: Path | None,
     postgres: bool,
@@ -194,6 +198,7 @@ def _run_monitor(
                     reference_csv=reference_csv,
                     window_csv=staged_window,
                     policy_json=policy_json,
+                    model_registry_dir=model_registry_dir,
                     max_rows=max_rows,
                     sqlite_path=sqlite_path,
                     postgres=postgres,
@@ -228,6 +233,7 @@ def process_inbox_once(
     model_version: str,
     reference_csv: Path,
     policy_json: Path | None = None,
+    model_registry_dir: Path | None = None,
     max_rows: int = 100_000,
     max_window_bytes: int = 100 * 1024 * 1024,
     max_files: int = 100,
@@ -239,6 +245,11 @@ def process_inbox_once(
     archive = archive_dir.expanduser().resolve()
     reference = reference_csv.expanduser().resolve()
     policy = policy_json.expanduser().resolve() if policy_json is not None else None
+    registry_root = (
+        model_registry_dir.expanduser().resolve()
+        if model_registry_dir is not None
+        else None
+    )
     database = sqlite_path.expanduser().resolve() if sqlite_path is not None else None
 
     if not inbox.is_dir():
@@ -251,6 +262,13 @@ def process_inbox_once(
         raise ValueError("reference CSV must be outside the incoming inbox")
     if policy is not None and not policy.is_file():
         raise FileNotFoundError("policy JSON does not exist")
+    if registry_root is not None and (
+        registry_root == inbox
+        or inbox in registry_root.parents
+        or registry_root == archive
+        or archive in registry_root.parents
+    ):
+        raise ValueError("model registry directory must be outside inbox and archive")
     if postgres == (database is not None):
         raise ValueError("select exactly one monitoring storage backend")
     if isinstance(max_rows, bool) or not 1 <= max_rows <= 1_000_000:
@@ -312,6 +330,7 @@ def process_inbox_once(
                     model_version=model_version.strip(),
                     reference_csv=reference,
                     policy_json=policy,
+                    model_registry_dir=registry_root,
                     max_rows=max_rows,
                     sqlite_path=database,
                     postgres=postgres,
@@ -326,6 +345,7 @@ def process_inbox_once(
                     "monitoring_id": result.get("monitoring_id"),
                     "model_name": model_name.strip(),
                     "model_version": model_version.strip(),
+                    "model_artifact_sha256": result.get("model_artifact_sha256"),
                     "processed_at": datetime.now(timezone.utc).isoformat(),
                     "alerts": len(result.get("alerts", [])),
                 }
@@ -358,6 +378,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--model-name", required=True)
     parser.add_argument("--model-version", required=True)
+    parser.add_argument(
+        "--model-registry-dir",
+        type=Path,
+        help="optional immutable model registry; when set, every window requires a verified model version",
+    )
     parser.add_argument("--reference-csv", type=Path, required=True)
     parser.add_argument("--inbox-dir", type=Path, required=True)
     parser.add_argument("--archive-dir", type=Path, required=True)
@@ -413,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
             model_version=args.model_version,
             reference_csv=args.reference_csv,
             policy_json=args.policy_json,
+            model_registry_dir=args.model_registry_dir,
             max_rows=args.max_rows,
             max_window_bytes=args.max_window_bytes,
             max_files=args.max_files_per_cycle,
