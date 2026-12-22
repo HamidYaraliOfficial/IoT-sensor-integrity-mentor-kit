@@ -70,6 +70,35 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         connection.exec_driver_sql(
             "INSERT INTO preserved_user_data(id, value) VALUES (1, 'keep-me')"
         )
+        connection.exec_driver_sql(
+            """
+            CREATE TABLE model_monitoring_snapshots (
+                monitoring_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                model_name TEXT NOT NULL,
+                model_version TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                sample_count INTEGER NOT NULL,
+                anomaly_rate REAL NOT NULL,
+                latency_p50_ms REAL NOT NULL,
+                latency_p95_ms REAL NOT NULL,
+                missing_rates_json TEXT NOT NULL,
+                psi_by_feature_json TEXT NOT NULL,
+                alerts_json TEXT NOT NULL,
+                labelled_metrics_json TEXT,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        connection.exec_driver_sql(
+            """
+            INSERT INTO model_monitoring_snapshots
+            (model_name, model_version, observed_at, sample_count, anomaly_rate,
+             latency_p50_ms, latency_p95_ms, missing_rates_json, psi_by_feature_json,
+             alerts_json, labelled_metrics_json, created_at)
+            VALUES ('legacy-model', 'v1', '2026-12-22T10:00:00+00:00', 10, 0.1,
+                    2.0, 3.0, '{}', '{}', '[]', NULL, '2026-12-22T10:01:00+00:00')
+            """
+        )
     engine.dispose()
 
     config = Config(str(repository_root / "alembic.ini"))
@@ -102,7 +131,12 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
             revision = connection.exec_driver_sql(
                 "SELECT version_num FROM alembic_version"
             ).scalar_one()
+            legacy_digest = connection.exec_driver_sql(
+                "SELECT model_artifact_sha256 FROM model_monitoring_snapshots "
+                "WHERE model_name = 'legacy-model' AND model_version = 'v1'"
+            ).scalar_one()
         assert preserved == "keep-me"
+        assert legacy_digest is None
         assert revision == "0006_model_artifact_digest"
 
         command.downgrade(config, "0005_online_event_outbox")
