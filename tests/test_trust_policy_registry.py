@@ -222,6 +222,7 @@ def test_online_monitor_loads_versioned_policy_and_emits_policy_identity(tmp_pat
         "model_name": "online-trust",
         "version": "3.1.0",
         "sha256": record["sha256"],
+        **_fingerprints(),
     }
     assert result["trust_policy"] == monitor.trust_policy_reference
     assert result["hard_veto"].tolist() == [False, True]
