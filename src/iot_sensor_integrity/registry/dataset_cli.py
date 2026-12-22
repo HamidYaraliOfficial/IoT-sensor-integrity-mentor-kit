@@ -59,6 +59,14 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="new Markdown output path; existing files are never overwritten",
     )
+    card.add_argument(
+        "--quality-report",
+        type=Path,
+        help=(
+            "optional JSON report from the profile command; dataset/version and both "
+            "artifact SHA-256 values must match"
+        ),
+    )
 
     profile = commands.add_parser(
         "profile",
@@ -132,7 +140,27 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "card":
             if not registry.verify(args.dataset_id, args.version):
                 raise ValueError("registered dataset failed checksum verification")
-            markdown = render_dataset_card(record)
+            quality_report = None
+            quality_report_sha256 = None
+            if args.quality_report is not None:
+                quality_path = args.quality_report.expanduser().resolve()
+                if not quality_path.is_file():
+                    raise FileNotFoundError("quality report file does not exist")
+                quality_bytes = quality_path.read_bytes()
+                try:
+                    quality_report = json.loads(quality_bytes.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise ValueError("quality report must be valid UTF-8 JSON") from exc
+                if not isinstance(quality_report, dict):
+                    raise ValueError("quality report JSON must contain an object")
+                quality_report_sha256 = hashlib.sha256(quality_bytes).hexdigest()
+            markdown = render_dataset_card(
+                record,
+                quality_report=quality_report,
+                quality_report_sha256=quality_report_sha256,
+            )
+            if not registry.verify(args.dataset_id, args.version):
+                raise ValueError("registered dataset changed during card generation")
             output = args.output.expanduser().resolve()
             output.parent.mkdir(parents=True, exist_ok=True)
             with output.open("x", encoding="utf-8") as stream:
@@ -146,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
                     "size_bytes": len(written_bytes),
                     "dataset_id": args.dataset_id,
                     "version": args.version,
+                    "quality_report_sha256": quality_report_sha256,
                 }
             )
             return 0
