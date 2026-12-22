@@ -5,6 +5,7 @@ sequenceDiagram
     participant K as DeviceKeyStore
     participant H as HMAC Verifier
     participant R as Redis Replay Guard
+    participant L as Per-device Sliding-window Rate Limiter
     participant V as Data Validator
     participant DB as PostgreSQL / SQLite
     participant U as Human User
@@ -25,7 +26,9 @@ sequenceDiagram
     H->>R: Atomic nonce claim (SET NX EX)
     R-->>H: New / duplicate / unavailable
     H-->>API: Authenticated device identity
-    API->>API: Parse UTF-8 JSON only after HMAC succeeds
+    API->>L: Consume authenticated device request budget
+    L-->>API: Allow / 429 / unavailable (503)
+    API->>API: Parse UTF-8 JSON only after authentication and rate limit
     API->>V: Validate schema, type, unit, device and sensor ownership
     V->>DB: Store measurement + security.ingestion audit atomically
     DB-->>API: Commit / rollback
@@ -33,6 +36,7 @@ sequenceDiagram
 
     Note over API,H: Device HMAC is not human login, JWT or a Bearer token.
     Note over R,DB: Real Redis 7 + PostgreSQL 16 E2E is covered in GitHub CI.
+    Note over L: Redis uses atomic Lua sliding-window decisions; bounded memory limiter is for local development only.
     U->>IdP: Authenticate outside this API
     IdP-->>U: Signed OIDC Access Token
     U->>API: GET /api/v1/admin/models + Bearer token
