@@ -382,3 +382,18 @@ streamlit run dashboard/app.py
 - [بسته منتشرشده v1.6](docs/releases/v1.6/files/)
 - [Python CI پنج‌Job](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50668026688)
 - [Workflow انتشار v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/50666795316)
+
+
+---
+
+## بسته نهایی تفکیک‌شده نسخه ۱٫۶
+
+پس از ساخت موفق Workflow، سه فایل انتشار در مسیر [فایل‌های نسخه ۱٫۶](docs/releases/v1.6/files/) در دسترس‌اند:
+
+- [بسته جامع همه اقلام](docs/releases/v1.6/files/IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip)
+- [بسته اختصاصی منتور — شامل یادداشت مدرس، پاسخ‌ها و داوری](docs/releases/v1.6/files/01_MENTOR_PACKAGE_FA_v1.6.zip)
+- [بسته شرکت‌کنندگان — بدون پاسخ‌نامه و اقلام داخلی منتور](docs/releases/v1.6/files/02_PARTICIPANT_PACKAGE_FA_v1.6.zip)
+- [Manifest و SHA-256 سه بسته](docs/releases/v1.6/files/ROLE_PACKAGE_MANIFEST_FA_v1.6.json) · [فایل Checksum](docs/releases/v1.6/files/ROLE_PACKAGE_SHA256.txt)
+- [گزارش نهایی انتشار و مرز پذیرش](docs/releases/v1.6/FINAL_RELEASE_STATUS_FA.md)
+
+بسته شرکت‌کنندگان از نسخه‌های پاک‌سازی‌شده DOCX/PPTX ساخته و PDFهای مربوط دوباره تولید می‌شوند؛ کنترل خودکار، وجود ۱۹ جزوه و ۱۹ ارائه و نبود پاسخ‌های تشریحی و مسیرهای مختص منتور را بررسی می‌کند.

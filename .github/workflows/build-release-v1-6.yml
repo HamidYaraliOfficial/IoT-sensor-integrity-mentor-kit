@@ -49,6 +49,9 @@ jobs:
             *) echo "Required Noto Sans Arabic font is unavailable: $FONT_MATCH" >&2; exit 1 ;;
           esac
           python docs/releases/v1.6/source/build_release.py --out docs/releases/v1.6/files
+      - name: Build role-separated mentor and participant packages
+        run: |
+          python docs/releases/v1.6/source/build_role_packages.py --root docs/releases/v1.6/files
       - name: Verify files, page/deck counts, manifest, RTL and ZIP
         run: |
           python - <<'PY'
@@ -87,11 +90,37 @@ jobs:
               assert p.exists()
               assert hashlib.sha256(p.read_bytes()).hexdigest() == sums[rel], f'Checksum mismatch: {rel}'
           archive = root / 'IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip'
-          assert archive.exists(), 'Release ZIP missing'
+          mentor = root / '01_MENTOR_PACKAGE_FA_v1.6.zip'
+          participant = root / '02_PARTICIPANT_PACKAGE_FA_v1.6.zip'
+          assert archive.exists() and mentor.exists() and participant.exists(), 'One or more release ZIPs are missing'
+          for candidate in (archive, mentor, participant):
+              with ZipFile(candidate) as zf:
+                  assert zf.testzip() is None, f'ZIP CRC validation failed: {candidate.name}'
           with ZipFile(archive) as zf:
-              assert zf.testzip() is None, 'ZIP CRC validation failed'
               assert any(x.startswith('source_assets/') for x in zf.namelist())
-          print(f"Validated: {len(pdfs)} PDF, {len(docx)} DOCX, {len(pptx)} PPTX")
+          with ZipFile(mentor) as zf:
+              mentor_names = zf.namelist()
+              assert any('/instructor_notes/' in x for x in mentor_names)
+              assert any('Judging_Handbook' in x for x in mentor_names)
+              assert any('official_score_sheet' in x.lower() for x in mentor_names)
+          with ZipFile(participant) as zf:
+              student_names = [x.lower() for x in zf.namelist()]
+              forbidden = ('instructor_notes/', 'mentor_handbook', 'mentor_deck', 'mentor_speaker_script', 'judging_handbook', 'troubleshooting_handbook', 'official_score_sheet', 'qa_previews/', 'source_assets/')
+              assert not any(any(token in x for token in forbidden) for x in student_names), 'Mentor-only path leaked into participant ZIP'
+              assert sum('/19_modules/' in x and x.endswith('.pdf') for x in student_names) == 19
+              assert sum('/19_modules/' in x and x.endswith('.docx') for x in student_names) == 19
+              assert sum('/module_decks/' in x and x.endswith('.pdf') for x in student_names) == 19
+              assert sum('/module_decks/' in x and x.endswith('.pptx') for x in student_names) == 19
+              assert any('participant_start_here' in x for x in student_names)
+          package_manifest = json.loads((root / 'ROLE_PACKAGE_MANIFEST_FA_v1.6.json').read_text(encoding='utf-8'))
+          assert package_manifest['quality']['participant_answer_leak_scan'] == 'PASS'
+          package_hashes = {}
+          for line in (root / 'ROLE_PACKAGE_SHA256.txt').read_text(encoding='utf-8').splitlines():
+              digest, name = line.split('  ', 1)
+              package_hashes[name] = digest
+          for candidate in (archive, mentor, participant):
+              assert hashlib.sha256(candidate.read_bytes()).hexdigest() == package_hashes[candidate.name]
+          print(f"Validated: {len(pdfs)} PDF, {len(docx)} DOCX, {len(pptx)} PPTX; 3 release ZIPs")
           PY
       - name: Commit and push generated release binaries to main
         env:
