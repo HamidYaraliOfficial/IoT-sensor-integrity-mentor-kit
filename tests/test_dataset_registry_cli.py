@@ -164,3 +164,95 @@ def test_dataset_cli_reports_immutable_version_conflict_as_json(tmp_path, capsys
     assert result == 2
     assert error["error_type"] == "FileExistsError"
     assert "immutable" in error["message"]
+
+
+def test_dataset_cli_exports_draft_card_without_overwriting_existing_file(
+    tmp_path, capsys
+):
+    dataset, metadata = _write_inputs(tmp_path)
+    registry = tmp_path / "registry"
+    register_args = [
+        "register",
+        "--registry",
+        str(registry),
+        "--file",
+        str(dataset),
+        "--dataset-id",
+        "demo-dataset",
+        "--version",
+        "v1",
+        "--metadata-json",
+        str(metadata),
+    ]
+    assert main(register_args) == 0
+    record = json.loads(capsys.readouterr().out)["dataset"]
+
+    output = tmp_path / "cards" / "demo-dataset-v1.md"
+    args = [
+        "card",
+        "--registry",
+        str(registry),
+        "--dataset-id",
+        "demo-dataset",
+        "--version",
+        "v1",
+        "--output",
+        str(output),
+    ]
+    result = main(args)
+    report = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert report["status"] == "card_exported"
+    assert report["sha256"]
+    assert report["size_bytes"] == output.stat().st_size
+    card = output.read_text(encoding="utf-8")
+    assert "# Dataset Card: demo-dataset @ v1" in card
+    assert record["sha256"] in card
+    assert "Human review is required" in card
+
+    result = main(args)
+    error = json.loads(capsys.readouterr().err)
+    assert result == 2
+    assert error["error_type"] == "FileExistsError"
+    assert output.read_text(encoding="utf-8") == card
+
+
+def test_dataset_cli_refuses_to_export_card_for_tampered_dataset(tmp_path, capsys):
+    dataset, metadata = _write_inputs(tmp_path)
+    registry = tmp_path / "registry"
+    assert main(
+        [
+            "register",
+            "--registry",
+            str(registry),
+            "--file",
+            str(dataset),
+            "--dataset-id",
+            "demo-dataset",
+            "--version",
+            "v1",
+            "--metadata-json",
+            str(metadata),
+        ]
+    ) == 0
+    record = json.loads(capsys.readouterr().out)["dataset"]
+    (registry / record["artifact_path"]).write_bytes(b"tampered\n")
+
+    output = tmp_path / "should-not-exist.md"
+    result = main(
+        [
+            "card",
+            "--registry",
+            str(registry),
+            "--dataset-id",
+            "demo-dataset",
+            "--version",
+            "v1",
+            "--output",
+            str(output),
+        ]
+    )
+    error = json.loads(capsys.readouterr().err)
+    assert result == 2
+    assert "checksum verification" in error["message"]
+    assert not output.exists()
