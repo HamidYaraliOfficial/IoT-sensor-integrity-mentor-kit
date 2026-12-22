@@ -78,7 +78,7 @@ J_i = TPR_i - FPR_i
 
 - **Brier Score** و **Log Loss**: کیفیت احتمالات پیش‌بینی‌شده.
 - **Expected Calibration Error (ECE)** و **Maximum Calibration Error (MCE)**: اختلاف میانگین احتمال و نرخ مشاهده‌شده در Binهای هم‌عرض.
-- **Constant-prevalence Brier baseline**: مرجع ساده برای مقایسه Brier.
+- **Calibration-prevalence Brier baseline**: یک احتمال ثابت با شیوع کلاس در Calibration Split ساخته و روی Holdout محاسبه می‌شود؛ هیچ Label از Holdout برای ساخت Baseline استفاده نمی‌شود.
 - **Balanced Accuracy، Precision، Trusted Recall و False Accept Rate**: عملکرد تصمیم نهایی.
 - **Reliability bins**: تعداد، میانگین احتمال و نرخ Trusted مشاهده‌شده در هر Bin.
 
