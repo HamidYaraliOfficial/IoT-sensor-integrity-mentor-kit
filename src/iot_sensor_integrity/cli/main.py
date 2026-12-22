@@ -24,6 +24,7 @@ from iot_sensor_integrity.evaluation.robustness_benchmark import (
     ROBUSTNESS_SCENARIOS,
     run_robustness_benchmark,
 )
+from iot_sensor_integrity.evaluation.artifacts import write_cross_domain_report_bundle
 from iot_sensor_integrity.simulation import generate_sensor_data, write_dataset
 
 
@@ -482,10 +483,15 @@ def main(argv: list[str] | None = None) -> int:
             },
             "target_labels_used_for_fit_or_prediction": False,
         }
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
-            encoding="utf-8",
+        report_markdown_path = args.output.with_suffix(".md")
+        manifest_path = args.output.with_name(f"{args.output.stem}_manifest.json")
+        write_cross_domain_report_bundle(
+            report,
+            args.output,
+            {"raw_csv": raw_path},
+            report_markdown_path=report_markdown_path,
+            manifest_path=manifest_path,
+            title="PIADE Cross-Device Evaluation Report",
         )
         print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
@@ -532,28 +538,33 @@ def main(argv: list[str] | None = None) -> int:
             tolerance_seconds=args.tolerance_seconds,
             merge_gap_seconds=args.merge_gap_seconds,
         )
-        report["input_files"] = {
-            "source_reference": {
-                "path": str(source_path),
-                "sha256": _sha256_file(source_path),
+        report["reproducibility"] = {
+            "command": "iot-integrity cross-domain-evaluate",
+            "min_reference_samples": args.min_reference_samples,
+            "detector_config": {
+                "zscore_threshold": args.zscore_threshold,
+                "ewma_threshold": args.ewma_threshold,
+                "cusum_threshold": args.cusum_threshold,
+                "min_votes": args.min_votes,
             },
-            "target_measurements": {
-                "path": str(target_path),
-                "sha256": _sha256_file(target_path),
-            },
-            "target_ground_truth": {
-                "path": str(truth_path),
-                "sha256": _sha256_file(truth_path),
-            },
-            "sensor_mapping_json": {
-                "path": str(mapping_path),
-                "sha256": _sha256_file(mapping_path),
-            },
+            "tolerance_seconds": args.tolerance_seconds,
+            "merge_gap_seconds": args.merge_gap_seconds,
+            "sensor_mapping": dict(sorted(mapping.items())),
+            "target_ground_truth_used_for_fit_or_prediction": False,
         }
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
-            encoding="utf-8",
+        report_markdown_path = args.output.with_suffix(".md")
+        manifest_path = args.output.with_name(f"{args.output.stem}_manifest.json")
+        write_cross_domain_report_bundle(
+            report,
+            args.output,
+            {
+                "source_reference": source_path,
+                "target_measurements": target_path,
+                "target_ground_truth": truth_path,
+                "sensor_mapping_json": mapping_path,
+            },
+            report_markdown_path=report_markdown_path,
+            manifest_path=manifest_path,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
