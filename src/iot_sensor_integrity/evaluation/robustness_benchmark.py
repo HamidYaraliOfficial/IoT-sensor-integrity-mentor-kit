@@ -7,7 +7,6 @@ only after predictions have been produced, for metric calculation.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any, Sequence
 
