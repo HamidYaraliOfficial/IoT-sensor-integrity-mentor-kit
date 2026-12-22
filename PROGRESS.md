@@ -1888,3 +1888,37 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - PostgreSQL از Runtime Role استفاده می‌کند و انتظار دارد Migration قبلاً توسط Owner اجرا شده باشد.
 - داشبورد محلی است؛ انتشار عمومی بدون Reverse Proxy/TLS، احراز هویت و کنترل دسترسی مجاز نیست.
 - Snapshotهای ثبت‌شده، صحت Ground Truth، کالیبراسیون واقعی یا عملکرد صنعتی را ثابت نمی‌کنند.
+
+
+## فاز Interventional Monte Carlo Shapley برای توضیح‌پذیری — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] تابع مدل‌مستقل `shapley_feature_attribution` در `explainability/shapley.py` اضافه شد؛ از Reference سالم، یک مشاهده، تابع Score عددی و ترتیب‌های تصادفی ویژگی‌ها استفاده می‌کند.
+- [x] Baseline از میانگین Score روی Background سالم به‌دست می‌آید؛ سهم هر ویژگی میانگین تغییر Score هنگام جایگزینی ترتیبی مقدار ویژگی با مقدار مشاهده است.
+- [x] خروجی شامل Shapley Value، Mean Absolute Attribution، پراکندگی/SE/Quantileهای Monte Carlo، Baseline، Prediction و Efficiency Residual است.
+- [x] Seed قابل‌تکرار، کنترل نام/ترتیب ویژگی‌ها، مقادیر عددی finite، شکل Prediction و محدودیت تعداد permutation/background/workload اضافه شد.
+- [x] API عمومی در `iot_sensor_integrity.explainability` export شد.
+- [x] تست‌ها: مدل additive و جمع‌پذیری، مدل دارای interaction، بازتولیدپذیری، عدم Mutation، یک ویژگی/یک permutation، داده نامعتبر، Predictor shape، non-finite score، پارامترهای Sampling و سقف هزینهٔ محاسباتی.
+- [x] راهنمای فارسی Explainability و ماتریس ردیف ۱۱۳ به‌روز شدند.
+
+### Commitها
+
+- پیاده‌سازی: `2239fbef4248f7c3badcf187f96f27b569f25f5ac7b4d5432bf633065bcec12a`
+- Export عمومی: `f2710753cb4a5a5f0de84a6b9e61c205477f806dcaeca2d90d4f537fe7b25143`
+- تست‌ها: `5b1be33dbb0b288e568b8664be9ac01c9f8e81f80f5b5df5d54e2d7d1141c283`
+- راهنمای فارسی: `82453b0e7de5f13dbab2576c390278323cc6bd4e1ba4143147a28a01e04d95ae`
+- ماتریس پوشش: `9627d4391db228ee628b3a5d5ec3fc65114d96c2888c6b9dd7784ff5beb97644`
+
+### شواهد در انتظار
+
+- Python CI #51104906346 روی Commit تست `5b1be33d` در زمان ثبت این Snapshot هنوز queued بود؛ CI نهایی روی آخرین SHA باید بررسی شود.
+- Clean OS acceptance #51104905971 نیز روی همان SHA در صف قرار دارد.
+- Gitleaks برای Commit پیشین Shapley #51104597637 موفق شد؛ اسکن HEAD جدید بعد از docs/matrix نیز باید بررسی شود.
+
+### مرز علمی
+
+- روش پیاده‌شده interventional Monte Carlo Shapley است؛ Conditional Shapley، TreeSHAP یا یک کتابخانه رسمی SHAP در این فاز ادعا نمی‌شود.
+- جایگزینی مستقل ویژگی‌های هم‌بسته ممکن است off-manifold یا ناسازگار با قیود فیزیکی باشد؛ خروجی علّی نیست.
+- SE/Quantiles، تغییرپذیری Monte Carlo بین مسیرهای تصادفی را گزارش می‌کنند، نه confidence interval جمعیتی.
+- Counterfactual دارای قیود فیزیکی، fidelity/stability benchmark، Conditional explanation، تحلیل مستقل چندمدلی و اعتبارسنجی دامنه‌ای هنوز باز هستند.
