@@ -148,5 +148,5 @@ def test_dataset_card_escapes_markdown_links_and_heading_in_metadata():
     )
 
     assert "[click](" not in card
-    assert r"\\[click\\]\\(https://evil\\.invalid/path\\)" in card
-    assert r"\\# injected heading" in card
+    assert r"\[click\]\(https://evil\.invalid/path\)" in card
+    assert r"\# injected heading" in card
