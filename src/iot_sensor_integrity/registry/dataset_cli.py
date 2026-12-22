@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from iot_sensor_integrity.registry.dataset_card import render_dataset_card
+from iot_sensor_integrity.registry.dataset_quality import profile_csv_dataset
 from iot_sensor_integrity.registry.dataset_registry import DatasetArtifactRegistry
 
 
@@ -57,6 +58,30 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         required=True,
         help="new Markdown output path; existing files are never overwritten",
+    )
+
+    profile = commands.add_parser(
+        "profile",
+        help="profile the structure and basic value quality of a registered CSV",
+    )
+    profile.add_argument("--registry", type=Path, required=True)
+    profile.add_argument("--dataset-id", required=True)
+    profile.add_argument("--version", required=True)
+    profile.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="new JSON report path; existing files are never overwritten",
+    )
+    profile.add_argument(
+        "--max-rows",
+        type=int,
+        help="optional row cap; a truncated scan is reported as partial",
+    )
+    profile.add_argument(
+        "--check-duplicates",
+        action="store_true",
+        help="track exact duplicate rows (requires --max-rows to bound memory)",
     )
 
     return parser
@@ -124,6 +149,55 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
             return 0
+
+        if args.command == "profile":
+            if not registry.verify(args.dataset_id, args.version):
+                raise ValueError("registered dataset failed checksum verification")
+            relative_path = Path(record["artifact_path"])
+            if relative_path.is_absolute() or ".." in relative_path.parts:
+                raise ValueError("registered dataset artifact path is unsafe")
+            artifact = (registry.root / relative_path).resolve()
+            if registry.root not in artifact.parents or not artifact.is_file():
+                raise ValueError("registered dataset artifact path is invalid")
+            metadata = record["metadata"]
+            report = profile_csv_dataset(
+                artifact,
+                expected_columns=metadata.get("columns"),
+                expected_row_count=metadata.get("row_count"),
+                required_columns=metadata.get("required_columns"),
+                numeric_columns=metadata.get("numeric_columns"),
+                timestamp_columns=metadata.get("timestamp_columns"),
+                missing_tokens=metadata.get("missing_tokens"),
+                quality_thresholds=metadata.get("quality_thresholds"),
+                max_rows=args.max_rows,
+                check_duplicates=args.check_duplicates,
+            )
+            if not registry.verify(args.dataset_id, args.version):
+                raise ValueError("registered dataset changed during quality profiling")
+            report["dataset_id"] = args.dataset_id
+            report["version"] = args.version
+            report["registry_sha256"] = record["sha256"]
+            output = args.output.expanduser().resolve()
+            output.parent.mkdir(parents=True, exist_ok=True)
+            report_bytes = json.dumps(
+                report, ensure_ascii=False, indent=2, allow_nan=False
+            ).encode("utf-8")
+            with output.open("xb") as stream:
+                stream.write(report_bytes)
+            _emit(
+                {
+                    "status": "profiled",
+                    "profile_status": report["status"],
+                    "output": str(output),
+                    "sha256": hashlib.sha256(report_bytes).hexdigest(),
+                    "size_bytes": len(report_bytes),
+                    "dataset_id": args.dataset_id,
+                    "version": args.version,
+                    "rows_scanned": report["rows_scanned"],
+                    "scan_complete": report["scan_complete"],
+                }
+            )
+            return 2 if report["status"] in {"fail", "partial"} else 0
 
         verified = registry.verify(args.dataset_id, args.version)
         _emit(
