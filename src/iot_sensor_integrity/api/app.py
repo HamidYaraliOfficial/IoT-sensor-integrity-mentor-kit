@@ -6,6 +6,7 @@ the resulting measurements through an injected persistence adapter.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -20,6 +21,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.ingestion import validate_measurements
+from iot_sensor_integrity.ingestion.online_stream import (
+    OnlineStreamBackpressureError,
+    OnlineStreamEvent,
+    OnlineStreamReplayError,
+    OnlineStreamSequenceGapError,
+)
 from iot_sensor_integrity.security.auth import (
     AuthenticationError,
     AuthSettings,
@@ -209,6 +216,7 @@ def create_app(
     oidc_verifier: Any | None = None,
     model_registry: Any | None = None,
     rate_limiter: Any | None = None,
+    online_consumer: Any | None = None,
 ) -> FastAPI:
     """Create the optional authenticated ingestion API.
 
@@ -303,6 +311,7 @@ def create_app(
     app.state.oidc_verifier = oidc_verifier
     app.state.model_registry = model_registry
     app.state.device_rate_limiter = rate_limiter
+    app.state.online_stream_consumer = online_consumer
 
     bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -976,6 +985,58 @@ def create_app(
                 },
             )
 
+        online_detections: list[dict[str, Any]] = []
+        if online_consumer is not None:
+            # Return HTTP success only after durable state + replay-ledger commit.
+            for row in frame.to_dict(orient="records"):
+                online_event = OnlineStreamEvent(
+                    device_id=device_id,
+                    sensor_id=str(row["sensor_id"]),
+                    sequence_number=int(row["sequence_number"]),
+                    source_record_id=str(row["source_record_id"]),
+                    value=row["value"],
+                )
+                try:
+                    pending = online_consumer.submit(online_event)
+                    outcome = await asyncio.wrap_future(pending)
+                    online_detections.append(outcome)
+                except OnlineStreamBackpressureError as exc:
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail="Online stream queue is full; retry this signed batch",
+                        headers={"Retry-After": "1"},
+                    ) from exc
+                except OnlineStreamSequenceGapError as exc:
+                    raise HTTPException(
+                        status_code=425,
+                        detail={
+                            "message": "Online stream sequence gap; retry after missing events",
+                            "expected_sequence": exc.expected_sequence,
+                            "received_sequence": exc.received_sequence,
+                        },
+                        headers={"Retry-After": "1"},
+                    ) from exc
+                except OnlineStreamReplayError as exc:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Online stream event conflicts with the committed sequence ledger",
+                    ) from exc
+                except KeyError as exc:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Online stream is not registered or sensor calibration is missing",
+                    ) from exc
+                except Exception as exc:  # noqa: BLE001
+                    LOGGER.error(
+                        "Online stream processing failed request_id=%s error_type=%s",
+                        getattr(request.state, "security_request_id", "unknown"),
+                        type(exc).__name__,
+                    )
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="Online stream processing is unavailable; retry the signed batch",
+                        headers={"Retry-After": "1"},
+                    ) from exc
         request_id = request.state.security_request_id
         ingestion_audit = SecurityAuditEvent(
             request_id=request_id,
@@ -1013,13 +1074,16 @@ def create_app(
                 detail="Measurement storage unavailable",
             ) from exc
 
-        return {
+        response_payload = {
             "status": "accepted",
             "device_id": device_id,
             "accepted_records": accepted,
             "warnings": report.warnings,
             "request_id": request_id,
         }
+        if online_consumer is not None:
+            response_payload["online_detections"] = online_detections
+        return response_payload
 
     if owns_store or owns_replay_client:
         @app.on_event("shutdown")
