@@ -124,6 +124,22 @@ def _archive_path(archive_dir: Path, digest: str, original_name: str) -> Path:
     return candidate
 
 
+def _move_and_verify(source: Path, archive_dir: Path, digest: str) -> Path:
+    """Archive a source only when the moved bytes still match the processed SHA-256."""
+    destination = _archive_path(archive_dir, digest, source.name)
+    shutil.move(str(source), str(destination))
+    if _sha256_file(destination) != digest:
+        try:
+            shutil.move(str(destination), str(source))
+        except OSError:
+            LOGGER.error(
+                "Changed monitoring input could not be returned to inbox file=%s",
+                source.name,
+            )
+        raise RuntimeError("incoming window changed while being archived")
+    return destination
+
+
 def _monitor_arguments(
     *,
     model_name: str,
@@ -277,8 +293,7 @@ def process_inbox_once(
                 raise ValueError("incoming window must be a regular non-symlink file")
             source_digest = _sha256_file(source)
             if source_digest in manifest["processed"]:
-                destination = _archive_path(archive, source_digest, source.name)
-                shutil.move(str(source), str(destination))
+                destination = _move_and_verify(source, archive, source_digest)
                 report["duplicates"] += 1
                 report["archived"].append(destination.name)
                 continue
@@ -320,8 +335,7 @@ def process_inbox_once(
                 manifest["processed"][staged_digest] = record
                 _save_manifest(manifest_path, manifest)
 
-            destination = _archive_path(archive, staged_digest, source.name)
-            shutil.move(str(source), str(destination))
+            destination = _move_and_verify(source, archive, staged_digest)
             report["processed"] += 1
             report["alerts"] += int(record["alerts"])
             report["archived"].append(destination.name)
@@ -417,7 +431,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with FileLock(str(lock_path)).acquire(timeout=0):
             if args.once:
-                report = cycle()
+                try:
+                    report = cycle()
+                except Exception as exc:  # noqa: BLE001 - avoid exposing paths or connection details
+                    print(
+                        json.dumps(
+                            {"status": "error", "error_type": type(exc).__name__},
+                            ensure_ascii=False,
+                        ),
+                        file=sys.stderr,
+                    )
+                    return 1
                 print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
                 if report["failed"]:
                     return 1
@@ -435,7 +459,15 @@ def main(argv: list[str] | None = None) -> int:
                 args.poll_seconds,
             )
             while not stop_event.is_set():
-                report = cycle()
+                try:
+                    report = cycle()
+                except Exception as exc:  # noqa: BLE001 - keep daemon alive for operator repair
+                    LOGGER.error(
+                        "Model monitoring cycle failed error_type=%s",
+                        type(exc).__name__,
+                    )
+                    stop_event.wait(args.poll_seconds)
+                    continue
                 LOGGER.info(
                     "Model monitoring cycle scanned=%s processed=%s duplicates=%s failed=%s alerts=%s",
                     report["scanned"],
