@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from iot_sensor_integrity.simulation.sensor_simulator import SENSOR_SPECS
-from .monitoring_records import normalize_monitoring_report
+from .monitoring_records import decode_monitoring_snapshot, normalize_monitoring_report
 from .outbox_records import decode_outbox_event, prepare_outbox_records
 from .online_stream_records import (
     OnlineStreamSequenceConflictError,
@@ -515,6 +515,32 @@ class SQLiteStore:
         with self.connect() as connection:
             row = connection.execute(query, params).fetchone()
         return int(row["count"])
+
+    def latest_monitoring_reports(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        """Return the latest persisted monitoring window for each model version."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        query = """
+            SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+                   anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
+                   psi_by_feature_json, alerts_json, labelled_metrics_json, created_at
+            FROM (
+                SELECT monitoring_id, model_name, model_version, observed_at, sample_count,
+                       anomaly_rate, latency_p50_ms, latency_p95_ms, missing_rates_json,
+                       psi_by_feature_json, alerts_json, labelled_metrics_json, created_at,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY model_name, model_version
+                           ORDER BY observed_at DESC, monitoring_id DESC
+                       ) AS row_number
+                FROM model_monitoring_snapshots
+            ) AS ranked
+            WHERE row_number = 1
+            ORDER BY observed_at DESC, model_name, model_version
+            LIMIT ?
+        """
+        with self.connect() as connection:
+            rows = connection.execute(query, (limit,)).fetchall()
+        return [decode_monitoring_snapshot(row) for row in rows]
 
     def save_online_monitor_state(
         self,
