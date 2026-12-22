@@ -366,6 +366,7 @@ def write_cross_domain_report_bundle(
         "transfer_axes": report.get("transfer_axes", []),
         "source": source,
         "target": target,
+        "dataset": report.get("dataset", {}),
         "sensor_mapping": report.get("sensor_mapping", {}),
         "time_basis": report.get("time_basis"),
         "ground_truth_used_for_fit_or_prediction": report.get(
