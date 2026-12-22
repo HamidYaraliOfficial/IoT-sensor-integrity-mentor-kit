@@ -1,8 +1,6 @@
 """Read-only dashboard model-monitoring history helpers."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 import pytest
 
 from dashboard.monitoring import load_monitoring_history, monitoring_history_frame
