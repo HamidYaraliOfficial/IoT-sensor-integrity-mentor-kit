@@ -54,7 +54,7 @@ def _fake_record(monkeypatch, content: bytes):
         captured["timeout"] = timeout
         return FakeResponse(content)
 
-    monkeypatch.setattr(piade_download, "urlopen", fake_urlopen)
+    monkeypatch.setattr(piade_download, "_open_https", fake_urlopen)
     return captured, expected_md5
 
 
@@ -97,7 +97,7 @@ def test_piade_download_discards_corrupt_transfer_and_keeps_existing_file(
     )
     monkeypatch.setattr(
         piade_download,
-        "urlopen",
+        "_open_https",
         lambda request, timeout: FakeResponse(payload),
     )
 
@@ -129,7 +129,7 @@ def test_piade_download_refuses_to_replace_unverified_existing_file(tmp_path, mo
     target.write_bytes(b"unverified-existing-file")
     monkeypatch.setattr(
         piade_download,
-        "urlopen",
+        "_open_https",
         lambda request, timeout: pytest.fail("download must not start"),
     )
     with pytest.raises(FileExistsError, match="does not match"):
@@ -188,3 +188,64 @@ def test_piade_download_cli_wires_selected_files_and_output_directory(
         "timeout": 10.0,
     }
     assert json.loads(capsys.readouterr().out)["status"] == "downloaded"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://zenodo.example.test/file.csv",
+        "file:///etc/passwd",
+        "ftp://zenodo.example.test/file.csv",
+        "https://user:password@zenodo.example.test/file.csv",
+    ],
+)
+def test_piade_downloader_rejects_non_https_or_credential_bearing_urls(
+    tmp_path, monkeypatch, url
+):
+    original = piade_download.PIADE_FILES["raw_data.csv"]
+    monkeypatch.setitem(
+        piade_download.PIADE_FILES,
+        "raw_data.csv",
+        {**original, "url": url},
+    )
+    with pytest.raises(ValueError, match="credential-free HTTPS"):
+        piade_download.download_piade_dataset(tmp_path, files=("raw_data.csv",))
+    assert not list(tmp_path.glob(".*.part"))
+
+
+def test_piade_redirect_handler_rejects_downgrade_and_non_https_targets():
+    from urllib.request import Request
+
+    handler = piade_download._HTTPSOnlyRedirectHandler()
+    request = Request("https://zenodo.org/records/7071747/files/raw_data.csv")
+    for destination in (
+        "http://zenodo.org/records/7071747/files/raw_data.csv",
+        "file:///etc/passwd",
+        "https://user:password@cdn.example.test/file.csv",
+    ):
+        with pytest.raises(ValueError, match="credential-free HTTPS"):
+            handler.redirect_request(
+                request,
+                object(),
+                302,
+                "Found",
+                {},
+                destination,
+            )
+
+
+def test_piade_redirect_handler_allows_https_target():
+    from urllib.request import Request
+
+    handler = piade_download._HTTPSOnlyRedirectHandler()
+    request = Request("https://zenodo.org/records/7071747/files/raw_data.csv")
+    redirected = handler.redirect_request(
+        request,
+        object(),
+        302,
+        "Found",
+        {},
+        "https://cdn.example.test/files/raw_data.csv",
+    )
+    assert redirected is not None
+    assert redirected.full_url == "https://cdn.example.test/files/raw_data.csv"
