@@ -285,9 +285,9 @@ def status_main(argv: list[str] | None = None) -> int:
         store = PostgresStore(postgres_url)
         postgres_health = store.health_check()
         client = redis.Redis.from_url(redis_url, decode_responses=True)
+        if not client.ping():
+            raise RuntimeError("Redis health check failed")
         queue = _create_queue(client)
-        if not queue.health_check():
-            raise RuntimeError("Redis Streams health check failed")
 
         outbox = {
             "pending": store.outbox_count("pending"),
@@ -310,8 +310,21 @@ def status_main(argv: list[str] | None = None) -> int:
             for name, actual in metrics.items()
             if thresholds[name] is not None and actual > thresholds[name]
         ]
+        group_exists = queue_status.get("consumer_group_exists")
+        if group_exists is False:
+            violations.append(
+                {
+                    "metric": "consumer_group_exists",
+                    "actual": False,
+                    "expected": True,
+                }
+            )
         has_thresholds = any(value is not None for value in thresholds.values())
-        status = "degraded" if violations else ("healthy" if has_thresholds else "connected")
+        status = (
+            "degraded"
+            if violations
+            else ("healthy" if has_thresholds else "connected")
+        )
 
         print(
             json.dumps(
