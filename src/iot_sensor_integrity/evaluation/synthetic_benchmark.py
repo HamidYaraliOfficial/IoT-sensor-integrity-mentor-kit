@@ -27,6 +27,7 @@ from iot_sensor_integrity.detection.advanced_detectors import (
 from iot_sensor_integrity.detection.statistical import detect_reference_zscore
 from iot_sensor_integrity.evaluation.event_metrics import event_metrics
 from iot_sensor_integrity.evaluation.metrics import point_metrics
+from iot_sensor_integrity.evaluation.artifacts import write_benchmark_bundle
 from iot_sensor_integrity.evaluation.statistical_analysis import (
     bootstrap_mean_confidence_interval,
     paired_bootstrap_comparison,
@@ -434,8 +435,19 @@ def run_synthetic_benchmark(
             "Point and event metrics are descriptive and must be interpreted with false-alarm rates and detection delay.",
         ],
     }
-    summary_path.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False),
-        encoding="utf-8",
+    return write_benchmark_bundle(
+        output,
+        summary,
+        summary_path,
+        {
+            "runs_csv": run_path,
+            "aggregates_csv": aggregate_path,
+            "pairwise_comparisons_csv": comparisons_path,
+        },
+        aggregates,
+        report_filename="benchmark_report.md",
+        manifest_filename="benchmark_manifest.json",
+        title="Synthetic IoT Sensor Integrity Benchmark",
+        group_columns=("level", "detector", "seed_count"),
+        metric_columns=("f1", "event_f1", "false_alarms_per_sensor_hour", "mean_detection_delay_seconds"),
     )
-    return summary
