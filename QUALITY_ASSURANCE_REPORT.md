@@ -2,14 +2,21 @@
 
 **Repository:** HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit  
 **شاخه:** main  
-**وضعیت نهایی ثبت‌شده:** ۲۱ دسامبر ۲۰۲۶ — آخرین Commit آزموده‌شده 6e7c4dc
+**آخرین پذیرش کد ثبت‌شده:** ۲۲ دسامبر ۲۰۲۶ — SHA آزموده‌شده `8b4e748f004f6306e81e4b77124bf6c2e76b67f4cfa7fa1b40df9cf8cd2532ce`؛ HEAD مستندات پس از آن جداگانه ثبت می‌شود.
 
 این گزارش وضعیت کد، آزمون‌ها و بسته انتشار را از هم جدا می‌کند. PASS فقط برای کنترل‌هایی ثبت شده که GitHub Actions یا Artifact قابل بازبینی آن را تأیید کرده‌اند. این گزارش پذیرش میدانی/HIL یا تأیید Production را ادعا نمی‌کند.
 
 ## ۱. آخرین آزمون‌های خودکار
 
+جدول زیر جدیدترین پذیرش کامل کد را از شواهد تاریخی تفکیک می‌کند. تست Python/OS و SBOM روی SHA کد `8b4e748f` اجرا شده‌اند؛ Commitهای بعدی `main` در این مرحله صرفاً مستندات QA/Acceptance/Progress را به‌روز کرده‌اند.
+
 | اجرا | Commit | کنترل | نتیجه |
 |---|---|---|---|
+| [Python CI #51106888606](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51106888606) | 8b4e748f | ۷ Job؛ Python 3.11 و 3.12 هرکدام ۴۸۲ passed و ۱۸ skipped؛ API/OIDC، PostgreSQL، TimescaleDB، MQTT، Redis و Ruff | **۷ از ۷ موفق؛ API ۶۲، PostgreSQL ۲۶، TimescaleDB ۱۵، MQTT ۲۳، Redis ۱۲** |
+| [Clean OS #51106888575](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51106888575) | 8b4e748f | Windows/Ubuntu × Python 3.11/3.12، نصب تمیز، CLI، تست‌های پذیرش و Ruff | **۴ از ۴ Runner موفق** |
+| [Gitleaks #51106888532](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51106888532) | 8b4e748f | اسکن تاریخچه کامل Git | **موفق** |
+| [Supply-chain #51106888483](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51106888483) | 8b4e748f | CycloneDX 1.6 و pip-audit | **موفق؛ ۷۲ مؤلفه، یک یافته خام Pillow 13.0.0، یک VEX محدود و صفر یافته تأییدنشده** |
+
 | [Python CI #51008674128](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674128) | 6e7c4dc | ۷ Job؛ ۳۵۳ passed و ۱۷ skipped در هر Python 3.11/3.12؛ API/DB/Redis/MQTT و Ruff | **۷ از ۷ موفق؛ API ۵۶، PostgreSQL ۲۲، TimescaleDB ۱۵، MQTT ۲۳، Redis ۳** |
 | [Clean OS #51008674178](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674178) | 6e7c4dc | Windows/Ubuntu × Python 3.11/3.12 | **۴ از ۴ موفق** |
 | [Gitleaks #51008674118](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51008674118) | 6e7c4dc | اسکن تاریخچه Git | **موفق؛ بدون یافته** |
@@ -61,6 +68,15 @@
 **گزارش فنی مبنا:** `docs/FINAL_PROJECT_REPORT_FA_V1.6.md`  
 **Commit کد/پیکربندی مبنای انتشار v1.6:** `5f62b78ccf9cf12c9c6cecb055e05783256f2a8c61a2ff4934a903cd419d515e`  
 **Commitهای انتشار ماشینی پس از آزمون کد:** `8eccdd9` (v1.3)، `fa36070` (v1.4) و `956b944` (v1.5)؛ این Commitها فقط باینری‌ها و Manifestهای بسته‌های مربوط را اضافه کردند و سورس/پیکربندی آزموده‌شده را تغییر ندادند.
+
+## ۱-الف. دامنهٔ جدید کد آزموده‌شده
+
+- Explainability: Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley با Reference سالم، Seed، efficiency residual، Monte Carlo SE و سقف workload؛ تست‌های additive, interaction, reproducibility، اعتبارسنجی ورودی و عدم Mutation در Python CI سبز شدند.
+- Dataset Card: Renderer با HTML/Markdown escaping، عنوان امن و Labelهای مطابق قرارداد تست اصلاح شد؛ وضعیت License بررسی‌نشده صریحاً `Unresolved` باقی می‌ماند.
+- Model Monitoring: CSV one-shot CLI، Query تاریخچه SQLite/PostgreSQL، Prometheus exporter و داشبورد محلی read-only در همان Python CI سبز هستند.
+- Dataset Registry: تست‌های رجیستری، Hash/Manifest، Metadata و Draft Dataset Card در همان Unit CI سبز هستند.
+
+**مرز:** CI نرم‌افزاریِ GitHub-hosted، صحت داده واقعی، مجوز حقوقی Dataset، مدل Holdout مستقل، Conditional SHAP، HIL/Gateway یا استقرار Production را اثبات نمی‌کند.
 
 ## ۲. کنترل کیفیت بسته فارسی نسخه ۱٫۶
 
