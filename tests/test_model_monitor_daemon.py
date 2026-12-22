@@ -230,6 +230,7 @@ def test_archive_rejects_bytes_changed_after_monitoring_and_returns_input_to_inb
     inbox.mkdir()
     source = inbox / "window.csv"
     source.write_text("value\\n1\\n", encoding="utf-8")
+    archive.mkdir()
     incorrect_digest = "0" * 64
 
     with pytest.raises(RuntimeError, match="changed while being archived"):
