@@ -200,6 +200,12 @@ def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsy
         def outbox_count(self, status):
             return {"pending": 3, "leased": 2, "published": 7}[status]
 
+        def outbox_oldest_age_seconds(self, status):
+            return {"pending": 12.5, "leased": 8.0}[status]
+
+        def outbox_expired_lease_count(self):
+            return 0
+
         def close(self):
             self.closed = True
 
@@ -258,6 +264,8 @@ def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsy
         [
             "--max-outbox-pending", "3",
             "--max-outbox-leased", "2",
+            "--max-outbox-oldest-age-seconds", "12.5",
+            "--max-outbox-expired-leases", "0",
             "--max-redis-pending", "4",
             "--max-dead-letter", "1",
         ]
@@ -265,7 +273,15 @@ def test_online_status_reports_backlog_and_closes_connections(monkeypatch, capsy
     report = json.loads(capsys.readouterr().out)
     assert result == 0
     assert report["status"] == "healthy"
-    assert report["outbox"] == {"pending": 3, "leased": 2, "published": 7, "total": 12}
+    assert report["outbox"] == {
+        "pending": 3,
+        "leased": 2,
+        "published": 7,
+        "oldest_pending_age_seconds": 12.5,
+        "oldest_leased_age_seconds": 8.0,
+        "expired_leases": 0,
+        "total": 12,
+    }
     assert report["redis_streams"]["pending_entries"] == 4
     assert report["thresholds_applied"] is True
     assert report["violations"] == []
@@ -291,6 +307,12 @@ def test_online_status_exits_nonzero_when_configured_threshold_is_exceeded(
 
         def outbox_count(self, status):
             return {"pending": 5, "leased": 0, "published": 0}[status]
+
+        def outbox_oldest_age_seconds(self, status):
+            return {"pending": 0.0, "leased": None}[status]
+
+        def outbox_expired_lease_count(self):
+            return 0
 
         def close(self):
             pass
@@ -399,3 +421,13 @@ def test_online_status_degrades_when_consumer_group_is_missing(monkeypatch, caps
     assert report["violations"] == [
         {"metric": "consumer_group_exists", "actual": False, "expected": True}
     ]
+
+
+def test_online_status_rejects_nonfinite_age_threshold(monkeypatch):
+    from iot_sensor_integrity.ingestion import redis_worker
+
+    monkeypatch.setenv("IOT_POSTGRES_URL", "postgresql://runtime/db")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://redis/db")
+    with pytest.raises(SystemExit) as error:
+        redis_worker.status_main(["--max-outbox-oldest-age-seconds", "nan"])
+    assert error.value.code == 2
