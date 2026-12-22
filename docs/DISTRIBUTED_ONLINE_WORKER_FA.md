@@ -232,9 +232,11 @@ Endpointهای HTTP:
 - `GET /healthz`: کد 200 بعد از جمع‌آوری موفق و کد 503 در صورت شکست آخرین جمع‌آوری.
 - سایر مسیرها: 404؛ نبود/نامعتبر بودن Bearer Token در حالت احراز‌شده: 401.
 
-متریک‌های اصلی شامل تعداد Outbox به تفکیک state، سن قدیمی‌ترین Pending/Leased، Lease منقضی، طول Stream، تعداد Pending، Consumer lag/count در صورت پشتیبانی Redis، تعداد DLQ و سقف طول صف هستند. `iot_online_exporter_scrape_success` شکست/موفقیت آخرین Poll را نشان می‌دهد و `iot_online_exporter_last_success_timestamp_seconds` زمان آخرین Poll موفق را نگه می‌دارد. شکست Poll باعث پاک‌شدن Snapshot سالم قبلی نمی‌شود، اما Scrape success به صفر و Health به 503 می‌رود تا داده قدیمی به‌عنوان داده تازه تفسیر نشود.
+متریک‌های اصلی شامل تعداد Outbox به تفکیک state، سن قدیمی‌ترین Pending/Leased، Lease منقضی، طول Stream، تعداد Pending، Consumer lag/count در صورت پشتیبانی Redis، تعداد DLQ و سقف طول صف هستند. علاوه بر آن، آخرین Snapshot پایدارشدهٔ هر `model_name@model_version` نیز صادر می‌شود: Sample Count، Anomaly Rate، p50/p95 Latency، Age Snapshot، Mean Missing Rate، Maximum PSI، تعداد Alert، Alert Count به تفکیک دسته‌های ثابت و معیارهای برچسب‌دار منتخب مانند Precision/Recall/F1 در صورت وجود Ground Truth. `iot_online_exporter_scrape_success` شکست/موفقیت آخرین Poll را نشان می‌دهد و `iot_online_exporter_last_success_timestamp_seconds` زمان آخرین Poll موفق را نگه می‌دارد. شکست Poll باعث پاک‌شدن Snapshot سالم قبلی نمی‌شود، اما Scrape success به صفر و Health به 503 می‌رود تا داده قدیمی به‌عنوان داده تازه تفسیر نشود.
 
 این Exporter Pushgateway، Alertmanager، SIEM، داشبورد آماده یا تنظیمات TLS را نصب/پیکربندی نمی‌کند. تعریف Rule، آستانه و Alert routing با SLO و سیاست سازمان انجام می‌شود.
+
+Exporter برای هر زوج مدل/نسخه فقط آخرین گزارش ذخیره‌شده را می‌خواند؛ اجرای دوبارهٔ ModelMonitor یا تولید Snapshot جدید بر عهدهٔ آن نیست. اگر Scheduler/Daemon هنوز اجرا نمی‌شود، Age آخرین Snapshot افزایش می‌یابد و Metricها فقط آخرین وضعیت ثبت‌شده را نشان می‌دهند. Feature Name و متن Alert خام به‌عنوان Label منتشر نمی‌شوند.
 
 ## ۱۱. پایش، ظرفیت و محدودیت Production
 
