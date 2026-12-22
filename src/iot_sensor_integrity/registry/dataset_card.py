@@ -77,6 +77,8 @@ def render_dataset_card(record: Mapping[str, Any]) -> str:
 
     dataset_id = _display(record["dataset_id"])
     version = _display(record["version"])
+    heading_dataset_id = _heading(record["dataset_id"])
+    heading_version = _heading(record["version"])
     license_value = metadata.get("license", "unknown")
     rights_verified = metadata.get("usage_rights_verified", False)
     if not isinstance(license_value, str):
