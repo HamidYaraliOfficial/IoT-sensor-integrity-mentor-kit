@@ -355,6 +355,35 @@ class SQLiteStore:
                 ).fetchone()
         return int(row["count"])
 
+    def outbox_oldest_age_seconds(self, status: str = "pending") -> float | None:
+        """Return the age of the oldest pending or leased outbox row."""
+        if status not in {"pending", "leased"}:
+            raise ValueError("status must be pending or leased")
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT MIN(created_at) AS created_at FROM online_event_outbox WHERE status = ?",
+                (status,),
+            ).fetchone()
+        created_at = row["created_at"] if row is not None else None
+        if not created_at:
+            return None
+        timestamp = datetime.fromisoformat(str(created_at))
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - timestamp.astimezone(timezone.utc)).total_seconds()
+        return max(0.0, float(age))
+
+    def outbox_expired_lease_count(self) -> int:
+        """Count leased outbox rows whose lease deadline has passed."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as connection:
+            row = connection.execute(
+                """SELECT COUNT(*) AS count FROM online_event_outbox
+                WHERE status = 'leased' AND lease_expires_at <= ?""",
+                (now,),
+            ).fetchone()
+        return int(row["count"])
+
     def prune_published_outbox(self, before: datetime) -> int:
         """Delete published outbox rows older than an explicit retention cutoff."""
         if not isinstance(before, datetime) or before.tzinfo is None:
