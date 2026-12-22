@@ -1631,3 +1631,26 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - [x] Clean OS #51063594931: چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق.
 - [x] Gitleaks #51063594859 موفق.
 - [ ] پذیرش Production هنوز شامل Redis HA/PKI/ACL/TLS، Backup/DR، مانیتورینگ backlog، retention عملیاتی، load/latency/failover و HIL/Gateway است.
+
+
+## فاز پایش عملیاتی Outbox و Redis Streams — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و Commit/Push روی main
+
+- [x] فرمان read-only با نام `iot-integrity-online-status` برای Snapshot JSON از Outbox، Redis Stream، Consumer Group، Pending entries، pending consumers، group lag و Dead-Letter.
+- [x] آستانه‌های اختیاری برای Outbox pending/leased، سن قدیمی‌ترین Pending، تعداد Leaseهای منقضی، Redis Pending و DLQ؛ Exit Code برابر ۲ در حالت degraded.
+- [x] وضعیت Stream یا Consumer Group ناموجود بدون ساخت Consumer Group، مصرف پیام، ACK یا حذف داده گزارش می‌شود.
+- [x] SQLiteStore و PostgresStore اکنون سن قدیمی‌ترین Outboxهای Pending/Leased و شمار Leaseهای منقضی را ارائه می‌کنند.
+- [x] تست‌های واحد برای thresholdها، Consumer Group ناموجود و سن/Lease؛ تست Integration واقعی Redis برای Pending/DLQ؛ تست Integration PostgreSQL برای سن و Lease منقضی اضافه شده‌اند.
+- [x] راهنمای `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` و README به‌روز شده‌اند.
+
+### شواهد در انتظار
+
+- Python CI run #51095376485 روی Commit کد/تست `a68c86ed91e8bca3c5ca5dbf0cf90b6f73fc9eced50f4b0b22476a1cc5022dd5` در زمان ثبت این Snapshot هنوز queued است؛ نتیجه PASS تا پایان Run ادعا نمی‌شود.
+- Clean OS acceptance #51095375960 و Gitleaks #51095375952 نیز برای همان SHA در صف هستند.
+
+### محدودیت‌ها و ادامه کار
+
+- ابزار فعلی Snapshot CLI است؛ Prometheus exporter، push gateway، ارسال اعلان یا SIEM integration پیاده‌سازی نشده است.
+- Thresholdها به‌صورت پیش‌فرض تحمیل نمی‌شوند؛ مقدار عملیاتی باید از SLO، نرخ ورود، ظرفیت و RTO استقرار تعیین شود.
+- Redis ACL/TLS/HA/Backup/DR، retention دفتر Replay و DLQ، load/failover واقعی، alert routing مرکزی و HIL/Gateway همچنان نیازمند محیط پذیرش هدف‌اند.
