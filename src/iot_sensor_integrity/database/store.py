@@ -50,6 +50,17 @@ class SQLiteStore:
         sql = schema_path.read_text(encoding="utf-8")
         with self.connect() as connection:
             connection.executescript(sql)
+            monitoring_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(model_monitoring_snapshots)"
+                ).fetchall()
+            }
+            if "model_artifact_sha256" not in monitoring_columns:
+                connection.execute(
+                    "ALTER TABLE model_monitoring_snapshots "
+                    "ADD COLUMN model_artifact_sha256 TEXT"
+                )
 
     def health_check(self) -> dict[str, Any]:
         with self.connect() as connection:
