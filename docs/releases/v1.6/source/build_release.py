@@ -27,21 +27,21 @@ VERSION = "1.6"
 TODAY = "۲۰ دسامبر ۲۰۲۶"
 FONT = "Noto Sans Arabic"
 FONT_LATIN = "DejaVu Sans"
-NAVY = "10243A"
-NAVY2 = "193653"
-BLUE = "2563EB"
-CYAN = "10B7A5"
-AMBER = "F2A900"
-RED = "D84A5B"
-GREEN = "169B72"
-INK = "1E2B3A"
-SLATE = "64748B"
-MUTED = "8A98A9"
-PAPER = "F4F7FB"
-PALE_BLUE = "EAF1FF"
-PALE_CYAN = "E5F7F5"
-PALE_AMBER = "FFF5DF"
-PALE_RED = "FDECEF"
+NAVY = "102B46"
+NAVY2 = "183E5C"
+BLUE = "2457A6"
+CYAN = "087F8C"
+AMBER = "C58A21"
+RED = "B94A56"
+GREEN = "287A62"
+INK = "1B2B3A"
+SLATE = "53677B"
+MUTED = "718397"
+PAPER = "F6F8FB"
+PALE_BLUE = "EAF1F8"
+PALE_CYAN = "E8F4F3"
+PALE_AMBER = "FBF3E4"
+PALE_RED = "F9ECEE"
 WHITE = "FFFFFF"
 
 MODULES = [
@@ -194,20 +194,20 @@ def init_doc(title, subtitle=""):
     section = d.sections[0]
     section.page_width = Cm(21)
     section.page_height = Cm(29.7)
-    section.left_margin = Cm(1.85)
-    section.right_margin = Cm(1.85)
-    section.top_margin = Cm(1.85)
-    section.bottom_margin = Cm(1.75)
+    section.left_margin = Cm(2.15)
+    section.right_margin = Cm(2.15)
+    section.top_margin = Cm(2.05)
+    section.bottom_margin = Cm(2.0)
     normal = d.styles["Normal"]
     normal.font.name = FONT
-    normal.font.size = Pt(12)
+    normal.font.size = Pt(12.4)
     normal.font.color.rgb = RGBColor.from_string(INK)
-    normal.paragraph_format.space_after = Pt(7)
-    normal.paragraph_format.line_spacing = 1.22
+    normal.paragraph_format.space_after = Pt(8)
+    normal.paragraph_format.line_spacing = 1.32
     normal.paragraph_format.widow_control = True
     for name,size,color in [
-        ("Normal",12,INK),("Title",30,NAVY),("Heading 1",20,NAVY),
-        ("Heading 2",15,BLUE),("Heading 3",13,CYAN)
+        ("Normal",12.4,INK),("Title",31,NAVY),("Heading 1",21,NAVY),
+        ("Heading 2",16,BLUE),("Heading 3",13.5,CYAN)
     ]:
         style = d.styles[name]
         style.font.name = FONT
@@ -226,26 +226,33 @@ def init_doc(title, subtitle=""):
         _set_style_rtl(style)
     h = section.header.paragraphs[0]
     set_rtl_paragraph(h)
-    r = h.add_run("مجموعه آموزشی و پژوهشی یکپارچگی داده حسگرهای IoT  |  نسخه " + VERSION)
-    set_run_font(r,9,False,SLATE)
+    h.paragraph_format.space_after = Pt(5)
+    r = h.add_run("راهنمای تخصصی یکپارچگی داده حسگرهای اینترنت اشیا  |  نسخه " + VERSION)
+    set_run_font(r,9.2,True,BLUE)
+    pPr = h._p.get_or_add_pPr()
+    pBdr = pPr.find(qn("w:pBdr"))
+    if pBdr is None:
+        pBdr = OxmlElement("w:pBdr"); pPr.append(pBdr)
+    bottom = OxmlElement("w:bottom"); bottom.set(qn("w:val"),"single"); bottom.set(qn("w:sz"),"8"); bottom.set(qn("w:space"),"5"); bottom.set(qn("w:color"),"D8E3ED"); pBdr.append(bottom)
     f = section.footer.paragraphs[0]
     set_rtl_paragraph(f)
-    r = f.add_run("تهیه و تدوین: حمید یارعلی  •  سند آموزشی و قابل توسعه  •  صفحه ")
+    f.paragraph_format.space_before = Pt(5)
+    r = f.add_run("حمید یارعلی  •  مجموعه آموزشی و پژوهشی  •  صفحه ")
     set_run_font(r,9,False,SLATE)
     add_page_field(f)
     return d
 
 def add_p(d, text, size=11.5, color=INK, bold=False, style=None, align=WD_ALIGN_PARAGRAPH.RIGHT, after=6):
-    p=d.add_paragraph(style=style) if style else d.add_paragraph(); set_rtl_paragraph(p,align); p.paragraph_format.space_after=Pt(after); p.paragraph_format.line_spacing=1.18
+    p=d.add_paragraph(style=style) if style else d.add_paragraph(); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT); p.paragraph_format.space_after=Pt(after); p.paragraph_format.line_spacing=1.32; p.paragraph_format.widow_control=True
     r=p.add_run(text); set_run_font(r,size,bold,color); return p
 
 def add_heading(d,text,level=1):
-    p=d.add_paragraph(style=f'Heading {level}'); set_rtl_paragraph(p); r=p.add_run(text); set_run_font(r,{1:19,2:14,3:12}[level],True,{1:NAVY,2:BLUE,3:CYAN}[level]); return p
+    p=d.add_paragraph(style=f'Heading {level}'); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT); p.paragraph_format.keep_with_next=True; p.paragraph_format.space_before=Pt({1:20,2:15,3:10}[level]); p.paragraph_format.space_after=Pt(8); r=p.add_run(text); set_run_font(r,{1:20.5,2:15.5,3:13}[level],True,{1:NAVY,2:BLUE,3:CYAN}[level]); return p
 
 def add_callout(d, label, body, fill=PALE_BLUE, accent=BLUE):
     t=d.add_table(rows=1,cols=1); t.alignment=WD_TABLE_ALIGNMENT.CENTER; t.autofit=False; t.columns[0].width=Cm(17.2); set_table_direction(t)
     c=t.cell(0,0); set_cell_margins(c,top=130,start=160,bottom=130,end=160); set_cell_shading(c,fill); set_cell_border(c,accent,"10"); c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
-    p=c.paragraphs[0]; set_rtl_paragraph(p); p.paragraph_format.space_before=Pt(5); p.paragraph_format.space_after=Pt(5)
+    p=c.paragraphs[0]; set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT); p.paragraph_format.space_before=Pt(7); p.paragraph_format.space_after=Pt(7); p.paragraph_format.line_spacing=1.25
     r=p.add_run(label+' | '); set_run_font(r,11.5,True,accent); r=p.add_run(body); set_run_font(r,11.2,False,INK)
     d.add_paragraph().paragraph_format.space_after=Pt(1)
     return t
@@ -308,30 +315,30 @@ def remove_trailing_empty_body_paragraphs(document):
 
 
 def add_figure(d, image_path, caption, width_cm=16.8):
-    p=d.add_paragraph(); p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before=Pt(5); p.paragraph_format.space_after=Pt(2)
+    p=d.add_paragraph(); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT)
+    p.paragraph_format.space_before=Pt(8); p.paragraph_format.space_after=Pt(3)
     p.add_run().add_picture(str(image_path), width=Cm(width_cm))
-    cap=d.add_paragraph(); set_rtl_paragraph(cap, WD_ALIGN_PARAGRAPH.CENTER)
-    cap.paragraph_format.space_after=Pt(9)
+    cap=d.add_paragraph(); set_rtl_paragraph(cap, WD_ALIGN_PARAGRAPH.RIGHT)
+    cap.paragraph_format.space_after=Pt(12); cap.paragraph_format.keep_with_next=False
     r=cap.add_run(caption); set_run_font(r,9,False,SLATE)
 
 def cover(d, title, subtitle, kind):
     cover_img=Path(__file__).resolve().parent/"visuals"/"illustrated_iot_cover_16x9.png"
-    p=d.add_paragraph(); p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before=Pt(0); p.paragraph_format.space_after=Pt(0)
-    if cover_img.exists(): p.add_run().add_picture(str(cover_img), width=Cm(17.2))
+    p=d.add_paragraph(); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT)
+    p.paragraph_format.space_before=Pt(0); p.paragraph_format.space_after=Pt(8)
+    if cover_img.exists(): p.add_run().add_picture(str(cover_img), width=Cm(16.7))
     t=d.add_table(rows=1,cols=1); t.alignment=WD_TABLE_ALIGNMENT.CENTER; t.autofit=False; t.columns[0].width=Cm(17.2); set_table_direction(t)
-    c=t.cell(0,0); set_cell_shading(c,NAVY); set_cell_border(c,NAVY,"14")
+    c=t.cell(0,0); set_cell_shading(c,NAVY); set_cell_border(c,CYAN,"16"); set_cell_margins(c,top=220,start=260,bottom=220,end=260)
     p=c.paragraphs[0]; set_rtl_paragraph(p); p.paragraph_format.space_before=Pt(12); p.paragraph_format.space_after=Pt(8)
     r=p.add_run(kind); set_run_font(r,10,True,"72E4D7")
     p=c.add_paragraph(); set_rtl_paragraph(p); p.paragraph_format.space_after=Pt(9)
-    r=p.add_run(title); set_run_font(r,23,True,WHITE)
+    r=p.add_run(title); set_run_font(r,25,True,WHITE)
     p=c.add_paragraph(); set_rtl_paragraph(p); p.paragraph_format.space_after=Pt(12)
     r=p.add_run(subtitle); set_run_font(r,13,False,"D5E4F0")
-    p=d.add_paragraph(); set_rtl_paragraph(p); p.paragraph_format.space_before=Pt(11); p.paragraph_format.space_after=Pt(4)
+    p=d.add_paragraph(); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT); p.paragraph_format.space_before=Pt(14); p.paragraph_format.space_after=Pt(5)
     r=p.add_run('تهیه‌کننده و مدرس اصلی: حمید یارعلی  |  نسخه '+VERSION+'  |  '+TODAY); set_run_font(r,10,True,NAVY)
-    p=d.add_paragraph(); set_rtl_paragraph(p); p.paragraph_format.space_after=Pt(0)
-    r=p.add_run('Intelligent Detection of IoT Sensor Data Tampering and Forgery'); set_run_font(r,9,False,SLATE,FONT_LATIN)
+    p=d.add_paragraph(); set_rtl_paragraph(p,WD_ALIGN_PARAGRAPH.RIGHT); p.paragraph_format.space_after=Pt(0)
+    r=p.add_run('کشف هوشمند دستکاری و جعل داده‌های حسگر اینترنت اشیا'); set_run_font(r,10,True,SLATE)
     d.add_page_break()
 
 # ---------------- Main handbook ----------------
@@ -555,10 +562,14 @@ def _set_pptx_run_font(run, font):
     rPr.set("lang", "fa-IR" if font == FONT else "en-US")
 
 
-def add_text(slide,text,x,y,w,h,size=18,color=INK,bold=False,align=PP_ALIGN.RIGHT,font=FONT,margin=0.07):
+def add_text(slide,text,x,y,w,h,size=18,color=INK,bold=False,align=PP_ALIGN.RIGHT,font=FONT,margin=0.10):
     sh=slide.shapes.add_textbox(PInches(x),PInches(y),PInches(w),PInches(h)); tf=sh.text_frame; tf.clear(); tf.word_wrap=True
     tf.margin_left=PInches(margin); tf.margin_right=PInches(margin); tf.margin_top=PInches(margin); tf.margin_bottom=PInches(margin); tf.vertical_anchor=MSO_ANCHOR.MIDDLE
-    p=tf.paragraphs[0]; rtl_ppt(p,align,bool(re.search(r"[\u0600-\u06FF]",str(text)))); p.space_after=PPt(2)
+    has_persian=bool(re.search(r"[\u0600-\u06FF]",str(text)))
+    if has_persian:
+        align=PP_ALIGN.RIGHT
+        if font == FONT_LATIN: font=FONT
+    p=tf.paragraphs[0]; rtl_ppt(p,align,has_persian); p.space_after=PPt(3)
     r=p.add_run(); r.text=text; _set_pptx_run_font(r,font); r.font.size=PPt(size); r.font.bold=bold; r.font.color.rgb=rgb(color)
     return sh
 
@@ -582,21 +593,23 @@ def add_card(slide,x,y,w,h,title,body,accent=BLUE,fill=WHITE,title_size=17,body_
     add_text(slide,title,x+0.18,y+0.12,w-0.42,0.38,title_size,NAVY,True)
     add_text(slide,body,x+0.18,y+0.55,w-0.42,h-0.64,body_size,SLATE,False)
 
-def setup_slide(prs, dark=False, section="IoT SENSOR INTEGRITY"):
+def setup_slide(prs, dark=False, section="راهنمای تخصصی"):
     s=prs.slides.add_slide(prs.slide_layouts[6]); bg=s.background.fill; bg.solid(); bg.fore_color.rgb=rgb(NAVY if dark else PAPER)
     if not dark:
-        add_rect(s,0,0,13.333,0.075,BLUE,BLUE,False,0)
-        add_text(s,section,0.45,0.12,4.0,0.28,9,SLATE,True,PP_ALIGN.LEFT)
+        add_rect(s,0,0,13.333,0.075,CYAN,CYAN,False,0)
+        section_map={"IoT SENSOR INTEGRITY":"یکپارچگی داده حسگرهای اینترنت اشیا","LEARNING OUTCOMES":"اهداف یادگیری","TECHNICAL FOUNDATIONS":"مبانی فنی","METHOD AND EVIDENCE":"روش اجرا و شواهد","PRACTICAL LAB":"آزمایشگاه عملی","ASSESSMENT AND TAKEAWAYS":"ارزیابی و جمع‌بندی"}
+        label=section_map.get(section,section if re.search(r"[\u0600-\u06FF]",section) else "راهنمای تخصصی")
+        add_text(s,label,8.45,0.12,4.35,0.30,9.5,SLATE,True,PP_ALIGN.RIGHT)
     return s
 
 def slide_title(s,title,subtitle=None,dark=False):
-    add_text(s,title,0.55,0.48,12.2,0.7,25,WHITE if dark else NAVY,True)
-    add_line(s,0.6,1.28,12.72,1.28,CYAN if dark else "D6E0EA",2)
-    if subtitle: add_text(s,subtitle,0.65,1.38,12.0,0.46,12, "D1E2F0" if dark else SLATE,False)
+    add_text(s,title,0.72,0.43,11.95,0.78,25,WHITE if dark else NAVY,True,PP_ALIGN.RIGHT)
+    add_line(s,0.72,1.30,12.62,1.30,CYAN if dark else "D6E0EA",2)
+    if subtitle: add_text(s,subtitle,0.78,1.39,11.8,0.48,12.5, "D1E2F0" if dark else SLATE,False,PP_ALIGN.RIGHT)
 
 def footer(s,n,dark=False):
     col="B9C9D8" if dark else MUTED
-    add_text(s,"کشف هوشمند دستکاری داده حسگر IoT",0.45,7.12,5.7,0.18,8,col,False,PP_ALIGN.LEFT)
+    add_text(s,"کشف هوشمند دستکاری و جعل داده حسگرهای اینترنت اشیا",6.75,7.10,5.9,0.20,8.2,col,False,PP_ALIGN.RIGHT)
     add_text(s,f"{n:02}",12.3,7.1,0.55,0.2,8,col,True,PP_ALIGN.RIGHT)
 
 def add_bullet_panel(s,x,y,w,h,title,bullets,accent=BLUE,fill=WHITE):
@@ -807,9 +820,9 @@ def make_main_deck(out):
 def make_module_deck(out):
     p=Presentation(); p.slide_width=PInches(13.333); p.slide_height=PInches(7.5)
     s=setup_slide(p,True); add_rect(s,.65,.65,.1,6.0,CYAN,CYAN,False,0)
-    add_text(s,"نقشه یادگیری و اجرای پروژه",1.05,1.0,6,.45,16,"A8E8E1",True)
-    add_text(s,"۱۹ ماژول برای طراحی،\nپیاده‌سازی و دفاع علمی",1.05,1.8,9.9,1.5,32,WHITE,True)
-    add_text(s,"از مبانی IoT و مدل تهدید تا آزمایش، ارزیابی و نوآوری",1.1,3.65,9.7,.5,16,"C7D6E5",False)
+    add_text(s,"نقشه یادگیری و اجرای پروژه",6.7,1.0,5.5,.45,16,"A8E8E1",True,PP_ALIGN.RIGHT)
+    add_text(s,"۱۹ ماژول برای طراحی،\nپیاده‌سازی و دفاع علمی",3.0,1.8,9.2,1.5,32,WHITE,True,PP_ALIGN.RIGHT)
+    add_text(s,"از مبانی اینترنت اشیا و مدل تهدید تا آزمایش، ارزیابی و نوآوری",3.0,3.65,9.2,.5,16,"C7D6E5",False,PP_ALIGN.RIGHT)
     groups=[("صورت‌بندی و امنیت","ماژول ۰۰ تا ۰۳",BLUE),("داده و تشخیص","ماژول ۰۴ تا ۱۰",CYAN),("زیرساخت و ارزیابی","ماژول ۱۱ تا ۱۵",AMBER),("پروژه و پژوهش","ماژول ۱۶ تا ۱۸",GREEN)]
     for i,(a,b,c) in enumerate(groups):
         x=1.1+i*3.0; add_card(s,x,5.15,2.55,1.0,a,b,c,NAVY2,13,11)
@@ -843,12 +856,12 @@ def build_individual_module_decks(out):
         s=setup_slide(prs,True,section="IOT SENSOR INTEGRITY")
         hero=Path(__file__).resolve().parent/"visuals"/"illustrated_iot_cover_16x9.png"
         if hero.exists(): s.shapes.add_picture(str(hero),0,0,width=PInches(13.333),height=PInches(7.5))
-        add_rect(s,0,0,8.2,7.5,NAVY,NAVY,False,0)
-        add_text(s,f"ماژول {mid:02d} | مسیر آموزشی پروژه",.9,.85,7.0,.38,14,"72E4D7",True)
-        add_text(s,title,.9,1.65,7.0,1.25,28,WHITE,True)
-        add_text(s,obj,.95,3.2,6.6,1.1,15,"D4E1EC",False)
-        add_text(s,f"خروجی جلسه: {deliverable}",.95,5.55,6.8,.7,12,"A8E8E1",True)
-        add_text(s,"حمید یارعلی  |  نسخه ۱٫۶",.95,6.55,5,.25,9,"C7D6E5",False); footer(s,1,True)
+        add_rect(s,5.13,0,8.2,7.5,NAVY,NAVY,False,0)
+        add_text(s,f"ماژول {mid:02d} | مسیر آموزشی پروژه",5.55,.85,7.0,.38,14,"72E4D7",True,PP_ALIGN.RIGHT)
+        add_text(s,title,5.55,1.65,7.0,1.25,28,WHITE,True,PP_ALIGN.RIGHT)
+        add_text(s,obj,5.58,3.2,6.6,1.1,15,"D4E1EC",False,PP_ALIGN.RIGHT)
+        add_text(s,f"خروجی جلسه: {deliverable}",5.55,5.55,6.8,.7,12,"A8E8E1",True,PP_ALIGN.RIGHT)
+        add_text(s,"تهیه و تدوین: حمید یارعلی  |  نسخه ۱٫۶",7.45,6.55,5.0,.25,9,"C7D6E5",False,PP_ALIGN.RIGHT); footer(s,1,True)
         set_slide_notes(s,f"آغاز جلسه: مسئله را با این پرسش مطرح کنید: {obj}\nدر پایان این ماژول، خروجی زیر باید تحویل شود: {deliverable}")
 
         # Slide 2 — learning outcomes and vocabulary
