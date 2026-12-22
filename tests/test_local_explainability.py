@@ -51,7 +51,7 @@ def test_local_ablation_supports_classifier_probability_wrapper_and_dataframe_ro
         (pd.DataFrame({"x": [1, 2]}), pd.DataFrame({"x": [1], "y": [2]}), lambda x: [1], ValueError, "exactly match"),
         (pd.DataFrame({"x": [np.nan, np.inf]}), pd.Series({"x": 2}), lambda x: [1], ValueError, "no finite"),
         (pd.DataFrame({"x": [1, 2]}), pd.Series({"x": np.nan}), lambda x: [1], ValueError, "finite and numeric"),
-        (pd.DataFrame({"x": [1, 2]}), pd.DataFrame({"x": [1], "x": [2]}), lambda x: [1], ValueError, "unique"),
+        (pd.DataFrame({"x": [1, 2]}), pd.DataFrame([[1, 2]], columns=["x", "x"]), lambda x: [1], ValueError, "unique"),
     ],
 )
 def test_local_ablation_rejects_invalid_inputs(reference, instance, predictor, error, message):
