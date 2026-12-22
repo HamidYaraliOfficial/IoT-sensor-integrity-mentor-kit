@@ -16,7 +16,6 @@ import signal
 import sys
 import tempfile
 import threading
-import time
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
@@ -480,7 +479,15 @@ def main(argv: list[str] | None = None) -> int:
             LOGGER.info("Model monitoring daemon stopped")
             return 0
     except Timeout:
-        LOGGER.error("Another model monitoring daemon holds the lock")
+        message = "Another model monitoring daemon holds the lock"
+        LOGGER.error(message)
+        print(
+            json.dumps(
+                {"status": "error", "error_type": "LockUnavailable", "message": message},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
         return 1
     finally:
         for signum, handler in previous_handlers.items():
