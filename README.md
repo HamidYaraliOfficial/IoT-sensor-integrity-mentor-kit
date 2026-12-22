@@ -378,7 +378,7 @@ streamlit run dashboard/app.py
 
 ## توضیح‌پذیری مدل
 
-- [راهنمای فارسی توضیح‌پذیری مدل](docs/EXPLAINABILITY_FA.md): Permutation Feature Importance سراسری/درون‌حسگر و توضیح محلی با Feature Ablation نسبت به Reference سالم.
+- [راهنمای فارسی توضیح‌پذیری مدل](docs/EXPLAINABILITY_FA.md): Permutation Feature Importance سراسری/درون‌حسگر، Feature Ablation محلی و تقریب Interventional Monte Carlo Shapley نسبت به Reference سالم؛ روش Shapley ارائه‌شده Conditional/causal نیست و محدودیت داده‌های هم‌بسته را صریح ثبت می‌کند.
 - [پیاده‌سازی و آزمون‌ها](src/iot_sensor_integrity/explainability/)
 
 
