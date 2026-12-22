@@ -459,7 +459,7 @@ def write_point_evaluation_bundle(
         f"- Input SHA-256: {input_metadata['sha256']}",
         f"- Input size (bytes): {input_metadata['size_bytes']}",
         f"- Sensor ID: {sensor_id}",
-        f"- Detector: robust_zscore",
+        "- Detector: robust_zscore",
         f"- Threshold: {_display(threshold)}",
         f"- Total CSV rows: {total_rows}",
         f"- Rows selected for sensor: {sensor_rows}",
