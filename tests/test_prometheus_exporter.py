@@ -274,7 +274,7 @@ def test_prometheus_render_exports_model_health_without_feature_labels() -> None
     snapshot = _snapshot()
     snapshot["model_monitoring_reports"] = [
         {
-            "model_name": 'sensor"detector\\nalpha',
+            "model_name": 'sensor"detector\nalpha',
             "model_version": "v1.2.0",
             "observed_at": "2026-12-22T12:00:00+00:00",
             "sample_count": 250,
