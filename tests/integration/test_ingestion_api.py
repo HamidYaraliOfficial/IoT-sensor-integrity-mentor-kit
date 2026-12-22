@@ -530,3 +530,116 @@ def test_sqlite_measurement_and_audit_insert_share_one_transaction(tmp_path) -> 
 
     assert response.status_code == 503
     assert store.measurement_count() == 0
+
+
+def test_online_stream_consumer_is_wired_into_authenticated_http_ingestion(tmp_path):
+    import numpy as np
+
+    from iot_sensor_integrity.database import SQLiteStore
+    from iot_sensor_integrity.detection.online import OnlineDetectorConfig
+    from iot_sensor_integrity.ingestion.online_stream import (
+        BoundedOnlineStreamConsumer,
+        OnlineStreamProcessor,
+    )
+
+    store = SQLiteStore(tmp_path / "api-online-stream.sqlite3")
+    store.initialize()
+    processor = OnlineStreamProcessor(
+        store,
+        config=OnlineDetectorConfig(min_reference_samples=10, min_votes=1),
+    )
+    processor.register_device(
+        DEVICE_ID,
+        {"temperature-01": np.linspace(20.0, 21.0, 30)},
+        initial_sequence=16,
+    )
+    consumer = BoundedOnlineStreamConsumer(processor, max_queue_size=8)
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_consumer=consumer,
+    )
+    try:
+        with TestClient(app) as client:
+            first = make_request(client, valid_payload(), nonce="online-stream-first")
+            second = make_request(client, valid_payload(), nonce="online-stream-redelivery")
+
+        assert first.status_code == 201
+        assert second.status_code == 201
+        first_outcome = first.json()["online_detections"][0]
+        second_outcome = second.json()["online_detections"][0]
+        assert first_outcome["status"] == "processed"
+        assert second_outcome["status"] == "duplicate"
+        assert first_outcome["detection"] == second_outcome["detection"]
+        assert store.measurement_count("temperature-01") == 2
+    finally:
+        consumer.close()
+        store.close()
+
+
+def test_online_http_ingestion_returns_retryable_status_for_sequence_gap(tmp_path):
+    import numpy as np
+
+    from iot_sensor_integrity.database import SQLiteStore
+    from iot_sensor_integrity.detection.online import OnlineDetectorConfig
+    from iot_sensor_integrity.ingestion.online_stream import (
+        BoundedOnlineStreamConsumer,
+        OnlineStreamProcessor,
+    )
+
+    store = SQLiteStore(tmp_path / "api-online-gap.sqlite3")
+    store.initialize()
+    processor = OnlineStreamProcessor(
+        store,
+        config=OnlineDetectorConfig(min_reference_samples=10, min_votes=1),
+    )
+    processor.register_device(
+        DEVICE_ID,
+        {"temperature-01": np.linspace(20.0, 21.0, 30)},
+        initial_sequence=16,
+    )
+    consumer = BoundedOnlineStreamConsumer(processor, max_queue_size=4)
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_consumer=consumer,
+    )
+    try:
+        with TestClient(app) as client:
+            response = make_request(
+                client,
+                valid_payload(sequence_number=18, source_record_id="temperature-01:18"),
+                nonce="online-stream-gap",
+            )
+        assert response.status_code == 425
+        assert response.json()["detail"]["expected_sequence"] == 17
+        assert store.measurement_count("temperature-01") == 0
+    finally:
+        consumer.close()
+        store.close()
+
+
+def test_online_http_ingestion_exposes_queue_backpressure_as_retryable_429():
+    from iot_sensor_integrity.ingestion.online_stream import OnlineStreamBackpressureError
+
+    class FullConsumer:
+        def submit(self, _event):
+            raise OnlineStreamBackpressureError("queue saturated")
+
+    store = FakeMeasurementStore()
+    app = create_app(
+        key_store=DeviceKeyStore({DEVICE_ID: {KEY_ID: SECRET.decode("utf-8")}}),
+        replay_guard=MemoryReplayGuard(ttl_seconds=600),
+        store=store,
+        settings=AuthSettings(max_clock_skew_seconds=300, nonce_ttl_seconds=600),
+        online_consumer=FullConsumer(),
+    )
+    with TestClient(app) as client:
+        response = make_request(client, valid_payload(), nonce="online-stream-backpressure")
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "1"
+    assert store.batches == []
