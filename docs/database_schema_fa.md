@@ -103,6 +103,20 @@ print(store.detection_count())
 **محدوده:** PostgreSQL 16، Alembic Baseline و Revision افزایشی 0002، تست Upgrade/Downgrade، تفکیک نقش Migration/Runtime، Backup/Verify/Restore و تبدیل اختیاری TimescaleDB Hypertable در CI پوشش داده شده‌اند. Revisionهای دامنه‌ای آینده، backup encryption/Off-site، PITR/DR، load/throughput benchmark و سیاست‌های Compression/Retention/Continuous Aggregate هنوز تکمیل نشده‌اند.
 ## ۴. ذخیره تاریخچه پایش مدل
 
+### شناسه Artifact مدل در Snapshot
+
+ستون `model_artifact_sha256` به جدول پایش اضافه شده است. اگر مدل از Registry محلی خوانده شود، پیش از هر اجرای پایش ابتدا metadata نسخه خوانده و سپس فایل مدل Verify می‌شود؛ در صورت موفقیت، همان SHA در گزارش و Snapshot ذخیره می‌شود. اگر نسخه وجود نداشته یا فایل دستکاری شده باشد، پایش Fail-Closed است و هیچ Snapshot جدیدی ثبت نمی‌شود.
+
+~~~sql
+SELECT model_name, model_version, model_artifact_sha256, observed_at
+FROM model_monitoring_snapshots
+ORDER BY observed_at DESC;
+~~~
+
+برای دیتابیس‌های Alembic-managed:
+`alembic upgrade head` باید با Migration Owner اجرا شود تا Revision `0006_model_artifact_digest` اعمال شود. Snapshotهای پیش از این Migration، مقدار `NULL` دارند و حذف یا بازنویسی نمی‌شوند.
+
+
 خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
 
 ```python
@@ -117,7 +131,7 @@ history_count = store.monitoring_count("sensor-detector", "1.0.0")
 print({"monitoring_id": monitoring_id, "history_count": history_count})
 ```
 
-جدول `model_monitoring_snapshots`، نام/نسخه مدل، زمان UTC، sample count، anomaly rate، latency p50/p95، نرخ Missing هر ویژگی، PSI هر ویژگی، alerts و labelled metrics اختیاری را ذخیره می‌کند. JSON و مقادیر عددی پیش از Insert اعتبارسنجی می‌شوند؛ ثبت هر گزارش پارامتری و تراکنشی است.
+جدول `model_monitoring_snapshots`، نام/نسخه مدل، زمان UTC، sample count، anomaly rate، latency p50/p95، نرخ Missing هر ویژگی، PSI هر ویژگی، alerts و labelled metrics اختیاری را ذخیره می‌کند. JSON و مقادیر عددی پیش از Insert اعتبارسنجی می‌شوند؛ ثبت هر گزارش پارامتری و تراکنشی است. ستون nullable `model_artifact_sha256` نیز SHA-256 فایل مدل Verify‌شده از `ModelArtifactRegistry` را ذخیره می‌کند؛ این مقدار از گزارش `ModelMonitor` می‌آید و در CLI/Daemon با `--model-registry-dir` فعال می‌شود. بدون Registry مقدار آن `NULL` می‌ماند. Migration افزایشی `0006_model_artifact_digest` این ستون را بدون حذف Snapshotهای قبلی به دیتابیس‌های موجود اضافه می‌کند؛ برای SQLite قدیمی، `SQLiteStore.initialize()` نیز آن را به‌صورت additive اعمال می‌کند. این SHA اتصال گزارش به بایت‌های مدل را می‌دهد، نه امضای دیجیتال یا اثبات منشأ مستقل.
 
 **محدوده:** ذخیره Snapshot و شمارش تاریخچه در SQLite و PostgreSQL پیاده شده است؛ Scheduler، retention policy، تجمیع بازه‌ای، Alert Routing و اتصال Prometheus/OpenTelemetry هنوز باقی‌اند.
 
