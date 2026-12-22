@@ -60,6 +60,7 @@ class ModelMonitoringReport:
     psi_by_feature: Mapping[str, float | None]
     alerts: tuple[str, ...]
     labelled_metrics: Mapping[str, float | int] | None = None
+    model_artifact_sha256: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return JSON-compatible report data."""
@@ -185,13 +186,25 @@ class ModelMonitor:
         self._fitted = True
         return self
 
-    def _verify_registered_artifact(self) -> None:
-        if self.registry is not None and not self.registry.verify(
-            self.model_name, self.model_version
-        ):
+    def _verify_registered_artifact(self) -> str | None:
+        """Verify the registered bytes and return their immutable SHA-256 digest."""
+        if self.registry is None:
+            return None
+        record = self.registry.get(self.model_name, self.model_version)
+        if not self.registry.verify(self.model_name, self.model_version):
             raise RuntimeError(
                 f"registered artifact {self.model_name}@{self.model_version} failed verification"
             )
+        digest = record.get("sha256")
+        if (
+            not isinstance(digest, str)
+            or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+        ):
+            raise RuntimeError(
+                f"registered artifact {self.model_name}@{self.model_version} has invalid metadata"
+            )
+        return digest
 
     def evaluate(
         self,
@@ -205,7 +218,7 @@ class ModelMonitor:
         """Evaluate drift, missingness, alert rate, latency and optional labelled quality."""
         if not self._fitted:
             raise RuntimeError("fit_reference(reference_features) must be called first")
-        self._verify_registered_artifact()
+        model_artifact_sha256 = self._verify_registered_artifact()
         if not isinstance(features, pd.DataFrame) or features.empty:
             raise ValueError("features must be a non-empty pandas DataFrame")
         if set(features.columns) != set(self._reference):
@@ -283,4 +296,5 @@ class ModelMonitor:
             psi_by_feature=psi_by_feature,
             alerts=tuple(alerts),
             labelled_metrics=labelled_metrics,
+            model_artifact_sha256=model_artifact_sha256,
         )
