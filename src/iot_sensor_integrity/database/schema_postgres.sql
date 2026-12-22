@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS model_monitoring_snapshots (
     model_name TEXT NOT NULL,
     model_version TEXT NOT NULL,
     model_artifact_sha256 TEXT CHECK(model_artifact_sha256 IS NULL OR length(model_artifact_sha256) = 64),
+    observed_at TIMESTAMPTZ NOT NULL,
     sample_count BIGINT NOT NULL CHECK(sample_count > 0),
     anomaly_rate DOUBLE PRECISION NOT NULL CHECK(anomaly_rate BETWEEN 0 AND 1),
     latency_p50_ms DOUBLE PRECISION NOT NULL CHECK(latency_p50_ms >= 0),
