@@ -264,7 +264,8 @@ def _make_request_handler(
 
         def log_message(self, format: str, *args: Any) -> None:
             # Do not log request headers, query strings, or authentication material.
-            LOGGER.info("metrics_http client=%s message=%s", self.client_address[0], format % args)
+            route = urlsplit(self.path).path
+            LOGGER.info("metrics_http client=%s route=%s", self.client_address[0], route)
 
     return MetricsHandler
 
