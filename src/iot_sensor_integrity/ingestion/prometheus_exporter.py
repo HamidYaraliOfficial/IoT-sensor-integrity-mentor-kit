@@ -5,6 +5,7 @@ import hmac
 import ipaddress
 import logging
 import os
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -299,6 +300,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(
             "IOT_METRICS_BEARER_TOKEN is required when binding outside localhost"
         )
+    if bearer_token is not None and len(bearer_token) < 32:
+        parser.error("IOT_METRICS_BEARER_TOKEN must contain at least 32 characters")
 
     cache = PrometheusMetricsCache()
     cache.refresh()
@@ -314,7 +317,16 @@ def main(argv: list[str] | None = None) -> int:
         daemon=True,
     )
     refresh_thread.start()
-    server = ThreadingHTTPServer(
+    server_class: type[ThreadingHTTPServer] = ThreadingHTTPServer
+    try:
+        if ipaddress.ip_address(host).version == 6:
+            class IPv6ThreadingHTTPServer(ThreadingHTTPServer):
+                address_family = socket.AF_INET6
+
+            server_class = IPv6ThreadingHTTPServer
+    except ValueError:
+        pass
+    server = server_class(
         (host, args.port),
         _make_request_handler(cache, bearer_token),
     )
