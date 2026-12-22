@@ -9,7 +9,6 @@ the evaluation layer.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Sequence
