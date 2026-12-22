@@ -54,9 +54,14 @@ def _policy_number(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite JSON number")
-    number = float(value)
+    try:
+        number = float(value)
+    except (OverflowError, TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite JSON number") from exc
+    if not isfinite(number):
+        raise ValueError(f"{name} must be a finite JSON number")
     lower_ok = number > minimum if minimum_exclusive else number >= minimum
-    if not isfinite(number) or not lower_ok or number > maximum:
+    if not lower_ok or number > maximum:
         left = "(" if minimum_exclusive else "["
         raise ValueError(
             f"{name} must lie in {left}{minimum}, {maximum}] and be finite"
@@ -173,6 +178,13 @@ class CalibratedSensorTrustPolicy:
         """Reconstruct a policy only from a complete, supported JSON schema."""
         if not isinstance(payload, Mapping):
             raise TypeError("policy payload must be a mapping")
+        version = payload.get("schema_version")
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version != _POLICY_SCHEMA_VERSION
+        ):
+            raise ValueError("policy schema_version is unsupported")
         expected_fields = {
             "schema_version", "method", "label_contract", "feature_names",
             "feature_weights", "feature_youden_j", "feature_thresholds",
@@ -185,9 +197,6 @@ class CalibratedSensorTrustPolicy:
         }
         if set(payload) != expected_fields:
             raise ValueError("policy payload has missing or unsupported fields")
-        version = payload["schema_version"]
-        if isinstance(version, bool) or version != _POLICY_SCHEMA_VERSION:
-            raise ValueError("policy schema_version is unsupported")
         if payload["method"] != _POLICY_METHOD:
             raise ValueError("policy method is unsupported")
         if payload["label_contract"] != _LABEL_CONTRACT:
