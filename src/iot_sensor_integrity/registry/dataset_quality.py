@@ -148,7 +148,7 @@ def profile_csv_dataset(
     ):
         raise ValueError("missing_tokens must be a sequence of strings")
     tokens = (
-        {item.strip().casefold() for item in missing_tokens}
+        {""} | {item.strip().casefold() for item in missing_tokens}
         if missing_tokens is not None
         else set(_DEFAULT_MISSING_TOKENS)
     )
@@ -262,13 +262,40 @@ def profile_csv_dataset(
         default=0.0,
     )
     malformed_rate = malformed_rows / rows_scanned if rows_scanned else 0.0
-    numeric_total = sum(numeric_values.values())
-    numeric_invalid_total = sum(invalid_numeric.values())
-    numeric_invalid_rate = numeric_invalid_total / numeric_total if numeric_total else 0.0
-    timestamp_total = sum(timestamp_values.values())
-    timestamp_invalid_total = sum(invalid_timestamps.values())
-    timestamp_invalid_rate = (
-        timestamp_invalid_total / timestamp_total if timestamp_total else 0.0
+    numeric_quality = {
+        name: {
+            "values_checked": numeric_values[name],
+            "invalid_count": invalid_numeric[name],
+            "invalid_rate": (
+                invalid_numeric[name] / numeric_values[name]
+                if numeric_values[name]
+                else 0.0
+            ),
+        }
+        for name in numeric
+    }
+    timestamp_quality = {
+        name: {
+            "values_checked": timestamp_values[name],
+            "invalid_count": invalid_timestamps[name],
+            "invalid_rate": (
+                invalid_timestamps[name] / timestamp_values[name]
+                if timestamp_values[name]
+                else 0.0
+            ),
+            "naive_timestamp_count": naive_timestamps[name],
+        }
+        for name in timestamps
+    }
+    # Use the worst configured column, not a pooled average that can hide
+    # a completely invalid sensor field behind a large healthy field.
+    numeric_invalid_rate = max(
+        (item["invalid_rate"] for item in numeric_quality.values()),
+        default=0.0,
+    )
+    timestamp_invalid_rate = max(
+        (item["invalid_rate"] for item in timestamp_quality.values()),
+        default=0.0,
     )
     duplicate_rate = duplicate_rows / rows_scanned if rows_scanned else 0.0
 
@@ -280,6 +307,15 @@ def profile_csv_dataset(
         "max_invalid_timestamp_rate": timestamp_invalid_rate,
     }
     violations: list[dict[str, Any]] = []
+    if complete_scan and rows_scanned == 0:
+        violations.append(
+            {
+                "metric": "non_empty_dataset",
+                "actual": 0,
+                "minimum": 1,
+                "detail": "CSV contains a header but no data rows",
+            }
+        )
     if not header_valid:
         violations.append(
             {
@@ -400,21 +436,8 @@ def profile_csv_dataset(
         },
         "missing_values": per_column,
         "required_missing_counts": required_missing,
-        "numeric_quality": {
-            name: {
-                "values_checked": numeric_values[name],
-                "invalid_count": invalid_numeric[name],
-            }
-            for name in numeric
-        },
-        "timestamp_quality": {
-            name: {
-                "values_checked": timestamp_values[name],
-                "invalid_count": invalid_timestamps[name],
-                "naive_timestamp_count": naive_timestamps[name],
-            }
-            for name in timestamps
-        },
+        "numeric_quality": numeric_quality,
+        "timestamp_quality": timestamp_quality,
         "malformed_rows": malformed_rows,
         "duplicate_rows": duplicate_rows if check_duplicates else None,
         "metrics": metrics,
