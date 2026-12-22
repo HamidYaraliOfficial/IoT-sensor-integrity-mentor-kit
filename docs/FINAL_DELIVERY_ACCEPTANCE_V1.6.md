@@ -26,7 +26,7 @@
 | SW-02 | شش شبیه‌ساز آفلاین | Implemented baseline | attacks/scenarios.py و آزمون‌ها |
 | SW-03 | Benchmark مصنوعی چندSeedی و Robustness | PASS برای اجرای بازتولیدپذیر مصنوعی | ۱۰ Seed × ۳ Level × ۶ Detector = ۱۸۰ اجرای پایه؛ ۱٬۲۶۰ اجرای Robustness، ۱۸/۴۲ تجمیع و ۶۰ مقایسه زوجی؛ Artifactها در Run #50840195755 | Cross-Dataset، Cross-Device، calibration و داده میدانی دارای مجوز باز است؛ این نتایج ادعای عملکرد صنعتی نیستند |
 | SW-04 | پروژه انتها‌به‌انتها | Implemented baseline / CI pass | reference-project CLI؛ آزمون Generator→Detector→Metrics→SQLite |
-| SW-08 | گزارش آزمایش و صحت Artifact | Implemented / CI test added | پروژه مرجع JSON + Markdown report و `run_manifest.json` تولید می‌کند؛ Manifest اندازه و SHA-256 شش Artifact از جمله دیتاست، Prediction، گزارش و SQLite را ثبت می‌کند؛ `tests/test_reference_project.py` همه Hashها را Verify می‌کند | اتصال یک قرارداد مشترک گزارش/Manifest به Benchmark، Robustness و Cross-Domain باقی است |
+| SW-08 | گزارش آزمایش و صحت Artifact | Implemented in code / workflow validation added; final CI pending | پروژه مرجع JSON/Markdown report و Manifest؛ Synthetic Benchmark با Summary/Markdown/Manifest و SHA-256/size برای Run/Aggregate/Pairwise/Summary/Report؛ Robustness با Summary/Markdown/Manifest و fingerprint دیتاست/اغتشاش؛ تست‌های unit هر مسیر Hash بایت واقعی را Verify می‌کنند؛ Workflow Benchmark نیز محتوا و تمام Manifest hashها را independently validate می‌کند | Cross-Domain/PIADE و کل مسیرهای آموزشی/تیمی هنوز report contract یکسان ندارند؛ داده واقعی مجاز و تحلیل نتایج مستقل باقی است |
 | SW-05 | پذیرش CI و سیستم‌عامل | PASS برای Runnerهای میزبانی‌شده؛ Desktop/HIL باز | Python CI #50840195750 هفت Job موفق؛ Windows/Ubuntu × Python 3.11/3.12 در #50840195794 چهار Runner موفق؛ MQTT/Redis/PostgreSQL/Timescale integration نیز سبز | پذیرش دستی روی Desktop، Broker/IdP واقعی، Gateway/HIL و بار Production جداگانه لازم است |
 | SW-06 | XAI/Uncertainty/Monitoring | Partial / software implementation and CI PASS | Permutation Importance، Local Feature Ablation و Interventional Monte Carlo Shapley؛ ModelMonitor و latest/history query در SQLite/PostgreSQL؛ CLI یک‌پنجره‌ای CSV و Daemon مبتنی بر Inbox؛ Prometheus exporter و Dashboard history محلی read-only؛ Python CI #51118422459: ۷ Job موفق، ۵۵۱ passed/۱۸ skipped در هر Python، branch coverage چهار ماژول Dataset برابر ۸۸٫۷۸٪ و Mypy در چهار ماژول بدون خطا | Conditional SHAP/TreeSHAP، counterfactual مقید، fidelity/stability، calibration و Holdout واقعی، Scheduler مرکزی چندمیزبانه، Dashboard چندکاربره/RBAC، Alert routing مرکزی و پایش چندWorker باقی‌اند |
 | SW-07 | چرخش و ابطال کلید دستگاه | Partial / audited OIDC admin route implemented and CI-tested | `DeviceKeyStore.reload_from_environment()`؛ `POST /api/v1/admin/device-keys/reload` با Role مدیریتی، Scope `device-keys:rotate`، Audit intent/result و ده تست API؛ API suite در CI: ۵۱ passed؛ PostgreSQL credential audit نیز تست شده | fan-out هماهنگ همه Workerها/Hostها، watcher/orchestrator، KMS/Vault/HSM و سخت‌سازی Production باقی است |
@@ -404,4 +404,19 @@ Commitهای پیاده‌سازی:
 - `89fad7c7` — اصلاح Markdown delimiters.
 
 شواهد CI این الحاقیه پس از تکمیل اجرای Python CI روی HEAD نهایی ثبت می‌شوند؛ نتایج Commitهای میانی به SHA نهایی نسبت داده نمی‌شوند.
+
+## الحاقیه پذیرش گزارش تجمیعی Benchmark و Robustness — ۲۲ دسامبر ۲۰۲۶
+
+مسیرهای Synthetic Benchmark و Robustness اکنون از ماژول مشترک `evaluation/artifacts.py` برای تولید سه‌گانهٔ Summary JSON، گزارش Markdown و Manifest استفاده می‌کنند.
+
+| مسیر | گزارش انسانی | Manifest | Artifactهای تحت Hash |
+|---|---|---|---|
+| Synthetic Benchmark | `benchmark_report.md` | `benchmark_manifest.json` | runs CSV، aggregates CSV، pairwise comparisons CSV، summary JSON و report Markdown |
+| Robustness Benchmark | `robustness_report.md` | `robustness_manifest.json` | runs CSV، aggregates CSV، summary JSON و report Markdown |
+
+Manifestها علاوه بر پیکربندی Detector/Scenario، Hash دیتاست مبنا و در مسیر Robustness Hash اغتشاش‌ها را نگه می‌دارند. خود Manifest از Hash list خارج است. تست‌های `tests/test_synthetic_benchmark.py` و `tests/test_robustness_benchmark.py` اندازه بایت و SHA-256 هر خروجی را از روی فایل واقعی Verify می‌کنند.
+
+Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسانی شد تا وجود دو گزارش و دو Manifest را کنترل و تمام Hashها را در CI مجدداً محاسبه کند. اجرای نهایی روی آخرین SHA پس از پایان Workflow ثبت خواهد شد؛ تا آن زمان این الحاقیه را پیاده‌سازی‌شده با CI در انتظار پذیرش نهایی در نظر بگیرید.
+
+**محدوده:** نتایج همچنان کاملاً مصنوعی‌اند. این تغییر صحت و تکرارپذیری فایل‌های گزارش/آزمایش را تقویت می‌کند و هیچ ادعای عملکرد واقعی، Cross-Domain یا صنعتی ایجاد نمی‌کند.
 
