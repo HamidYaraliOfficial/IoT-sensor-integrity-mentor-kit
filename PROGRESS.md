@@ -1862,3 +1862,29 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - SQLite فقط از فایل موجود استفاده می‌کند؛ مسیر از طریق `IOT_SQLITE_PATH` یا ورودی UI تعیین می‌شود. PostgreSQL از `IOT_POSTGRES_URL` و Runtime Role استفاده می‌کند.
 - این UI برای استفادهٔ محلی است؛ احراز هویت چندکاربره، کنترل Role، TLS/Reverse Proxy، Dashboard مرکزی، Alert routing و deployment امن شبکه‌ای پیاده نشده‌اند.
 - Scheduler خودکار برای تولید پنجره‌های جدید ModelMonitor، HIL، داده مستقل مجاز، کالیبراسیون Cross-Device و ارزیابی Holdout واقعی همچنان بازند.
+
+
+## فاز Dashboard تاریخچهٔ پایش مدل و Query آرشیو Snapshot — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] SQLiteStore و PostgresStore متد `monitoring_history(limit, model_name, model_version)` را برای خواندن تاریخچهٔ Snapshot اضافه کردند؛ مرتب‌سازی زمانی نزولی، Query پارامتری، فیلتر هم‌زمان مدل/نسخه و کنترل سقف ۱۰۰۰ رکورد.
+- [x] Dashboard helper جدید `dashboard/monitoring.py` با مسیر SQLite موجود و PostgreSQL Runtime URL، بدون ایجاد Schema یا نوشتن داده.
+- [x] DataFrame تاریخچه شامل زمان UTC، نام مدل/نسخه، شمار نمونه، anomaly rate، p50/p95، میانگین missing، بیشینه PSI و تعداد Alert است.
+- [x] صفحهٔ Streamlit «تاریخچه پایش مدل» در کنار آزمایشگاه آفلاین اضافه شد؛ جدول، فیلتر model/version، نمودار trend، جزئیات Snapshot و Warning محدودیت علمی.
+- [x] RTL در هر دو صفحه و اتصال PostgreSQL بدون نمایش/چاپ DSN.
+- [x] تست‌های SQLite/PostgreSQL برای ترتیب، فیلتر و Limit؛ Dashboard helper برای بارگذاری read-only، aggregation، Empty History، و backend validation؛ Streamlit smoke نیز موفق بوده است.
+- [x] راهنمای Model Monitoring، README، ماتریس پوشش ردیف‌های ۶۱، ۱۲۸ و ۱۶۱ به‌روز شدند.
+
+### شواهد
+
+- Dashboard smoke #51103829378 روی Commit `4bf66b6f7523e6c6ccc313de83dc7f7f9d9a5c3bf5e4d837f283eaccdff4f9a8` موفق شد.
+- Python CI #51103943038 برای Commit کد `478ffd7b894b23e7b01feec1aaaff11448b5eb721e239b74a87da1b7a50f0998` در زمان ثبت این Snapshot هنوز queued است؛ نتیجه PASS تا اتمام تست‌های PostgreSQL/Unit ادعا نمی‌شود.
+- Gitleaks برای Commitهای مستنداتی قبلی موفق بوده است؛ اجرای روی آخرین HEAD باید جداگانه بررسی شود.
+
+### محدودیت‌ها
+
+- داشبورد تاریخچه فقط Snapshotهای ذخیره‌شده را می‌خواند؛ Scheduler/Daemon تولید پنجره جدید، API زنده، کنترل نقش چندکاربره و Alert Routing مرکزی ندارد.
+- PostgreSQL از Runtime Role استفاده می‌کند و انتظار دارد Migration قبلاً توسط Owner اجرا شده باشد.
+- داشبورد محلی است؛ انتشار عمومی بدون Reverse Proxy/TLS، احراز هویت و کنترل دسترسی مجاز نیست.
+- Snapshotهای ثبت‌شده، صحت Ground Truth، کالیبراسیون واقعی یا عملکرد صنعتی را ثابت نمی‌کنند.
