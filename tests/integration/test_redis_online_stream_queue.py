@@ -234,3 +234,21 @@ def test_worker_retries_a_pending_sequence_gap_on_the_next_poll(tmp_path) -> Non
     finally:
         client.delete(queue.stream_name, queue.dead_letter_stream)
         client.close()
+
+
+def test_dead_letter_publish_failure_keeps_source_delivery_pending() -> None:
+    url = _redis_url()
+    client = redis.Redis.from_url(url, decode_responses=True)
+    queue = _queue(client, "dead-letter-failure")
+    try:
+        queue.enqueue(_event(11))
+        delivery = queue.read_new("failure-worker", count=1)
+        assert len(delivery) == 1
+        client.set(queue.dead_letter_stream, "wrong-key-type")
+        with pytest.raises(redis.ResponseError):
+            queue.dead_letter(delivery[0], "test dead-letter write failure")
+        assert queue.pending_count() == 1
+        assert queue.stream_length() == 1
+    finally:
+        client.delete(queue.stream_name, queue.dead_letter_stream)
+        client.close()

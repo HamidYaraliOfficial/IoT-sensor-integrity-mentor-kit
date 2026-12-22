@@ -46,17 +46,22 @@ return acknowledged
 LOGGER = logging.getLogger(__name__)
 
 _DEAD_LETTER_SCRIPT = """
+-- Publish to the dead-letter stream before ACKing the source. Redis Lua
+-- scripts do not roll back earlier writes after a later runtime error, so
+-- ACK-first could lose a pending message if the DLQ write failed.
+local dead_letter_id = redis.call(
+    'XADD', KEYS[2], '*',
+    'original_message_id', ARGV[2],
+    'payload', ARGV[3],
+    'reason', ARGV[4]
+)
 local acknowledged = redis.call('XACK', KEYS[1], ARGV[1], ARGV[2])
 if acknowledged == 1 then
-    redis.call(
-        'XADD', KEYS[2], '*',
-        'original_message_id', ARGV[2],
-        'payload', ARGV[3],
-        'reason', ARGV[4]
-    )
     redis.call('XDEL', KEYS[1], ARGV[2])
+    return 1
 end
-return acknowledged
+redis.call('XDEL', KEYS[2], dead_letter_id)
+return 0
 """
 
 
