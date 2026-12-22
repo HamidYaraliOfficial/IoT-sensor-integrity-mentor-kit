@@ -1993,3 +1993,31 @@ Transactional Outbox تضمین می‌کند که اگر PostgreSQL تراکن�
 - KMS/Vault/HSM، IdP/MFA/token lifecycle، SIEM/WORM، تصمیم حقوقی مالک برای دارایی‌های ثالث، DR/retention سازمانی و Branch Protection/Required Checks.
 
 **نتیجه:** کد/تست این Snapshot روی دو نسخه Python و چهار Runner سیستم‌عامل موفق است؛ این پذیرش CI و نرم‌افزاری است، نه پذیرش کل Production/داده میدانی/موارد پژوهشی یا تکمیل همه ۱۷۱ الزام.
+
+
+## فاز Daemon پایش دوره‌ای مدل با Inbox و Archive — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی Commit/Push شده
+
+- [x] فرمان `iot-integrity-model-monitor-daemon` اضافه شد؛ در هر چرخه Inbox را محدود و مرتب اسکن می‌کند و هر Window را با CLI پایش مدل و همان Runtime Backend ذخیره می‌کند.
+- [x] حالت `--once` برای Cron/Windows Task Scheduler و حالت Polling دائمی با SIGINT/SIGTERM اضافه شد.
+- [x] فایل ورودی پیش از پردازش به staging کپی می‌شود؛ SHA-256، حداکثر حجم ۱۰۰ MiB پیش‌فرض، سقف ردیف، سقف فایل در چرخه و تغییر فایل در طول پردازش بررسی می‌شود.
+- [x] پس از ذخیره موفق Snapshot، Manifest JSON به‌صورت اتمیک ثبت و فایل به Archive منتقل می‌شود؛ محتوای تکراری با همان SHA دوباره در DB ذخیره نمی‌شود.
+- [x] فایل نامعتبر/ناموفق در Inbox باقی می‌ماند تا پس از بررسی Retry شود؛ ورودی حذف خودکار نمی‌شود.
+- [x] قفل FileLock از اجرای هم‌زمان چند Daemon برای یک Inbox روی یک فایل‌سیستم محلی جلوگیری می‌کند.
+- [x] انتقال به Archive دوباره Hash را بررسی می‌کند؛ اگر bytes عوض شده باشند فایل به Inbox بازگردانده می‌شود و موفق محسوب نمی‌شود.
+- [x] تست‌های daemon برای persist/archive، duplicate content، retry فایل نامعتبر، خارج بودن Reference از Inbox، file size limit، once mode، lock contention، corrupt manifest و archive hash mismatch اضافه شدند.
+- [x] README، راهنمای Model Monitoring و ماتریس ۱۷۱ الزام به‌روز شدند.
+
+### شواهد در انتظار
+
+- Commitهای کد/تست این فاز: `51fa7d4f`، `0d4c1988`، `ca0220f9`، `804beac5`، `ef52857d`، `0892b45c` و `ba6d36ab`.
+- Python CI و Clean OS برای آخرین SHA بعد از ثبت تغییرات مستندات باید بررسی شوند؛ تا آن زمان این قابلیت PASS نهایی تلقی نمی‌شود.
+
+### محدودیت‌ها
+
+- FileLock فقط روی یک میزبان/فایل‌سیستم با semantics قفل سازگار است؛ این Daemon برای چند Host/NFS قفل توزیع‌شده ارائه نمی‌کند.
+- اگر فرایند بعد از Commit Snapshot در DB و پیش از ثبت Hash در Manifest متوقف شود، Window می‌تواند دوباره ذخیره شود؛ تحویل در این مرز at-least-once است.
+- Manifest و Archive محلی‌اند؛ امضای رمزنگاری‌شده، backup/retention خودکار، off-site storage و central scheduler سازمانی هنوز وجود ندارند.
+- Producer باید Window کامل را بیرون Inbox بسازد و با Rename اتمیک منتشر کند؛ کپی مستقیم یک فایل در حال نوشتن به Inbox می‌تواند Retry ایجاد کند.
+- این Daemon فقط Windowهای آمادهٔ شامل Prediction/Latency را ارزیابی می‌کند؛ اجرای خودکار inference از روی raw sensor data و تولید Prediction در این فاز انجام نمی‌شود.
