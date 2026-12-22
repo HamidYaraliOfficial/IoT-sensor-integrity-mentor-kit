@@ -1,6 +1,7 @@
 """Tests for leakage-aware source-to-target online evaluation."""
 from __future__ import annotations
 
+import hashlib
 import json
 
 import numpy as np
@@ -228,3 +229,30 @@ def test_cross_domain_cli_writes_hash_manifest_and_metrics(tmp_path):
     assert report["input_files"]["sensor_mapping_json"]["sha256"]
     assert report["ground_truth_used_for_fit_or_prediction"] is False
     assert "event_f1" in report["event_metrics"]
+    assert report["outputs"]["report_markdown"] == "report.md"
+    assert report["outputs"]["run_manifest"] == "report_manifest.json"
+
+    markdown = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "Cross-Domain Evaluation Report" in markdown
+    assert "Point-level metrics" in markdown
+    assert "Event-level metrics" in markdown
+    assert "Per-sensor transfer mapping" in markdown
+
+    manifest = json.loads(
+        (tmp_path / "report_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["schema_version"] == 1
+    assert manifest["manifest_self_hash"] is None
+    assert manifest["prediction_sha256"] == report["prediction_sha256"]
+    assert set(manifest["inputs"]) == {
+        "source_reference",
+        "target_measurements",
+        "target_ground_truth",
+        "sensor_mapping_json",
+    }
+    assert set(manifest["artifacts"]) == {"report_json", "report_markdown"}
+    for entry in [*manifest["inputs"].values(), *manifest["artifacts"].values()]:
+        artifact_path = Path(entry["path"])
+        assert artifact_path.is_file()
+        assert entry["size_bytes"] == artifact_path.stat().st_size
+        assert entry["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
