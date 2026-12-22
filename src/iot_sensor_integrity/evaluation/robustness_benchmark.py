@@ -16,6 +16,7 @@ import pandas as pd
 
 from iot_sensor_integrity.evaluation.event_metrics import event_metrics
 from iot_sensor_integrity.evaluation.metrics import point_metrics
+from iot_sensor_integrity.evaluation.artifacts import write_benchmark_bundle
 from iot_sensor_integrity.evaluation.synthetic_benchmark import (
     DETECTOR_NAMES,
     predict_detectors_without_ground_truth,
@@ -361,8 +362,18 @@ def run_robustness_benchmark(
             "Thresholds are fixed educational baselines, not production settings.",
         ],
     }
-    summary_path.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False),
-        encoding="utf-8",
+    return write_benchmark_bundle(
+        output,
+        summary,
+        summary_path,
+        {
+            "runs_csv": run_path,
+            "aggregates_csv": aggregate_path,
+        },
+        aggregate_rows,
+        report_filename="robustness_report.md",
+        manifest_filename="robustness_manifest.json",
+        title="Synthetic IoT Sensor Integrity Robustness Benchmark",
+        group_columns=("scenario", "detector", "seed_count", "run_count"),
+        metric_columns=("f1", "event_f1", "false_alarms_per_sensor_hour", "mean_detection_delay_seconds"),
     )
-    return summary
