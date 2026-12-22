@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -44,7 +45,8 @@ def register_sensor_trust_policy(
     *,
     model_name: str,
     version: str,
-    dataset_fingerprint: str | None = None,
+    dataset_fingerprint: str,
+    label_policy_fingerprint: str,
 ) -> dict[str, Any]:
     """Register a calibrated trust policy as an immutable SHA-256 JSON artifact.
 
@@ -64,6 +66,15 @@ def register_sensor_trust_policy(
     # Validate manually constructed dataclass instances with the same strict
     # contract used by the loader before any artifact is written.
     validated_policy = CalibratedSensorTrustPolicy.from_dict(policy.to_dict())
+    digest_pattern = re.compile(r"^[0-9a-f]{64}$")
+    if not isinstance(dataset_fingerprint, str) or not digest_pattern.fullmatch(
+        dataset_fingerprint
+    ):
+        raise ValueError("dataset_fingerprint must be a lowercase SHA-256 digest")
+    if not isinstance(label_policy_fingerprint, str) or not digest_pattern.fullmatch(
+        label_policy_fingerprint
+    ):
+        raise ValueError("label_policy_fingerprint must be a lowercase SHA-256 digest")
 
     payload = json.dumps(
         validated_policy.to_dict(),
@@ -89,6 +100,7 @@ def register_sensor_trust_policy(
         "policy_schema_version": _POLICY_SCHEMA_VERSION,
         "method": _POLICY_METHOD,
         "label_contract": "trusted-vs-untrusted-operational-label",
+        "label_policy_fingerprint": label_policy_fingerprint,
         "probability_scope": "operational-label-only",
     }
 
@@ -133,8 +145,15 @@ def load_sensor_trust_policy(
         or tags.get("artifact_type") != _POLICY_ARTIFACT_TYPE
         or tags.get("policy_schema_version") != _POLICY_SCHEMA_VERSION
         or tags.get("method") != _POLICY_METHOD
+        or not isinstance(tags.get("label_policy_fingerprint"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", tags["label_policy_fingerprint"])
+        or not isinstance(record.get("dataset_fingerprint"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", record["dataset_fingerprint"])
     ):
-        raise ValueError("registered artifact is not a supported sensor-trust policy")
+        raise ValueError(
+            "registered artifact is not a supported sensor-trust policy with "
+            "valid dataset and label-policy fingerprints"
+        )
 
     if not registry.verify(model_name, version):
         raise ValueError(f"registered trust policy {model_name}@{version} failed SHA-256 verification")
