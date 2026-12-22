@@ -73,6 +73,40 @@ report = monitor.evaluate(current_features, predictions, latency_ms)
 
 اگر Artifact حذف یا دستکاری شده باشد، پایش با خطا متوقف می‌شود. رجیستری محلی فعلی single-writer است و خود فایل مدل را Deserialize یا Execute نمی‌کند.
 
+### اتصال Registry به CLI و Daemon
+
+در اجرای عملیاتی نیز می‌توان Registry را مستقیماً به CLI متصل کرد. با فعال‌بودن این گزینه، زوج `model_name@model_version` باید از قبل ثبت شده باشد و SHA-256 فایل مدل پیش از هر پنجره پایش Verify می‌شود:
+
+~~~bash
+iot-integrity-model-monitor \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --model-registry-dir ./artifacts/model-registry \
+  --reference-csv ./reference.csv \
+  --window-csv ./window.csv \
+  --sqlite-path ./data/model-monitoring.sqlite3
+~~~
+
+همین گزینه برای `iot-integrity-model-monitor-daemon` نیز وجود دارد:
+
+~~~bash
+iot-integrity-model-monitor-daemon \
+  --model-name sensor-detector \
+  --model-version 1.2.0 \
+  --model-registry-dir ./artifacts/model-registry \
+  --reference-csv ./monitoring/reference.csv \
+  --inbox-dir ./monitoring/inbox \
+  --archive-dir ./monitoring/inbox/processed \
+  --sqlite-path ./data/model-monitoring.sqlite3 \
+  --once
+~~~
+
+اگر نسخه مدل ثبت نشده یا فایل Artifact پس از ثبت تغییر کرده باشد، پایش قبل از درج Snapshot متوقف می‌شود. در Daemon، فایل Window ناموفق در Inbox باقی می‌ماند تا بررسی و Retry شود. فایل Manifest پردازش Daemon نیز `model_artifact_sha256` را در هر رکورد موفق ثبت می‌کند.
+
+فیلد nullable `model_artifact_sha256` در `model_monitoring_snapshots` ذخیره می‌شود و در Queryهای latest/history و داشبورد read-only قابل مشاهده است. گزارش‌هایی که بدون Registry ساخته می‌شوند مقدار `null` دارند؛ این رفتار برای سازگاری با حالت‌های آموزشی/قدیمی حفظ شده است. Migration افزایشی Alembic با شناسه `0006_model_artifact_digest` ستون را به دیتابیس‌های موجود اضافه می‌کند و Snapshotهای قبلی را حفظ می‌کند. در SQLite محلی، `SQLiteStore.initialize()` نیز ستون را در دیتابیس قدیمی به‌صورت additive اضافه می‌کند.
+
+این Hash، هویت بایت‌های مدلِ ثبت‌شده را به پنجره پایش متصل می‌کند؛ امضای دیجیتال، منشأ مستقل، کیفیت مدل یا صحت پیش‌بینی را اثبات نمی‌کند. Registry فعلی محلی و single-filesystem است؛ KMS/Vault/HSM، Manifest signing، trusted object storage و registry توزیع‌شده همچنان نیازمند استقرار جداگانه‌اند.
+
 ## ۴. سیاست هشدار و کالیبراسیون
 
 مقادیر پیش‌فرض موجود در `ModelMonitoringPolicy` صرفاً نقطه شروع آموزشی‌اند:
