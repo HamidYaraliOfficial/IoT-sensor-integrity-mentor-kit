@@ -47,6 +47,8 @@ iot-integrity generate --samples 1000 --seed 42 \
   --start 300 --duration 60 --intensity 5
 ```
 
+فرمان `generate` نیز سه فایل می‌سازد: CSV، Metadata و Manifest حاوی SHA-256/اندازه بایت؛ حمله بدون `--sensor-id` رد می‌شود و Event ID برای Seed ثابت قطعی است. راهنمای تولید و Verify در [بسته خروجی فرمان generate](docs/GENERATED_STREAM_BUNDLE_FA.md) آمده است.
+
 ارزیابی Baseline آماری:
 
 ```bash
