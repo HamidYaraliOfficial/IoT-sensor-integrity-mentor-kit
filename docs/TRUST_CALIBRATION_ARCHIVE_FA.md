@@ -73,17 +73,17 @@ pip install -e ".[archive-signing]"
 umask 077
 openssl genpkey -algorithm ED25519 -out /secure/keys/trust-archive-private.pem
 chmod 600 /secure/keys/trust-archive-private.pem
-openssl pkey -in /secure/keys/trust-archive-private.pem -pubout \\
+openssl pkey -in /secure/keys/trust-archive-private.pem -pubout \
   -out /secure/keys/trust-archive-public.pem
 ```
 
 Export امضاشده از SQLite:
 
 ```bash
-iot-integrity-trust-archive export \\
-  --sqlite-path data/iot_integrity.sqlite3 \\
-  --archive-dir backups/trust-calibration-signed-001 \\
-  --signing-private-key /secure/keys/trust-archive-private.pem \\
+iot-integrity-trust-archive export \
+  --sqlite-path data/iot_integrity.sqlite3 \
+  --archive-dir backups/trust-calibration-signed-001 \
+  --signing-private-key /secure/keys/trust-archive-private.pem \
   --signing-key-id trust-backup-2026
 ```
 
@@ -92,21 +92,21 @@ iot-integrity-trust-archive export \\
 Verify اصالت باید با Public Key و Key ID مورد انتظار از کانال مستقل انجام شود:
 
 ```bash
-iot-integrity-trust-archive verify \\
-  --archive-dir backups/trust-calibration-signed-001 \\
-  --verification-public-key /secure/keys/trust-archive-public.pem \\
-  --trusted-key-id trust-backup-2026 \\
+iot-integrity-trust-archive verify \
+  --archive-dir backups/trust-calibration-signed-001 \
+  --verification-public-key /secure/keys/trust-archive-public.pem \
+  --trusted-key-id trust-backup-2026 \
   --require-signature
 ```
 
 Restore آرشیو امضاشده نیز باید همان Trust Anchor را دریافت کند:
 
 ```bash
-iot-integrity-trust-archive restore \\
-  --archive-dir backups/trust-calibration-signed-001 \\
-  --sqlite-path data/restored.sqlite3 \\
-  --verification-public-key /secure/keys/trust-archive-public.pem \\
-  --trusted-key-id trust-backup-2026 \\
+iot-integrity-trust-archive restore \
+  --archive-dir backups/trust-calibration-signed-001 \
+  --sqlite-path data/restored.sqlite3 \
+  --verification-public-key /secure/keys/trust-archive-public.pem \
+  --trusted-key-id trust-backup-2026 \
   --require-signature
 ```
 
