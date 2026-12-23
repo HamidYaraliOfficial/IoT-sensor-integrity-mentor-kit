@@ -694,9 +694,11 @@ class PostgresStore:
             monitoring_id = connection.execute(statement, record).scalar_one()
         return int(monitoring_id)
 
-    def store_trust_calibration_report(self, report: Any) -> int:
+    def store_trust_calibration_report(
+        self, report: Any, *, created_at: Any | None = None
+    ) -> int:
         """Persist one labelled calibration-drift window idempotently."""
-        record = normalize_trust_calibration_report(report)
+        record = normalize_trust_calibration_report(report, created_at=created_at)
         statement = self._text(
             """INSERT INTO trust_calibration_monitoring_snapshots
             (model_name, model_version, policy_sha256, dataset_fingerprint,
