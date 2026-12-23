@@ -1,6 +1,6 @@
 # گزارش و Manifest فرمان ارزیابی Point-Level
 
-فرمان `iot-integrity evaluate` یک Baseline آماری تک‌حسگر با `robust_zscore` اجرا می‌کند. این فرمان آموزش مدل یا ارزیابی Event-Level نیست؛ Labelهای موجود در CSV فقط برای محاسبه Point-Level metrics استفاده می‌شوند و منشأ، واحد، معنای Label، مجوز یا کیفیت علمی فایل از روی آن استنتاج نمی‌شود.
+فرمان `iot-integrity evaluate` یک Baseline آماری تک‌حسگر با `robust_zscore` اجرا می‌کند. به‌صورت پیش‌فرض فقط معیارهای Point-Level را محاسبه می‌کند؛ با گزینه صریح `--event-level`، در صورت وجود زمان و شناسه رخداد معتبر، معیارهای Event-Level نیز با matching یک‌به‌یک افزوده می‌شوند. این فرمان آموزش مدل نیست و منشأ، واحد، معنای Label، مجوز یا کیفیت علمی فایل را استنتاج نمی‌کند.
 
 ## ۱. ورودی و اجرا
 
@@ -11,6 +11,10 @@ CSV باید حداقل ستون‌های زیر را داشته باشد:
 | `sensor_id` | شناسه حسگری که باید ارزیابی شود |
 | `value` | مقدار عددی ورودی Detector |
 | `label` | Ground Truth دودویی با مقادیر ۰ و ۱؛ فقط برای محاسبه معیارها |
+| `event_time` | زمان رخداد دستگاه؛ برای Event-Level الزامی است |
+| `attack_event_id` | شناسه غیرخالی برای تمام ردیف‌های دارای `label=1`؛ برای Event-Level الزامی است |
+| `received_at` | زمان دریافت Gateway؛ در صورت وجود، برای matching رخداد بر `event_time` اولویت دارد |
+| `scenario_id`، `attack_type` | اختیاری؛ برای تفکیک سناریو و توصیف نوع حمله در گزارش رخداد استفاده می‌شوند |
 
 نمونه اجرا:
 
@@ -18,7 +22,10 @@ CSV باید حداقل ستون‌های زیر را داشته باشد:
 iot-integrity evaluate data/generated/sensor_data.csv \
   --sensor-id sensor-01 \
   --threshold 3.5 \
-  --output reports/sensor-01-point-report.json
+  --event-level \
+  --event-tolerance-seconds 1 \
+  --event-merge-gap-seconds 2 \
+  --output reports/sensor-01-point-event-report.json
 ~~~
 
 در صورت نبود فایل، نبود ستون الزامی یا نبودن شناسه حسگر، فرمان با خطای روشن متوقف می‌شود. `point_metrics()` نیز ورودی‌های دودویی و طول برابر Labelها را کنترل می‌کند.
@@ -35,7 +42,20 @@ iot-integrity evaluate data/generated/sensor_data.csv \
 
 Manifest شامل نوع `iot-sensor-integrity-point-evaluation`، تنظیمات حسگر/Threshold، نوع Detector، تعداد ردیف‌ها و فهرست Artifactها است. خودش را Hash نمی‌کند؛ `manifest_self_hash` برابر null است تا چرخه خودارجاعی ایجاد نشود.
 
-## ۳. Point-Level metrics
+## ۳. ارزیابی Event-Level اختیاری
+
+گزینه `--event-level` فقط وقتی فعال می‌شود که ستون‌های `event_time` و `attack_event_id` موجود باشند و هر ردیف مثبت (`label=1`) شناسه رخداد غیرخالی داشته باشد. فرمان در صورت فقدان ستون یا شناسه، با خطای روشن متوقف می‌شود؛ شناسه رخداد از روی زمان یا Label حدس زده نمی‌شود.
+
+پارامترهای کنترل تطبیق:
+
+- `--event-tolerance-seconds`: تلورانس زمانی در دو سوی بازه Ground Truth؛ پیش‌فرض صفر و مقدار منفی/غیرمتناهی رد می‌شود.
+- `--event-merge-gap-seconds`: فاصله مجاز برای ادغام Alarmهای جدا از هم؛ پیش‌فرض صفر. نقاط Alarm مجاور در ترتیب زمانی در یک Episode قرار می‌گیرند.
+- در صورت وجود `received_at`، این زمان دریافت Gateway ساعت اصلی رخداد است؛ در غیر این صورت `event_time` استفاده می‌شود.
+- هر Prediction Episode حداکثر به یک Ground-Truth Event متصل می‌شود. گزارش Event Precision/Recall/F1، تعداد رخدادهای ازدست‌رفته و هشدار کاذب، Detection Delay و False Alarms per Sensor-Hour را ثبت می‌کند.
+
+خروجی JSON علاوه بر `point_metrics`، کلید `event_metrics` و تنظیمات matching را دارد؛ Markdown جدول معیارها را نشان می‌دهد و Manifest نوع `iot-sensor-integrity-point-event-evaluation` را ثبت می‌کند. بدون گزینه `--event-level`، قرارداد قدیمی Point-Level حفظ می‌شود.
+
+## ۴. Point-Level metrics
 
 گزارش معیارهای زیر را ثبت می‌کند:
 
@@ -43,9 +63,9 @@ Manifest شامل نوع `iot-sensor-integrity-point-evaluation`، تنظیما�
 - Accuracy، Precision، Recall و F1
 - False Positive Rate
 
-این فرمان Event-F1، Event matching، Detection Delay، False Alarms per Hour یا localization رخداد را محاسبه نمی‌کند. برای معیارهای Event-Level از مسیرهای ارزیابی و Benchmark مربوط استفاده کنید.
+بدون گزینه `--event-level`، این فرمان فقط Point metrics را محاسبه می‌کند. با گزینه Event-Level، Event-F1، Event matching، Detection Delay و False Alarms per Sensor-Hour نیز گزارش می‌شوند. هیچ‌یک از این معیارها به‌تنهایی صحت Ground Truth، هم‌زمانی ساعت‌ها یا اعتبار فیزیکی مرز رخداد را تضمین نمی‌کند.
 
-## ۴. بررسی مستقل سلامت فایل‌ها
+## ۵. بررسی مستقل سلامت فایل‌ها
 
 Manifest را می‌توان بدون اتکا به منطق CLI از روی بایت فایل‌های واقعی بررسی کرد:
 
@@ -73,7 +93,7 @@ print("Point-evaluation inputs and reports are intact.")
 
 تست `tests/test_point_evaluation_cli.py` اجرای موفق، تولید هر سه فایل، تطبیق SHA-256/size و رد CSV فاقد ستون `label` را بررسی می‌کند.
 
-## ۵. محدودیت‌های تفسیری
+## ۶. محدودیت‌های تفسیری
 
 - Z-score مقاوم یک Baseline آماری است، نه یک مدل آموزش‌دیده یا اثبات تشخیص حمله.
 - کیفیت نتیجه به معنای Ground Truth، صحت واحدها، Split، کالیبراسیون و نمایندگی داده وابسته است.

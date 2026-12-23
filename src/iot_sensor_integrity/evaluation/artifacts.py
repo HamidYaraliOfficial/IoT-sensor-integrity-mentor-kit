@@ -509,8 +509,11 @@ def write_point_evaluation_bundle(
     threshold: float,
     total_rows: int,
     sensor_rows: int,
+    event_metrics_result: dict[str, Any] | None = None,
+    event_tolerance_seconds: float = 0.0,
+    event_merge_gap_seconds: float = 0.0,
 ) -> dict[str, Any]:
-    """Write a provenance-aware point-level report and artifact manifest."""
+    """Write a provenance-aware point-level and optional event-level report bundle."""
     if not input_csv_path.is_file():
         raise FileNotFoundError(f"Evaluation CSV does not exist: {input_csv_path}")
     report_json_path.parent.mkdir(parents=True, exist_ok=True)
@@ -524,18 +527,39 @@ def write_point_evaluation_bundle(
         "sha256": sha256_file(input_csv_path),
         "size_bytes": input_csv_path.stat().st_size,
     }
+    has_event_metrics = event_metrics_result is not None
+    limitations = [
+        "This is a Robust Z-score statistical baseline, not a trained classifier.",
+        "The command does not infer dataset provenance, units, label semantics, or usage rights.",
+        "A valid label column does not by itself establish that labels represent sensor tampering.",
+    ]
+    if has_event_metrics:
+        limitations.append(
+            "Event matching uses the supplied attack_event_id and timestamps; "
+            "review event boundaries and label semantics before interpreting results."
+        )
+    else:
+        limitations.append(
+            "Event-level detection and detection-delay metrics are not computed unless "
+            "--event-level is explicitly selected."
+        )
     report = {
-        "evaluation_type": "single-sensor-point-level",
+        "evaluation_type": (
+            "single-sensor-point-and-event-level"
+            if has_event_metrics else "single-sensor-point-level"
+        ),
         "data_origin": "not_inferred_from_csv; verify dataset provenance separately",
         "input_file": input_metadata,
         "evaluation_configuration": {
             "sensor_id": sensor_id,
             "threshold": threshold,
             "detector": "robust_zscore",
-            "metric_level": "point",
+            "metric_level": "point_and_event" if has_event_metrics else "point",
             "total_input_rows": total_rows,
             "sensor_rows": sensor_rows,
-            "event_metrics_computed": False,
+            "event_metrics_computed": has_event_metrics,
+            "event_tolerance_seconds": event_tolerance_seconds,
+            "event_merge_gap_seconds": event_merge_gap_seconds,
         },
         "point_metrics": metrics,
         "outputs": {
@@ -543,17 +567,17 @@ def write_point_evaluation_bundle(
             "report_markdown": report_markdown_path.name,
             "run_manifest": manifest_path.name,
         },
-        "limitations": [
-            "This is a point-level Robust Z-score baseline, not a trained classifier.",
-            "Event-level detection and detection-delay metrics are not computed.",
-            "The command does not infer dataset provenance, units, label semantics, or usage rights.",
-            "A valid label column does not by itself establish that labels represent sensor tampering.",
-        ],
+        "limitations": limitations,
     }
+    if has_event_metrics:
+        report["event_metrics"] = event_metrics_result
     _write_json(report_json_path, report)
 
     lines = [
-        "# Single-Sensor Point-Level Evaluation",
+        (
+            "# Single-Sensor Point-Level and Event-Level Evaluation"
+            if has_event_metrics else "# Single-Sensor Point-Level Evaluation"
+        ),
         "",
         "> This report summarizes a point-level statistical baseline on the supplied CSV.",
         "> Dataset origin, label meaning, units, and usage rights are not inferred.",
@@ -577,6 +601,37 @@ def write_point_evaluation_bundle(
     for key in ("tp", "tn", "fp", "fn", "accuracy", "precision", "recall", "f1", "false_positive_rate"):
         if key in metrics:
             lines.append(f"| {key.replace('_', ' ')} | {_display(metrics[key])} |")
+    if has_event_metrics:
+        lines.extend([
+            "",
+            "## Event-level detection",
+            "",
+            "| Metric | Value |",
+            "|---|---:|",
+        ])
+        for key in (
+            "event_count",
+            "predicted_event_count",
+            "detected_events",
+            "missed_events",
+            "false_alarm_events",
+            "event_precision",
+            "event_recall",
+            "event_f1",
+            "mean_detection_delay_seconds",
+            "median_detection_delay_seconds",
+            "false_alarms_per_sensor_hour",
+        ):
+            if key in event_metrics_result:
+                lines.append(
+                    f"| {key.replace('_', ' ')} | {_display(event_metrics_result[key])} |"
+                )
+        lines.extend([
+            "",
+            f"- Matching tolerance (seconds): {_display(event_tolerance_seconds)}",
+            f"- Prediction merge gap (seconds): {_display(event_merge_gap_seconds)}",
+            f"- Event clock: {event_metrics_result.get('event_clock', 'unknown')}",
+        ])
     lines.extend(["", "## Limitations", ""])
     for limitation in report["limitations"]:
         lines.append(f"- {limitation}")
@@ -596,7 +651,10 @@ def write_point_evaluation_bundle(
 
     manifest = {
         "schema_version": 1,
-        "manifest_type": "iot-sensor-integrity-point-evaluation",
+        "manifest_type": (
+            "iot-sensor-integrity-point-event-evaluation"
+            if has_event_metrics else "iot-sensor-integrity-point-evaluation"
+        ),
         "data_origin": report["data_origin"],
         "evaluation_configuration": report["evaluation_configuration"],
         "input": input_metadata,

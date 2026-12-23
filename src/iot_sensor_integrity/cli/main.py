@@ -15,6 +15,7 @@ from iot_sensor_integrity.detection import OnlineDetectorConfig, detect_robust_z
 from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import (
     download_piade_dataset,
+    event_metrics,
     point_metrics,
     prepare_piade_cross_device_frames,
     run_cross_domain_online_evaluation,
@@ -150,6 +151,13 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("csv_path", type=Path)
     evaluate.add_argument("--sensor-id", required=True)
     evaluate.add_argument("--threshold", type=float, default=3.5)
+    evaluate.add_argument(
+        "--event-level",
+        action="store_true",
+        help="محاسبه Event-Level؛ نیازمند event_time و attack_event_id معتبر برای تمام نقاط حمله",
+    )
+    evaluate.add_argument("--event-tolerance-seconds", type=float, default=0.0)
+    evaluate.add_argument("--event-merge-gap-seconds", type=float, default=0.0)
     evaluate.add_argument("--output", type=Path, default=Path("reports/point_metrics.json"))
 
     reference = subparsers.add_parser(
@@ -598,6 +606,33 @@ def main(argv: list[str] | None = None) -> int:
         scores = detect_robust_zscore(sensor["value"], threshold=args.threshold)
         predicted = scores["is_anomaly"].astype(int).to_numpy()
         metrics = point_metrics(sensor["label"].astype(int).to_numpy(), predicted)
+        event_report = None
+        if args.event_level:
+            required_event_columns = {"event_time", "attack_event_id"}
+            missing_event_columns = sorted(required_event_columns.difference(sensor.columns))
+            if missing_event_columns:
+                raise SystemExit(
+                    "Event-level evaluation requires columns: "
+                    f"{missing_event_columns}"
+                )
+            attack_rows = sensor.loc[sensor["label"].astype(int).eq(1)]
+            missing_event_ids = attack_rows["attack_event_id"].isna() | (
+                attack_rows["attack_event_id"].astype(str).str.strip().eq("")
+            )
+            if missing_event_ids.any():
+                raise SystemExit(
+                    "Event-level evaluation requires a non-empty attack_event_id "
+                    "for every row with label=1"
+                )
+            try:
+                event_report = event_metrics(
+                    sensor,
+                    predicted,
+                    tolerance_seconds=args.event_tolerance_seconds,
+                    merge_gap_seconds=args.event_merge_gap_seconds,
+                )
+            except (TypeError, ValueError) as exc:
+                raise SystemExit(f"Event-level evaluation failed: {exc}") from exc
         report = write_point_evaluation_bundle(
             metrics,
             input_path,
@@ -606,6 +641,9 @@ def main(argv: list[str] | None = None) -> int:
             threshold=args.threshold,
             total_rows=len(data),
             sensor_rows=len(sensor),
+            event_metrics_result=event_report,
+            event_tolerance_seconds=args.event_tolerance_seconds,
+            event_merge_gap_seconds=args.event_merge_gap_seconds,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
