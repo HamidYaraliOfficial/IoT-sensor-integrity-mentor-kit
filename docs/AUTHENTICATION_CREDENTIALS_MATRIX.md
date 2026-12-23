@@ -162,6 +162,7 @@ production load/latency testing.
 | HTTP ingestion, rate limiting, audit, storage binding | `src/iot_sensor_integrity/api/app.py`; `src/iot_sensor_integrity/security/rate_limit.py`; `tests/integration/test_ingestion_api.py` |
 | OIDC/JWT, JWKS and principal extraction | `src/iot_sensor_integrity/security/oidc.py`; `tests/test_oidc_auth.py` |
 | OIDC endpoints and key reload | `tests/integration/test_oidc_api.py` |
+| Operator-side multi-worker reload | `src/iot_sensor_integrity/security/key_reload.py`; `tests/test_key_reload.py`; CLI `iot-integrity-reload-device-keys` |
 | Redis replay and rate limiter | `tests/integration/test_redis_replay_guard.py`; `tests/integration/test_redis_rate_limiter.py` |
 | PostgreSQL/Redis end-to-end ingestion | `tests/integration/test_api_postgres_redis_e2e.py` |
 | MQTT mTLS bridge | `src/iot_sensor_integrity/ingestion/mqtt_bridge.py`; `tests/test_mqtt_bridge.py`; CI job `mqtt-bridge` |
