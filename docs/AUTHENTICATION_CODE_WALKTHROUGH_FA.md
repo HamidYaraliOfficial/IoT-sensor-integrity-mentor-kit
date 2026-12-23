@@ -391,7 +391,7 @@ Token OIDC مجاز را از Secret Store در `IOT_DEVICE_KEY_RELOAD_BEARER_TO
 - انتقال کلیدها از Environment یا فایل ساده به KMS/Vault/HSM متناسب با ریسک؛ Secret-file reload فقط سازوکار عملیاتی پایه است و جای KMS را نمی‌گیرد.
 - Redis مشترک با احراز هویت، TLS، ACL و مانیتورینگ.
 - تنظیم NTP و Clock Skew متناسب با Gatewayها.
-- برای فایل Secret، چرخش/ابطال کنترل‌شده از طریق `POST /api/v1/admin/device-keys/reload` برای همان پردازه فراهم است؛ اجرای مجزا برای همه Workerها/Hostها، fan-out و هماهنگی orchestrator همچنان لازم است.
+- برای فایل Secret، `POST /api/v1/admin/device-keys/reload` همان پردازه را تازه می‌کند؛ فرمان `iot-integrity-reload-device-keys` می‌تواند URLهای مستقیم و صریح چند Worker را ترتیبی اجرا کند. فهرست مرجع Workerها، Service Discovery، کنترل چرخه عمر ناوگان و rollback توزیع‌شده همچنان نیازمند orchestrator/استقرار هستند.
 - محدودیت اندازه بدنه (۱ MB) و تعداد رکورد (۵۰۰۰) در API پیاده‌سازی شده؛ Rate Limit توزیع‌شده Per-Device با Redis/Lua در خود API موجود است و محدودسازی تکمیلی IP/Global و سیاست‌های لبه‌ای در Gateway/Proxy همچنان لازم‌اند.
 - عدم ثبت کلید، امضا، توکن یا داده حساس در Log.
 - جداسازی احراز هویت دستگاه از ورود کاربران انسانی.
