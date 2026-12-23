@@ -2953,3 +2953,16 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - [ ] این قابلیت فقط تاریخچه Trust Calibration را آرشیو می‌کند؛ Backup کامل پایگاه داده و Artifact Registry را جایگزین نمی‌کند.
 
 **نتیجه این فاز:** نرم‌افزار امضای اختیاری Ed25519، CLI و تست‌های SQLite/PostgreSQL برای اصالت و بازیابی تاریخچه Trust اضافه شده‌اند. وضعیت پذیرش نهایی تا سبزشدن CI روی آخرین کد و پذیرش چهار Runner باز می‌ماند؛ KMS/HSM، Encryption/Off-site، Retention مصوب و DR عملیاتی نیز همچنان وابسته به محیط واقعی هستند.
+
+
+### الحاقیه قالب استقرار زمان‌بندی Backup امضاشده — ۲۲ دسامبر ۲۰۲۶
+
+- [x] اسکریپت `scripts/archive_trust_calibration.sh` برای Export از PostgreSQL با امضای Ed25519 و Verify کلیددار اضافه شد.
+- [x] اسکریپت متغیرهای الزامی را Fail-Closed کنترل می‌کند؛ مسیر آرشیو باید Absolute و بدون Symlink باشد، مجوز Root و فایل Private Key را بررسی می‌کند و اجرای هم‌زمان را با `flock` رد می‌کند.
+- [x] پس از Export، Verify با Public Key مستقل، Key ID مورد انتظار و `--require-signature` اجرا می‌شود؛ هیچ آرشیوی خودکار حذف نمی‌شود.
+- [x] نمونهٔ Systemd service با StateDirectory، User/Group مستقل، EnvironmentFile، UMask محدود، ProtectSystem=strict، ProtectHome و NoNewPrivileges اضافه شد.
+- [x] Timer نمونه روزانه 02:15 UTC با RandomizedDelaySec و Persistent است؛ فعال‌سازی روی Production انجام نشده و cadence باید توسط مالک/اپراتور تأیید شود.
+- [x] تست‌های `tests/test_trust_archive_scheduler.py` کنترل ترتیب Export/Verify، عدم افشای DSN، مجوز کلید خصوصی و رد Symlink را پوشش می‌دهند.
+- [ ] Python CI، Clean OS و Gitleaks باید روی Commit حاوی تست‌های Systemd تازه دوباره اجرا شوند؛ تا آن زمان این الحاقیه به‌عنوان CI-verified علامت نمی‌خورد.
+
+**مرز عملیاتی:** این Timer نمونهٔ Backup تاریخچه Trust است، نه Backup کامل PostgreSQL، PITR/WAL یا Off-site replication. Service Account، DSN، کلید خصوصی/عمومی، مسیر Backup، ظرفیت دیسک، alerting شکست Job، KMS/HSM و Retention مصوب باید در میزبان مقصد تنظیم شوند. `--require-signature` از پذیرش آرشیو بدون امضا جلوگیری می‌کند؛ اما Replay یک آرشیو قدیمی، Encryption، HA/Failover یا DR را حل نمی‌کند.
