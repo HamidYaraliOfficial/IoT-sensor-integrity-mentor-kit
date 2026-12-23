@@ -168,3 +168,79 @@ def test_archive_cli_export_never_overwrites_an_existing_bundle(tmp_path, capsys
     capsys.readouterr()
     assert main(args) == 1
     assert json.loads(capsys.readouterr().err)["error_type"] == "FileExistsError"
+
+
+
+def test_archive_cli_signs_and_authenticates_restore_before_writes(tmp_path, capsys) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    source = tmp_path / "signed-source.sqlite3"
+    restored = tmp_path / "signed-restored.sqlite3"
+    archive = tmp_path / "signed-archive"
+    private_path = tmp_path / "signing-key.pem"
+    public_path = tmp_path / "verification-key.pem"
+    _source_database(source, count=2)
+
+    private_key = Ed25519PrivateKey.generate()
+    private_path.write_bytes(
+        private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+    )
+    if private_path.stat().st_mode & 0o777 != 0o600 and __import__("os").name != "nt":
+        private_path.chmod(0o600)
+    public_path.write_bytes(
+        private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+    )
+
+    assert main([
+        "export",
+        "--sqlite-path", str(source),
+        "--archive-dir", str(archive),
+        "--signing-private-key", str(private_path),
+        "--signing-key-id", "trust-backup-2026",
+    ]) == 0
+    export_result = json.loads(capsys.readouterr().out)
+    assert export_result["signature_verification"]["status"] == "verified"
+
+    assert main(["verify", "--archive-dir", str(archive)]) == 0
+    untrusted = json.loads(capsys.readouterr().out)
+    assert untrusted["signature_verification"]["status"] == "present_not_verified"
+
+    assert main([
+        "restore",
+        "--archive-dir", str(archive),
+        "--sqlite-path", str(restored),
+    ]) == 1
+    assert json.loads(capsys.readouterr().err)["error_type"] == "ValueError"
+
+    verify_args = [
+        "verify",
+        "--archive-dir", str(archive),
+        "--verification-public-key", str(public_path),
+        "--trusted-key-id", "trust-backup-2026",
+        "--require-signature",
+    ]
+    assert main(verify_args) == 0
+    verified = json.loads(capsys.readouterr().out)
+    assert verified["signature_verification"]["status"] == "verified"
+
+    restore_args = [
+        "restore",
+        "--archive-dir", str(archive),
+        "--sqlite-path", str(restored),
+        "--verification-public-key", str(public_path),
+        "--trusted-key-id", "trust-backup-2026",
+        "--require-signature",
+    ]
+    assert main(restore_args) == 0
+    restored_result = json.loads(capsys.readouterr().out)
+    assert restored_result["records_added"] == 2
+    assert restored_result["signature_verification"]["status"] == "verified"
