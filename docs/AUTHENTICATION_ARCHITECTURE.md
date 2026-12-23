@@ -391,9 +391,9 @@ The GitHub Actions `api-integration` job installs the API, database, distributed
 
 - KMS, HSM, or Vault-backed key storage and automated secret delivery.
 - Automatic worker discovery, centrally maintained fleet membership, distributed rollback/revocation orchestration, and background file watching. The operator CLI can address a supplied direct-worker inventory sequentially but cannot prove that the inventory contains every live process.
-- A deployed production TLS terminator, certificate lifecycle, and network policy for the FastAPI API and non-loopback exporter.
+- A deployed production TLS terminator, certificate lifecycle, and network policy for the FastAPI API and non-loopback exporter. The API requires PostgreSQL `sslmode=verify-full` in production, but the CA chain, hostname, certificate lifecycle, and database-side TLS policy must still be provisioned and tested.
 - Production MQTT Broker PKI, device-publisher mTLS enforcement, per-device ACLs, certificate issuance/revocation/rotation, and Broker/network operations.
-- Redis production high availability, failover drills, ACL/TLS configuration, persistence, capacity, and monitoring.
+- Production Redis HA/failover, ACL design, persistence, capacity, and monitoring. The API now rejects `redis://` in production and requires `rediss://`; TLS trust, ACLs, HA, and operational drills still require deployment evidence.
 - Production IdP provisioning, account lifecycle, MFA, login UX, token issuance/refresh/revocation, and organization-specific role governance.
 - Central SIEM forwarding, immutable audit archive, operational retention, and alert routing.
 - Hardware-in-the-loop validation on real gateways/sensors and production traffic/load testing.
@@ -422,6 +422,7 @@ These are explicit deployment and operations boundaries. They must not be descri
 | MQTT bridge mTLS, HMAC-forwarding, and delivery tests | `tests/test_mqtt_bridge.py`; CI job `mqtt-bridge` starts temporary mTLS identities and an ACL-configured Mosquitto Broker |
 | Authentication sequence diagram | `docs/diagrams/authentication_flow.mmd` |
 | Persian code walkthrough | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` |
+| Production readiness and deployment runbook | `docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md` |
 | Persian security guide | `docs/SECURITY_AUTHENTICATION_FA.md` |
 | Persian OIDC/RBAC guide | `docs/OIDC_RBAC_FA.md` |
 | Authenticated ingestion API guide | `docs/AUTHENTICATED_INGESTION_API_FA.md` |
