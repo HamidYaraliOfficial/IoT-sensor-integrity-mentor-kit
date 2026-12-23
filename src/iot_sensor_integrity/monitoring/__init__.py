@@ -5,5 +5,17 @@ from .model_monitor import (
     ModelMonitoringPolicy,
     ModelMonitoringReport,
 )
+from .trust_calibration import (
+    TrustCalibrationDriftConfig,
+    TrustCalibrationDriftMonitor,
+    TrustCalibrationDriftReport,
+)
 
-__all__ = ["ModelMonitor", "ModelMonitoringPolicy", "ModelMonitoringReport"]
+__all__ = [
+    "ModelMonitor",
+    "ModelMonitoringPolicy",
+    "ModelMonitoringReport",
+    "TrustCalibrationDriftConfig",
+    "TrustCalibrationDriftMonitor",
+    "TrustCalibrationDriftReport",
+]
