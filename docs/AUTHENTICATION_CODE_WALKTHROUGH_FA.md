@@ -398,7 +398,7 @@ Token OIDC مجاز را از Secret Store در `IOT_DEVICE_KEY_RELOAD_BEARER_TO
 - بررسی فیزیکی/آماری مقدار پس از احراز هویت پیام.
 - تست هم‌زمانی، خرابی Redis و بازیابی سرویس پیش از استقرار.
 
-برای اجرای مرحله‌ای چرخش و ابطال کلید در محیط عملیاتی، محدودیت Refresh هر Worker و روش واکنش به افشای Secret، [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) را دنبال کنید.
+برای اجرای مرحله‌ای چرخش و ابطال کلید در محیط عملیاتی، تأمین فهرست مستقیم Workerها، اجرای Dry-run، بررسی نتیجه هر پردازه و واکنش به افشای Secret، [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) را دنبال کنید.
 
 **جمع‌بندی:** مسیر دستگاه از HMAC درخواست‌محور و Replay/Rate Limit مشترک استفاده می‌کند؛ مسیر انسانی Access Token خارجی OIDC/JWT را با JWKS، Issuer/Audience/Expiry، Role و Scope اعتبارسنجی می‌کند؛ MQTT Bridge برای اتصال خود به Broker از mTLS و برای payload دستگاه از همان HMAC استفاده می‌کند؛ Prometheus Exporter نیز Bearer Token مستقل و محدود به endpointهای مانیتورینگ دارد. API هیچ Password، Login، MFA یا Access/Refresh Token صادر/مدیریت نمی‌کند. برای Production هنوز TLS termination، KMS/Vault/HSM، چرخش و ابطال متمرکز چند Worker/Host، PKI و ACL واقعی Broker، Redis HA/Failover، SIEM/WORM و مانیتورینگ/آزمون بار لازم است.
 
