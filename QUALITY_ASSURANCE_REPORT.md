@@ -120,7 +120,7 @@
 - ده پروژه کوچک قابل اجرا در `examples/small_projects/` با آزمون یکپارچه؛ هر ده مسیر در Python CI اجرا می‌شوند.
 - ذخیره‌سازی SQLite و PostgreSQL؛ Integration واقعی PostgreSQL 16 در CI.
 - HMAC/Nonce برای دریافت دستگاه، `RedisReplayGuard` و Rate Limiting توزیع‌شده با Lua؛ تست Redis واقعی و چندClient در CI.
-- OIDC/JWT Resource Server برای خواندن Model Registry و Endpoint مدیریتی Reload کلید با Role، Scope و Audit؛ صدور توکن و چرخه حساب همچنان بر عهده IdP خارجی است.
+- OIDC/JWT Resource Server برای خواندن Model Registry و Endpoint مدیریتی Reload کلید با Role، Scope و Audit؛ فرمان اپراتوری `iot-integrity-reload-device-keys` نیز Reload ترتیبی فهرست صریح URLهای مستقیم Workerها، بررسی Scope پاسخ و رد Redirect را انجام می‌دهد؛ صدور توکن و چرخه حساب همچنان بر عهده IdP خارجی است.
 - پل MQTT 5 به HTTP با mTLS سمت پل، QoS 1، نگاشت کنترل‌شده metadata و ACK؛ آزمون end-to-end با Mosquitto موقت، گواهی و ACL در CI موفق است.
 - PostgreSQL Backup/Verify/Restore و کنترل امنیتی Owner/Runtime و TimescaleDB Hypertable اختیاری؛ آزمون‌ها روی سرویس‌های موقت CI اجرا شده‌اند.
 - Model Artifact Registry، Model Monitoring، Explainability و Conformal Uncertainty در سطح و دامنه‌ای که در مستندات هر مؤلفه شرح داده شده است.
@@ -133,7 +133,7 @@
 | Benchmark چندSeed و چندLevel | PASS برای اجرای مصنوعی | ۱۰ Seed؛ ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع، ۶۰ مقایسه زوجی؛ Synthetic-only و محدودیت F1 Baselineها برقرار است |
 | MQTT Bridge/mTLS در CI | PASS برای پذیرش نرم‌افزاری | پل MQTT 5 با mTLS سمت پل، QoS 1 و Mosquitto موقت با ACL در Run #50840195750 موفق؛ Broker Production، گواهی واقعی دستگاه‌ها، Failover و HIL همچنان بازند |
 | Rate Limiting توزیع‌شده | PASS برای پذیرش نرم‌افزاری | Redis Lua sliding-window در CI چندClient آزموده شده؛ tuning بر اساس ترافیک میدانی و IP/global limits در Gateway باز است |
-| OIDC/JWT و RBAC | PASS برای اعتبارسنجی Resource Server | API و تست‌های Role/Scope/Audit موفق؛ IdP واقعی، MFA، Login، Token issuance/refresh و lifecycle بیرونی‌اند |
+| OIDC/JWT و RBAC | PASS برای اعتبارسنجی Resource Server و ابزار اپراتوری Reload چند Worker | API و تست‌های Role/Scope/Audit، CLI با فهرست مستقیم Workerها، اجرای ترتیبی و رد Redirect موفق؛ IdP واقعی، MFA، Login، Token issuance/refresh و lifecycle بیرونی‌اند |
 | MFA، مدیریت حساب و صدور/تمدید Token | External | تنظیم Identity Provider |
 | TLS، Rate Limit، KMS/Vault/HSM | Deployment dependent | سخت‌سازی محیط Production |
 | SIEM مرکزی و نگهداری Audit | Pending | انتقال امن، retention، tamper-evidence/WORM و alert routing |
