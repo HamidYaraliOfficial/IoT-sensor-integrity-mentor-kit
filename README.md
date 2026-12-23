@@ -340,6 +340,7 @@ alertmanager/      # قالب مسیریابی هشدار
 - [راهنمای کدبه‌کد احراز هویت و اعتبارنامه‌ها](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
 - [ماتریس Credentialها و چرخه عمر](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
 - [چک‌لیست پذیرش Production احراز هویت](docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md)
+- [برنامه بستن نهایی پروژه و وابستگی‌های پذیرش](docs/PROJECT_CLOSEOUT_PLAN_V1.6.md)
 - [معماری پایگاه داده](docs/database_schema_fa.md)
 - [مدل و پایش Trust حسگر](docs/SENSOR_TRUST_CALIBRATION_FA.md)
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
