@@ -363,6 +363,7 @@ Run the focused tests:
 pytest -q tests/test_auth.py tests/test_oidc_auth.py
 pytest -q tests/integration/test_ingestion_api.py tests/integration/test_oidc_api.py
 pytest -q tests/integration/test_redis_replay_guard.py tests/integration/test_redis_rate_limiter.py
+pytest -q tests/test_key_reload.py
 ruff check src tests
 ```
 
