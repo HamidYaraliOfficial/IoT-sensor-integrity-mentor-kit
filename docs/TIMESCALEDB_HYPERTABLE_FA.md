@@ -40,7 +40,7 @@ WHERE extname = 'timescaledb';
 ابتدا Baseline و Revisionهای Alembic را با نقش مالک اجرا کنید:
 
 \`\`\`bash
-export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 pip install -e ".[database]"
 alembic upgrade head
 alembic current
@@ -117,7 +117,7 @@ GROUP BY hypertable_schema, hypertable_name;
 
 \`\`\`bash
 export IOT_ENV=production
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 uvicorn iot_sensor_integrity.api.app:app --host 127.0.0.1 --port 8000
 \`\`\`
 
