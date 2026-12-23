@@ -26,6 +26,7 @@ def _snapshot() -> dict:
         "redis_dead_letter_entries": 0,
         "redis_stream_capacity": 100,
         "model_monitoring_reports": [],
+        "trust_calibration_reports": [],
     }
 
 
@@ -109,6 +110,10 @@ def test_metrics_collector_reads_postgres_and_redis_and_closes_connections(monke
 
         def latest_monitoring_reports(self, *, limit):
             assert limit == 100
+            return []
+
+        def trust_calibration_history(self, *, limit):
+            assert limit == 1
             return []
 
         def close(self):
@@ -268,6 +273,92 @@ def test_non_loopback_bind_rejects_short_bearer_token(monkeypatch, capsys) -> No
         exporter.main(["--host", "0.0.0.0"])
     assert error.value.code == 2
     assert "at least 32 characters" in capsys.readouterr().err
+
+
+def test_prometheus_render_exports_bounded_trust_calibration_metrics() -> None:
+    snapshot = _snapshot()
+    snapshot["trust_calibration_reports"] = [
+        {
+            "model_name": "sensor-trust",
+            "model_version": "1.0.0",
+            "policy_sha256": "a" * 64,
+            "dataset_fingerprint": "b" * 64,
+            "label_policy_fingerprint": "c" * 64,
+            "window_id": "window-sensitive-id",
+            "observed_at": "2026-12-22T12:00:00+00:00",
+            "sample_count": 40,
+            "trusted_label_count": 20,
+            "untrusted_label_count": 20,
+            "status": "alert",
+            "window_metrics": {
+                "brier_score": 0.20,
+                "log_loss": 0.55,
+                "expected_calibration_error": 0.25,
+                "maximum_calibration_error": 0.4,
+                "false_accept_rate": 0.10,
+                "trusted_recall": 0.80,
+            },
+            "alerts": [
+                "calibration:brier_degradation",
+                "decision:false_accept_rate",
+                "private_sensor_name:secret-id",
+            ],
+        }
+    ]
+    rendered = exporter.render_prometheus_metrics(
+        snapshot,
+        scrape_success=True,
+        last_success_timestamp=1_700_000_000.0,
+    )
+    assert 'iot_trust_calibration_latest_window_present 1' in rendered
+    assert 'iot_trust_calibration_latest_window_status{status="alert"} 1' in rendered
+    assert 'iot_trust_calibration_latest_window_status{status="ok"} 0' in rendered
+    assert 'iot_trust_calibration_latest_brier_score 0.2' in rendered
+    assert 'iot_trust_calibration_latest_log_loss 0.55' in rendered
+    assert 'iot_trust_calibration_latest_expected_calibration_error 0.25' in rendered
+    assert 'iot_trust_calibration_latest_false_accept_rate 0.1' in rendered
+    assert 'iot_trust_calibration_latest_trusted_recall 0.8' in rendered
+    assert 'category="calibration_brier_degradation"} 1' in rendered
+    assert 'category="decision_false_accept_rate"} 1' in rendered
+    assert "private_sensor_name" not in rendered
+    assert "window-sensitive-id" not in rendered
+    assert "policy_sha256" not in rendered
+    assert '"model_name"' not in rendered
+
+
+def test_prometheus_render_distinguishes_insufficient_samples_without_fake_metrics() -> None:
+    snapshot = _snapshot()
+    snapshot["trust_calibration_reports"] = [
+        {
+            "status": "insufficient_samples",
+            "observed_at": "2026-12-22T12:00:00+00:00",
+            "sample_count": 3,
+            "trusted_label_count": 2,
+            "untrusted_label_count": 1,
+            "window_metrics": {},
+            "alerts": ["insufficient_samples_or_class_support"],
+        }
+    ]
+    rendered = exporter.render_prometheus_metrics(
+        snapshot,
+        scrape_success=True,
+        last_success_timestamp=1_700_000_000.0,
+    )
+    assert 'iot_trust_calibration_latest_window_status{status="insufficient_samples"} 1' in rendered
+    assert "iot_trust_calibration_latest_brier_score " not in rendered
+    assert "iot_trust_calibration_latest_brier_score_available 0" in rendered
+    assert 'category="insufficient_samples_or_class_support"} 1' in rendered
+
+
+def test_prometheus_render_reports_no_trust_calibration_window() -> None:
+    rendered = exporter.render_prometheus_metrics(
+        _snapshot(),
+        scrape_success=True,
+        last_success_timestamp=1_700_000_000.0,
+    )
+    assert "iot_trust_calibration_latest_window_present 0" in rendered
+    assert 'iot_trust_calibration_latest_window_status{status="ok"} 0' in rendered
+    assert "iot_trust_calibration_latest_alert_count 0" in rendered
 
 
 def test_prometheus_render_exports_model_health_without_feature_labels() -> None:
