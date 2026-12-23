@@ -63,7 +63,7 @@ def test_postgres_alembic_baseline_is_repeatable_in_an_isolated_schema() -> None
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0007_trust_calibration_monitoring"
+            assert revision == "0007_trust_cal_drift"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
@@ -113,7 +113,7 @@ def test_postgres_incremental_audit_index_upgrade_downgrade() -> None:
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0007_trust_calibration_monitoring"
+            assert revision == "0007_trust_cal_drift"
             assert "trust_calibration_monitoring_snapshots" in inspect(connection).get_table_names()
             assert "idx_system_logs_event_time" in {
                 index["name"] for index in inspect(connection).get_indexes("system_logs")
@@ -164,7 +164,7 @@ def test_postgres_alembic_uses_dedicated_migration_owner_url(monkeypatch) -> Non
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert revision == "0007_trust_calibration_monitoring"
+        assert revision == "0007_trust_cal_drift"
     finally:
         if migration_engine is not None:
             migration_engine.dispose()
