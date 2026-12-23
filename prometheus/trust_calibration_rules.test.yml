@@ -1,0 +1,132 @@
+# promtool unit tests for the Trust Calibration Recording/Alert rules.
+# Durations mirror the example rule template and are not production SLOs.
+rule_files:
+  - trust_calibration_rules.yml
+
+evaluation_interval: 30s
+
+group_eval_order:
+  - iot-trust-calibration-recording
+  - iot-trust-calibration-alerts
+
+tests:
+  - name: missing snapshot is not immediately fired, then alerts
+    interval: 30s
+    input_series:
+      - series: 'iot_trust_calibration_latest_window_present'
+        values: '0+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="ok"}'
+        values: '0+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="alert"}'
+        values: '0+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="insufficient_samples"}'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IotTrustCalibrationSnapshotMissing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: IotTrustCalibrationSnapshotMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: No persisted trust-calibration window is available
+              description: The exporter has not exposed a persisted trust-calibration window. Check the evaluator schedule, database migration and exporter health.
+
+  - name: stale persisted window alerts after the configured hold
+    interval: 30s
+    input_series:
+      - series: 'iot_trust_calibration_latest_window_present'
+        values: '1+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="ok"}'
+        values: '1+0x40'
+      - series: 'iot_trust_calibration_latest_window_age_seconds'
+        values: '901+0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IotTrustCalibrationWindowStale
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: IotTrustCalibrationWindowStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Latest trust-calibration window is stale
+              description: The latest persisted window is older than the example 15-minute freshness limit. Adjust this limit to the approved evaluation cadence.
+
+  - name: insufficient sample support is distinct from calibration drift
+    interval: 30s
+    input_series:
+      - series: 'iot_trust_calibration_latest_window_present'
+        values: '1+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="ok"}'
+        values: '0+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="alert"}'
+        values: '0+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="insufficient_samples"}'
+        values: '1+0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IotTrustCalibrationInsufficientSamples
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: IotTrustCalibrationInsufficientSamples
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Trust-calibration window has insufficient class support
+              description: The window was not evaluated because total or per-class sample support was insufficient. This state is not healthy or a zero-error result.
+      - eval_time: 11m
+        alertname: IotTrustCalibrationDriftDetected
+        exp_alerts: []
+
+  - name: calibration drift and Brier category fire independently
+    interval: 30s
+    input_series:
+      - series: 'iot_trust_calibration_latest_window_present'
+        values: '1+0x40'
+      - series: 'iot_trust_calibration_latest_window_status{status="alert"}'
+        values: '1+0x40'
+      - series: 'iot_trust_calibration_latest_alerts{category="calibration_brier_degradation"}'
+        values: '1+0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IotTrustCalibrationDriftDetected
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: IotTrustCalibrationDriftDetected
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Trust-calibration or operating-point degradation was reported
+              description: The persisted evaluation crossed one or more configured calibration or decision thresholds. This is not proof of an attack or physical sensor failure.
+      - eval_time: 6m
+        alertname: IotTrustCalibrationBrierDegradation
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Brier score degradation detected
+              description: The latest labelled window reports a Brier degradation relative to the registered holdout baseline.
+
+  - name: exporter refresh failure has a separate alert
+    interval: 30s
+    input_series:
+      - series: 'iot_online_exporter_scrape_success'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IotTrustCalibrationExporterUnhealthy
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: IotTrustCalibrationExporterUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: IoT metrics exporter cannot refresh its source snapshot
+              description: The exporter has failed to refresh its database/Redis source. Existing cached metrics may be stale.
