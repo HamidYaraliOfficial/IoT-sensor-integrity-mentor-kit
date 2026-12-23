@@ -6,7 +6,6 @@ import hashlib
 import json
 
 import numpy as np
-import pytest
 
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.detection import (
