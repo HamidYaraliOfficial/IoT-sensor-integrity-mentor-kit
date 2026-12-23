@@ -254,7 +254,12 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'iot_integrity_app',
                             'public.trust_calibration_monitoring_snapshots',
                             'UPDATE'
-                        ) AS can_update_trust_calibration
+                        ) AS can_update_trust_calibration,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.trust_calibration_monitoring_snapshots',
+                            'DELETE'
+                        ) AS can_delete_trust_calibration
                     """
                 )
             ).mappings().one()
@@ -287,6 +292,7 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_read_trust_calibration"] is True
             assert privileges["can_insert_trust_calibration"] is True
             assert privileges["can_update_trust_calibration"] is False
+            assert privileges["can_delete_trust_calibration"] is False
             assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.
