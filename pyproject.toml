@@ -72,6 +72,7 @@ iot-integrity-model-monitor-daemon = "iot_sensor_integrity.monitoring.daemon:mai
 iot-integrity-trust-monitor = "iot_sensor_integrity.monitoring.trust_calibration_cli:main"
 iot-integrity-trust-archive = "iot_sensor_integrity.database.trust_archive_cli:main"
 iot-integrity-datasets = "iot_sensor_integrity.registry.dataset_cli:main"
+iot-integrity-reload-device-keys = "iot_sensor_integrity.security.key_reload:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
