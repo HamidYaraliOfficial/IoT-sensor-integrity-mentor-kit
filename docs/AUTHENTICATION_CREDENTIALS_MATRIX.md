@@ -146,7 +146,9 @@ tamper-evident remote log service, retention policy, or alert-routing system.
 | OIDC signing keys | API resolves public keys from configured JWKS | IdP owns signing-key lifecycle, token issuance, account lifecycle and revocation policy |
 | Prometheus token | Read from process environment and checked per HTTP request | Generate/rotate via secret store; restart/reload exporter under deployment control |
 | MQTT certificates | Bridge requires configured CA, client certificate and private key files | Operate CA, enrollment, issuance, expiry, revocation, ACLs and trust-bundle rotation |
-| PostgreSQL/Redis passwords | Read from deployment connection URLs | Rotate through deployment secret manager; test connection pool and service restart/rollover |
+| PostgreSQL/Redis credentials | Read from deployment connection URLs; API Production startup requires PostgreSQL `sslmode=verify-full` and Redis `rediss://` | Rotate through deployment secret manager; verify CA/hostname, ACL, HA/failover, connection-pool recovery and service restart/rollover |
+
+The API now enforces `rediss://` for Redis and `sslmode=verify-full` for PostgreSQL at Production startup. Provisioning valid CA trust and hostnames is still an environment responsibility.
 
 Production acceptance still requires TLS termination and network policy,
 Redis HA/failover/ACL/TLS/persistence/capacity tests, KMS/HSM/Vault integration,
@@ -168,6 +170,7 @@ production load/latency testing.
 | MQTT mTLS bridge | `src/iot_sensor_integrity/ingestion/mqtt_bridge.py`; `tests/test_mqtt_bridge.py`; CI job `mqtt-bridge` |
 | Prometheus Bearer authentication | `src/iot_sensor_integrity/ingestion/prometheus_exporter.py`; `tests/test_prometheus_exporter.py` |
 | English architecture | `docs/AUTHENTICATION_ARCHITECTURE.md` |
+| Production deployment runbook | `docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md` |
 | Persian code walkthrough and security guides | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`; `docs/SECURITY_AUTHENTICATION_FA.md`; `docs/OIDC_RBAC_FA.md` |
 | MQTT/Prometheus operations | `docs/MQTT_BRIDGE_FA.md`; `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` |
 | Unified request sequence | `docs/diagrams/authentication_flow.mmd` |
