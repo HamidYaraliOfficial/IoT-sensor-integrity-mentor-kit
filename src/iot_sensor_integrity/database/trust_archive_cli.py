@@ -62,12 +62,24 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     export_parser.add_argument("--archive-dir", type=Path, required=True)
     _add_database_selector(export_parser, export=True)
+    export_parser.add_argument(
+        "--signing-private-key",
+        type=Path,
+        help="optional unencrypted PEM Ed25519 private key; protect it with filesystem permissions",
+    )
+    export_parser.add_argument(
+        "--signing-key-id",
+        help="trusted identifier to embed in the signature sidecar (required with the private key)",
+    )
 
     verify_parser = commands.add_parser(
         "verify",
         help="verify archive layout, SHA-256, timestamps and record identities",
     )
     verify_parser.add_argument("--archive-dir", type=Path, required=True)
+    verify_parser.add_argument("--verification-public-key", type=Path)
+    verify_parser.add_argument("--trusted-key-id")
+    verify_parser.add_argument("--require-signature", action="store_true")
 
     restore_parser = commands.add_parser(
         "restore",
@@ -75,6 +87,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     restore_parser.add_argument("--archive-dir", type=Path, required=True)
     _add_database_selector(restore_parser, export=False)
+    restore_parser.add_argument("--verification-public-key", type=Path)
+    restore_parser.add_argument("--trusted-key-id")
+    restore_parser.add_argument("--require-signature", action="store_true")
 
     return parser
 
@@ -86,7 +101,12 @@ def main(argv: list[str] | None = None) -> int:
     store: Any | None = None
     try:
         if args.command == "verify":
-            result = verify_trust_calibration_archive(args.archive_dir)
+            result = verify_trust_calibration_archive(
+                args.archive_dir,
+                verification_public_key=args.verification_public_key,
+                trusted_key_id=args.trusted_key_id,
+                require_signature=args.require_signature,
+            )
         else:
             exporting = args.command == "export"
             store = _open_store(args, exporting=exporting)
@@ -95,9 +115,17 @@ def main(argv: list[str] | None = None) -> int:
                     store,
                     args.archive_dir,
                     page_size=args.page_size,
+                    signing_private_key=args.signing_private_key,
+                    signing_key_id=args.signing_key_id,
                 )
             else:
-                result = restore_trust_calibration_archive(store, args.archive_dir)
+                result = restore_trust_calibration_archive(
+                    store,
+                    args.archive_dir,
+                    verification_public_key=args.verification_public_key,
+                    trusted_key_id=args.trusted_key_id,
+                    require_signature=args.require_signature,
+                )
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
     except Exception as exc:  # noqa: BLE001 - never disclose DSNs or connection details
