@@ -166,3 +166,19 @@ State مربوط به EWMA/CUSUM در `OnlineSensorIntegrityMonitor`، بایت 
 این پیاده‌سازی یک روش نرم‌افزاری قابل‌بازتولید و قابل‌آزمون است. تا زمانی که داده واقعی دارای مجوز، پروتکل Ground Truth مستقل، Split معتبر Cross-Device/Cross-Time و Holdout میدانی اجرا نشده‌اند، هیچ عددی از CI مصنوعی/آزمونی نباید به‌عنوان Calibration صنعتی یا نرخ خطای Production گزارش شود. نتیجهٔ Calibration باید با Dataset ID/Version، Seed، Label policy، Group definition و SHA-256 ورودی‌ها همراه شود.
 
 </div>
+---
+
+## ۸. پایش افت Calibration پس از استقرار
+
+Policy نسخه‌دار پس از ثبت در Registry می‌تواند توسط `TrustCalibrationDriftMonitor.from_registry` دوباره Verify و برای پایش پنجره‌های پس از استقرار استفاده شود. این مسیر جدا از Prediction است:
+
+- Inference همچنان فقط Feature و Policy ثابت را می‌گیرد و هیچ Labelی دریافت نمی‌کند.
+- پس از پیش‌بینی و دریافت Ground Truth از یک فرایند مستقل، `evaluate_window` احتمال‌ها، Labelها و پرچم احراز اصالت را می‌گیرد.
+- Window دارای Support کافی، Brier، Log Loss، ECE/MCE، False-Accept Rate و Trusted Recall را محاسبه و با Holdout baseline ثبت‌شده مقایسه می‌کند.
+- Window ناکافی `insufficient_samples` می‌گیرد؛ این وضعیت سالم یا بدون هشدار تلقی نمی‌شود.
+- وضعیت `alert` فقط نشان‌دهندهٔ افت معیارهای Calibration/Operating نسبت به Baseline یا قیود Policy است؛ حمله/خرابی فیزیکی را اثبات نمی‌کند.
+
+گزارش به SHA دقیق Policy، Dataset Fingerprint و Label Policy Fingerprint متصل است. `SQLiteStore` و `PostgresStore` تاریخچه را در جدول مجزای `trust_calibration_monitoring_snapshots` نگه می‌دارند. `window_id` برای هر نسخه Policy یکتا است؛ Retry با محتوای دقیقاً یکسان idempotent و استفادهٔ مجدد با محتوای متفاوت رد می‌شود. Migration افزایشی آن `0007_trust_cal_drift` است. داشبورد صفحهٔ «تاریخچه Calibration Trust» را جدا از Snapshotهای PSI/Latency نشان می‌دهد.
+
+آستانه‌های پیش‌فرض صرفاً نقطهٔ شروع نرم‌افزاری‌اند؛ برای هر Deployment باید با دادهٔ واقعی مجاز، استقلال Label، میزان کلاس‌ها، تغییر دستگاه/فصل/Operating Mode و SLOهای مصوب بازتنظیم شوند. Alert routing مرکزی، OpenTelemetry/SIEM، Calibration Drift واقعی و اقدام خودکار روی Policy در این مرحله پیاده نشده‌اند.
+
