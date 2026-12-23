@@ -236,5 +236,5 @@ Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیا�
 - `docs/diagrams/authentication_flow.mmd`: نمودار توالی کامل HTTP، MQTT، OIDC و Prometheus.
 - `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md` و `docs/SECURITY_AUTHENTICATION_FA.md`: تکمیل راهنماهای فارسی.
 
-**مرز پذیرش:** نرم‌افزار و مسیرهای CI فوق پیاده‌سازی/آزموده شده‌اند؛ این به معنی تکمیل استقرار KMS/Vault/HSM، TLS termination عمومی، Redis HA/failover/ACL/TLS/persistence، IdP/MFA عملیاتی، Broker PKI و ACL واقعی، SIEM/WORM، Gateway/HIL یا Load Test محیط Production نیست.
+**مرز پذیرش:** نرم‌افزار و مسیرهای CI فوق پیاده‌سازی/آزموده شده‌اند؛ CLI هماهنگ‌سازی Reload فقط URLهای صریح اپراتور را پوشش می‌دهد و کشف خودکار ناوگان یا rollback توزیع‌شده ندارد. این پذیرش به معنی تکمیل استقرار KMS/Vault/HSM، TLS termination عمومی، Redis HA/failover/ACL/TLS/persistence، IdP/MFA عملیاتی، Broker PKI و ACL واقعی، SIEM/WORM، Gateway/HIL یا Load Test محیط Production نیست.
 
