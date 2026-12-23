@@ -548,8 +548,8 @@ def write_point_evaluation_bundle(
     ]
     if has_reference:
         limitations.append(
-            "The reference CSV must be independently curated from a trusted healthy period "
-            "and must not overlap the evaluation period."
+            "The CLI checks reference schema, selected sensor, and path separation only; "
+            "it does not verify that the reference period is healthy or non-overlapping."
         )
     else:
         limitations.append(
@@ -580,10 +580,13 @@ def write_point_evaluation_bundle(
                 "robust_reference_zscore" if has_reference else "robust_zscore"
             ),
             "calibration_source": (
-                "separate_trusted_reference_csv"
+                "separate_reference_csv"
                 if has_reference else "evaluation_csv_global_baseline"
             ),
             "reference_sensor_id": reference_sensor_id,
+            "reference_validation": (
+                "schema_and_path_checks_only" if has_reference else "not_used"
+            ),
             "metric_level": "point_and_event" if has_event_metrics else "point",
             "total_input_rows": total_rows,
             "sensor_rows": sensor_rows,
@@ -621,7 +624,7 @@ def write_point_evaluation_bundle(
         f"- Input size (bytes): {input_metadata['size_bytes']}",
         f"- Sensor ID: {sensor_id}",
         (
-            "- Calibration source: separate trusted reference CSV"
+            "- Calibration source: separate reference CSV"
             if has_reference else "- Calibration source: evaluation CSV global baseline"
         ),
         (
@@ -638,6 +641,7 @@ def write_point_evaluation_bundle(
             f"- Reference CSV: {reference_metadata['path']}",
             f"- Reference SHA-256: {reference_metadata['sha256']}",
             f"- Reference sensor ID: {reference_sensor_id}",
+            "- Reference validation: schema and path checks only; healthy status and no overlap are not verified by the CLI.",
             "",
         ])
     lines.extend([

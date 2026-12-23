@@ -159,7 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--reference-csv",
         type=Path,
         default=None,
-        help="CSV مستقل و مورداعتماد برای کالیبراسیون سالم (ستون‌های sensor_id و value)",
+        help="CSV جداگانه برای کالیبراسیون (ستون‌های sensor_id و value؛ سلامت و عدم هم‌پوشانی باید جداگانه تأیید شوند)",
     )
     evaluate.add_argument(
         "--reference-sensor-id",

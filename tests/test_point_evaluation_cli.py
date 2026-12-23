@@ -229,7 +229,8 @@ def test_evaluate_command_uses_separate_reference_csv_and_hashes_it(tmp_path):
 
     report = json.loads(output_path.read_text(encoding="utf-8"))
     config = report["evaluation_configuration"]
-    assert config["calibration_source"] == "separate_trusted_reference_csv"
+    assert config["calibration_source"] == "separate_reference_csv"
+    assert config["reference_validation"] == "schema_and_path_checks_only"
     assert config["detector"] == "robust_reference_zscore"
     assert config["reference_sensor_id"] == "calibration-sensor"
     assert report["point_metrics"]["tp"] == 1
@@ -243,7 +244,7 @@ def test_evaluate_command_uses_separate_reference_csv_and_hashes_it(tmp_path):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["reference_input"]["sha256"] == expected_hash
     assert manifest["evaluation_configuration"]["calibration_source"] == (
-        "separate_trusted_reference_csv"
+        "separate_reference_csv"
     )
     for artifact in manifest["artifacts"].values():
         artifact_path = Path(artifact["path"])
