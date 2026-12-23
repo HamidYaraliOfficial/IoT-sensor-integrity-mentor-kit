@@ -2862,3 +2862,42 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را تکمیل کن؛ شامل retention policy مصوب، export/backup با SHA-256 manifest، Restore آزمایشی، سازگاری SQLite/PostgreSQL، migration 0007، runtime privileges و آزمون حفظ provenance. حذف خودکار سوابق تا زمان تصویب مدت نگه‌داری و سیاست حفظ شواهد مجاز نیست.
 
+
+
+---
+
+## تکمیل هماهنگ‌سازی عملیاتی چرخش کلید بین Workerها — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده در مخزن
+
+- [x] ابزار اپراتوری `iot-integrity-reload-device-keys` به‌عنوان entry point نصب‌شدنی به `pyproject.toml` اضافه شد.
+- [x] ماژول `src/iot_sensor_integrity/security/key_reload.py` فهرست صریح JSON از URLهای مستقیم Workerها را می‌خواند؛ حداکثر ۱۲۸ مقصد.
+- [x] مقصد غیرمحلی فقط با HTTPS پذیرفته می‌شود؛ HTTP صرفاً برای loopback و آزمون محلی مجاز است. URL دارای user-info، query، fragment، مسیر اشتباه و مقصد تکراری رد می‌شود.
+- [x] توکن OIDC اپراتور فقط از `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` خوانده می‌شود و در CLI argument، URL، گزارش یا Log قرار نمی‌گیرد.
+- [x] اجرای `--dry-run` فقط فهرست مقصدها را اعتبارسنجی می‌کند؛ اجرای اصلی درخواست‌ها را ترتیبی می‌فرستد و پس از شکست یک Worker نیز مقصدهای بعدی را امتحان می‌کند.
+- [x] پاسخ فقط وقتی موفق شمرده می‌شود که HTTP 2xx و شامل `status=reloaded`، `scope=this_api_process` و `request_id` معتبر باشد؛ شکست جزئی Exit Code غیرصفر می‌دهد.
+- [x] HTTP Redirect دنبال نمی‌شود؛ تست HTTP واقعی 302 اثبات می‌کند که کلاینت مقصد جایگزین را فراخوانی نمی‌کند و Bearer token را به آن منتقل نمی‌کند.
+- [x] گزارش و Runbook فارسی، معماری انگلیسی، ماتریس Credential، نمودار توالی، README و ممیزی امنیت احراز هویت با رفتار واقعی ابزار همگام شدند.
+- [x] Workflow پذیرش تمیز Windows/Ubuntu توسعه یافت تا هر دو Console Entry Point نصب و اجرا شوند؛ `iot-integrity-reload-device-keys --help` در هر چهار Runner موفق شد.
+- [x] اشکال مستقل آرشیو Trust Calibration در serialization زمان `observed_at` به ISO-8601 اصلاح و تست‌های tampering/manifest با قرارداد schema هماهنگ شدند؛ این اصلاح برای سبزشدن کامل CI لازم بود.
+
+### شواهد آزمون نهایی
+
+- SHA کد و تست آزموده‌شده: `224de7deb294e6e3a47254c490ad708a0d4e2bd47d744dc86d7c91af648c0830`.
+- Python CI #51273073116: **۷ از ۷ Job موفق**.
+- Python 3.11: **678 passed، 18 skipped**؛ Python 3.12: **678 passed، 18 skipped**.
+- API/OIDC: **62 passed**؛ PostgreSQL 16: **27 passed**؛ Redis 7: **12 passed**؛ TimescaleDB: **15 passed**؛ MQTT Bridge: **23 passed**؛ Ruff موفق.
+- Clean OS acceptance #51273312687 روی Workflow commit `21f902ecd2fd65f93e30972cbde4da183d8c913ea7950c18815fb09dd180715a`: **۴ از ۴ Runner موفق**؛ هر دو CLI در Windows/Ubuntu و Python 3.11/3.12 اجرا شدند.
+- Gitleaks #51273312683 روی همان Workflow SHA: موفق.
+- ۱۸ مورد Skip در دو Unit suite عمومی به‌دلیل نصب‌نشدن Extraهای اختیاری در همان Job هستند؛ مسیرهای API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های خود اجرا شدند.
+
+### مرزهای باقی‌مانده و مسئولیت استقرار
+
+- [x] اجرای ترتیبی Reload برای فهرست صریح Workerها در کد مخزن پیاده‌سازی و آزموده شده است.
+- [ ] Service Discovery و نگهداری خودکار فهرست کامل Workerهای زنده هنوز وجود ندارد؛ اپراتور باید Inventory معتبر را از orchestrator تأمین کند.
+- [ ] Rollback توزیع‌شده و تضمین اتمیک چرخش در کل ناوگان وجود ندارد؛ در شکست جزئی باید نتیجه هر پردازه بررسی و وضعیت کلیدها reconcile شود.
+- [ ] KMS/Vault/HSM و Secret delivery متمرکز، TLS termination و چرخه Certificateها به زیرساخت واقعی نیاز دارند.
+- [ ] IdP عملیاتی، MFA، Login/Account lifecycle و صدور/تمدید/ابطال Token خارج از مسئولیت Resource Server این مخزن هستند.
+- [ ] Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، PKI و ACL واقعی Broker، SIEM/WORM، Gateway/HIL و Load Test Production هنوز انجام نشده‌اند.
+
+**نتیجه این فاز:** ابزار هماهنگ‌سازی اپراتوری برای URLهای مستقیم Workerها، تست، Workflow پذیرش cross-platform و مستندات مربوطه تکمیل و روی `main` Push شدند. این موضوع تکمیل نرم‌افزاری دامنه احراز هویت درخواستی را تقویت می‌کند، اما به معنی Production readiness یا پایان همه ۱۷۱ الزام پروژه نیست.
