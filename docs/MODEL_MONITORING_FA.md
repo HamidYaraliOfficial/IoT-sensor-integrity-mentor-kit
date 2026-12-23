@@ -329,3 +329,43 @@ iot-integrity-model-monitor-daemon \
 - برای اثبات افت کیفیت، به برچسب واقعیِ معتبر با تأخیر قابل کنترل و ارزیابی برون‌نمونه نیاز است.
 - Threshold defaults بدون کالیبراسیون روی داده واقعی، معیار پذیرش Production محسوب نمی‌شوند.
 - Exporter Prometheus برای آخرین Snapshot ذخیره‌شدهٔ هر مدل/نسخه اضافه شده است؛ اما scheduler/daemon برای تولید خودکار پنجره‌ها، نمایش تاریخچه در Dashboard، OpenTelemetry/SIEM، Alert Routing و هماهنگی چند Worker هنوز باقی است. Exporter معادل اجرای دوره‌ای ModelMonitor نیست.
+---
+
+## Trust Calibration Drift برای Policy کالیبره‌شده
+
+پایش Calibration عمداً از PSI و Latency عمومی مدل جدا است؛ زیرا به Label مستقل نیاز دارد. مسیر Inference با `predict_trust` همچنان label-free می‌ماند. فقط بعد از تولید Prediction، یک ارزیاب جداگانه می‌تواند احتمال‌ها، نتیجهٔ احراز اصالت و Labelهای independently adjudicated را به `TrustCalibrationDriftMonitor.evaluate_window` بدهد.
+
+~~~python
+from iot_sensor_integrity.monitoring import TrustCalibrationDriftMonitor
+from iot_sensor_integrity.database import SQLiteStore
+
+monitor = TrustCalibrationDriftMonitor.from_registry(
+    registry,
+    model_name="sensor-trust",
+    version="1.0.0",
+)
+report = monitor.evaluate_window(
+    window_id="site-a-window-0001",
+    probabilities=prediction["calibrated_trust_probability"],
+    labels=approved_labels,
+    message_authentic=prediction_authentication_flags,
+)
+store = SQLiteStore("data/iot_integrity.sqlite3")
+store.initialize()
+monitoring_id = store.store_trust_calibration_report(report)
+~~~
+
+### Metricها و هشدارها
+
+پنجرهٔ کافی شامل Brier Score، Log Loss، ECE/MCE و Reliability/Decision Metrics می‌شود و با Holdout baseline همان نسخه مقایسه می‌گردد. هشدارها برای Brier/Log-Loss degradation، ECE، افزایش False-Accept Rate و افت Trusted Recall تعریف شده‌اند. آستانه‌ها در `TrustCalibrationDriftConfig` قابل تنظیم‌اند و باید قبل از Production با SLO و فراوانی رخداد مصوب شوند.
+
+- `ok`: داده کافی است و هیچ هشدار فعال نیست.
+- `alert`: یک یا چند معیار از حد مصوب عبور کرده‌اند؛ این وضعیت مدرک حمله یا خرابی فیزیکی نیست.
+- `insufficient_samples`: تعداد Window یا Support هر کلاس کافی نیست؛ ارزیابی انجام نمی‌شود و پنجره Healthy نام‌گذاری نمی‌شود.
+
+گزارش، نام/نسخه Policy، SHA-256 Artifact، Dataset Fingerprint و Label Policy Fingerprint، Window ID، شمار نمونه‌های دو کلاس، baseline، Metricهای Window، Delta و Alertها را حفظ می‌کند. این گزارش‌ها در جدول مستقل `trust_calibration_monitoring_snapshots` ذخیره می‌شوند؛ با تاریخچه PSI/Latency در `model_monitoring_snapshots` مخلوط نمی‌شوند. SQLite و PostgreSQL متدهای `store_trust_calibration_report`، `trust_calibration_count` و `trust_calibration_history` دارند. ثبت مجدد همان Window با محتوای یکسان idempotent است؛ محتوای متفاوت با همان ID رد می‌شود.
+
+Migration افزایشی `0007_trust_cal_drift` جدول را به دیتابیس‌های Alembic-managed اضافه می‌کند. Runtime Role در PostgreSQL فقط SELECT/INSERT دارد و مجوز UPDATE/DELETE نمی‌گیرد. Dashboard Streamlit صفحهٔ مستقل «تاریخچه Calibration Trust» را برای مشاهده status، SHA، fingerprintها، Brier، Log-Loss، ECE، False-Accept و Recall نمایش می‌دهد.
+
+**محدودیت:** تا زمانی که دادهٔ واقعی دارای مجوز، پروتکل Ground Truth مستقل و Holdout زمانی/دستگاهی اجرا نشده، این قابلیت فقط اجرای نرم‌افزاری پایش را ثابت می‌کند. افزایش ECE/Brier یا هشدار Operating Point فقط افت نسبت به Label عملیاتی را نشان می‌دهد؛ نه اثبات حمله. Thresholdهای CI یا داده مصنوعی نباید به‌عنوان Threshold صنعتی استفاده شوند.
+
