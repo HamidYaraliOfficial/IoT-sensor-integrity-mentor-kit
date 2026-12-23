@@ -361,3 +361,47 @@ Outbox اتمیک بودن ثبت Measurement/Audit/پیام قابل انتشا
 در PostgreSQL، دو اتصال مستقل با Barrier هم‌زمان برای یک Outbox Claim می‌کنند؛ دقیقاً یک Worker Lease می‌گیرد. پس از انقضای Lease، Worker دوم پیام را Reclaim می‌کند. Worker قدیمی به‌علت Lease fencing اجازهٔ Mark Published ندارد و تنها مالک جدید موفق می‌شود. آزمون Runtime Role نیز درج/Claim/Published را با حساب عملیاتی واقعی انجام می‌دهد و عدم دسترسی DELETE را تأیید می‌کند.
 
 شواهد: Python CI #51063594834، ۳۷۰ passed و ۱۸ skipped برای هر دو Python 3.11/3.12؛ API ۶۲؛ PostgreSQL ۲۴؛ TimescaleDB ۱۵؛ MQTT ۲۳؛ Redis ۱۰؛ Ruff موفق. Clean OS #51063594931 چهار Runner موفق و Gitleaks #51063594859 نیز موفق‌اند.
+
+## الحاقیه نهایی Trust Calibration Drift، متریک‌های Prometheus و حداقل دسترسی Runtime — ۲۳ دسامبر ۲۰۲۶
+
+### پایش پس از Inference و تاریخچه مستقل
+
+پس از ثبت نسخه‌دار Policy کالیبره‌شده در ModelArtifactRegistry، مسیر ارزیابی Drift جدا از Online Prediction اجرا می‌شود. Predictor فقط Featureهای مجاز و وضعیت احراز اصالت را می‌بیند و Label دریافت نمی‌کند. CLI نصب‌شدهٔ `iot-integrity-trust-monitor` CSV خروجی پس از Inference را همراه هویت Policy ثبت‌شده می‌خواند؛ `policy_sha256`، `dataset_fingerprint` و `label_policy_fingerprint` هر ردیف باید با همان نسخهٔ Registry منطبق باشند. Label مستقل در این مرحله صرفاً برای ارزیابی post-inference مصرف می‌شود.
+
+برای هر Window، Brier، Log-Loss، ECE، MCE، False-Accept Rate و Trusted Recall در برابر baseline ثابت Holdout و محدودیت‌های ثبت‌شدهٔ Policy مقایسه می‌شوند. سه وضعیت به‌صورت مجزا ذخیره می‌شوند: `ok`، `alert` و `insufficient_samples`. در وضعیت داده ناکافی، Metric ساختگی تولید نمی‌شود و Window سالم تلقی نمی‌شود. `--fail-on-non-ok` پس از ذخیره گزارش برای alert یا insufficient exit code ۲ می‌دهد؛ خطای اعتبارسنجی/ذخیره exit code ۱ دارد.
+
+### پایگاه داده و حداقل مجوز
+
+تاریخچهٔ Trust Calibration در جدول مستقل `trust_calibration_monitoring_snapshots` نگهداری می‌شود و با PSI/Latency جدول `model_monitoring_snapshots` مخلوط نمی‌شود. کلید یکتای `model_name@version + window_id` Retry با محتوای یکسان را idempotent می‌کند و بازاستفاده از همان Window ID با محتوای متفاوت رد می‌شود. Migration افزایشی `0007_trust_cal_drift` این جدول و Index تاریخچه را به SQLite/PostgreSQL می‌افزاید. Runtime Role PostgreSQL فقط SELECT/INSERT دارد؛ تست مجوز صریحاً ثابت می‌کند UPDATE و DELETE روی تاریخچهٔ Trust Calibration مجاز نیستند.
+
+Dashboard Streamlit صفحهٔ Read-only مستقلی برای مشاهدهٔ وضعیت، SHA Policy، Fingerprintها، Metricها و Alertهای هر Window دارد.
+
+### متریک‌های Prometheus با Cardinality محدود
+
+Exporter موجود `iot-integrity-online-exporter` آخرین Snapshot Persisted Trust Calibration را با Query محدود به یک ردیف می‌خواند و Window یا Label جدیدی نمی‌سازد. متریک‌های ثابت عبارت‌اند از:
+
+- وجود آخرین Window و وضعیت One-hot برای `ok`، `alert` و `insufficient_samples`.
+- شمار نمونه‌ها و تعداد Labelهای Trusted/Untrusted.
+- زمان Window و سن Snapshot.
+- Brier، Log-Loss، ECE، MCE، False-Accept Rate و Trusted Recall همراه Gaugeهای `*_available`.
+- شمار Alertها و دسته‌بندی ثابت Alertها.
+
+برای جلوگیری از Cardinality و افشای هویت، Model Name/Version، Dataset/Label Fingerprint، Policy SHA، Window ID، Sensor ID، Feature Name و متن Alert خام به‌عنوان Prometheus Label منتشر نمی‌شوند. اگر Window وجود نداشته باشد، Gauge وجود برابر صفر و وضعیت‌های One-hot صفر هستند. در صورت insufficient samples، Gaugeهای `*_available=0` منتشر می‌شوند و مقدار صفر برای Metric محاسبه‌نشده جعل نمی‌شود.
+
+Endpointهای Exporter به‌صورت پیش‌فرض روی Loopback Bind می‌شوند. Bind غیرمحلی به Bearer Token حداقل ۳۲ نویسه نیاز دارد؛ Bearer به‌تنهایی رمزنگاری انتقال نیست و برای دسترسی راه دور باید TLS/شبکه خصوصی یا Reverse Proxy امن استفاده شود.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA: `6b740bcf889b398f17c272f0480e96482af0104940dde6f5de4613b060fae989`.
+- Python CI #51256972140: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۴۷ passed و ۱۸ skipped**.
+- Dataset/PIADE Gateها: **۷۹** و **۲۴** تست موفق؛ Coverage برابر **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Integration: API/OIDC **۶۲**؛ PostgreSQL **۲۷**؛ Redis **۱۲**؛ MQTT Bridge **۲۳**؛ TimescaleDB **۱۵** تست موفق.
+- Clean OS #51256972133: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51256972139 روی همان SHA موفق.
+- Commit شامل تست منفی Runtime Role است که نبود مجوز UPDATE و DELETE را برای Trust Calibration History کنترل می‌کند.
+
+### محدودیت اعتبار علمی و Production
+
+این شواهد، صحت نرم‌افزار، ذخیرهٔ Append-only، idempotency، کنترل مجوز، متریک‌های محدود از نظر Cardinality و رفتار Exporter را تأیید می‌کنند؛ اما Ground Truth مستقل، کیفیت Calibration، نرخ خطای میدانی، صحت فیزیکی اندازه‌گیری یا تشخیص حمله را اثبات نمی‌کنند. دادهٔ واقعی دارای مجوز، Cross-Device/Cross-Time/Plant holdout، Confidence Interval، SLO هشدار، Alertmanager/SIEM، Retention/Partition، Backup/DR، HA/Failover، امضای دیجیتال/KMS و HIL/Production همچنان باز هستند.
+
