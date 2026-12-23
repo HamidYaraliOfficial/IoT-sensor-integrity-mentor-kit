@@ -5,18 +5,18 @@
   "created_from": "docs/releases/v1.6/files",
   "archives": {
     "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip": {
-      "sha256": "cbae371d2cc3057da378a1fd4d98448ac2fb5539393810e0d9d1b7a668658147",
-      "size_bytes": 59042101,
+      "sha256": "6086f720c760bbb1372056d86dfb0d0b11a8933932052f133f110acab6321423",
+      "size_bytes": 59657829,
       "member_count": 231
     },
     "01_MENTOR_PACKAGE_FA_v1.6.zip": {
-      "sha256": "690fa31810bf8a07c23b6d07d15a60620919aa8dc76b8c1008904bef8403faa9",
-      "size_bytes": 59049157,
+      "sha256": "b7272439f75f7648653e1c5cbedb3c7ad7cc2cc30bcdcbc9bfcd034524a35358",
+      "size_bytes": 59665099,
       "member_count": 233
     },
     "02_PARTICIPANT_PACKAGE_FA_v1.6.zip": {
-      "sha256": "4c260fd3853147079e47383503721d00e402eca53434a80872067348551dfb97",
-      "size_bytes": 42868873,
+      "sha256": "6046a06b1b7712cfde0153be676b0155245aa5dcd874d2400fe508270aa53867",
+      "size_bytes": 42907084,
       "member_count": 134
     }
   },

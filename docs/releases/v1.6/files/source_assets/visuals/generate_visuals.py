@@ -9,6 +9,7 @@ OUT = Path(__file__).resolve().parent
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({
     'font.family': 'DejaVu Sans', 'font.size': 10.5,
+    'svg.fonttype': 'path',  # Embed vector glyph outlines; rendering does not depend on viewer fonts.
     'axes.titlesize': 12, 'axes.labelsize': 10,
     'figure.facecolor': '#F5F8FC', 'axes.facecolor': '#FFFFFF',
     'axes.edgecolor': '#D7E1EC', 'axes.labelcolor': '#26384B',
