@@ -330,6 +330,9 @@ alertmanager/      # قالب مسیریابی هشدار
 
 - [معماری و گردش درخواست احراز هویت](docs/AUTHENTICATION_ARCHITECTURE.md)
 - [راهنمای امنیت و Credential دستگاه](docs/SECURITY_AUTHENTICATION_FA.md)
+- [راهنمای کدبه‌کد احراز هویت و اعتبارنامه‌ها](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [ماتریس Credentialها و چرخه عمر](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
+- [چک‌لیست پذیرش Production احراز هویت](docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md)
 - [معماری پایگاه داده](docs/database_schema_fa.md)
 - [مدل و پایش Trust حسگر](docs/SENSOR_TRUST_CALIBRATION_FA.md)
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
