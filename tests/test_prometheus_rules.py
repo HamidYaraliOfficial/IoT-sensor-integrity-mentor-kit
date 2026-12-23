@@ -132,3 +132,11 @@ def test_promtool_validates_rules_when_available() -> None:
         text=True,
         timeout=30,
     )
+    test_file = _RULES.with_name("trust_calibration_rules.test.yml")
+    subprocess.run(
+        [promtool, "test", "rules", str(test_file)],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
