@@ -36,6 +36,18 @@ pwsh -File scripts/configure_main_branch_protection.ps1 -Apply
 
 ## ۲. ساخت GitHub Release رسمی v1.6
 
+### روش مستقیم از GitHub Actions (بدون نصب GitHub CLI روی رایانه)
+
+Workflow دستی `.github/workflows/publish-release-v1.6.yml` اضافه شده است:
+
+1. مخزن را در GitHub باز کنید و وارد تب **Actions** شوید.
+2. Workflow با نام **Publish v1.6 GitHub Release** را انتخاب کنید.
+3. **Run workflow** را بزنید؛ Branch را روی `main` بگذارید.
+4. در ورودی `confirm_release` مقدار `yes` را انتخاب کنید و اجرا را تأیید کنید.
+
+Workflow فقط روی `main` و پس از تأیید صریح اجرا می‌شود. پیش از ایجاد Tag/Release، Manifest، تعداد ۵۹ PDF/۵۰۰ صفحه/۳۸ DOCX/۲۱ PPTX، QA، Checksum تمام فایل‌ها، CRC هر سه ZIP و نبود Tag/Release تکراری را بررسی می‌کند. سپس سه آرشیو و فایل‌های QA/Manifest/Checksum را در GitHub Release بارگذاری و URL/Assetها را دوباره Verify می‌کند. برای این روش Secret جداگانه لازم نیست؛ از `GITHUB_TOKEN` موقت با مجوز `contents: write` استفاده می‌شود.
+
+
 پیش‌نیاز: GitHub CLI با حساب دارای مجوز Push/Release و Clone به‌روز از main.
 
 ```powershell
