@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily signed Trust Calibration archive export
+Documentation=file:/usr/share/doc/iot-sensor-integrity/TRUST_CALIBRATION_ARCHIVE_FA.md
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+RandomizedDelaySec=15min
+Unit=iot-trust-archive.service
+
+[Install]
+WantedBy=timers.target
