@@ -94,6 +94,14 @@
 
 قابلیت‌های یادگیری ماشین، یادگیری عمیق، API، پایگاه داده، داشبورد و MQTT از طریق Extraهای اختیاری نصب می‌شوند؛ نصب نسخه پایه به همه این وابستگی‌ها نیاز ندارد.
 
+### خانواده‌های روش‌های تشخیص
+
+<p align="center">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/model_family_map.png" alt="نقشه خانواده‌های روش‌های آماری، یادگیری ماشین، یادگیری عمیق و تصمیم ترکیبی" width="100%">
+</p>
+
+این نمودار دسته‌بندی روش‌ها را نشان می‌دهد؛ انتخاب مدل اجرایی به مسیر آزمایش، داده، وابستگی نصب‌شده و معیار ارزیابی بستگی دارد. پیچیدگی بیشتر لزوماً به معنی عملکرد بهتر نیست.
+
 ## شش خانواده حمله
 
 <p align="center">
@@ -117,6 +125,28 @@
 - [Gradual Drift](docs/attacks/10D_gradual_drift_fa.md)
 - [Spike Injection](docs/attacks/10E_spike_injection_fa.md)
 - [Cross-Sensor Inconsistency](docs/attacks/10F_cross_sensor_inconsistency_fa.md)
+
+## طراحی آزمایش و ارزیابی
+
+<p align="center">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_metric_map.png" alt="نقشه معیارهای ارزیابی در سطح نمونه، رخداد و عملیات" width="100%">
+</p>
+
+ارزیابی در سه سطح انجام می‌شود:
+
+- **Point-Level:** Precision، Recall، F1، FPR و PR-AUC برای برچسب نمونه‌ها.
+- **Event-Level:** تطبیق رخدادهای پیش‌بینی‌شده با رخداد مرجع، Event Precision/Recall/F1، Missed Events و Detection Delay.
+- **Operational:** نرخ هشدار کاذب به ازای sensor-hour، زمان پردازش و شاخص‌های اجرایی.
+
+<p align="center">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_split_design.png" alt="نمونه جداسازی داده برای ارزیابی زمانی، دستگاهی و رخدادی" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/event_level_matching.png" alt="نمونه تطبیق یک‌به‌یک رخداد واقعی و رخداد پیش‌بینی‌شده" width="92%">
+</p>
+
+واحد جداسازی داده باید با ادعای تعمیم سازگار باشد؛ پنجره‌های هم‌پوشان یک رخداد یا داده وابسته به یک دستگاه نباید به‌صورت تصادفی میان آموزش و آزمون پخش شوند. مقادیر Ground Truth نیز فقط برای آموزش/ارزیابی مجازند و نباید به‌عنوان ویژگی ورودی Detector استفاده شوند.
 
 ## امنیت و دریافت داده
 
@@ -144,6 +174,8 @@
 - **Streamlit:** داشبورد آزمایشگاهی، نمایش آشکارسازها و تاریخچه پایش.
 - **Prometheus / Alertmanager:** خروجی متریک و قالب‌های هشدار عملیاتی.
 - **Trust Archive:** آرشیو JSONL با Manifest و SHA-256؛ امضای اختیاری Ed25519 برای Manifest و Verify/Restore با Public Key مورد اعتماد.
+
+داشبورد Streamlit برای آزمایش‌های آفلاین، بارگذاری CSV، مقایسه آشکارسازها و مشاهده تاریخچه طراحی شده است؛ این رابط، پنل کنترل زنده تجهیزات یا PLC نیست.
 
 <a id="quick-start"></a>
 
