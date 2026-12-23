@@ -15,7 +15,7 @@
 
 مخزن شامل شبیه‌ساز چندحسگری، شش خانواده سناریوی دستکاری، ویژگی‌های زمانی و چندحسگری، Detectorهای آماری و جریانی، مسیرهای اختیاری ML/DL، ارزیابی Point/Event، API، HMAC و OIDC Resource Server، Redis Replay/Rate Limit، پل MQTT 5، SQLite/PostgreSQL، TimescaleDB اختیاری، پایش و Registry مدل و داشبورد آموزشی آفلاین است.
 
-بسته آموزشی فارسی نسخه ۱٫۶ شامل ۵۹ PDF و ۴۶۹ صفحه، ۳۸ DOCX و ۲۱ PPTX است. QA ماشینی، RTL، فونت، صفحات خالی، Manifest و Checksumها را بررسی کرده است؛ بازبینی کامل در Microsoft Office روی رایانه کاربر هنوز پذیرش جداگانه می‌خواهد.
+بسته آموزشی فارسی نسخه ۱٫۶ شامل ۵۹ PDF و ۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX است. QA ماشینی، RTL، فونت، صفحات خالی، Manifest و Checksumها را بررسی کرده است؛ بازبینی کامل در Microsoft Office روی رایانه کاربر هنوز پذیرش جداگانه می‌خواهد.
 
 Commit کد مبنای گزارش تمام شش Workflow خودکار را گذرانده است: Python CI، پذیرش Windows/Ubuntu، Benchmark ده‌Seedی، Scikit-learn validation، SBOM/dependency audit و Gitleaks. در عین حال، نتایج Benchmark ضعف Baselineها و محدودیت طبقه‌بندی چندکلاسه را نشان می‌دهد؛ بنابراین پروژه هنوز برای ادعای عملکرد صنعتی آماده نیست.
 
@@ -447,3 +447,12 @@ promtool check config /etc/prometheus/prometheus.yml
 ### محدودیت باقی‌مانده
 
 Templateها Notification تحویل نمی‌دهند. Alertmanager Receiver، Secret File/Store، TLS، grouping/inhibition، retry/repeat، Alertmanager HA، Webhook/SIEM/Email/On-call و SLO مصوب باید متناسب با محیط مقصد تکمیل شوند. CI صحت YAML/Rule logic و Cardinality را بررسی می‌کند؛ تحویل عملیاتی هشدار یا SLA پاسخگویی را اثبات نمی‌کند.
+
+## الحاقیه وضعیت مخزن و بستهٔ نسخه ۱٫۶ — ۲۳ دسامبر ۲۰۲۶
+
+- Manifest/QA نهایی بسته، ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX را ثبت می‌کنند؛ سه ZIP کامل، منتور و شرکت‌کننده نیز با Checksum مستقل و CRC موفق در مخزن موجودند.
+- Python CI روی SHA `63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9` با ۷/۷ Job و Clean OS با ۴/۴ Runner موفق شدند. Gitleaks نیز روی همان SHA موفق بود.
+- آخرین HEAD مستندات/Workflow در زمان این الحاقیه `e868980afbc5b27ae0ed3a29cc153df6c2fe00fd15d14db800ca71d7620c8416` است و برای آن اجرای مجدد Python CI، Clean OS و Gitleaks شروع شده است.
+- Workflow انتشار دستی v1.6 آماده و فعال است، اما GitHub Release/Tag هنوز ایجاد نشده است. شاخه main نیز هنوز `protected=false` است؛ ابزار اعمال Branch Protection در مخزن قرار دارد و به مجوز Administration نیازمند است.
+- نتایج تجربی این گزارش و بسته همچنان Synthetic-only هستند؛ داده واقعی مجاز، Ground Truth مستقل، Cross-Plant/HIL و سرویس‌های Production نیازمند شواهد بیرونی‌اند.
+
