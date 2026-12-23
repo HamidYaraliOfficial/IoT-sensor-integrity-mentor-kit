@@ -9,12 +9,12 @@
 </defs>
 <rect width="1600" height="850" fill="url(#bg)"/>
 <rect width="1600" height="160" fill="url(#header)"/>
-<text x="800" y="73" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="700">Event-Level Detection Matching</text>
-<text x="800" y="117" text-anchor="middle" fill="#c4d9e8" font-family="Inter,Arial,sans-serif" font-size="19">Match alert intervals to ground-truth events — not just individual samples</text>
+<text x="800" y="73" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="38" font-weight="700">Event-Level Detection Matching</text>
+<text x="800" y="117" text-anchor="middle" fill="#c4d9e8" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19">Match alert intervals to ground-truth events — not just individual samples</text>
 <g filter="url(#shadow)">
  <rect x="90" y="205" width="1420" height="500" rx="24" fill="#fff" stroke="#d7e3ed"/>
 </g>
-<g font-family="Inter,Arial,sans-serif">
+<g font-family="DejaVu Sans,Arial,Helvetica,sans-serif">
  <text x="145" y="277" fill="#17344f" font-size="19" font-weight="700">Ground-truth event</text>
  <text x="145" y="445" fill="#17344f" font-size="19" font-weight="700">Detector output</text>
  <line x1="370" y1="300" x2="1390" y2="300" stroke="#d5e0e9" stroke-width="2"/>
@@ -37,5 +37,5 @@
  <rect x="690" y="655" width="20" height="14" rx="3" fill="#159b91" opacity=".7"/><text x="720" y="668" fill="#526d83" font-size="13">Matched alert interval</text>
  <rect x="990" y="655" width="20" height="14" rx="3" fill="#c45b64" opacity=".6"/><text x="1020" y="668" fill="#526d83" font-size="13">Unmatched alert</text>
 </g>
-<text x="800" y="780" text-anchor="middle" fill="#193a57" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700">Define the matching tolerance and event-merging rule before computing event-level metrics.</text>
+<text x="800" y="780" text-anchor="middle" fill="#193a57" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="18" font-weight="700">Define the matching tolerance and event-merging rule before computing event-level metrics.</text>
 </svg>
