@@ -115,6 +115,14 @@ def monitoring_history_frame(
     return frame
 
 
+def _finite_metric_value(metrics: Mapping[str, Any], name: str) -> float:
+    value = metrics.get(name)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return float("nan")
+    numeric = float(value)
+    return numeric if math.isfinite(numeric) else float("nan")
+
+
 def trust_calibration_history_frame(
     reports: Iterable[Mapping[str, Any]],
 ) -> pd.DataFrame:
@@ -150,15 +158,8 @@ def trust_calibration_history_frame(
         metrics = report["window_metrics"]
         if not isinstance(report["baseline_metrics"], Mapping):
             raise ValueError("trust calibration snapshot baseline_metrics must be a mapping")
-        if not isinstance(metrics, Mapping) or not isinstance(baseline, Mapping):
-            raise ValueError("trust calibration snapshot metrics must be mappings")
-
-        def metric(name: str) -> float:
-            value = metrics.get(name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                return float("nan")
-            numeric = float(value)
-            return numeric if math.isfinite(numeric) else float("nan")
+        if not isinstance(metrics, Mapping):
+            raise ValueError("trust calibration snapshot window_metrics must be a mapping")
 
         rows.append(
             {
@@ -175,11 +176,11 @@ def trust_calibration_history_frame(
                 "trusted_label_count": int(report["trusted_label_count"]),
                 "untrusted_label_count": int(report["untrusted_label_count"]),
                 "status": str(report["status"]),
-                "brier_score": metric("brier_score"),
-                "log_loss": metric("log_loss"),
-                "expected_calibration_error": metric("expected_calibration_error"),
-                "false_accept_rate": metric("false_accept_rate"),
-                "trusted_recall": metric("trusted_recall"),
+                "brier_score": _finite_metric_value(metrics, "brier_score"),
+                "log_loss": _finite_metric_value(metrics, "log_loss"),
+                "expected_calibration_error": _finite_metric_value(metrics, "expected_calibration_error"),
+                "false_accept_rate": _finite_metric_value(metrics, "false_accept_rate"),
+                "trusted_recall": _finite_metric_value(metrics, "trusted_recall"),
                 "alert_count": len(alerts),
                 "alerts": ", ".join(alerts),
             }
