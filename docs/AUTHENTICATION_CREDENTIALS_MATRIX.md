@@ -13,6 +13,7 @@ boundaries together.
 |---|---|---|---|
 | Device to HTTP ingestion | Sensor or trusted gateway | Per-request HMAC-SHA256, timestamp, nonce, shared replay protection, authenticated-device rate limit | `security/auth.py`, `api/app.py` |
 | Human administration | Human user | External OIDC access token, JWT/JWKS validation, role and scope authorization | `security/oidc.py`, `api/app.py` |
+| Operator to API workers | Trusted operator process | OIDC Bearer token plus explicit direct worker URL inventory; sequential process-scoped reload | `security/key_reload.py`, `api/app.py` |
 | MQTT transport | MQTT Bridge process | MQTT 5 client certificate authentication using mutual TLS | `ingestion/mqtt_bridge.py` |
 | MQTT device publisher | Sensor or gateway publishing to Broker | Broker-side client certificate authentication and per-device topic ACL; deployment/Broker policy | Broker configuration; the bridge does not create Broker policy |
 | Prometheus scrape | Monitoring scraper | Dedicated static Bearer token when exporter binds off-loopback | `ingestion/prometheus_exporter.py` |
