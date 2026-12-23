@@ -533,7 +533,7 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 
 | مرز / الزام | وضعیت مبتنی بر شاهد | اجزا و آزمون | موارد باز دقیق |
 |---|---|---|---|
-| Device HTTP HMAC | Implemented / CI | `security/auth.py`, `api/app.py`, `tests/test_auth.py`, `tests/integration/test_ingestion_api.py` | KMS/Vault/HSM، fleet-wide key rotation، TLS termination و Gateway واقعی |
+| Device HTTP HMAC | Implemented / CI | `security/auth.py`, `api/app.py`, `tests/test_auth.py`, `tests/integration/test_ingestion_api.py` | KMS/Vault/HSM، automatic worker discovery و rollback/revocation سراسری، TLS termination و Gateway واقعی |
 | Distributed Replay / Rate Limit | Implemented / CI | Redis `SET NX EX` برای Nonce و Redis Lua sliding window؛ دو Client مستقل و خطای Fail-Closed | Redis production HA/failover، ACL/TLS، persistence، capacity و monitoring |
 | Human OIDC/JWT + RBAC | Implemented / CI | JWKS، الگوریتم نامتقارن، issuer/audience/exp/iat، role allowlist و Scope مجزا؛ API/OIDC integration | IdP عملیاتی، MFA، Login/Account lifecycle، issuance/refresh/revocation، سازمان‌دهی Roleها |
 | Device-key management endpoint | Implemented / CI + operator coordinator | `POST /api/v1/admin/device-keys/reload` فقط همان پردازه را Reload می‌کند؛ `iot-integrity-reload-device-keys` فهرست صریح URLهای مستقیم را ترتیبی فراخوانی می‌کند؛ 302 Redirect رد می‌شود | Service Discovery، watcher، rollback و ابطال توزیع‌شده، KMS/Vault/HSM و استقرار Workerهای واقعی |
@@ -554,9 +554,9 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 
 ### آخرین شواهد اجرای کد
 
-کد اجرایی آخرین بار روی SHA `05b322bedecbfed726dab524eee397aec15d862e40042d1d6562f5e9ea629dab` با Python CI `51126502932` آزموده شد: ۷/۷ Job موفق؛ Python 3.11 و 3.12 هرکدام 567 passed و 18 skipped؛ API/OIDC 62، PostgreSQL 26، Redis 12، MQTT 23 و TimescaleDB 15 تست موفق؛ Ruff موفق. Clean OS `51126502959` چهار Runner و Gitleaks `51126503066` موفق بودند. Commitهای پس از این SHA در این فاز مستنداتی‌اند و به‌عنوان تغییر کد آزموده‌شده گزارش نمی‌شوند.
+کد و تست کلاینت Reload چند Worker روی SHA `224de7deb294e6e3a47254c490ad708a0d4e2bd47d744dc86d7c91af648c0830` با Python CI `51273073116` آزموده شدند: ۷/۷ Job موفق؛ Python 3.11 و 3.12 هرکدام 678 passed و 18 skipped؛ API/OIDC 62، PostgreSQL 27، Redis 12، MQTT 23 و TimescaleDB 15 تست موفق؛ Ruff موفق. تست HTTP واقعی، رد Redirect را تأیید کرد. Clean OS `51273312687` روی Workflow commit `21f902e` چهار Runner را پذیرفت و نصب/اجرای `iot-integrity-reload-device-keys --help` در هر چهار محیط موفق شد؛ Gitleaks `51273312683` نیز موفق بود. Commitهای بعدی صرفاً مستنداتی‌اند و SHA کد آزموده‌شده تغییر نکرده است.
 
-**نتیجه ممیزی این دامنه:** پیاده‌سازی نرم‌افزاری Device HMAC، OIDC/RBAC، MQTT Bridge mTLS، Prometheus Bearer و آزمون CI مربوطه مستند و قابل ردیابی‌اند. این نتیجه به معنی بسته‌شدن موانع Production/PKI/IdP/SIEM/HA یا HIL نیست.
+**نتیجه ممیزی این دامنه:** پیاده‌سازی نرم‌افزاری Device HMAC، OIDC/RBAC، MQTT Bridge mTLS، Prometheus Bearer و CLI اپراتوری برای Reload ترتیبی فهرست صریح Workerها همراه با تست و پذیرش cross-platform مستند و قابل ردیابی‌اند. Service Discovery، watcher، rollback/ابطال توزیع‌شده، KMS/Vault/HSM، Production/PKI/IdP/SIEM/HA و HIL همچنان باز هستند.
 
 ## تکمیل گزارش‌سازی بازتولیدپذیر Benchmark و Robustness — ۲۲ دسامبر ۲۰۲۶
 
