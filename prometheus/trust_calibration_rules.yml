@@ -42,6 +42,9 @@ groups:
       - record: iot_trust_calibration:latest_trusted_recall_alert
         expr: sum(iot_trust_calibration_latest_alerts{category="decision_trusted_recall_drop"})
 
+      - record: iot_trust_calibration:latest_insufficient_support_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="insufficient_samples_or_class_support"})
+
   - name: iot-trust-calibration-alerts
     rules:
       - alert: IotTrustCalibrationSnapshotMissing
