@@ -12,7 +12,12 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.detectors import METHODS, run_detector
-from dashboard.monitoring import load_monitoring_history, monitoring_history_frame
+from dashboard.monitoring import (
+    load_monitoring_history,
+    load_trust_calibration_history,
+    monitoring_history_frame,
+    trust_calibration_history_frame,
+)
 from iot_sensor_integrity.simulation.dataset_builder import build_synthetic_dataset
 
 
@@ -132,6 +137,122 @@ def _render_monitoring_history() -> None:
     )
 
 
+def _render_trust_calibration_history() -> None:
+    st.title("تاریخچه کالیبراسیون و اعتماد حسگر")
+    st.caption(
+        "نمای فقط‌خواندنی پنجره‌های ارزیابی Labelدار؛ Label فقط برای محاسبه Metricهای پس از پیش‌بینی مصرف شده است."
+    )
+    backend = st.radio(
+        "منبع داده Calibration",
+        ["SQLite محلی", "PostgreSQL"],
+        horizontal=True,
+        key="trust_calibration_backend",
+    )
+    limit = st.slider(
+        "تعداد پنجره‌ها",
+        min_value=1,
+        max_value=1000,
+        value=100,
+        step=1,
+        key="trust_calibration_limit",
+    )
+    model_name = st.text_input("نام Policy/مدل", key="trust_calibration_model")
+    model_version = st.text_input("نسخه Policy", key="trust_calibration_version")
+    normalized_name = model_name.strip() or None
+    normalized_version = model_version.strip() or None
+    if (normalized_name is None) != (normalized_version is None):
+        st.info("برای فیلتر، نام Policy و نسخه را هر دو وارد کنید؛ یا هر دو را خالی بگذارید.")
+        return
+
+    try:
+        if backend == "SQLite محلی":
+            default_path = os.getenv(
+                "IOT_SQLITE_PATH",
+                "data/model-monitoring.sqlite3",
+            )
+            sqlite_path = st.text_input(
+                "مسیر فایل SQLite",
+                value=default_path,
+                key="trust_calibration_sqlite_path",
+            )
+            reports = load_trust_calibration_history(
+                sqlite_path=Path(sqlite_path).expanduser(),
+                limit=limit,
+                model_name=normalized_name,
+                model_version=normalized_version,
+            )
+        else:
+            postgres_url = os.getenv("IOT_POSTGRES_URL", "").strip()
+            if not postgres_url:
+                st.info(
+                    "برای PostgreSQL، متغیر محیطی IOT_POSTGRES_URL را با Runtime Role تنظیم کنید."
+                )
+                return
+            reports = load_trust_calibration_history(
+                postgres_url=postgres_url,
+                limit=limit,
+                model_name=normalized_name,
+                model_version=normalized_version,
+            )
+    except FileNotFoundError:
+        st.info("فایل پایگاه داده پیدا نشد؛ مسیر SQLite را بررسی کنید.")
+        return
+    except Exception as exc:  # noqa: BLE001 - do not expose connection details
+        st.error(f"خواندن تاریخچه Calibration ناموفق بود؛ نوع خطا: {type(exc).__name__}")
+        return
+
+    frame = trust_calibration_history_frame(reports)
+    if frame.empty:
+        st.info("برای فیلتر و پایگاه داده انتخاب‌شده پنجرهٔ Calibration ثبت نشده است.")
+        return
+
+    metrics = st.columns(4)
+    metrics[0].metric("تعداد پنجره‌ها", f"{len(frame):,}")
+    metrics[1].metric("هشدارها", f"{int(frame['alert_count'].sum()):,}")
+    metrics[2].metric("نسخه‌های Policy", f"{frame[['model_name', 'model_version']].drop_duplicates().shape[0]:,}")
+    metrics[3].metric(
+        "پنجره‌های ناکافی",
+        f"{int(frame['status'].eq('insufficient_samples').sum()):,}",
+    )
+
+    st.subheader("روند کیفیت کالیبراسیون")
+    st.dataframe(frame, use_container_width=True, hide_index=True)
+    if normalized_name is not None:
+        trend = frame.sort_values("observed_at").set_index("observed_at")
+        available = [
+            column
+            for column in (
+                "brier_score",
+                "log_loss",
+                "expected_calibration_error",
+                "false_accept_rate",
+                "trusted_recall",
+            )
+            if trend[column].notna().any()
+        ]
+        if available:
+            st.line_chart(trend[available], use_container_width=True)
+
+    options = list(range(len(reports)))
+    selected = st.selectbox(
+        "جزئیات پنجره Calibration",
+        options=options,
+        format_func=lambda index: (
+            f"{reports[index]['model_name']}@{reports[index]['model_version']} — "
+            f"{reports[index]['window_id']} — {reports[index]['status']}"
+        ),
+        key="trust_calibration_selected",
+    )
+    report = reports[selected]
+    st.json(report)
+    st.caption(
+        "SHA-256 و Fingerprintها شناسایی نسخه و داده را در Registry ثبت می‌کنند؛ امضای دیجیتال یا اثبات منشأ مستقل نیستند."
+    )
+    st.warning(
+        "هشدار افت Calibration/Operating Point اثبات حمله نیست. نتیجه فقط نسبت به Label عملیاتی تأییدشده معنا دارد؛ پنجرهٔ ناکافی، وضعیت سالم محسوب نمی‌شود."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="IoT Sensor Integrity Lab", page_icon="🛡️", layout="wide")
     st.markdown(
@@ -146,10 +267,13 @@ def main() -> None:
     )
     page = st.sidebar.radio(
         "بخش داشبورد",
-        ["آزمایشگاه آفلاین", "تاریخچه پایش مدل"],
+        ["آزمایشگاه آفلاین", "تاریخچه پایش مدل", "تاریخچه Calibration Trust"],
     )
     if page == "تاریخچه پایش مدل":
         _render_monitoring_history()
+        return
+    if page == "تاریخچه Calibration Trust":
+        _render_trust_calibration_history()
         return
     st.title("آزمایشگاه یکپارچگی داده حسگرهای IoT")
     st.caption("محیط آفلاین آموزشی برای مشاهده داده، آزمایش detectorهای آماری و تحلیل هشدارها")
