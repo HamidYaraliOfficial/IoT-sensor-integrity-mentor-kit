@@ -92,7 +92,7 @@
 | ۷۰ | مدیریت منابع | Partial | bib files | تکمیل citation keys و cross-reference با متن |
 | ۷۱ | تمرین Beginner/Intermediate/Advanced | Partial | `exercises/` | داده ورودی و پاسخ مرجع برای هر تمرین |
 | ۷۲ | ده پروژه کوچک عملی | Partial | `templates/10_small_projects_catalog_FA_v1.4.md` | هر پروژه پوشه مستقل، کد، داده، تست و rubric داشته باشد |
-| ۷۳ | آزمون‌ها | Partial | quiz sections و practice | بانک پرسش/پاسخ تشریحی و پوشش سرفصل‌ها |
+| ۷۳ | آزمون‌ها | Partial / بانک ۸۴ پرسشی با پاسخ تشریحی و Rubric افزوده شد | `docs/MENTOR_QUESTION_BANK_FA.md`: Q1–Q45 بانک پایه؛ Q46–Q75 پرسش‌های پیشرفته امنیت/داده/DB/کالیبراسیون؛ Q76–Q81 سناریوهای تلفیقی؛ Q82–Q84 تمرین محاسباتی Confusion Matrix، Event Matching و Threshold؛ نقشه پوشش تمام ۱۹ ماژول، Rubric داخلی ۰–۴ و ارتباط به بارم‌بندی رسمی؛ `docs/mentor_delivery_checklist_fa.md` و `docs/curriculum_fa.md` به بانک متصل شدند | اجرای آزمون واقعی برای تمام جلسات، بانک تست‌های چندگزینه‌ای/آنلاین، تکمیل پوشش عمیق همه زیربخش‌ها و بازبینی مدرس/مالک هنوز لازم است |
 | ۷۴ | Mentor Handbook | Partial | کتابچه ۱٫۴ | توسعه نسخه نهایی همراه تمام پیوست‌ها و troubleshooting |
 | ۷۵ | محتوای الزامی Mentor Handbook | Partial | Handbook + rubric + lab | کنترل trace تمام الزامات در هر فصل |
 | ۷۶ | Troubleshooting | Partial | Troubleshooting Handbook | گسترش بر اساس خطاهای واقعی و پاسخ‌های آزموده‌شده |
