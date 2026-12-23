@@ -580,3 +580,30 @@ Ruleها از status/alert categoryهای ثابت Exporter استفاده می�
 - Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51259038095 روی همان SHA موفق.
 
 **مرز:** Ruleهای YAML Template هستند؛ هیچ Receiver یا Notification مقصد را فعال نمی‌کنند. ۱۵ دقیقه نبود Window و ۹۰۰ ثانیه سن Snapshot نمونه‌اند و باید طبق Cadence/SLO محیط مقصد تنظیم شوند. CI صحت ساختار/نام/برچسب Rule را بررسی می‌کند؛ اجرای عملی Alertmanager و مسیر Notification را اثبات نمی‌کند.
+
+
+## پذیرش Prometheus Recording/Alert Rule Templates — ۲۳ دسامبر ۲۰۲۶
+
+فایل مرجع واحد Ruleها در `prometheus/trust_calibration_rules.yml` نگهداری می‌شود. Group اول Recording Ruleهای وضعیت آخرین Window، سن Snapshot و دسته‌های محدود را می‌سازد؛ Group دوم alertهای زیر را تعریف می‌کند:
+
+- نبود Snapshot و Window قدیمی.
+- insufficient samples/class support.
+- Drift کلی.
+- افت Brier، Log-Loss و ECE.
+- افزایش False-Accept Rate و افت Trusted Recall.
+- شکست آخرین Refresh در Prometheus Exporter.
+
+Ruleها از status/alert categoryهای ثابت Exporter استفاده می‌کنند؛ هیچ Model/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name یا متن Alert خام به‌عنوان Label Prometheus منتشر نمی‌شود. Alertmanager Receiver/route در این Template تعریف نشده و باید جداگانه با Secret Store/TLS و SLO مصوب مالک سامانه تنظیم شود.
+
+تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی، وجود تمام Categoryهای Exporter و تفکیک missing/stale/insufficient/degradation را کنترل می‌کند. در صورت وجود `promtool` در محیط، همان تست `promtool check rules` را نیز اجرا می‌کند؛ CI فعلی اعتبارسنجی ساختاری YAML را انجام داده است.
+
+### شواهد قطعی CI
+
+- SHA: `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354`.
+- Python CI #51259037980: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL: ۲۷؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51259038095 روی همان SHA موفق.
+
+**مرز:** Ruleهای YAML Template هستند؛ Receiver و ارسال اعلان را فعال نمی‌کنند. ۱۵ دقیقه نبود Window و ۹۰۰ ثانیه سن Snapshot نمونه‌اند و باید طبق Cadence/SLO مقصد تنظیم شوند. CI صحت ساختار/نام/برچسب Rule را بررسی می‌کند؛ اجرای عملی Alertmanager و مسیر Notification را اثبات نمی‌کند.
