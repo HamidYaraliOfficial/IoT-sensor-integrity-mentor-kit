@@ -130,6 +130,54 @@ iot-integrity-trust-archive restore \
 
 در صورت قطع اتصال در میانهٔ Restore، ممکن است بخشی از رکوردها درج شده باشند؛ اجرای مجدد همان Archive امن و idempotent است. مقصد را پاک نکنید؛ ابتدا علت خطا را برطرف و Restore را مجدداً اجرا کنید. فایل آرشیو هرگز در جریان Restore تغییر نمی‌کند.
 
+## زمان‌بندی نمونه در Linux با systemd
+
+در مخزن، اسکریپت `scripts/archive_trust_calibration.sh` و نمونهٔ `deploy/systemd/iot-trust-archive.service` / `iot-trust-archive.timer` وجود دارد. Timer نمونه روزانه ساعت 02:15 UTC با تأخیر تصادفی حداکثر ۱۵ دقیقه اجرا می‌شود؛ این زمان‌بندی فقط مثال است و باید با Window/Load، Backup cadence و سیاست مالک سامانه تصویب شود. این نمونه فقط آرشیو Trust Calibration از PostgreSQL می‌سازد؛ جایگزین `pg_dump`، Backup کامل دیتابیس، Off-site replication یا PITR نیست.
+
+پیش‌نیازهای نصب روی میزبان Linux:
+
+1. یک حساب سرویس کم‌اختیار ایجاد و کلیدها را خارج از مخزن نصب کنید.
+2. کلید خصوصی Ed25519 را فقط برای همان Service Account قابل‌خواندن و با مجوز `0600` نگه دارید؛ Public Key را مستقل از Archive توزیع کنید.
+3. برنامه را در Virtualenv نصب کنید: `pip install -e ".[database,archive-signing]"`.
+4. فایل Environment را با DSN پایگاه‌داده و مسیرهای کلید بسازید؛ Password باید URL-encoded و از Secret Store تحویل داده شود.
+
+نمونهٔ Environment (Placeholder است و Secret واقعی نیست):
+
+```dotenv
+IOT_POSTGRES_URL=postgresql+psycopg://iot_archive:URL_ENCODED_PASSWORD@db.internal:5432/iot_integrity
+IOT_TRUST_ARCHIVE_ROOT=/var/lib/iot-integrity/trust-archives
+IOT_TRUST_ARCHIVE_SIGNING_KEY_FILE=/etc/iot-integrity/keys/trust-private.pem
+IOT_TRUST_ARCHIVE_VERIFY_PUBLIC_KEY_FILE=/etc/iot-integrity/keys/trust-public.pem
+IOT_TRUST_ARCHIVE_KEY_ID=trust-backup-2026
+```
+
+نمونهٔ آماده‌سازی فایل‌ها و نصب واحدها:
+
+```bash
+sudo useradd --system --home /var/lib/iot-integrity --shell /usr/sbin/nologin iot-integrity
+sudo install -d -o iot-integrity -g iot-integrity -m 0700 /etc/iot-integrity/keys
+sudo install -o iot-integrity -g iot-integrity -m 0600 trust-private.pem /etc/iot-integrity/keys/trust-private.pem
+sudo install -o iot-integrity -g iot-integrity -m 0644 trust-public.pem /etc/iot-integrity/keys/trust-public.pem
+sudo install -o root -g root -m 0600 trust-archive.env /etc/iot-integrity/trust-archive.env
+sudo install -o root -g root -m 0755 scripts/archive_trust_calibration.sh /usr/local/libexec/archive_trust_calibration.sh
+sudo install -o root -g root -m 0644 deploy/systemd/iot-trust-archive.service /etc/systemd/system/iot-trust-archive.service
+sudo install -o root -g root -m 0644 deploy/systemd/iot-trust-archive.timer /etc/systemd/system/iot-trust-archive.timer
+sudo systemctl daemon-reload
+sudo systemctl start iot-trust-archive.service
+```
+
+پس از اجرای دستی و Verify موفق، و فقط پس از تأیید زمان‌بندی و ظرفیت ذخیره‌سازی، Timer را فعال کنید:
+
+```bash
+sudo systemctl enable --now iot-trust-archive.timer
+systemctl list-timers iot-trust-archive.timer
+journalctl -u iot-trust-archive.service
+```
+
+واحد Systemd با `ProtectSystem=strict`، `ProtectHome`، `NoNewPrivileges`، `PrivateTmp`، `UMask=0077` و محدودیت نوشتن به StateDirectory اجرا می‌شود. اسکریپت پیش از هر Backup مجوز مسیر و کلید خصوصی را بررسی می‌کند، با `flock` از اجرای هم‌زمان جلوگیری می‌کند و پس از Export، Verify کلیددار را با همان Key ID انجام می‌دهد. اگر Verify شکست بخورد، Archive برای بررسی باقی می‌ماند؛ چیزی خودکار حذف نمی‌شود.
+
+این Timer هنوز روی هیچ سرور واقعی نصب یا فعال نشده است. Off-site sync، Storage encryption، KMS/HSM، مانیتورینگ شکست Job، ظرفیت/رشد دیسک، RPO/RTO و Restore Drill باید در محیط مقصد تنظیم و آزموده شوند.
+
 ## سیاست Retention
 
 در این نسخه فرمان حذف یا پاک‌سازی خودکار وجود ندارد. قبل از تعریف Retention باید موارد زیر توسط مالک سامانه تصویب شود:
