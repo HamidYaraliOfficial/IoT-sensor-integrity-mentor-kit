@@ -239,7 +239,22 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                             'iot_integrity_app',
                             'public.online_event_outbox',
                             'DELETE'
-                        ) AS can_delete_outbox
+                        ) AS can_delete_outbox,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.trust_calibration_monitoring_snapshots',
+                            'SELECT'
+                        ) AS can_read_trust_calibration,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.trust_calibration_monitoring_snapshots',
+                            'INSERT'
+                        ) AS can_insert_trust_calibration,
+                        has_table_privilege(
+                            'iot_integrity_app',
+                            'public.trust_calibration_monitoring_snapshots',
+                            'UPDATE'
+                        ) AS can_update_trust_calibration
                     """
                 )
             ).mappings().one()
@@ -269,6 +284,9 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
             assert privileges["can_update_outbox_status"] is True
             assert privileges["can_update_outbox_payload"] is False
             assert privileges["can_delete_outbox"] is False
+            assert privileges["can_read_trust_calibration"] is True
+            assert privileges["can_insert_trust_calibration"] is True
+            assert privileges["can_update_trust_calibration"] is False
             assert privileges["can_read_measurement"] is True
 
             # Objects created later by the owner inherit runtime SELECT/INSERT.
@@ -363,7 +381,7 @@ def test_postgres_runtime_role_has_dml_only_permissions(monkeypatch) -> None:
                         "WHERE schemaname = 'public' AND tablename = 'sensors'"
                     )
                 ).scalar_one()
-            assert migration_revision == "0006_model_artifact_digest"
+            assert migration_revision == "0007_trust_calibration_monitoring"
             assert migrated_table_owner == "iot_integrity_owner"
         finally:
             if migration_owner_engine is not None:
