@@ -295,3 +295,35 @@ Ruleها این حالات را جدا می‌کنند:
 تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Rule Name، برچسب‌های ثابت، وجود Categoryهای لازم و جداسازی حالت کمبود نمونه از Drift را بررسی می‌کند. در محیطی که `promtool` نصب باشد، همان تست نیز `promtool check rules` را اجرا می‌کند؛ در CI بدون promtool، اعتبارسنجی YAML و ساختار به‌صورت مستقل انجام می‌شود.
 
 
+## Alertmanager امن برای Trust Calibration
+
+Prometheus Ruleها وضعیت آخرین Window را به Alert تبدیل می‌کنند؛ تحویل اعلان بر عهده Alertmanager است. Template مستقل در `alertmanager/alertmanager.yml.example` قرار دارد و فقط Alertهای مشخص `IotTrustCalibration...` را به Webhook می‌فرستد. Route ریشه Receiver خنثی دارد؛ سایر Alertها به مقصد Trust Calibration هدایت نمی‌شوند.
+
+### Secret و TLS
+
+- URL کامل HTTPS فقط در `/run/secrets/iot_trust_alert_webhook_url` قرار می‌گیرد و با `url_file` خوانده می‌شود؛ `url` inline استفاده نشده است.
+- Secret باید read-only، با دسترسی محدود (برای نمونه 0400) و خارج از Git/Docker image mount شود.
+- HTTP redirect غیرفعال است؛ TLS certificate verification خاموش نشده و حداقل TLS 1.2 است.
+- برای Private CA، فایل CA باید از Secret/Config Store mount و `ca_file` فعال شود؛ برای mTLS باید Client Certificate و Private Key هر دو به‌صورت امن mount و با هم فعال شوند.
+- `group_by` فقط `alertname` و `severity` دارد؛ هیچ شناسه حسگر، Window، Policy یا Fingerprint در Routing Key قرار نمی‌گیرد.
+- هیچ Inhibition گسترده‌ای تعریف نشده تا Alertهای مستقل False-Accept/Recall و کمبود نمونه یکدیگر را پنهان نکنند.
+
+### اعتبارسنجی نسخه‌دار
+
+Workflow `.github/workflows/alertmanager-config.yml` از Image رسمی `prom/alertmanager:v0.35.1` و دستور زیر استفاده می‌کند:
+
+~~~bash
+amtool check-config alertmanager/alertmanager.yml.example --enable-feature=utf8-strict-mode
+~~~
+
+برای تست، Workflow یک URL غیرقابل‌مسیریابی از دامنه رزروشده `.invalid` را به شکل فایل موقت Secret می‌سازد و read-only mount می‌کند؛ هیچ درخواست HTTP به آن ارسال نمی‌شود. نتیجه اجرای واقعی Workflow در GitHub Actions، Run #51261294528 روی Commit `f6fa9eeb`، موفق بود.
+
+اجرای نمونه در محیط مقصد:
+
+~~~bash
+alertmanager --config.file=/etc/alertmanager/alertmanager.yml
+~~~
+
+پس از تغییر Secret یا Config، مالک سرویس باید دسترسی فایل را بررسی و Reload کنترل‌شده را انجام دهد. Alertmanager از SIGHUP یا HTTP POST به `/-/reload` برای Reload پشتیبانی می‌کند. Receiver، Secret، CA، Client Certificate، TLS termination و SLO واقعی این مخزن را ندارند و باید در محیط مقصد Provision شوند.
+
+**مرز پذیرش:** `amtool check-config` فقط اعتبار Schema/Matcher/Route و خواندن فایل URL آزمایشی را می‌سنجد؛ Webhook واقعی، احراز هویت مقصد، TLS handshake، تحویل/Retry end-to-end و Alertmanager HA در این CI اجرا نشده‌اند.
