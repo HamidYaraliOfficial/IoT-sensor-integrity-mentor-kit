@@ -20,7 +20,11 @@ _BASELINE_METRICS = frozenset({
 })
 
 
-def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
+def normalize_trust_calibration_report(
+    report: Any,
+    *,
+    created_at: datetime | str | None = None,
+) -> dict[str, Any]:
     """Validate a TrustCalibrationDriftReport-like mapping for durable storage."""
     if callable(getattr(report, "to_dict", None)):
         report = report.to_dict()
@@ -178,11 +182,26 @@ def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
         sort_keys=True,
         separators=(",", ":"),
     )
-    created_at = datetime.now(timezone.utc)
+    if created_at is None:
+        normalized_created_at = datetime.now(timezone.utc)
+    elif isinstance(created_at, datetime):
+        if created_at.tzinfo is None:
+            raise ValueError("created_at must include a timezone")
+        normalized_created_at = created_at.astimezone(timezone.utc)
+    elif isinstance(created_at, str):
+        try:
+            parsed_created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("created_at must be a valid ISO-8601 timestamp") from exc
+        if parsed_created_at.tzinfo is None:
+            raise ValueError("created_at must include a timezone")
+        normalized_created_at = parsed_created_at.astimezone(timezone.utc)
+    else:
+        raise ValueError("created_at must be a timezone-aware datetime or ISO-8601 string")
     return {
         **record,
         "report_json": report_json,
-        "created_at": created_at,
+        "created_at": normalized_created_at,
     }
 
 
