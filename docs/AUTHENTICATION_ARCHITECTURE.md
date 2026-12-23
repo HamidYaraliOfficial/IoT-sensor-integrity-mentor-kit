@@ -389,7 +389,7 @@ The GitHub Actions `api-integration` job installs the API, database, distributed
 ### Not provided or not proven as a production deployment
 
 - KMS, HSM, or Vault-backed key storage and automated secret delivery.
-- Fleet-wide worker/host key-reload fan-out, centralized revocation, and background file watching.
+- Automatic worker discovery, centrally maintained fleet membership, distributed rollback/revocation orchestration, and background file watching. The operator CLI can address a supplied direct-worker inventory sequentially but cannot prove that the inventory contains every live process.
 - A deployed production TLS terminator, certificate lifecycle, and network policy for the FastAPI API and non-loopback exporter.
 - Production MQTT Broker PKI, device-publisher mTLS enforcement, per-device ACLs, certificate issuance/revocation/rotation, and Broker/network operations.
 - Redis production high availability, failover drills, ACL/TLS configuration, persistence, capacity, and monitoring.
