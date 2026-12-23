@@ -6,6 +6,9 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $FilesRoot = Join-Path $RepoRoot "docs/releases/v1.6/files"
 $NotesPath = Join-Path $RepoRoot "docs/releases/v1.6/RELEASE_NOTES_FA_v1.6.md"
 
+& python (Join-Path $RepoRoot "scripts/validate_v1_6_release.py")
+if ($LASTEXITCODE -ne 0) { throw "Shared v1.6 release validator failed." }
+
 function Assert-HashFile {
   param([string]$ChecksumFile,[string]$BaseDirectory)
   foreach ($line in Get-Content -LiteralPath $ChecksumFile -Encoding UTF8) {
