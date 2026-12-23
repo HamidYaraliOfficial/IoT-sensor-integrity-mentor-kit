@@ -321,7 +321,9 @@ curl -X POST \\
 
 Token باید Role مجاز (پیش‌فرض `administrator`) و Scope دقیق `device-keys:rotate` داشته باشد. متغیر `IOT_OIDC_KEY_ROTATION_ROLES` فهرست Roleها را تنظیم می‌کند. این Scope باید در IdP به‌صورت اختصاصی به اپراتورهای مجاز اعطا شود؛ Token عادی `models:read` به‌تنهایی کافی نیست.
 
-پاسخ موفق شامل `status=reloaded`، شناسه درخواست و `scope=this_api_process` است. این مقدار عمدی است: درخواست فقط Key Store همان پردازه FastAPI را تازه می‌کند. اگر Load Balancer چند Worker را پشت یک URL قرار داده باشد، یک درخواست تضمین نمی‌کند همه Workerها به‌روز شوند. از فراخوانی داخلی مجزا برای هر Worker یا Restart چرخشی orchestrator استفاده کنید. در Production این مسیر را فقط از شبکه مدیریتی و پشت TLS معتبر در دسترس قرار دهید.
+پاسخ موفق شامل `status=reloaded`، شناسه درخواست و `scope=this_api_process` است؛ این مقدار فقط Key Store همان پردازه FastAPI را تأیید می‌کند. برای Reload ترتیبی چند پردازه، فرمان اپراتوری `iot-integrity-reload-device-keys` از ماژول `security/key_reload.py` اضافه شده است. این فرمان URL مستقیم هر Worker را از `IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON` می‌گیرد؛ یک URL متعلق به Load Balancer برای تأیید همه پردازه‌ها پذیرفته نیست.
+
+Token OIDC مجاز را از Secret Store در `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` تزریق کنید؛ Role مدیریتی و Scope دقیق `device-keys:rotate` در خود API اعتبارسنجی می‌شوند. مقصدهای غیرمحلی باید HTTPS باشند؛ برای CA خصوصی از `IOT_DEVICE_KEY_RELOAD_CA_BUNDLE` و برای Timeout از `IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS` استفاده کنید. اجرای `iot-integrity-reload-device-keys --dry-run` فقط فهرست مقصدها را اعتبارسنجی می‌کند؛ اجرای عادی درخواست‌ها را ترتیبی ارسال کرده و برای هر پاسخ، `status=reloaded`، `scope=this_api_process` و `request_id` را بررسی می‌کند. سقف مقصدها ۱۲۸ است. کد خروجی صفر یعنی همه مقصدها موفق‌اند، یک یعنی نتیجه جزئی/نامطمئن و دو یعنی پیکربندی نامعتبر است. در شکست جزئی rollback خودکار نداریم؛ اپراتور باید هر پردازه را بررسی کند. این ابزار Service Discovery یا کنترل‌کننده مرکزی ناوگان نیست. در Production مسیر مدیریتی را فقط روی شبکه محدود و پشت TLS معتبر قرار دهید.
 
 ## ۹. ثبت رخدادهای امنیتی و Audit
 
