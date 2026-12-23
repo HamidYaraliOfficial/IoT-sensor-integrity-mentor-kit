@@ -90,7 +90,7 @@ def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
         raise ValueError("label counts must sum to sample_count")
 
     status = report["status"]
-    if status not in {"ok", "alert", "insufficient_samples"}:
+    if not isinstance(status, str) or status not in {"ok", "alert", "insufficient_samples"}:
         raise ValueError("status is unsupported")
     alerts = report["alerts"]
     if not isinstance(alerts, (list, tuple)) or any(
@@ -102,7 +102,13 @@ def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
     if status != "ok" and not alerts:
         raise ValueError("non-ok status must contain at least one alert")
 
-    def normalize_metrics(value: Any, field: str, *, allow_empty: bool) -> dict[str, float]:
+    def normalize_metrics(
+        value: Any,
+        field: str,
+        *,
+        allow_empty: bool,
+        enforce_metric_ranges: bool = True,
+    ) -> dict[str, float]:
         if not isinstance(value, Mapping) or (not value and not allow_empty):
             raise ValueError(f"{field} must be a non-empty metric mapping")
         normalized: dict[str, float] = {}
@@ -114,14 +120,14 @@ def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
             number = float(raw)
             if not math.isfinite(number):
                 raise ValueError(f"{field}.{name} must be finite")
-            if name in {
+            if enforce_metric_ranges and name in {
                 "brier_score", "expected_calibration_error", "false_accept_rate",
                 "trusted_recall", "accuracy", "precision", "specificity",
                 "balanced_accuracy", "f1", "mean_predicted_trust_probability",
                 "observed_trusted_rate", "maximum_calibration_error",
             } and not 0.0 <= number <= 1.0:
                 raise ValueError(f"{field}.{name} must lie in [0, 1]")
-            if name == "log_loss" and number < 0.0:
+            if enforce_metric_ranges and name == "log_loss" and number < 0.0:
                 raise ValueError(f"{field}.{name} must be non-negative")
             normalized[name] = number
         return normalized
@@ -138,6 +144,7 @@ def normalize_trust_calibration_report(report: Any) -> dict[str, Any]:
         report["metric_deltas"],
         "metric_deltas",
         allow_empty=status == "insufficient_samples",
+        enforce_metric_ranges=False,
     )
     if status != "insufficient_samples":
         if not _BASELINE_METRICS.issubset(window) or set(deltas) != _BASELINE_METRICS:
