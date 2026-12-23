@@ -27,7 +27,7 @@
 | HTTP Ingestion | دریافت داده امضاشده | FastAPI؛ raw-body HMAC، validation، ۱ MB و ۵۰۰۰ رکورد limit |
 | Secret Manager | نگهداری امن کلیدهای بلندمدت | Environment یا فایل mount‌شده؛ Reload فایل‌محور برای چرخش پایه؛ اتصال KMS/Vault/HSM هنوز پیاده‌سازی نشده |
 | User Identity / RBAC | احراز هویت کاربر انسانی با Access Token خارجی؛ Role و Scope برای دو مسیر مدیریتی | OIDC Resource Server؛ IdP و چرخه حساب خارجی |
-| Device Key Administration | Reload/ابطال فایل‌محور در همان پردازه | `POST /api/v1/admin/device-keys/reload` با Role و `device-keys:rotate` و Audit |
+| Device Key Administration | Reload/ابطال فایل‌محور در پردازه دریافت‌کننده | `POST /api/v1/admin/device-keys/reload` با Role و `device-keys:rotate` و Audit؛ فرمان اپراتوری `iot-integrity-reload-device-keys` برای URLهای مستقیم چند Worker |
 | JWT/OIDC Token Issuance | صدور/تمدید توکن کاربر | در مخزن صادر نمی‌شود؛ Access Token خارجی اعتبارسنجی می‌شود |
 
 ## ۳. اجزای یک درخواست امضاشده
