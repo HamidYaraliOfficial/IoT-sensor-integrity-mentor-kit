@@ -530,3 +530,27 @@ SHA-256 تغییر فایل را نسبت به Registry Metadata کشف می‌�
 
 Exporter فقط آخرین Snapshot Persisted را منتشر می‌کند؛ نه Scheduler است و نه ارزیاب Window. Alertmanager، ruleهای عملیاتی مصوب، OTel/SIEM، TLS termination و شبکه/Secret مدیریت‌شدهٔ Production همچنان باید در محیط مقصد پیکربندی شوند. Metricهای پیش‌فرض یا Synthetic برای تعیین SLO/threshold صنعتی کافی نیستند.
 
+## پذیرش نهایی Prometheus Trust Calibration Metrics و PostgreSQL Runtime No-DELETE — ۲۳ دسامبر ۲۰۲۶
+
+Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Calibration را از تاریخچه می‌خواند و متریک‌های ثابت زیر را منتشر می‌کند: وجود Window؛ وضعیت One-hot؛ شمار کل/Trusted/Untrusted؛ Timestamp و Age؛ Brier، Log-Loss، ECE، MCE، False-Accept Rate و Trusted Recall؛ Gaugeهای Availability؛ شمار و Category ثابت Alert.
+
+کنترل Cardinality:
+- Model Name/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name و متن Alert خام Label متریک نیستند.
+- فقط آخرین Window در هر Scrape خوانده می‌شود؛ Exporter ارزیابی، Label ingestion یا تولید Window انجام نمی‌دهد.
+- در نبود Snapshot، latest_window_present=0؛ در Window ناکافی *_available=0 و مقدار Metric جعلی منتشر نمی‌شود.
+- Loopback، Bearer Token برای Bind غیرمحلی و TLS/Reverse Proxy برای مسیر راه دور، قرارداد قبلی Exporter را حفظ می‌کنند.
+
+تست PostgreSQL Runtime Role نیز صریحاً اثبات می‌کند که نقش iot_integrity_app برای trust_calibration_monitoring_snapshots نه UPDATE و نه DELETE دارد؛ SELECT/INSERT برای خواندن و ثبت Window مجاز است.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA: 6b740bcf889b398f17c272f0480e96482af0104940dde6f5de4613b060fae989.
+- Python CI #51256972140: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۴۷ passed و ۱۸ skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL: ۲۷؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51256972133: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51256972139 روی همان SHA موفق.
+- SBOM #51256739802 روی SHA پایهٔ Runtime ad383db6 موفق؛ Commitهای بعدی فقط تست امنیتی و مستندات بوده‌اند و وابستگی Runtime جدیدی افزوده نشده است.
+
+این شواهد نرم‌افزار و پیکربندی را می‌سنجند؛ هنوز Prometheus Alertmanager Rules/SLOها، مسیر OTel/SIEM، داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Device/Cross-Time/Plant holdout، Confidence Interval و اعتبارسنجی HIL/Production باز هستند.
