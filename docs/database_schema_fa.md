@@ -26,6 +26,7 @@
 | system_logs | رویدادهای سیستمی |
 | sensor_health | شاخص سلامت حسگر |
 | model_monitoring_snapshots | تاریخچه پایش نسخه مدل: PSI، Missing Rate، نرخ خروجی مثبت، latency و هشدارها |
+| trust_calibration_monitoring_snapshots | پنجره‌های ارزیابی Calibration/Operating با هویت Policy، Fingerprint داده/Label، Metricها و هشدارهای Trust |
 
 ## ۳. قیود طراحی
 
@@ -114,7 +115,7 @@ ORDER BY observed_at DESC;
 ~~~
 
 برای دیتابیس‌های Alembic-managed:
-`alembic upgrade head` باید با Migration Owner اجرا شود تا Revision `0006_model_artifact_digest` اعمال شود. Snapshotهای پیش از این Migration، مقدار `NULL` دارند و حذف یا بازنویسی نمی‌شوند.
+`alembic upgrade head` باید با Migration Owner اجرا شود. Revision `0006_model_artifact_digest` مقدار SHA مدل را به Snapshot عمومی پایش اضافه می‌کند و Revision `0007_trust_cal_drift` جدول مستقل Calibration Drift را می‌سازد. تاریخچهٔ قبلی `model_monitoring_snapshots` حفظ می‌شود.
 
 
 خروجی `ModelMonitor.evaluate` را می‌توان در هر دو Backend ذخیره و برای یک نسخه مدل بازیابی شمارش کرد:
@@ -135,7 +136,46 @@ print({"monitoring_id": monitoring_id, "history_count": history_count})
 
 **محدوده:** ذخیره Snapshot و شمارش تاریخچه در SQLite و PostgreSQL پیاده شده است؛ Scheduler، retention policy، تجمیع بازه‌ای، Alert Routing و اتصال Prometheus/OpenTelemetry هنوز باقی‌اند.
 
-## ۵. راه‌اندازی SQLite
+## ۵. تاریخچهٔ Calibration Drift برای Sensor Trust
+
+ارزیابی افت کالیبراسیون از پایش PSI/Latency جدا نگهداری می‌شود. `TrustCalibrationDriftMonitor` باید با Policy ثبت‌شده در ModelArtifactRegistry ساخته شود؛ در هر Window، احتمال‌های تولیدشده توسط مسیر آنلاین و Labelهای مستقلِ adjudicated را به `evaluate_window` می‌دهید. Label وارد تابع Prediction نمی‌شود و فقط پس از پایان پیش‌بینی برای محاسبه Brier، Log Loss، ECE/MCE، False-Accept Rate و Trusted Recall مصرف می‌شود.
+
+وضعیت Window یکی از این سه مقدار است:
+- `ok`: نمونه و پشتیبانی هر دو کلاس کافی است و هیچ آستانهٔ هشدار فعال نشده است.
+- `alert`: افت Calibration یا Operating Point نسبت به Holdout baseline / policy constraint دیده شده است؛ این وضعیت اثبات حمله نیست.
+- `insufficient_samples`: تعداد نمونه یا تعداد نمونهٔ هر کلاس کافی نیست؛ این وضعیت هرگز Healthy تلقی نمی‌شود و Metric پنجره محاسبه نمی‌شود.
+
+گزارش با SHA نسخه Policy، Dataset Fingerprint، Label Policy Fingerprint، نام/نسخه و شناسه Window در جدول مستقل `trust_calibration_monitoring_snapshots` ذخیره می‌شود. Unique Key روی `model_name/model_version/window_id` تکرار همان Window را idempotent می‌کند و محتوای متفاوت با همان شناسه را رد می‌کند.
+
+```python
+from iot_sensor_integrity.monitoring import TrustCalibrationDriftMonitor
+from iot_sensor_integrity.database import SQLiteStore
+
+monitor = TrustCalibrationDriftMonitor.from_registry(
+    registry,
+    model_name="sensor-trust",
+    version="1.0.0",
+)
+report = monitor.evaluate_window(
+    window_id="plant-a-window-0001",
+    probabilities=calibrated_probabilities,
+    labels=independently_adjudicated_labels,
+    message_authentic=authentication_results,
+)
+store = SQLiteStore("data/iot_integrity.sqlite3")
+store.initialize()
+monitoring_id = store.store_trust_calibration_report(report)
+history = store.trust_calibration_history(
+    model_name="sensor-trust",
+    model_version="1.0.0",
+)
+```
+
+برای PostgreSQL از `PostgresStore` و همان سه متد `store_trust_calibration_report`، `trust_calibration_count` و `trust_calibration_history` استفاده می‌شود. جدول به‌وسیله Migration `0007_trust_cal_drift` ساخته می‌شود. نقش Runtime فقط SELECT/INSERT دارد؛ UPDATE/DELETE روی تاریخچه مجاز نیست. داشبورد Streamlit صفحهٔ «تاریخچه Calibration Trust» را جدا از تاریخچه PSI/Latency نشان می‌دهد.
+
+این ماژول داده واقعی جمع‌آوری یا Label ایجاد نمی‌کند. صحت علمی به استقلال Ground Truth، مجوز Dataset، گروه‌بندی درست دستگاه/زمان و بررسی کارشناسی وابسته است. SHA-256 هویت فایل را نسبت به Registry metadata تثبیت می‌کند؛ امضای دیجیتال یا اعتماد در برابر مدیر میزبان نیست.
+
+## ۶. راه‌اندازی SQLite
 
 ```bash
 python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(); s.initialize(); print(s.health_check())"
@@ -143,7 +183,7 @@ python -c "from iot_sensor_integrity.database import SQLiteStore; s=SQLiteStore(
 
 این فرمان فایل محلی دیتابیس را در مسیر پیش‌فرض `data/iot_integrity.sqlite3` می‌سازد. این فایل در Git نادیده گرفته می‌شود.
 
-## ۶. Migration نسخه‌بندی‌شده با Alembic
+## ۷. Migration نسخه‌بندی‌شده با Alembic
 
 نصب وابستگی‌های پایگاه داده شامل Alembic است:
 
@@ -184,7 +224,7 @@ export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.exam
 
 در Development رفتار خودکار قبلی حفظ می‌شود. از حساب Owner در تنظیمات API یا Workerهای عملیاتی استفاده نکنید.
 
-## ۷. پشتیبان‌گیری SQLite
+## ۸. پشتیبان‌گیری SQLite
 
 ```python
 from iot_sensor_integrity.database import SQLiteStore
@@ -197,7 +237,7 @@ print(backup_path)
 
 این روش از Online Backup API خود SQLite استفاده می‌کند و Snapshot سازگار می‌سازد.
 
-## ۸. پشتیبان‌گیری و بازیابی PostgreSQL
+## ۹. پشتیبان‌گیری و بازیابی PostgreSQL
 
 ابزار خط فرمان `iot-integrity-db` برای PostgreSQL custom-format backup، بررسی Manifest/Checksum و Restore کنترل‌شده اضافه شده است.
 
@@ -236,11 +276,11 @@ iot-integrity-db restore \
 
 **محدوده امنیت:** ابزار SHA-256 و مجوز محدود فایل را فراهم می‌کند، اما رمزنگاری Artifact در حالت سکون، انتقال Off-site، امضای کلیددار Manifest، retention، WORM و آزمون Disaster Recovery را پیاده نمی‌کند. برای Backup حساس باید مقصد رمزنگاری‌شده و سیاست نگهداری/حذف مستقل داشته باشید.
 
-## ۹. امنیت
+## ۱۰. امنیت
 
 از Query پارامتری استفاده کنید؛ Secret و رمز دیتابیس را در متغیر محیطی یا Secret Manager قرار دهید. حساب برنامه در پایگاه داده عملیاتی نباید دسترسی مدیر داشته باشد. ابزار Backup برای اجرای `pg_dump` به مجوزهای لازم در دیتابیس مبدأ نیاز دارد؛ حساب برنامه را بی‌دلیل Superuser نکنید.
 
-## ۱۰. محدودیت‌ها
+## ۱۱. محدودیت‌ها
 
 - این Schema نسخه آموزشی و پایه است.
 - Baseline نسخه‌بندی‌شده Alembic افزوده شده است؛ Revisionهای incremental آینده، schema diff و downgrade کنترل‌شده همچنان نیازمند توسعه‌اند.
