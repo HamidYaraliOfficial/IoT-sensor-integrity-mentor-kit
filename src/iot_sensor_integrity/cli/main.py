@@ -11,7 +11,11 @@ from pathlib import Path
 import pandas as pd
 
 from iot_sensor_integrity.attacks import ATTACK_TYPES, apply_attack
-from iot_sensor_integrity.detection import OnlineDetectorConfig, detect_robust_zscore
+from iot_sensor_integrity.detection import (
+    OnlineDetectorConfig,
+    detect_reference_zscore,
+    detect_robust_zscore,
+)
 from iot_sensor_integrity.reference_project import run_reference_project
 from iot_sensor_integrity.evaluation import (
     download_piade_dataset,
@@ -151,6 +155,17 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("csv_path", type=Path)
     evaluate.add_argument("--sensor-id", required=True)
     evaluate.add_argument("--threshold", type=float, default=3.5)
+    evaluate.add_argument(
+        "--reference-csv",
+        type=Path,
+        default=None,
+        help="CSV مستقل و مورداعتماد برای کالیبراسیون سالم (ستون‌های sensor_id و value)",
+    )
+    evaluate.add_argument(
+        "--reference-sensor-id",
+        default=None,
+        help="شناسه حسگر در Reference؛ به‌صورت پیش‌فرض برابر --sensor-id است",
+    )
     evaluate.add_argument(
         "--event-level",
         action="store_true",
@@ -603,7 +618,38 @@ def main(argv: list[str] | None = None) -> int:
         sensor = data.loc[data["sensor_id"] == args.sensor_id].copy()
         if sensor.empty:
             raise SystemExit(f"Sensor {args.sensor_id!r} was not found")
-        scores = detect_robust_zscore(sensor["value"], threshold=args.threshold)
+        reference_path = None
+        reference_sensor_id = None
+        if args.reference_sensor_id and args.reference_csv is None:
+            raise SystemExit("--reference-sensor-id requires --reference-csv")
+        if args.reference_csv is not None:
+            reference_path = args.reference_csv.expanduser().resolve()
+            if not reference_path.is_file():
+                raise SystemExit(f"Reference CSV does not exist: {reference_path}")
+            if reference_path == input_path:
+                raise SystemExit("Reference CSV must be separate from the evaluation CSV")
+            reference_data = pd.read_csv(reference_path)
+            reference_required = {"sensor_id", "value"}
+            missing_reference = sorted(reference_required.difference(reference_data.columns))
+            if missing_reference:
+                raise SystemExit(
+                    f"Reference CSV is missing required columns: {missing_reference}"
+                )
+            reference_sensor_id = args.reference_sensor_id or args.sensor_id
+            reference_sensor = reference_data.loc[
+                reference_data["sensor_id"] == reference_sensor_id
+            ].copy()
+            if reference_sensor.empty:
+                raise SystemExit(
+                    f"Reference sensor {reference_sensor_id!r} was not found"
+                )
+            scores = detect_reference_zscore(
+                sensor["value"],
+                reference_sensor["value"],
+                threshold=args.threshold,
+            )
+        else:
+            scores = detect_robust_zscore(sensor["value"], threshold=args.threshold)
         predicted = scores["is_anomaly"].astype(int).to_numpy()
         metrics = point_metrics(sensor["label"].astype(int).to_numpy(), predicted)
         event_report = None
@@ -644,6 +690,8 @@ def main(argv: list[str] | None = None) -> int:
             event_metrics_result=event_report,
             event_tolerance_seconds=args.event_tolerance_seconds,
             event_merge_gap_seconds=args.event_merge_gap_seconds,
+            reference_csv_path=reference_path,
+            reference_sensor_id=reference_sensor_id,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0

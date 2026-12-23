@@ -188,3 +188,116 @@ def test_evaluate_event_level_requires_event_columns_and_complete_event_ids(tmp_
         assert "every row with label=1" in str(exc)
     else:
         raise AssertionError("event-level evaluation must reject missing positive event IDs")
+
+
+
+def test_evaluate_command_uses_separate_reference_csv_and_hashes_it(tmp_path):
+    csv_path = tmp_path / "evaluation.csv"
+    reference_path = tmp_path / "healthy_reference.csv"
+    output_path = tmp_path / "reference_report.json"
+
+    reference_rows = [
+        {
+            "sensor_id": "calibration-sensor",
+            "value": 10.0 + (index % 3) * 0.1,
+        }
+        for index in range(30)
+    ]
+    pd.DataFrame(reference_rows).to_csv(reference_path, index=False)
+
+    evaluation_values = [10.0 + (index % 3) * 0.1 for index in range(19)] + [80.0]
+    evaluation_rows = [
+        {
+            "sensor_id": "sensor-a",
+            "value": value,
+            "label": int(index == 19),
+        }
+        for index, value in enumerate(evaluation_values)
+    ]
+    pd.DataFrame(evaluation_rows).to_csv(csv_path, index=False)
+
+    exit_code = main([
+        "evaluate",
+        str(csv_path),
+        "--sensor-id", "sensor-a",
+        "--reference-csv", str(reference_path),
+        "--reference-sensor-id", "calibration-sensor",
+        "--threshold", "3.5",
+        "--output", str(output_path),
+    ])
+    assert exit_code == 0
+
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    config = report["evaluation_configuration"]
+    assert config["calibration_source"] == "separate_trusted_reference_csv"
+    assert config["detector"] == "robust_reference_zscore"
+    assert config["reference_sensor_id"] == "calibration-sensor"
+    assert report["point_metrics"]["tp"] == 1
+    assert report["point_metrics"]["fp"] == 0
+
+    expected_hash = hashlib.sha256(reference_path.read_bytes()).hexdigest()
+    assert report["reference_input"]["sha256"] == expected_hash
+    assert report["reference_input"]["size_bytes"] == reference_path.stat().st_size
+
+    manifest_path = output_path.with_name("reference_report_manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["reference_input"]["sha256"] == expected_hash
+    assert manifest["evaluation_configuration"]["calibration_source"] == (
+        "separate_trusted_reference_csv"
+    )
+    for artifact in manifest["artifacts"].values():
+        artifact_path = Path(artifact["path"])
+        assert artifact["size_bytes"] == artifact_path.stat().st_size
+        assert artifact["sha256"] == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+
+
+def test_evaluate_reference_csv_must_be_separate_and_have_required_columns(tmp_path):
+    csv_path = tmp_path / "evaluation.csv"
+    pd.DataFrame({
+        "sensor_id": ["sensor-a"],
+        "value": [10.0],
+        "label": [0],
+    }).to_csv(csv_path, index=False)
+
+    try:
+        main([
+            "evaluate", str(csv_path),
+            "--sensor-id", "sensor-a",
+            "--reference-csv", str(csv_path),
+        ])
+    except SystemExit as exc:
+        assert "must be separate" in str(exc)
+    else:
+        raise AssertionError("the evaluation CSV must not be reused as reference")
+
+    reference_path = tmp_path / "invalid_reference.csv"
+    pd.DataFrame({"value": [10.0]}).to_csv(reference_path, index=False)
+    try:
+        main([
+            "evaluate", str(csv_path),
+            "--sensor-id", "sensor-a",
+            "--reference-csv", str(reference_path),
+        ])
+    except SystemExit as exc:
+        assert "sensor_id" in str(exc)
+    else:
+        raise AssertionError("reference CSV without sensor_id must be rejected")
+
+
+def test_reference_sensor_id_requires_reference_csv(tmp_path):
+    csv_path = tmp_path / "evaluation.csv"
+    pd.DataFrame({
+        "sensor_id": ["sensor-a"],
+        "value": [10.0],
+        "label": [0],
+    }).to_csv(csv_path, index=False)
+    try:
+        main([
+            "evaluate", str(csv_path),
+            "--sensor-id", "sensor-a",
+            "--reference-sensor-id", "calibration-sensor",
+        ])
+    except SystemExit as exc:
+        assert "--reference-sensor-id requires --reference-csv" in str(exc)
+    else:
+        raise AssertionError("reference sensor id without reference CSV must be rejected")

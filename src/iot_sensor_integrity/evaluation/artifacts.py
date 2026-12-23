@@ -512,6 +512,8 @@ def write_point_evaluation_bundle(
     event_metrics_result: dict[str, Any] | None = None,
     event_tolerance_seconds: float = 0.0,
     event_merge_gap_seconds: float = 0.0,
+    reference_csv_path: Path | None = None,
+    reference_sensor_id: str | None = None,
 ) -> dict[str, Any]:
     """Write a provenance-aware point-level and optional event-level report bundle."""
     if not input_csv_path.is_file():
@@ -527,12 +529,33 @@ def write_point_evaluation_bundle(
         "sha256": sha256_file(input_csv_path),
         "size_bytes": input_csv_path.stat().st_size,
     }
+    reference_metadata = None
+    if reference_csv_path is not None:
+        if not reference_csv_path.is_file():
+            raise FileNotFoundError(f"Reference CSV does not exist: {reference_csv_path}")
+        reference_metadata = {
+            "path": str(reference_csv_path),
+            "sha256": sha256_file(reference_csv_path),
+            "size_bytes": reference_csv_path.stat().st_size,
+            "sensor_id": reference_sensor_id,
+        }
+    has_reference = reference_metadata is not None
     has_event_metrics = event_metrics_result is not None
     limitations = [
         "This is a Robust Z-score statistical baseline, not a trained classifier.",
         "The command does not infer dataset provenance, units, label semantics, or usage rights.",
         "A valid label column does not by itself establish that labels represent sensor tampering.",
     ]
+    if has_reference:
+        limitations.append(
+            "The reference CSV must be independently curated from a trusted healthy period "
+            "and must not overlap the evaluation period."
+        )
+    else:
+        limitations.append(
+            "Without --reference-csv, median and MAD are estimated from the evaluation "
+            "values themselves; contamination can shift this exploratory baseline."
+        )
     if has_event_metrics:
         limitations.append(
             "Event matching uses the supplied attack_event_id and timestamps; "
@@ -553,7 +576,14 @@ def write_point_evaluation_bundle(
         "evaluation_configuration": {
             "sensor_id": sensor_id,
             "threshold": threshold,
-            "detector": "robust_zscore",
+            "detector": (
+                "robust_reference_zscore" if has_reference else "robust_zscore"
+            ),
+            "calibration_source": (
+                "separate_trusted_reference_csv"
+                if has_reference else "evaluation_csv_global_baseline"
+            ),
+            "reference_sensor_id": reference_sensor_id,
             "metric_level": "point_and_event" if has_event_metrics else "point",
             "total_input_rows": total_rows,
             "sensor_rows": sensor_rows,
@@ -569,6 +599,8 @@ def write_point_evaluation_bundle(
         },
         "limitations": limitations,
     }
+    if has_reference:
+        report["reference_input"] = reference_metadata
     if has_event_metrics:
         report["event_metrics"] = event_metrics_result
     _write_json(report_json_path, report)
@@ -588,11 +620,27 @@ def write_point_evaluation_bundle(
         f"- Input SHA-256: {input_metadata['sha256']}",
         f"- Input size (bytes): {input_metadata['size_bytes']}",
         f"- Sensor ID: {sensor_id}",
-        "- Detector: robust_zscore",
+        (
+            "- Calibration source: separate trusted reference CSV"
+            if has_reference else "- Calibration source: evaluation CSV global baseline"
+        ),
+        (
+            "- Detector: robust_reference_zscore"
+            if has_reference else "- Detector: robust_zscore"
+        ),
         f"- Threshold: {_display(threshold)}",
         f"- Total CSV rows: {total_rows}",
         f"- Rows selected for sensor: {sensor_rows}",
         "",
+    ]
+    if has_reference:
+        lines.extend([
+            f"- Reference CSV: {reference_metadata['path']}",
+            f"- Reference SHA-256: {reference_metadata['sha256']}",
+            f"- Reference sensor ID: {reference_sensor_id}",
+            "",
+        ])
+    lines.extend([
         "## Point-level metrics",
         "",
         "| Metric | Value |",
@@ -673,6 +721,8 @@ def write_point_evaluation_bundle(
         "manifest_self_hash": None,
         "manifest_note": "The manifest intentionally excludes its own hash.",
     }
+    if has_reference:
+        manifest["reference_input"] = reference_metadata
     _write_json(manifest_path, manifest)
     return report
 

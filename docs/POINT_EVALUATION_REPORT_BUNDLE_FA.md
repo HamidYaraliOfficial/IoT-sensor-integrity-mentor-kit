@@ -4,6 +4,8 @@
 
 ## ۱. ورودی و اجرا
 
+برای جلوگیری از آلودگی Baseline به نمونه‌های ارزیابی، یک CSV جداگانه از بازه سالم و مورداعتماد می‌تواند با `--reference-csv` داده شود. این فایل باید ستون‌های `sensor_id` و `value` داشته باشد و به‌صورت مستقل از بازه ارزیابی انتخاب شده باشد. شناسه Reference با `--reference-sensor-id` تعیین می‌شود و در صورت حذف، برابر `--sensor-id` در نظر گرفته می‌شود.
+
 CSV باید حداقل ستون‌های زیر را داشته باشد:
 
 | ستون | نقش |
@@ -24,7 +26,9 @@ iot-integrity generate --samples 1000 --seed 42 \
   --start 300 --duration 60 --output data/generated/sensor_data.csv
 
 iot-integrity evaluate data/generated/sensor_data.csv \
-  --sensor-id sensor-01 --threshold 3.5 --event-level \
+  --sensor-id sensor-01 --threshold 3.5 \
+  --reference-csv data/calibration/healthy_reference.csv \
+  --reference-sensor-id sensor-01 --event-level \
   --event-tolerance-seconds 1 --event-merge-gap-seconds 2 \
   --output reports/sensor-01-point-event-report.json
 ~~~
@@ -41,6 +45,8 @@ iot-integrity evaluate data/generated/sensor_data.csv \
 | `<output-stem>.md` | گزارش قابل‌خواندن شامل ورودی، Hash، حسگر، Threshold، شمار ردیف‌ها، معیارها و محدودیت‌ها |
 | `<output-stem>_manifest.json` | SHA-256 و اندازه بایت CSV ورودی و هر دو Report |
 
+در صورت استفاده از `--reference-csv`، گزارش JSON و Manifest علاوه بر ورودی ارزیابی، مسیر، اندازه، SHA-256 و شناسه حسگر فایل Reference را نیز ثبت می‌کنند. استفاده از فایل جداگانه، استقلال واقعی بازه‌ها را اثبات نمی‌کند؛ انتخاب بازه سالم و عدم هم‌پوشانی باید توسط مسئول داده تأیید شود.
+
 Manifest در حالت Point-Level نوع `iot-sensor-integrity-point-evaluation` و در حالت Event-Level نوع `iot-sensor-integrity-point-event-evaluation` دارد. تنظیمات matching نیز در حالت Event ثبت می‌شوند. خودش را Hash نمی‌کند؛ `manifest_self_hash` برابر null است تا چرخه خودارجاعی ایجاد نشود.
 
 ## ۳. ارزیابی Event-Level اختیاری
@@ -54,7 +60,7 @@ Manifest در حالت Point-Level نوع `iot-sensor-integrity-point-evaluation
 - در صورت وجود `received_at`، این زمان دریافت Gateway ساعت اصلی رخداد است؛ در غیر این صورت `event_time` استفاده می‌شود.
 - هر Prediction Episode حداکثر به یک Ground-Truth Event متصل می‌شود. گزارش Event Precision/Recall/F1، تعداد رخدادهای ازدست‌رفته و هشدار کاذب، Detection Delay و False Alarms per Sensor-Hour را ثبت می‌کند.
 
-خروجی JSON علاوه بر `point_metrics`، کلید `event_metrics` و تنظیمات matching را دارد؛ Markdown جدول معیارها را نشان می‌دهد و Manifest نوع `iot-sensor-integrity-point-event-evaluation` را ثبت می‌کند. بدون گزینه `--event-level`، قرارداد قدیمی Point-Level حفظ می‌شود.
+خروجی JSON علاوه بر `point_metrics`، کلید `event_metrics` و تنظیمات matching را دارد؛ Markdown جدول معیارها را نشان می‌دهد و Manifest نوع `iot-sensor-integrity-point-event-evaluation` را ثبت می‌کند. بدون گزینه `--event-level`، قرارداد قدیمی Point-Level حفظ می‌شود. اگر `--reference-csv` داده نشود، Robust Z-score همچنان از کل مقادیر فایل ارزیابی Median/MAD می‌سازد؛ در چنین حالتی آلودگی داده می‌تواند Baseline را جابه‌جا کند و نتیجه اکتشافی تلقی می‌شود.
 
 ## ۴. Point-Level metrics
 
@@ -97,6 +103,7 @@ print("Point-evaluation inputs and reports are intact.")
 ## ۶. محدودیت‌های تفسیری
 
 - Z-score مقاوم یک Baseline آماری است، نه یک مدل آموزش‌دیده یا اثبات تشخیص حمله.
+- فایل Reference باید از یک بازه سالم مستقل انتخاب شود؛ کد به‌تنهایی سالم‌بودن Reference را اثبات نمی‌کند.
 - کیفیت نتیجه به معنای Ground Truth، صحت واحدها، Split، کالیبراسیون و نمایندگی داده وابسته است.
 - CSV دارای `label` به‌تنهایی اثبات نمی‌کند که Labelها بیانگر دستکاری/حمله‌اند.
 - این فرمان مبدأ Synthetic/Real، License، DOI، Sensor mapping یا صحت فیزیکی داده را استنتاج نمی‌کند.
