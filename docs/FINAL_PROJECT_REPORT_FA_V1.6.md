@@ -168,7 +168,7 @@ SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic 
 | P1 | Scheduler، تاریخچه Monitoring و Alert Routing | چند Worker، دوام پس از Restart، Audit و آزمون بار |
 | P1 | IdP واقعی، MFA، Token lifecycle، TLS و KMS/Vault/HSM | Stage امن و آزمون end-to-end با اسرار مدیریت‌شده |
 | P1 | Broker واقعی، PKI/ACL دستگاه و HIL | گواهی دستگاه، Failover و آزمون Gateway/حسگر واقعی |
-| P1 | SIEM/WORM، Backup encryption/off-site و DR/PITR | Restore Drill و RPO/RTO اندازه‌گیری‌شده |
+| P1 | SIEM/WORM، Backup encryption/off-site و DR/PITR | آرشیو Trust اکنون Manifest/SHA-256 و امضای اختیاری Ed25519، Restore افزایشی و Integration بین PostgreSQL/SQLite دارد؛ Backup کامل/رمزنگاری‌شده، Off-site، KMS/HSM، PITR، Restore Drill و RPO/RTO اندازه‌گیری‌شده همچنان لازم‌اند |
 | P1 | Branch protection و Required Checks | فعال‌سازی Rule روی main و بررسی enforcement؛ آخرین وضعیت بررسی‌شده protected=false |
 | P1 | تعیین مجوز اسناد، تصاویر، فونت‌ها، داده و Binaryها | تصمیم مکتوب مالک و ممیزی حقوق منبع هر دارایی |
 | P2 | تکمیل عمق علمی ۱۹ ماژول، Script مدرس، تمرین و پاسخ‌نامه | بازبینی هر زیرموضوع و تکمیل Rubric و حل تشریحی |
