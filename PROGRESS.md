@@ -2768,3 +2768,63 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 گام نرم‌افزاری بعدی **Centralized Trust Alert Routing و سیاست عملیاتی Window Lifecycle** است: Alertهای Trust Drift باید از رکورد Append-only به Outbox قابل‌تکرار و idempotent منتقل شوند؛ مقصدها (Webhook/SIEM/Notification) باید با ACL و Secret reference، Retry/Backoff، Deduplication، DLQ و Audit مدیریت شوند. هم‌زمان باید Retention/Partition و Export/Backup برای تاریخچه Calibration تعریف و تست شود. این مسیر نباید به‌صورت پیش‌فرض اقدام خودکار روی Policy یا خاموش‌کردن حسگر انجام دهد؛ تصمیم عملیاتی نیازمند Approval انسانی و داده واقعی است.
 
+---
+
+## فاز Export متریک‌های Prometheus برای Trust Calibration Drift — ۲۳ دسامبر ۲۰۲۶
+
+### تکمیل
+
+- [x] جمع‌آوری متریک آخرین Window ذخیره‌شده را با trust_calibration_history(limit=1) دریافت می‌کند.
+- [x] Metricهای sample/trusted/untrusted count، status، timestamp/age، Brier، Log-Loss، ECE/MCE، False-Accept و Trusted Recall اضافه شدند.
+- [x] وضعیت‌های ok، alert و insufficient_samples با Gaugeهای One-hot و Labelهای ثابت صادر می‌شوند.
+- [x] *_available برای Metricهای محاسبه‌نشده اضافه شد؛ در Window ناکافی مقدار جعلی صفر به‌عنوان Brier/ECE یا نرخ واقعی صادر نمی‌شود.
+- [x] دسته‌های Alert محدود و ثابت‌اند؛ متن Alert خام و شناسه حسگر، مدل/نسخه، Policy SHA، Fingerprintها و Window ID به Label تبدیل نمی‌شوند.
+- [x] در نبود Snapshot، latest_window_present=0 و status/alert gauges صفر صادر می‌شوند.
+- [x] Scrape فقط آخرین Window Persisted را می‌خواند؛ هیچ Label یا Prediction تازه‌ای تولید نمی‌کند.
+- [x] README، راهنمای Distributed Worker/Prometheus و Model Monitoring به‌روز شدند.
+
+### تست‌ها
+
+- [x] Metric exposition برای Alert Window و مقادیر Calibration/Operating.
+- [x] عدم انتشار Labelهای حساس و پرکاردینالیتی.
+- [x] تفکیک insufficient_samples و عدم انتشار Metric ساختگی.
+- [x] نبود Snapshot و وضعیت Present/Status/Alert.
+- [x] Fake Store/Collector و بستن اتصال‌ها.
+
+### Commitهای این فاز
+
+- ad383db6 — Exporter آخرین Trust Calibration Window و Gaugeهای ثابت.
+- 888a1775 — تست Exposition/Cardinality و وضعیت ناکافی.
+- 6031fb3e — راهنمای متریک‌های ثابت در Distributed Online Worker.
+- eb69b80d — اتصال مستندات Model Monitoring به Prometheus.
+- 9712dc2c — README و لینک متریک‌های Trust.
+- 6b740bcf — کنترل تکمیلی Runtime PostgreSQL برای رد DELETE روی تاریخچه Calibration.
+
+### شواهد نهایی CI
+
+- SHA کد/تست: 6b740bcf889b398f17c272f0480e96482af0104940dde6f5de4613b060fae989.
+- Python CI #51256972140: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام 647 passed و 18 skipped.
+- Integrationها: API/OIDC 62، PostgreSQL 27، Redis 12، MQTT 23، TimescaleDB 15.
+- Dataset/PIADE Gateها 79 و 24؛ Coverage 88.80% و 90.41%؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51256972133: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12.
+- Gitleaks #51256972139 روی همان SHA موفق.
+- SBOM #51256739802 روی SHA ad383db6 موفق؛ تغییرات بعدی هیچ وابستگی Runtime جدیدی اضافه نکردند.
+
+### موارد باز پس از تکمیل Exporter
+
+- [ ] Prometheus alert rules/recording rules با SLOهای مورد تأیید مالک سامانه.
+- [ ] راه‌اندازی Alertmanager، مسیر Notification و اتصال OTel/SIEM.
+- [ ] Scheduler/Worker پایدار برای ساخت Windowهای Labelدار؛ Exporter فقط آخرین داده ذخیره‌شده را می‌خواند.
+- [ ] Retention، Backup/DR، HA/Failover و هماهنگی چندمیزبانه.
+- [ ] امضای Policy/Artifact، KMS/Vault/HSM، Trust Root مستقل و Approval/Promotion/Rollback.
+- [ ] داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Device/Cross-Time/Plant Holdout، Confidence Interval و اعتبارسنجی HIL/Production.
+
+**مرز:** متریک‌های Prometheus پایش‌پذیری Snapshot ذخیره‌شده را می‌افزایند؛ محاسبهٔ Calibration، تولید Label، تشخیص حمله یا اقدام عملیاتی را انجام نمی‌دهند.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+گام نرم‌افزاری بعدی نمونه Alert/Recording Rules و اعتبارسنجی پیکربندی Prometheus است. Ruleها باید بین نبود Snapshot، Window ناکافی، Calibration Drift و Operating degradation تمایز بگذارند؛ نام Ruleها و برچسب‌ها ثابت باشند و هیچ Label حسگر/Window/Policy وارد Cardinality نشود. این Ruleها باید Template باشند و تا زمان دریافت SLO/Threshold مصوب، مقدارهای نمونه را Production-ready معرفی نکنند.
+
