@@ -144,7 +144,7 @@ iot-integrity-trust-archive restore \
 نمونهٔ Environment (Placeholder است و Secret واقعی نیست):
 
 ```dotenv
-IOT_POSTGRES_URL=postgresql+psycopg://iot_archive:URL_ENCODED_PASSWORD@db.internal:5432/iot_integrity
+IOT_POSTGRES_URL=postgresql+psycopg://iot_archive:URL_ENCODED_PASSWORD@db.internal:5432/iot_integrity?sslmode=verify-full
 IOT_TRUST_ARCHIVE_ROOT=/var/lib/iot-integrity/trust-archives
 IOT_TRUST_ARCHIVE_SIGNING_KEY_FILE=/etc/iot-integrity/keys/trust-private.pem
 IOT_TRUST_ARCHIVE_VERIFY_PUBLIC_KEY_FILE=/etc/iot-integrity/keys/trust-public.pem
