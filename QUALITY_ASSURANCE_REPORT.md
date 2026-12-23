@@ -381,3 +381,45 @@ Synthetic/Robustness Benchmark #51152954789 به‌طور مستقل روی SHA 
 
 این CI فقط صحت پیاده‌سازی، جداسازی Splitها، رفتار الگوریتم، حفظ Hard Veto و گزارش Metricها را روی داده‌های آزمون تأیید می‌کند. هنوز Dataset فیزیکی دارای مجوز، Ground Truth مستقل تأییدشده، Cross-Device/Cross-Time Holdout واقعی، confidence interval و مطالعه موردی Plant اجرا نشده‌اند. Platt/ECE فقط احتمال Label عملیاتی ورودی را می‌سنجند؛ نه صحت فیزیکی حسگر، اصالت منبع داده یا تضمین Integrity.
 
+## پذیرش ثبت نسخه‌دار Policy کالیبره‌شده و اتصال به Online/Monitoring — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+
+- `register_sensor_trust_policy` فقط `CalibratedSensorTrustPolicy` معتبر را قبول می‌کند و پیش از ذخیره، از مسیر `from_dict(to_dict())` اعتبارسنجی مجدد انجام می‌دهد.
+- هر Policy به‌صورت JSON Envelope با `artifact_schema_version=1` و `policy schema_version=1` در ModelArtifactRegistry ثبت می‌شود. فایل اجرایی، pickle یا joblib بارگذاری نمی‌شود.
+- ثبت دو Fingerprint اجباری است: `dataset_fingerprint` برای Bundle canonical چهار Split و `label_policy_fingerprint` برای پروتکل مستقل برچسب‌گذاری. هر دو در payload و Registry Metadata قرار می‌گیرند.
+- ثبت `model_name@version` immutable و idempotent است؛ تغییر Policy/Metadata نیازمند Version جدید است.
+- Loader نوع Artifact، الگوریتم، Framework، Schema، Path containment، اندازه محدود یک MiB و SHA-256 همان بایت‌های خوانده‌شده را قبل از Parse بررسی می‌کند. JSON دارای Duplicate Key، NaN/Infinity، فیلد اضافی/مفقود یا Schema ناشناخته رد می‌شود.
+- تطبیق Dataset/Label Fingerprint میان Envelope و Registry Index اجباری است؛ تغییر Metadata provenance حتی با سالم‌ماندن Artifact نیز رد می‌شود.
+- `OnlineSensorIntegrityMonitor.load_trust_policy` نسخه را Verify و Load می‌کند؛ `predict_trust` بدون Label پیش‌بینی می‌کند و Model Name/Version/SHA و دو Fingerprint را در هر خروجی می‌آورد. پس از Restart باید Policy دقیقاً با Version مجدداً از Registry Verify شود؛ Snapshot State جریان، Policy را کپی نمی‌کند.
+- `ModelMonitor` می‌تواند همان Policy Artifact را با Model Name/Version پایش کند و SHA آن را در Snapshotهای Monitoring ذخیره کند.
+- مستندات Registry، راهنمای Trust، README، ماتریس پوشش، Acceptance و Progress به‌روز شدند.
+
+### تست‌های تخصصی
+
+- [x] Strict policy schema round-trip و رد Schema Version ناشناخته/فیلد اضافی/وزن نامعتبر/NaN.
+- [x] الزام هر دو Fingerprint و عدم ایجاد Record در صورت ورودی ناقص.
+- [x] ثبت immutable و idempotent و بازیابی Policy یکسان.
+- [x] Tamper بایت فایل بدون تغییر اندازه و رد SHA.
+- [x] تغییر Label Policy Fingerprint فقط در Registry Index و کشف عدم تطابق Provenance.
+- [x] رد Artifact عمومی مدل، Tag نادرست، JSON با Duplicate Key، NaN یا Schema نامعتبر.
+- [x] Online prediction فقط بعد از Load نسخه، Hard Veto و درج شناسهٔ immutable Policy.
+- [x] Restart و الزام Load مجدد Policy.
+- [x] ثبت SHA Policy در Model Monitoring Snapshotهای SQLite.
+- [x] Verify خطا در صورت نبودن Version ثبت‌شده.
+
+### شواهد قطعی CI
+
+- SHA کد/تست: `c36be1203ffda982b15001c38899d041e25043e92f99d2f727b1df7dfbc23586`.
+- Python CI #51183254190: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۱۸ passed و ۱۸ skipped**.
+- API/OIDC: **۶۲**؛ PostgreSQL: **۲۶**؛ Redis: **۱۲**؛ MQTT Bridge: **۲۳**؛ TimescaleDB: **۱۵** تست موفق.
+- Dataset/PIADE Gate: **۷۹** و **۲۴** تست موفق؛ Coverage برابر **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51183254247: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51183254159 روی همین SHA موفق.
+- SBOM #51182556775 روی SHA قبلی `934b88443086921f9f30ffb9be61ea510ac19045a229ae92ed49e47531ae5eae` موفق؛ تغییرات بعدی کد/تست/اسناد بودند و Dependency Runtime تازه‌ای اضافه نشد.
+
+### محدودیت اعتماد و استقرار
+
+SHA-256 تغییر فایل را نسبت به Registry Metadata کشف می‌کند؛ اگر مهاجم/مدیر میزبان بتواند هم Artifact و هم Registry Index را بازنویسی کند، SHA به‌تنهایی امضای ناشر یا اعتماد مستقل نیست. امضای دیجیتال با کلید مستقل، KMS/Vault/HSM، Remote Object Storage، Approval/Promotion/Rollback و کنترل دسترسی چندمیزبانه هنوز پیاده نشده‌اند. همچنین Calibration Drift Monitoring، مجوز داده واقعی و Ground Truth مستقل، Cross-Device/Cross-Time Holdout، HIL و پذیرش Production باز هستند.
+
