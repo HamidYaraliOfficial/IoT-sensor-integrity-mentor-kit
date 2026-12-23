@@ -47,6 +47,7 @@
 4. اسکریپت Branch Protection در 'scripts/configure_main_branch_protection.ps1' آماده است؛ اجرای آن نیازمند مجوز Administration است.
 5. اسکریپت محلی انتشار 'scripts/publish_release_v1_6.ps1' و Workflow دستی '.github/workflows/publish-release-v1.6.yml' آماده‌اند؛ هیچ‌کدام هنوز Release رسمی ایجاد نکرده‌اند.
 6. بسته v1.6 در main شامل ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و سه ZIP با Manifest/Checksum است.
+7. فرمان تک‌حسگر `iot-integrity evaluate` اکنون با گزینه `--event-level` ارزیابی رخداد یک‌به‌یک را در کنار Point metrics انجام می‌دهد؛ زمان/شناسه رخداد کنترل می‌شود و Event F1، Detection Delay و False Alarms per Sensor-Hour در Report و Manifest ثبت می‌شوند. تست مثبت/منفی این قابلیت روی SHA `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c` در Python CI #51414935583 موفق است.
 
 ## ترتیب وابستگی
 

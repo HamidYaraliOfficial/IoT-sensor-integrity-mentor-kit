@@ -1,4 +1,4 @@
-# گزارش و Manifest فرمان ارزیابی Point-Level
+# گزارش و Manifest فرمان ارزیابی Point-Level و Event-Level اختیاری
 
 فرمان `iot-integrity evaluate` یک Baseline آماری تک‌حسگر با `robust_zscore` اجرا می‌کند. به‌صورت پیش‌فرض فقط معیارهای Point-Level را محاسبه می‌کند؛ با گزینه صریح `--event-level`، در صورت وجود زمان و شناسه رخداد معتبر، معیارهای Event-Level نیز با matching یک‌به‌یک افزوده می‌شوند. این فرمان آموزش مدل نیست و منشأ، واحد، معنای Label، مجوز یا کیفیت علمی فایل را استنتاج نمی‌کند.
 
@@ -16,15 +16,16 @@ CSV باید حداقل ستون‌های زیر را داشته باشد:
 | `received_at` | زمان دریافت Gateway؛ در صورت وجود، برای matching رخداد بر `event_time` اولویت دارد |
 | `scenario_id`، `attack_type` | اختیاری؛ برای تفکیک سناریو و توصیف نوع حمله در گزارش رخداد استفاده می‌شوند |
 
-نمونه اجرا:
+برای ساخت یک ورودی دارای رخداد برچسب‌خورده، ابتدا یک سناریوی حمله مصنوعی بسازید و سپس آن را ارزیابی کنید:
 
 ~~~bash
+iot-integrity generate --samples 1000 --seed 42 \
+  --attack false_data_injection --sensor-id sensor-01 \
+  --start 300 --duration 60 --output data/generated/sensor_data.csv
+
 iot-integrity evaluate data/generated/sensor_data.csv \
-  --sensor-id sensor-01 \
-  --threshold 3.5 \
-  --event-level \
-  --event-tolerance-seconds 1 \
-  --event-merge-gap-seconds 2 \
+  --sensor-id sensor-01 --threshold 3.5 --event-level \
+  --event-tolerance-seconds 1 --event-merge-gap-seconds 2 \
   --output reports/sensor-01-point-event-report.json
 ~~~
 
@@ -32,15 +33,15 @@ iot-integrity evaluate data/generated/sensor_data.csv \
 
 ## ۲. سه فایل خروجی
 
-اگر مسیر خروجی `reports/sensor-01-point-report.json` باشد، سه فایل کنار هم ساخته می‌شوند:
+برای هر مسیر خروجی داده‌شده با `--output`، سه فایل هم‌نام کنار هم ساخته می‌شوند؛ پسوند JSON، Markdown و Manifest ثابت است:
 
 | فایل | محتوا |
 |---|---|
-| `sensor-01-point-report.json` | نوع ارزیابی، Hash/اندازه ورودی، تنظیمات، شمار کل ردیف‌ها و ردیف‌های حسگر انتخاب‌شده، Point metrics و محدودیت‌ها |
-| `sensor-01-point-report.md` | گزارش قابل‌خواندن شامل ورودی، Hash، حسگر، Threshold، شمار ردیف‌ها، معیارها و محدودیت‌ها |
-| `sensor-01-point-report_manifest.json` | SHA-256 و اندازه بایت CSV ورودی و هر دو Report |
+| `<output-stem>.json` | نوع ارزیابی، Hash/اندازه ورودی، تنظیمات، شمار کل ردیف‌ها و ردیف‌های حسگر انتخاب‌شده، Point metrics و محدودیت‌ها |
+| `<output-stem>.md` | گزارش قابل‌خواندن شامل ورودی، Hash، حسگر، Threshold، شمار ردیف‌ها، معیارها و محدودیت‌ها |
+| `<output-stem>_manifest.json` | SHA-256 و اندازه بایت CSV ورودی و هر دو Report |
 
-Manifest شامل نوع `iot-sensor-integrity-point-evaluation`، تنظیمات حسگر/Threshold، نوع Detector، تعداد ردیف‌ها و فهرست Artifactها است. خودش را Hash نمی‌کند؛ `manifest_self_hash` برابر null است تا چرخه خودارجاعی ایجاد نشود.
+Manifest در حالت Point-Level نوع `iot-sensor-integrity-point-evaluation` و در حالت Event-Level نوع `iot-sensor-integrity-point-event-evaluation` دارد. تنظیمات matching نیز در حالت Event ثبت می‌شوند. خودش را Hash نمی‌کند؛ `manifest_self_hash` برابر null است تا چرخه خودارجاعی ایجاد نشود.
 
 ## ۳. ارزیابی Event-Level اختیاری
 
@@ -67,7 +68,7 @@ Manifest شامل نوع `iot-sensor-integrity-point-evaluation`، تنظیما�
 
 ## ۵. بررسی مستقل سلامت فایل‌ها
 
-Manifest را می‌توان بدون اتکا به منطق CLI از روی بایت فایل‌های واقعی بررسی کرد:
+مسیر Manifest را از مقدار `--output` به‌دست آورید؛ برای نمونه، خروجی `reports/sensor-01-point-event-report.json` دارای Manifest با نام `reports/sensor-01-point-event-report_manifest.json` است. سپس Manifest را می‌توان بدون اتکا به منطق CLI از روی بایت فایل‌های واقعی بررسی کرد:
 
 ~~~python
 import hashlib
@@ -91,7 +92,7 @@ for name, entry in entries.items():
 print("Point-evaluation inputs and reports are intact.")
 ~~~
 
-تست `tests/test_point_evaluation_cli.py` اجرای موفق، تولید هر سه فایل، تطبیق SHA-256/size و رد CSV فاقد ستون `label` را بررسی می‌کند.
+تست `tests/test_point_evaluation_cli.py` حالت‌های Point و Event، تولید هر سه فایل، تطبیق SHA-256/size، رد ستون‌های رخداد مفقود و رد شناسه رخداد ناقص را بررسی می‌کند.
 
 ## ۶. محدودیت‌های تفسیری
 
