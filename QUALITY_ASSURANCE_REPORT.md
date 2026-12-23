@@ -464,3 +464,34 @@ SHA-256 تغییر فایل را نسبت به Registry Metadata کشف می‌�
 
 این پذیرش، اجرای نرم‌افزاری Drift Monitor و زنجیرهٔ ذخیره‌سازی را تأیید می‌کند؛ هنوز Dataset حسگر واقعی دارای مجوز، پروتکل مستقل Ground Truth، Holdout واقعی Cross-Device/Cross-Time/Plant، Confidence Interval و اعتبارسنجی آستانه‌های صنعتی اجرا نشده است. Alert routing مرکزی، OpenTelemetry/SIEM، Scheduler چندمیزبانه، Retention/DR، امضای Policy با کلید مستقل/KMS/HSM و HIL/Production نیز باز هستند. احتمال کالیبره‌شده فقط نسبت به Label عملیاتی مالک داده معنا دارد، نه حقیقت فیزیکی حسگر.
 
+## پذیرش Trust Calibration Drift Monitoring — ۲۳ دسامبر ۲۰۲۶
+
+### رفتار و امنیت نرم‌افزار
+
+- Policy با `TrustCalibrationDriftMonitor.from_registry` از ModelArtifactRegistry بارگذاری و SHA-256 آن پیش از مصرف Verify می‌شود.
+- مسیر Drift پس از Inference و مستقل از Prediction است: CSV ارزیابی، Probability ثبت‌شده، Label مستقل و وضعیت `message_authentic` را می‌گیرد؛ Online Prediction هیچ Labelی دریافت نمی‌کند.
+- هویت Model Name/Version، SHA Policy، Dataset Fingerprint و Label Policy Fingerprint در هر Window بررسی و در Report/DB ذخیره می‌شود.
+- Auth failure باید Label صفر و Probability صفر داشته باشد؛ ناسازگاری Fail-Closed است.
+- Window دارای Support کافی، Brier، Log-Loss، ECE/MCE، False-Accept Rate و Trusted Recall را با Holdout baseline و قیود Policy مقایسه می‌کند.
+- وضعیت‌های خروجی `ok`، `alert` و `insufficient_samples` مستقل‌اند. Window ناکافی هرگز سالم محسوب نمی‌شود؛ `--fail-on-non-ok` پس از ذخیره گزارش برای alert/insufficient خروج ۲ می‌دهد.
+- گزارش‌ها در جدول Append-only `trust_calibration_monitoring_snapshots` ذخیره می‌شوند؛ `window_id` برای هر Policy version یکتا است؛ Retry با JSON یکسان idempotent است و reuse با محتوای متفاوت رد می‌شود.
+- Migration افزایشی Alembic با شناسه `0007_trust_cal_drift` از `0006_model_artifact_digest` منشعب می‌شود؛ تست Upgrade/Downgrade/Re-upgrade SQLite/PostgreSQL وجود دارد.
+- Runtime Role در PostgreSQL فقط SELECT/INSERT دارد؛ UPDATE/DELETE برای جدول Trust Calibration Drift اعطا نمی‌شود.
+- داشبورد Streamlit تاریخچهٔ Calibration را جدا از PSI/Latency و فقط‌خواندنی نشان می‌دهد.
+- CLI ورودی CSV را با محدودیت 64 MiB/حداکثر ردیف، Headerهای یکتا و تطبیق هویت Policy اعتبارسنجی می‌کند؛ خروجی خطا DSN یا Credential چاپ نمی‌کند.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA: `d92147cb6ff71c7738345aa244a90d851ec104dc199a5bf977543ba70d4102d4`.
+- Python CI #51255364976: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۴۴ passed و ۱۸ skipped**.
+- API/OIDC: **۶۲**؛ PostgreSQL: **۲۷**؛ Redis: **۱۲**؛ MQTT Bridge: **۲۳**؛ TimescaleDB: **۱۵** تست موفق.
+- Dataset/PIADE Gateها: **۷۹** و **۲۴** تست موفق؛ Coverage به‌ترتیب **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51255364809: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51255364865 روی همین SHA موفق.
+- SBOM #51254967573 روی SHA پایهٔ کد `0cc998d` موفق؛ تغییرات بعدی فقط مستندات و تست CLI بودند و وابستگی Runtime جدیدی اضافه نشد.
+
+### محدودیت اعتبار علمی و Production
+
+این پذیرش، اجرای نرم‌افزار، Verify هویت Policy، ذخیره تاریخچه، idempotency، Migration و حداقل دسترسی Runtime را تأیید می‌کند؛ اما اعتبار Ground Truth، صلاحیت برچسب‌گذار، Calibration صنعتی یا پایداری آستانه‌ها در دستگاه/فصل/Operating Mode واقعی را اثبات نمی‌کند. داده دارای مجوز، Cross-Device/Cross-Time/Plant holdout، Confidence Interval، اعتبارسنجی SLO هشدار و HIL/Production هنوز باز هستند. Alert فقط افت Calibration/Operating Metrics را نشان می‌دهد، نه حمله یا خرابی فیزیکی.
+
