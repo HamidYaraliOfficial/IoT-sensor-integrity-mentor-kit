@@ -2,10 +2,21 @@
 
 # گزارش پیشرفت پروژه
 
-**به‌روزرسانی:** ۲۲ دسامبر ۲۰۲۶ — ممیزی و یکپارچه‌سازی مستندات احراز هویت، Credential و شواهد CI  
+**به‌روزرسانی:** ۲۳ دسامبر ۲۰۲۶ — سخت‌سازی Transport احراز هویت Production و یکپارچه‌سازی Runbook  
 **مسئول مجموعه:** حمید یارعلی
 
 این سند تنها مرجع وضعیت تحویل است. «طراحی‌شده» به معنی «پیاده‌سازی‌شده» نیست و «پیاده‌سازی‌شده» نیز تا پیش از اجرای آزمون موفق، «آزمایش‌شده» محسوب نمی‌شود.
+
+## وضعیت احراز هویت و اعتبارنامه‌ها — ۲۳ دسامبر ۲۰۲۶
+
+- اجزای نرم‌افزاری Device HMAC، Replay Guard، Redis Rate Limiting، OIDC/JWT، Role/Scope، Device Key Reload، MQTT Bridge mTLS، Prometheus Bearer و Audit پیش از این در مخزن موجود و دارای تست بودند؛ این اجزا دوباره‌نویسی نشده‌اند.
+- سخت‌سازی جدید در `src/iot_sensor_integrity/api/app.py`: در `IOT_ENV=production`، Redis با Scheme غیر از `rediss://` رد می‌شود و PostgreSQL باید از `postgresql+psycopg://` با `sslmode=verify-full` استفاده کند.
+- تست‌های رگرسیون این سیاست در `tests/integration/test_ingestion_api.py` اضافه شده‌اند؛ شامل رد اتصال بدون TLS و پذیرش URL امن.
+- نمونه‌های ناامن Production در راهنمای API و نمونه‌های URL پایگاه داده در راهنماهای PostgreSQL، Worker، TimescaleDB، Schema، Model Monitoring، Trust Archive و `.env.example` اصلاح شده‌اند.
+- Runbook جدید `docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md` مرز کنترل‌های Startup و اقدام‌های نیازمند زیرساخت را ثبت می‌کند. README، معماری، ماتریس Credential و گزارش ممیزی به آن ارجاع می‌دهند.
+- **SHA کد تغییرکرده:** `ee5104374ffb24c9cf81bde06e25aa78507a8000cc56116f7fa54d4663aee906`. **SHA تست‌های افزوده‌شده:** `798f6d2184510de7fc48f4bbb991a4493231415a29c52cc7db2fc06092f6ff67`.
+- Clean OS acceptance روی SHA تست‌ها: **۴ از ۴ Runner موفق** (Windows/Ubuntu × Python 3.11/3.12). Python CI run `51334849827` برای همان SHA هنگام ثبت این گزارش هنوز `pending` است؛ تا پایان موفق آن، تست‌های Python این تغییر Done اعلام نمی‌شوند.
+- موارد خارج از مخزن و همچنان باز: TLS termination و گواهی API، provision و آزمون واقعی Redis HA/ACL/Failover، PostgreSQL/CA، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM/WORM، ناوگان Worker و آزمون Gateway/بار Production. موفقیت CI جایگزین پذیرش این موارد نیست.
 
 ## وضعیت فازها
 
