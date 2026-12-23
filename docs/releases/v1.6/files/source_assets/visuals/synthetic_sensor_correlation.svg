@@ -9,12 +9,12 @@
 </defs>
 <rect width="1450" height="930" fill="#f3f7fb"/>
 <rect width="1450" height="160" fill="url(#header)"/>
-<text x="725" y="70" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="700">Synthetic Multi-Sensor Correlation Matrix</text>
-<text x="725" y="114" text-anchor="middle" fill="#c4d9e8" font-family="Inter,Arial,sans-serif" font-size="19">Pearson correlation (r) • Illustrative training data</text>
+<text x="725" y="70" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="38" font-weight="700">Synthetic Multi-Sensor Correlation Matrix</text>
+<text x="725" y="114" text-anchor="middle" fill="#c4d9e8" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19">Pearson correlation (r) • Illustrative training data</text>
 <g filter="url(#shadow)">
  <rect x="95" y="205" width="1260" height="590" rx="24" fill="#fff" stroke="#d7e3ed"/>
 </g>
-<g font-family="Inter,Arial,sans-serif">
+<g font-family="DejaVu Sans,Arial,Helvetica,sans-serif">
  <text x="725" y="255" text-anchor="middle" fill="#183650" font-size="22" font-weight="700">Sensor variables</text>
  <text x="320" y="332" text-anchor="end" fill="#405a70" font-size="18" font-weight="700">Temperature</text>
  <text x="320" y="452" text-anchor="end" fill="#405a70" font-size="18" font-weight="700">Pressure</text>
@@ -37,6 +37,6 @@
  <text x="1070" y="647" fill="#526d83" font-size="14">after a synthetic offset is injected.</text>
 </g>
 <rect x="135" y="830" width="1180" height="58" rx="14" fill="#e1edf6" stroke="#cbdbe7"/>
-<text x="725" y="854" text-anchor="middle" fill="#193a57" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">Synthetic educational example — not measured field data.</text>
-<text x="725" y="876" text-anchor="middle" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="13">Correlation indicates statistical association only; it is not a physical law or proof of causation.</text>
+<text x="725" y="854" text-anchor="middle" fill="#193a57" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">Synthetic educational example — not measured field data.</text>
+<text x="725" y="876" text-anchor="middle" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="13">Correlation indicates statistical association only; it is not a physical law or proof of causation.</text>
 </svg>
