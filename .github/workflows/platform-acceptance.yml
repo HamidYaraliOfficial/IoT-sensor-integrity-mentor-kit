@@ -54,9 +54,11 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             echo "VENV_PYTHON=.venv-acceptance/Scripts/python.exe" >> "$GITHUB_ENV"
             echo "VENV_CLI=.venv-acceptance/Scripts/iot-integrity.exe" >> "$GITHUB_ENV"
+            echo "VENV_RELOAD_CLI=.venv-acceptance/Scripts/iot-integrity-reload-device-keys.exe" >> "$GITHUB_ENV"
           else
             echo "VENV_PYTHON=.venv-acceptance/bin/python" >> "$GITHUB_ENV"
             echo "VENV_CLI=.venv-acceptance/bin/iot-integrity" >> "$GITHUB_ENV"
+            echo "VENV_RELOAD_CLI=.venv-acceptance/bin/iot-integrity-reload-device-keys" >> "$GITHUB_ENV"
           fi
 
       - name: Install from a clean isolated environment
@@ -66,10 +68,11 @@ jobs:
           "$VENV_PYTHON" -m pip install -e ".[dev,api,auth-user,auth-distributed]"
           "$VENV_PYTHON" -m pip check
 
-      - name: Verify command-line entry point
+      - name: Verify command-line entry points
         shell: bash
         run: |
           "$VENV_CLI" --help
+          "$VENV_RELOAD_CLI" --help
 
       - name: Run cross-platform core and API acceptance tests
         shell: bash
