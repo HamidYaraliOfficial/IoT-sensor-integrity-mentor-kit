@@ -18,11 +18,14 @@ pip install -e ".[api,database,auth-distributed]"
 
 ```bash
 export IOT_ENV=production
-export IOT_DEVICE_KEYS_JSON='{"device-plant-01":{"key-v1":"REPLACE_WITH_AT_LEAST_32_RANDOM_BYTES"}}'
-export IOT_REDIS_URL='redis://127.0.0.1:6379/2'
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@127.0.0.1:5432/iot_integrity'
-export IOT_AUTH_MAX_CLOCK_SKEW=300
-export IOT_AUTH_NONCE_TTL=600
+# Mount the key map from a secret manager; do not put production keys in environment text files.
+export IOT_DEVICE_KEYS_JSON_FILE='/run/secrets/iot_device_keys.json'
+# TLS is mandatory for shared replay state; Redis ACL credentials are supplied by the secret URI.
+export IOT_REDIS_URL='rediss://default:REDACTED@redis.example.internal:6380/2'
+# Require CA trust and hostname verification for the PostgreSQL runtime role.
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
+export IOT_AUTH_MAX_CLOCK_SKEW_SECONDS=300
+export IOT_AUTH_NONCE_TTL_SECONDS=600
 ```
 
 - کلید HMAC باید برای هر Device/Key ID مجزا، حداقل ۳۲ بایت تصادفی باشد.
@@ -123,6 +126,8 @@ Headerهای امنیتی عبارت‌اند از:
 | `X-Signature` | HMAC-SHA256 درخواست canonical |
 
 ترتیب کنترل در سرور: محدودیت بدنه و Content-Type، اعتبارسنجی Timestamp، بازیابی کلید، محاسبه و مقایسهٔ constant-time امضا، Claim اتمیک Nonce، سپس JSON parsing و validation. درخواست دارای Nonce تکراری رد می‌شود. در محیط چند Worker، Redis با `SET NX EX` از Claim تکراری جلوگیری می‌کند.
+
+در Production، API قبل از اتصال سرویس‌ها URLها را Fail-Closed بررسی می‌کند: Redis باید `rediss://` باشد و PostgreSQL باید با `postgresql+psycopg://` و پارامتر `sslmode=verify-full` تنظیم شود. گواهی CA و نام میزبان باید معتبر باشند.
 
 ## ۶. پاسخ و خطا
 
