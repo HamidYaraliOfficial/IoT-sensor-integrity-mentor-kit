@@ -114,7 +114,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 | Redis integration (two independent clients) | Tested / CI success |
 | Redis failover, ACL, TLS, persistence, monitoring | Pending |
 | KMS/Vault/HSM adapter | Pending؛ فایل Secret فقط مسیر پایه است |
-| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور و Endpoint OIDC مدیریتی با Audit intent/result، تست API و Runbook پیاده‌سازی شده‌اند؛ fan-out همه Workerها/Hostها، watcher و KMS/HSM باقی است |
+| Key rotation/revocation/runbook | Partial؛ Reload فایل‌محور، Endpoint OIDC با Audit و CLI ترتیبی برای فهرست صریح URLهای مستقیم Workerها پیاده‌سازی شده‌اند؛ کشف خودکار ناوگان، watcher، rollback توزیع‌شده و KMS/HSM باقی است |
 | External Identity Provider / OIDC | External dependency; verifier implemented |
 | JWT signature/issuer/audience/expiry validation | Implemented; RSA/JWKS tests in CI |
 | Human RBAC model-registry read | Implemented: administrator/mentor/researcher roles plus `models:read`; persistent local authorization audit in `system_logs` |
