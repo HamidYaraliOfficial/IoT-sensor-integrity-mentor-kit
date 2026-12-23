@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           "$VENV_PYTHON" -m pip install --upgrade pip
-          "$VENV_PYTHON" -m pip install -e ".[dev,api,auth-user,auth-distributed]"
+          "$VENV_PYTHON" -m pip install -e ".[dev,api,auth-user,auth-distributed,archive-signing]"
           "$VENV_PYTHON" -m pip check
 
       - name: Verify command-line entry points
