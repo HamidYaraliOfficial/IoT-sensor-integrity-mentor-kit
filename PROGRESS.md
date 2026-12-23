@@ -3031,3 +3031,13 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 
 موفقیت CI پذیرش نرم‌افزار را نشان می‌دهد؛ نه مجوز انتشار، Release رسمی، Branch Protection، دقت روی داده واقعی یا آماده‌بودن Production را.
 
+### اعتبارسنجی نهایی پس از یکپارچه‌سازی Release Validator — ۲۳ دسامبر ۲۰۲۶
+
+- آخرین SHA کد، تست و اعتبارسنج مشترک: `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`.
+- Python CI [#51368275748](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275748): **۷/۷ Job موفق**؛ Python 3.11/3.12، API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT.
+- Clean OS [#51368275907](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275907): **۴/۴ Runner موفق**؛ Windows/Ubuntu × Python 3.11/3.12. اجرای Parse دو اسکریپت PowerShell در هر چهار Runner موفق شد.
+- Gitleaks [#51368275703](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275703): موفق.
+- تست‌های `tests/test_release_validator.py` و اجرای واقعی `scripts/validate_v1_6_release.py` در هر دو Python 3.11/3.12 موفق شدند؛ Validator همه ۲۲۹ ورودی Manifest، سه Checksum و سه ZIP را بررسی می‌کند.
+- آخرین تغییرات پس از این SHA فقط ثبت همین شواهد در مستندات تحویل هستند؛ Runtime code و بسته باینری تغییر نکرده‌اند.
+
+
