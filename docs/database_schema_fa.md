@@ -50,12 +50,12 @@ pip install -e ".[database]"
 
 **Linux/macOS:**
 ```bash
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity?sslmode=verify-full'
 ```
 
 **Windows PowerShell:**
 ```powershell
-$env:IOT_POSTGRES_URL = "postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity"
+$env:IOT_POSTGRES_URL = "postgresql+psycopg://iot_app:CHANGE_ME@localhost:5432/iot_integrity?sslmode=verify-full"
 ```
 
 نمونه راه‌اندازی:
@@ -213,11 +213,11 @@ CI اجرای دوبارهٔ Baseline و Upgrade/Downgrade/Re-upgrade Revision 0
 در Production، حساب برنامه نباید مجوز ساخت/تغییر جدول داشته باشد. فایل `src/iot_sensor_integrity/database/postgresql_roles.sql` دو نقش مستقل `iot_integrity_owner` و `iot_integrity_app` می‌سازد و مجوزهای runtime را محدود می‌کند. ابتدا آن را با حساب DBA اجرا و Passwordها را تعاملی تنظیم کنید؛ سپس:
 
 ```bash
-export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 alembic upgrade head
 
 export IOT_ENV=production
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 ```
 
 متغیر `IOT_POSTGRES_MIGRATION_URL` فقط برای Alembic است؛ API از `IOT_POSTGRES_URL` runtime استفاده می‌کند و در Production دیگر `PostgresStore.initialize()` را اجرا نمی‌کند. Health Check وجود جدول‌های ضروری را قبل از پذیرش داده بررسی می‌کند. راهنمای کامل Roleها، مجوز هر جدول و آزمون پذیرش در [راهنمای PostgreSQL Least Privilege](POSTGRESQL_LEAST_PRIVILEGE_FA.md) آمده است.
@@ -248,7 +248,7 @@ print(backup_path)
 
 ```bash
 pip install -e ".[database]"
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 iot-integrity-db backup --destination backups/iot_integrity_2026-12-21.dump
 ```
 
@@ -266,7 +266,7 @@ Restore فقط در یک دیتابیس خالی و از قبل ساخته‌ش�
 
 ```bash
 createdb -h db.example.internal -U db_admin -O iot_app iot_integrity_restore
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity_restore'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:CHANGE_ME@db.example.internal:5432/iot_integrity_restore?sslmode=verify-full'
 iot-integrity-db restore \
   --artifact backups/iot_integrity_2026-12-21.dump \
   --confirm-database iot_integrity_restore
