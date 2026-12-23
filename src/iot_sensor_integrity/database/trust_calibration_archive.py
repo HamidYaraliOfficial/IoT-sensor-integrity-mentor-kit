@@ -7,9 +7,11 @@ window identities are refused rather than overwritten.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import tempfile
 from datetime import datetime, timezone
@@ -22,8 +24,11 @@ _ARCHIVE_SCHEMA_VERSION = 1
 _ARCHIVE_TYPE = "iot-sensor-integrity-trust-calibration-history"
 _DATA_FILENAME = "trust_calibration_history.jsonl"
 _MANIFEST_FILENAME = "manifest.json"
+_SIGNATURE_FILENAME = "manifest.signature.json"
 _SOURCE_TABLE = "trust_calibration_monitoring_snapshots"
 _MAX_MANIFEST_BYTES = 1024 * 1024
+_MAX_SIGNATURE_BYTES = 64 * 1024
+_MAX_KEY_FILE_BYTES = 64 * 1024
 _MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_RECORD_BYTES = 2 * 1024 * 1024
 _MAX_RECORDS = 10_000_000
@@ -44,6 +49,13 @@ _REPORT_FIELDS = (
     "metric_deltas",
     "alerts",
 )
+_SIGNATURE_FIELDS = {
+    "signature_schema_version",
+    "algorithm",
+    "key_id",
+    "public_key_sha256",
+    "signature",
+}
 _MANIFEST_FIELDS = {
     "archive_type",
     "schema_version",
@@ -69,6 +81,201 @@ def _canonical_json_bytes(value: Any) -> bytes:
         ).encode("utf-8")
     except (TypeError, ValueError) as exc:
         raise ValueError("archive content must be finite JSON-compatible data") from exc
+
+
+
+
+def _validate_signing_key_id(value: Any) -> str:
+    if (
+        not isinstance(value, str)
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", value)
+    ):
+        raise ValueError("signing key ID must use 1-128 safe ASCII characters")
+    return value
+
+
+def _read_key_bytes(value: Any, *, private: bool) -> bytes:
+    if isinstance(value, (str, Path)):
+        path = Path(value).expanduser()
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("key file must be a regular, non-symlink file")
+        stat_result = path.stat()
+        if stat_result.st_size <= 0 or stat_result.st_size > _MAX_KEY_FILE_BYTES:
+            raise ValueError("key file has an unsupported size")
+        if private and os.name != "nt" and stat_result.st_mode & 0o077:
+            raise ValueError("private key file permissions must exclude group and other access")
+        return path.read_bytes()
+    if isinstance(value, bytes):
+        if not value or len(value) > _MAX_KEY_FILE_BYTES:
+            raise ValueError("PEM key bytes have an unsupported size")
+        return value
+    raise TypeError("key must be an Ed25519 key object, PEM bytes or a PEM file path")
+
+
+def _load_ed25519_private_key(value: Any) -> Any:
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise RuntimeError(
+            "Ed25519 archive signing requires the optional 'archive-signing' extra"
+        ) from exc
+    if isinstance(value, Ed25519PrivateKey):
+        return value
+    try:
+        key = load_pem_private_key(_read_key_bytes(value, private=True), password=None)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("private key must be an unencrypted PEM Ed25519 key") from exc
+    if not isinstance(key, Ed25519PrivateKey):
+        raise ValueError("private key must use Ed25519")
+    return key
+
+
+def _load_ed25519_public_key(value: Any) -> Any:
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise RuntimeError(
+            "Ed25519 archive verification requires the optional 'archive-signing' extra"
+        ) from exc
+    if isinstance(value, Ed25519PublicKey):
+        return value
+    try:
+        key = load_pem_public_key(_read_key_bytes(value, private=False))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("verification key must be a PEM Ed25519 public key") from exc
+    if not isinstance(key, Ed25519PublicKey):
+        raise ValueError("verification key must use Ed25519")
+    return key
+
+
+def _public_key_fingerprint(public_key: Any) -> str:
+    from cryptography.hazmat.primitives import serialization
+
+    encoded = public_key.public_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _write_manifest_signature(
+    manifest_path: Path,
+    signature_path: Path,
+    manifest: Mapping[str, Any],
+    private_key: Any,
+    key_id: str,
+) -> dict[str, Any]:
+    key_id = _validate_signing_key_id(key_id)
+    key = _load_ed25519_private_key(private_key)
+    signature = key.sign(_canonical_json_bytes(dict(manifest)))
+    envelope = {
+        "signature_schema_version": 1,
+        "algorithm": "Ed25519",
+        "key_id": key_id,
+        "public_key_sha256": _public_key_fingerprint(key.public_key()),
+        "signature": base64.b64encode(signature).decode("ascii"),
+    }
+    with signature_path.open("xb") as stream:
+        stream.write(_canonical_json_bytes(envelope) + b"\\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    return envelope
+
+
+def _read_signature_envelope(signature_path: Path) -> dict[str, Any]:
+    if signature_path.is_symlink():
+        raise ValueError("archive signature must not be a symbolic link")
+    if signature_path.stat().st_size <= 0 or signature_path.stat().st_size > _MAX_SIGNATURE_BYTES:
+        raise ValueError("archive signature file has an unsupported size")
+    try:
+        value = json.loads(
+            signature_path.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_constant,
+        )
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError("archive signature is invalid JSON") from exc
+    if not isinstance(value, dict) or set(value) != _SIGNATURE_FIELDS:
+        raise ValueError("archive signature has missing or unsupported fields")
+    if (
+        isinstance(value["signature_schema_version"], bool)
+        or value["signature_schema_version"] != 1
+        or value["algorithm"] != "Ed25519"
+    ):
+        raise ValueError("archive signature algorithm or schema is unsupported")
+    _validate_signing_key_id(value["key_id"])
+    fingerprint = value["public_key_sha256"]
+    if (
+        not isinstance(fingerprint, str)
+        or len(fingerprint) != 64
+        or any(character not in "0123456789abcdef" for character in fingerprint)
+    ):
+        raise ValueError("signature public_key_sha256 must be a lowercase SHA-256 digest")
+    signature_text = value["signature"]
+    if not isinstance(signature_text, str):
+        raise ValueError("archive signature value must be Base64 text")
+    try:
+        signature = base64.b64decode(signature_text, validate=True)
+    except (ValueError, base64.binascii.Error) as exc:
+        raise ValueError("archive signature value is invalid Base64") from exc
+    if len(signature) != 64:
+        raise ValueError("Ed25519 signature must contain exactly 64 bytes")
+    return value
+
+
+def _verify_manifest_signature(
+    manifest: Mapping[str, Any],
+    signature_path: Path | None,
+    *,
+    verification_public_key: Any | None = None,
+    trusted_key_id: str | None = None,
+    require_signature: bool = False,
+) -> dict[str, Any]:
+    if trusted_key_id is not None:
+        trusted_key_id = _validate_signing_key_id(trusted_key_id)
+        if verification_public_key is None:
+            raise ValueError("trusted_key_id requires a verification public key")
+    if signature_path is None:
+        if require_signature:
+            raise ValueError("archive signature is required but the archive is unsigned")
+        return {"status": "unsigned"}
+
+    envelope = _read_signature_envelope(signature_path)
+    if trusted_key_id is not None and envelope["key_id"] != trusted_key_id:
+        raise ValueError("archive signing key ID does not match the trusted key ID")
+    if verification_public_key is None:
+        if require_signature:
+            raise ValueError("verification public key is required for signed archive verification")
+        return {
+            "status": "present_not_verified",
+            "key_id": envelope["key_id"],
+            "public_key_sha256": envelope["public_key_sha256"],
+        }
+
+    public_key = _load_ed25519_public_key(verification_public_key)
+    actual_fingerprint = _public_key_fingerprint(public_key)
+    if actual_fingerprint != envelope["public_key_sha256"]:
+        raise ValueError("archive signature public key fingerprint does not match")
+    try:
+        public_key.verify(
+            base64.b64decode(envelope["signature"], validate=True),
+            _canonical_json_bytes(dict(manifest)),
+        )
+    except Exception as exc:
+        try:
+            from cryptography.exceptions import InvalidSignature
+        except ImportError:  # pragma: no cover
+            InvalidSignature = Exception  # type: ignore[assignment,misc]
+        if isinstance(exc, InvalidSignature):
+            raise ValueError("archive manifest signature verification failed") from exc
+        raise
+    return {
+        "status": "verified",
+        "key_id": envelope["key_id"],
+        "public_key_sha256": actual_fingerprint,
+    }
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -146,7 +353,9 @@ def _validate_archive_envelope(
     }, source_id
 
 
-def _read_manifest(archive_dir: str | Path) -> tuple[Path, dict[str, Any]]:
+def _read_manifest(
+    archive_dir: str | Path,
+) -> tuple[Path, dict[str, Any], Path | None]:
     supplied_root = Path(archive_dir).expanduser()
     if supplied_root.is_symlink():
         raise ValueError("trust calibration archive directory must not be a symbolic link")
@@ -154,10 +363,15 @@ def _read_manifest(archive_dir: str | Path) -> tuple[Path, dict[str, Any]]:
     if not root.is_dir():
         raise FileNotFoundError("trust calibration archive directory does not exist")
     entries = {item.name for item in root.iterdir()}
-    if entries != {_MANIFEST_FILENAME, _DATA_FILENAME}:
-        raise ValueError("archive directory must contain exactly manifest.json and trust_calibration_history.jsonl")
+    unsigned_entries = {_MANIFEST_FILENAME, _DATA_FILENAME}
+    signed_entries = unsigned_entries | {_SIGNATURE_FILENAME}
+    if entries not in (unsigned_entries, signed_entries):
+        raise ValueError(
+            "archive directory must contain the manifest, data file and optional signature sidecar only"
+        )
     manifest_path = root / _MANIFEST_FILENAME
     data_path = root / _DATA_FILENAME
+    signature_path = root / _SIGNATURE_FILENAME if _SIGNATURE_FILENAME in entries else None
     if manifest_path.is_symlink() or data_path.is_symlink():
         raise ValueError("archive files must not be symbolic links")
     if manifest_path.stat().st_size > _MAX_MANIFEST_BYTES:
@@ -211,7 +425,7 @@ def _read_manifest(archive_dir: str | Path) -> tuple[Path, dict[str, Any]]:
         or last_id < first_id
     ):
         raise ValueError("manifest first/last source monitoring IDs are invalid")
-    return data_path, manifest
+    return data_path, manifest, signature_path
 
 
 def _validate_archive_data(
@@ -289,11 +503,34 @@ def _validate_archive_data(
     }
 
 
-def verify_trust_calibration_archive(archive_dir: str | Path) -> dict[str, Any]:
-    """Verify archive layout, SHA-256, JSONL records, timestamps and row identities."""
-    data_path, manifest = _read_manifest(archive_dir)
+def verify_trust_calibration_archive(
+    archive_dir: str | Path,
+    *,
+    verification_public_key: Any | None = None,
+    trusted_key_id: str | None = None,
+    require_signature: bool = False,
+) -> dict[str, Any]:
+    """Verify archive data integrity and, when requested, its Ed25519 provenance signature.
+
+    An unsigned legacy archive remains verifiable for byte integrity. A signed
+    archive is only reported as authenticated when the caller supplies the
+    independently trusted public key (and optionally its expected key ID).
+    """
+    data_path, manifest, signature_path = _read_manifest(archive_dir)
+    signature_status = _verify_manifest_signature(
+        manifest,
+        signature_path,
+        verification_public_key=verification_public_key,
+        trusted_key_id=trusted_key_id,
+        require_signature=require_signature,
+    )
     verification = _validate_archive_data(data_path, manifest)
-    return {**manifest, "verification": "ok", "verified": verification}
+    return {
+        **manifest,
+        "verification": "ok",
+        "signature_verification": signature_status,
+        "verified": verification,
+    }
 
 
 def export_trust_calibration_archive(
@@ -301,14 +538,23 @@ def export_trust_calibration_archive(
     destination: str | Path,
     *,
     page_size: int = 500,
+    signing_private_key: Any | None = None,
+    signing_key_id: str | None = None,
 ) -> dict[str, Any]:
-    """Create an atomic, immutable JSONL archive of all rows up to a fixed ID watermark."""
+    """Create an atomic, immutable JSONL archive, optionally signing its manifest."""
     if not callable(getattr(store, "trust_calibration_archive_bounds", None)) or not callable(
         getattr(store, "trust_calibration_archive_page", None)
     ):
         raise TypeError("store must expose trust-calibration archive bounds and page methods")
     if isinstance(page_size, bool) or not isinstance(page_size, int) or not 1 <= page_size <= 1000:
         raise ValueError("page_size must be an integer between 1 and 1000")
+    if signing_private_key is None and signing_key_id is not None:
+        raise ValueError("signing_key_id requires signing_private_key")
+    if signing_private_key is not None and signing_key_id is None:
+        raise ValueError("signing_private_key requires signing_key_id")
+    if signing_private_key is not None:
+        signing_key_id = _validate_signing_key_id(signing_key_id)
+        signing_private_key = _load_ed25519_private_key(signing_private_key)
 
     target = Path(destination).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -406,12 +652,33 @@ def export_trust_calibration_archive(
             stream.write(_canonical_json_bytes(manifest) + b"\n")
             stream.flush()
             os.fsync(stream.fileno())
+        signature_status = {"status": "unsigned"}
+        if signing_private_key is not None:
+            signature_path = temporary_dir / _SIGNATURE_FILENAME
+            _write_manifest_signature(
+                manifest_path,
+                signature_path,
+                manifest,
+                signing_private_key,
+                signing_key_id,
+            )
+            signature_status = _verify_manifest_signature(
+                manifest,
+                signature_path,
+                verification_public_key=signing_private_key.public_key(),
+                trusted_key_id=signing_key_id,
+                require_signature=True,
+            )
         # Verify the exact on-disk bundle before making it visible at destination.
         _validate_archive_data(data_path, manifest)
         if target.exists() or target.is_symlink():
             raise FileExistsError("archive destination appeared during export")
         os.replace(temporary_dir, target)
-        return {**manifest, "verification": "ok"}
+        return {
+            **manifest,
+            "verification": "ok",
+            "signature_verification": signature_status,
+        }
     except Exception:
         shutil.rmtree(temporary_dir, ignore_errors=True)
         raise
@@ -420,6 +687,10 @@ def export_trust_calibration_archive(
 def restore_trust_calibration_archive(
     store: Any,
     archive_dir: str | Path,
+    *,
+    verification_public_key: Any | None = None,
+    trusted_key_id: str | None = None,
+    require_signature: bool = False,
 ) -> dict[str, Any]:
     """Verify first, then add all archive rows without overwriting existing windows.
 
@@ -434,7 +705,15 @@ def restore_trust_calibration_archive(
 
     with tempfile.TemporaryDirectory(prefix="iot-trust-restore-") as directory:
         snapshot_path = Path(directory) / _DATA_FILENAME
-        data_path, manifest = _read_manifest(archive_dir)
+        data_path, manifest, signature_path = _read_manifest(archive_dir)
+        # Never restore a signed archive without authenticating its signer first.
+        signature_status = _verify_manifest_signature(
+            manifest,
+            signature_path,
+            verification_public_key=verification_public_key,
+            trusted_key_id=trusted_key_id,
+            require_signature=require_signature or signature_path is not None,
+        )
         _validate_archive_data(data_path, manifest, snapshot_path=snapshot_path)
 
         before_count = store.trust_calibration_count()
@@ -462,6 +741,7 @@ def restore_trust_calibration_archive(
         return {
             "archive_sha256": manifest["sha256"],
             "archive_record_count": manifest["record_count"],
+            "signature_verification": signature_status,
             "restore_attempted": restored,
             "records_added": added,
             "records_already_present": restored - added,
