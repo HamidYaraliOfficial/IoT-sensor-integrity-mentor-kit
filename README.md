@@ -167,7 +167,7 @@ python -m venv .venv
 source .venv/bin/activate
 
 # Windows PowerShell
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 نصب ابزارهای پایه و وابستگی‌های توسعه:
@@ -182,12 +182,12 @@ pip install -e ".[dev]"
 فرمان زیر مسیر نمونه را از تولید داده مصنوعی تا تشخیص پایه، ارزیابی و ذخیره‌سازی اجرا می‌کند:
 
 ```bash
-iot-integrity reference-project \\
-  --samples-per-sensor 1000 \\
-  --calibration-samples 150 \\
-  --seed 42 \\
-  --level 1 \\
-  --threshold 3.5 \\
+iot-integrity reference-project \
+  --samples-per-sensor 1000 \
+  --calibration-samples 150 \
+  --seed 42 \
+  --level 1 \
+  --threshold 3.5 \
   --output-dir artifacts/reference_project
 ```
 
@@ -198,14 +198,14 @@ iot-integrity reference-project \\
 برای نمونه، تولید داده دارای False Data Injection:
 
 ```bash
-iot-integrity generate \\
-  --samples 1000 \\
-  --seed 42 \\
-  --attack false_data_injection \\
-  --sensor-id temperature-01 \\
-  --start 300 \\
-  --duration 60 \\
-  --intensity 5 \\
+iot-integrity generate \
+  --samples 1000 \
+  --seed 42 \
+  --attack false_data_injection \
+  --sensor-id temperature-01 \
+  --start 300 \
+  --duration 60 \
+  --intensity 5 \
   --output data/generated/fdi_example.csv
 ```
 
