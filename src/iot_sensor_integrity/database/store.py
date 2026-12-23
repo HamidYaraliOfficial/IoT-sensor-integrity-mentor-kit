@@ -511,9 +511,11 @@ class SQLiteStore:
             )
             return int(cursor.lastrowid)
 
-    def store_trust_calibration_report(self, report: Any) -> int:
+    def store_trust_calibration_report(
+        self, report: Any, *, created_at: Any | None = None
+    ) -> int:
         """Persist one labelled calibration-drift window idempotently."""
-        record = normalize_trust_calibration_report(report)
+        record = normalize_trust_calibration_report(report, created_at=created_at)
         with self.connect() as connection:
             connection.execute(
                 """INSERT OR IGNORE INTO trust_calibration_monitoring_snapshots
