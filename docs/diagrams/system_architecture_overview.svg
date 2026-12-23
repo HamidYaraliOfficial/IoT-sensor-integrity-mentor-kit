@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" role="img" aria-labelledby="title desc">
+  <title id="title">IoT Sensor Integrity System Architecture</title>
+  <desc id="desc">Architecture from sensor and simulator inputs through secure ingestion, validation, detection, persistence, trust monitoring, dashboard and reports.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1425"/>
+      <stop offset="1" stop-color="#142943"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f9f9a"/>
+      <stop offset="1" stop-color="#0b7777"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d89a27"/>
+      <stop offset="1" stop-color="#a96b0d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020817" flood-opacity=".28"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1 1 L10 6 L1 11 Z" fill="#86a8c9"/>
+    </marker>
+    <style>
+      .title{font:700 38px 'Segoe UI',Arial,sans-serif;fill:#f4f8ff;letter-spacing:.3px}
+      .subtitle{font:400 18px 'Segoe UI',Arial,sans-serif;fill:#a8bed7}
+      .section{font:700 19px 'Segoe UI',Arial,sans-serif;fill:#f8fbff}
+      .node{font:600 19px 'Segoe UI',Arial,sans-serif;fill:#14263c}
+      .detail{font:400 15px 'Segoe UI',Arial,sans-serif;fill:#536a82}
+      .tag{font:700 13px 'Segoe UI',Arial,sans-serif;fill:#e9f2ff;letter-spacing:1.2px}
+      .small{font:500 14px 'Segoe UI',Arial,sans-serif;fill:#d7e5f4}
+      .arrow{stroke:#86a8c9;stroke-width:3;fill:none;marker-end:url(#arrow)}
+      .card{fill:#f7faff;stroke:#dbe7f3;stroke-width:1.5}
+      .nodebox{fill:#ffffff;stroke:#d8e4f0;stroke-width:1.3}
+    </style>
+  </defs>
+
+  <rect width="1600" height="980" rx="28" fill="url(#bg)"/>
+  <circle cx="1450" cy="90" r="220" fill="#2563eb" opacity=".08"/>
+  <circle cx="70" cy="900" r="260" fill="#0f9f9a" opacity=".07"/>
+  <path d="M0 148 H1600" stroke="#304964" stroke-width="1"/>
+
+  <text x="64" y="76" class="title">IoT SENSOR INTEGRITY</text>
+  <text x="64" y="112" class="subtitle">End-to-end architecture • Secure ingestion • Detection • Trust analytics • Evidence</text>
+  <text x="1530" y="83" text-anchor="end" class="tag">SYSTEM OVERVIEW / v1.6</text>
+
+  <!-- Input -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="190" width="330" height="260" rx="20" class="card"/>
+    <rect x="60" y="190" width="330" height="54" rx="20" fill="url(#blue)"/>
+    <rect x="60" y="224" width="330" height="20" fill="url(#blue)"/>
+    <text x="88" y="225" class="section">01  DATA SOURCES</text>
+    <rect x="88" y="270" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="111" cy="292" r="8" fill="#2563eb"/>
+    <text x="134" y="299" class="node">IoT sensor streams</text>
+    <rect x="88" y="327" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="111" cy="349" r="8" fill="#2563eb"/>
+    <text x="134" y="356" class="node">CSV / historical data</text>
+    <rect x="88" y="384" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="111" cy="406" r="8" fill="#2563eb"/>
+    <text x="134" y="413" class="node">Synthetic simulator</text>
+  </g>
+
+  <!-- Ingestion -->
+  <g filter="url(#shadow)">
+    <rect x="450" y="190" width="330" height="260" rx="20" class="card"/>
+    <rect x="450" y="190" width="330" height="54" rx="20" fill="url(#teal)"/>
+    <rect x="450" y="224" width="330" height="20" fill="url(#teal)"/>
+    <text x="478" y="225" class="section">02  SECURE INGESTION</text>
+    <rect x="478" y="270" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="501" cy="292" r="8" fill="#0f9f9a"/>
+    <text x="524" y="299" class="node">FastAPI / HTTP</text>
+    <rect x="478" y="327" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="501" cy="349" r="8" fill="#0f9f9a"/>
+    <text x="524" y="356" class="node">MQTT 5 bridge · mTLS</text>
+    <rect x="478" y="384" width="274" height="45" rx="10" class="nodebox"/>
+    <circle cx="501" cy="406" r="8" fill="#0f9f9a"/>
+    <text x="524" y="413" class="node">HMAC · Nonce · Replay guard</text>
+  </g>
+
+  <!-- Processing -->
+  <g filter="url(#shadow)">
+    <rect x="840" y="190" width="700" height="260" rx="20" class="card"/>
+    <rect x="840" y="190" width="700" height="54" rx="20" fill="url(#violet)"/>
+    <rect x="840" y="224" width="700" height="20" fill="url(#violet)"/>
+    <text x="868" y="225" class="section">03  ANALYSIS &amp; DETECTION</text>
+
+    <rect x="870" y="270" width="290" height="64" rx="10" class="nodebox"/>
+    <text x="890" y="296" class="node">Validation &amp; quality</text>
+    <text x="890" y="318" class="detail">Schema · timestamps · data checks</text>
+    <rect x="1200" y="270" width="310" height="64" rx="10" class="nodebox"/>
+    <text x="1220" y="296" class="node">Feature engineering</text>
+    <text x="1220" y="318" class="detail">Temporal · cross-sensor features</text>
+    <path d="M1160 302 H1190" class="arrow"/>
+
+    <rect x="870" y="357" width="290" height="64" rx="10" class="nodebox"/>
+    <text x="890" y="383" class="node">Detection models</text>
+    <text x="890" y="405" class="detail">Statistical · ML · Deep Learning</text>
+    <rect x="1200" y="357" width="310" height="64" rx="10" class="nodebox"/>
+    <text x="1220" y="383" class="node">Event analysis</text>
+    <text x="1220" y="405" class="detail">Attack class · interval · sensor</text>
+    <path d="M1160 389 H1190" class="arrow"/>
+    <path d="M1015 334 V348" class="arrow"/>
+    <path d="M1355 334 V348" class="arrow"/>
+  </g>
+
+  <!-- Arrows top -->
+  <path d="M390 320 H440" class="arrow"/>
+  <path d="M780 320 H830" class="arrow"/>
+
+  <!-- Data -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="520" width="700" height="245" rx="20" class="card"/>
+    <rect x="60" y="520" width="700" height="54" rx="20" fill="#31506f"/>
+    <rect x="60" y="554" width="700" height="20" fill="#31506f"/>
+    <text x="88" y="555" class="section">04  PERSISTENCE &amp; STREAMING</text>
+    <rect x="90" y="600" width="295" height="120" rx="13" class="nodebox"/>
+    <text x="115" y="636" class="node">Data stores</text>
+    <text x="115" y="664" class="detail">SQLite · PostgreSQL</text>
+    <text x="115" y="688" class="detail">Optional TimescaleDB</text>
+    <rect x="410" y="600" width="320" height="120" rx="13" class="nodebox"/>
+    <text x="435" y="636" class="node">Event delivery</text>
+    <text x="435" y="664" class="detail">Transactional outbox</text>
+    <text x="435" y="688" class="detail">Redis Streams · workers</text>
+  </g>
+
+  <!-- Trust -->
+  <g filter="url(#shadow)">
+    <rect x="840" y="520" width="700" height="245" rx="20" class="card"/>
+    <rect x="840" y="520" width="700" height="54" rx="20" fill="url(#gold)"/>
+    <rect x="840" y="554" width="700" height="20" fill="url(#gold)"/>
+    <text x="868" y="555" class="section">05  TRUST, REGISTRY &amp; OBSERVABILITY</text>
+    <rect x="870" y="600" width="295" height="120" rx="13" class="nodebox"/>
+    <text x="895" y="636" class="node">Trust analytics</text>
+    <text x="895" y="664" class="detail">Calibration · drift monitoring</text>
+    <text x="895" y="688" class="detail">Dataset &amp; model registry</text>
+    <rect x="1190" y="600" width="320" height="120" rx="13" class="nodebox"/>
+    <text x="1215" y="636" class="node">Operational evidence</text>
+    <text x="1215" y="664" class="detail">Prometheus · Alertmanager</text>
+    <text x="1215" y="688" class="detail">Ed25519-signed Trust archive</text>
+  </g>
+
+  <!-- Vertical arrows -->
+  <path d="M1190 450 V490 H410 V510" class="arrow"/>
+  <path d="M1190 490 H1190 V510" class="arrow"/>
+
+  <!-- Interfaces -->
+  <path d="M410 765 V805" class="arrow"/>
+  <path d="M1190 765 V805" class="arrow"/>
+  <g filter="url(#shadow)">
+    <rect x="60" y="825" width="1480" height="100" rx="18" fill="#eaf2fb" stroke="#9bb6d1" stroke-width="1.5"/>
+    <rect x="90" y="847" width="390" height="56" rx="12" fill="#ffffff" stroke="#cbdbea"/>
+    <text x="285" y="881" text-anchor="middle" class="node">Streamlit dashboard</text>
+    <rect x="605" y="847" width="390" height="56" rx="12" fill="#ffffff" stroke="#cbdbea"/>
+    <text x="800" y="881" text-anchor="middle" class="node">CLI &amp; REST API</text>
+    <rect x="1120" y="847" width="390" height="56" rx="12" fill="#ffffff" stroke="#cbdbea"/>
+    <text x="1315" y="881" text-anchor="middle" class="node">Evaluation reports &amp; artifacts</text>
+  </g>
+  <text x="800" y="958" text-anchor="middle" class="small">Optional components are enabled through project extras and deployment configuration.</text>
+</svg>
