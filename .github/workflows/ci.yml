@@ -43,6 +43,8 @@ jobs:
           python -m py_compile docs/releases/v1.6/source/visuals/generate_visuals.py
       - name: Run unit tests
         run: pytest -q
+      - name: Validate committed v1.6 release payload
+        run: python scripts/validate_v1_6_release.py
       - name: Dataset Registry and Quality branch coverage gate
         run: |
           pytest -q \
@@ -86,7 +88,7 @@ jobs:
           --confidence-level medium
           src/iot_sensor_integrity
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests scripts/validate_v1_6_release.py
 
   redis-integration:
     runs-on: ubuntu-latest
