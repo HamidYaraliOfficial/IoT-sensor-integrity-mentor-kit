@@ -16,6 +16,10 @@ import numpy as np
 import pandas as pd
 
 from .monitoring_records import decode_monitoring_snapshot, normalize_monitoring_report
+from .trust_monitoring_records import (
+    decode_trust_calibration_snapshot,
+    normalize_trust_calibration_report,
+)
 from .outbox_records import decode_outbox_event, prepare_outbox_records
 from .online_stream_records import (
     OnlineStreamStateConflictError,
@@ -687,6 +691,103 @@ class PostgresStore:
         with self._engine.begin() as connection:
             monitoring_id = connection.execute(statement, record).scalar_one()
         return int(monitoring_id)
+
+    def store_trust_calibration_report(self, report: Any) -> int:
+        """Persist one labelled calibration-drift window idempotently."""
+        record = normalize_trust_calibration_report(report)
+        statement = self._text(
+            """INSERT INTO trust_calibration_monitoring_snapshots
+            (model_name, model_version, policy_sha256, dataset_fingerprint,
+             label_policy_fingerprint, window_id, observed_at, sample_count,
+             trusted_label_count, untrusted_label_count, status, report_json, created_at)
+            VALUES (:model_name, :model_version, :policy_sha256, :dataset_fingerprint,
+                    :label_policy_fingerprint, :window_id, :observed_at, :sample_count,
+                    :trusted_label_count, :untrusted_label_count, :status, :report_json,
+                    :created_at)
+            ON CONFLICT (model_name, model_version, window_id) DO NOTHING
+            RETURNING monitoring_id"""
+        )
+        with self._engine.begin() as connection:
+            row = connection.execute(statement, record).first()
+            if row is not None:
+                return int(row[0])
+            existing = connection.execute(
+                self._text(
+                    """SELECT monitoring_id, report_json
+                    FROM trust_calibration_monitoring_snapshots
+                    WHERE model_name = :model_name
+                      AND model_version = :model_version
+                      AND window_id = :window_id"""
+                ),
+                {
+                    "model_name": record["model_name"],
+                    "model_version": record["model_version"],
+                    "window_id": record["window_id"],
+                },
+            ).mappings().one_or_none()
+            if existing is None:
+                raise RuntimeError("trust calibration snapshot insert was not visible")
+            if str(existing["report_json"]) != record["report_json"]:
+                raise ValueError(
+                    "window_id already exists for this policy version with different report content"
+                )
+            return int(existing["monitoring_id"])
+
+    def trust_calibration_count(
+        self,
+        model_name: str | None = None,
+        model_version: str | None = None,
+    ) -> int:
+        """Count trust-calibration windows globally or for one policy version."""
+        if (model_name is None) != (model_version is None):
+            raise ValueError("model_name and model_version must be supplied together")
+        query = (
+            "SELECT COUNT(*) FROM trust_calibration_monitoring_snapshots "
+            "WHERE model_name = :model_name AND model_version = :model_version"
+            if model_name is not None
+            else "SELECT COUNT(*) FROM trust_calibration_monitoring_snapshots"
+        )
+        params = (
+            {"model_name": model_name, "model_version": model_version}
+            if model_name is not None
+            else {}
+        )
+        with self._engine.connect() as connection:
+            return int(connection.execute(self._text(query), params).scalar_one())
+
+    def trust_calibration_history(
+        self,
+        *,
+        limit: int = 100,
+        model_name: str | None = None,
+        model_version: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return persisted trust-calibration windows in reverse chronological order."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        if (model_name is None) != (model_version is None):
+            raise ValueError("model_name and model_version must be supplied together")
+        where = ""
+        params: dict[str, Any] = {"limit": limit}
+        if model_name is not None:
+            if not isinstance(model_name, str) or not model_name.strip():
+                raise ValueError("model_name must be a non-empty string")
+            if not isinstance(model_version, str) or not model_version.strip():
+                raise ValueError("model_version must be a non-empty string")
+            where = "WHERE model_name = :model_name AND model_version = :model_version"
+            params.update(
+                model_name=model_name.strip(),
+                model_version=model_version.strip(),
+            )
+        statement = self._text(
+            f"""SELECT * FROM trust_calibration_monitoring_snapshots
+            {where}
+            ORDER BY observed_at DESC, monitoring_id DESC
+            LIMIT :limit"""
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(statement, params).mappings().all()
+        return [decode_trust_calibration_snapshot(row) for row in rows]
 
     def monitoring_count(
         self,
