@@ -577,6 +577,45 @@ class SQLiteStore:
             row = connection.execute(query, params).fetchone()
         return int(row["count"])
 
+
+    def trust_calibration_archive_bounds(self) -> tuple[int, int]:
+        """Capture a stable upper record ID and row count for append-only export."""
+        with self.connect() as connection:
+            row = connection.execute(
+                """SELECT COALESCE(MAX(monitoring_id), 0) AS upper_bound,
+                          COUNT(*) AS row_count
+                FROM trust_calibration_monitoring_snapshots"""
+            ).fetchone()
+        return int(row["upper_bound"]), int(row["row_count"])
+
+    def trust_calibration_archive_page(
+        self,
+        *,
+        after_monitoring_id: int = 0,
+        upper_bound_id: int,
+        limit: int = 500,
+    ) -> list[dict[str, Any]]:
+        """Read a stable keyset page bounded by the export's initial upper ID."""
+        for name, value in (
+            ("after_monitoring_id", after_monitoring_id),
+            ("upper_bound_id", upper_bound_id),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if after_monitoring_id > upper_bound_id:
+            raise ValueError("after_monitoring_id cannot exceed upper_bound_id")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        with self.connect() as connection:
+            rows = connection.execute(
+                """SELECT * FROM trust_calibration_monitoring_snapshots
+                WHERE monitoring_id > ? AND monitoring_id <= ?
+                ORDER BY monitoring_id ASC
+                LIMIT ?""",
+                (after_monitoring_id, upper_bound_id, limit),
+            ).fetchall()
+        return [decode_trust_calibration_snapshot(row) for row in rows]
+
     def trust_calibration_history(
         self,
         *,
