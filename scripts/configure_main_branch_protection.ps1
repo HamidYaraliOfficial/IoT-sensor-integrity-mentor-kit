@@ -14,7 +14,8 @@ $RequiredChecks = @(
   "ubuntu-latest / Python 3.12",
   "windows-latest / Python 3.11",
   "windows-latest / Python 3.12",
-  "Scan complete Git history for secrets"
+  "Scan complete Git history for secrets",
+  "dependency-review"
 )
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "GitHub CLI (gh) is required." }
 & gh auth status
