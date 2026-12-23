@@ -602,3 +602,19 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 
 **محدودیت عملیاتی:** این Run فقط Parse/Validate پیکربندی را ثابت می‌کند؛ Webhook واقعی، URL/Token مقصد، CA خصوصی، Mutual TLS handshake، تحویل، Retry، Idempotency در مقصد، Alertmanager HA، On-call، Alertmanager clustering و Notification delivery آزمایش نشده‌اند. این موارد به Secretها، PKI، SLO و قرارداد API محیط مقصد وابسته‌اند. هشدار Calibration نیز اثبات حمله یا خرابی فیزیکی نیست.
 
+
+
+## پذیرش امضای Ed25519 برای Trust Archive و نمونهٔ systemd Backup — ۲۲ دسامبر ۲۰۲۶
+
+**SHA کد و تست آزموده‌شده:** `89812f24b51078f2e593afc5d81e4a39ca650ad2d93872322d81721e9b719e61`.
+
+- Python CI #51281817526: **۷ از ۷ Job موفق**.
+- Python 3.11: **685 passed، 18 skipped**؛ Python 3.12: **685 passed، 18 skipped**.
+- API/OIDC: **62 passed**؛ PostgreSQL 16: **28 passed**؛ Redis: **12 passed**؛ TimescaleDB: **15 passed**؛ MQTT Bridge: **23 passed**.
+- Ruff در Unit و Integration jobهای مربوط موفق بود.
+- PostgreSQL integration اکنون Export تاریخچه Trust به JSONL و Restore به SQLite را با حفظ `created_at`، Policy SHA، Dataset/Label fingerprints و Window identity آزمون می‌کند؛ Restore مجدد idempotent است.
+- Unit suite شامل Ed25519 signed Manifest، wrong key/key ID، تغییر Manifest، unsigned backward compatibility، strict signature requirement، Restore کلیددار، CLI و سه تست ایمنی systemd scheduler است.
+- Clean OS acceptance #51281817463: **۴ از ۴ Runner موفق**؛ Windows/Ubuntu × Python 3.11/3.12؛ نصب Extra امضای آرشیو و هر دو CLI موفق.
+- Gitleaks #51282185920 روی آخرین SHA مستنداتی `68c5d0c0` موفق شد.
+
+**مرز پذیرش:** این نتایج پیاده‌سازی نرم‌افزاری و تست‌شدهٔ امضای آرشیو و قالب زمان‌بندی را تأیید می‌کنند؛ به معنی نصب Timer روی سرور مقصد، KMS/HSM، Backup encryption، Off-site replication، PITR/RPO/RTO، DR drill یا تصویب Retention نیست. ۱۸ Skip در Unit suite عمومی وابستگی‌های اختیاری نصب‌نشده در همان Job هستند؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل اجرا شدند. هیچ تاریخچه‌ای به‌طور خودکار حذف نمی‌شود.
