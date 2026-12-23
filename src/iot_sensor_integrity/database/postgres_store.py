@@ -102,6 +102,7 @@ class PostgresStore:
             "detection_results",
             "system_logs",
             "model_monitoring_snapshots",
+            "trust_calibration_monitoring_snapshots",
             "online_monitor_states",
             "online_stream_states",
             "online_stream_events",
@@ -124,6 +125,7 @@ class PostgresStore:
                         AND to_regclass('public.detection_results') IS NOT NULL
                         AND to_regclass('public.system_logs') IS NOT NULL
                         AND to_regclass('public.model_monitoring_snapshots') IS NOT NULL
+                        AND to_regclass('public.trust_calibration_monitoring_snapshots') IS NOT NULL
                         AND to_regclass('public.online_monitor_states') IS NOT NULL
                         AND to_regclass('public.online_stream_states') IS NOT NULL
                         AND to_regclass('public.online_stream_events') IS NOT NULL
