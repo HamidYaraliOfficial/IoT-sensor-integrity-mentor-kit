@@ -139,3 +139,118 @@ def test_dashboard_history_validates_postgres_url_before_connection(monkeypatch)
     )
     with pytest.raises(ValueError, match="postgres_url must be a non-empty"):
         load_monitoring_history(postgres_url=" ")
+
+def _trust_report(*, window_id: str = "window-001", status: str = "alert") -> dict:
+    return {
+        "model_name": "sensor-trust",
+        "model_version": "1.0.0",
+        "policy_sha256": "a" * 64,
+        "dataset_fingerprint": "b" * 64,
+        "label_policy_fingerprint": "c" * 64,
+        "window_id": window_id,
+        "observed_at": "2026-12-22T12:00:00+00:00",
+        "sample_count": 40,
+        "trusted_label_count": 20,
+        "untrusted_label_count": 20,
+        "status": status,
+        "baseline_metrics": {
+            "brier_score": 0.08,
+            "log_loss": 0.25,
+            "expected_calibration_error": 0.04,
+            "false_accept_rate": 0.02,
+            "trusted_recall": 0.90,
+        },
+        "window_metrics": (
+            {
+                "brier_score": 0.20,
+                "log_loss": 0.55,
+                "expected_calibration_error": 0.25,
+                "false_accept_rate": 0.10,
+                "trusted_recall": 0.80,
+            }
+            if status != "insufficient_samples"
+            else {}
+        ),
+        "metric_deltas": (
+            {
+                "brier_score": 0.12,
+                "log_loss": 0.30,
+                "expected_calibration_error": 0.21,
+                "false_accept_rate": 0.08,
+                "trusted_recall": -0.10,
+            }
+            if status != "insufficient_samples"
+            else {}
+        ),
+        "alerts": (
+            ["calibration:brier_degradation", "decision:false_accept_rate"]
+            if status == "alert"
+            else ["insufficient_samples_or_class_support"]
+            if status == "insufficient_samples"
+            else []
+        ),
+    }
+
+
+def test_dashboard_loads_read_only_trust_calibration_history(tmp_path) -> None:
+    from dashboard.monitoring import (
+        load_trust_calibration_history,
+        trust_calibration_history_frame,
+    )
+
+    db_path = tmp_path / "trust-calibration.sqlite3"
+    store = SQLiteStore(db_path)
+    store.initialize()
+    store.store_trust_calibration_report(_trust_report())
+    store.store_trust_calibration_report(
+        _trust_report(window_id="window-small", status="insufficient_samples")
+    )
+    store.close()
+
+    reports = load_trust_calibration_history(
+        sqlite_path=db_path,
+        model_name="sensor-trust",
+        model_version="1.0.0",
+    )
+    assert len(reports) == 2
+    frame = trust_calibration_history_frame(reports)
+    assert len(frame) == 2
+    assert frame.iloc[0]["policy_sha256"] == "a" * 64
+    assert frame.iloc[0]["status"] == "insufficient_samples"
+    assert frame.iloc[1]["status"] == "alert"
+    assert frame.iloc[1]["brier_score"] == pytest.approx(0.20)
+    assert frame.iloc[1]["false_accept_rate"] == pytest.approx(0.10)
+    assert frame.iloc[1]["alert_count"] == 2
+
+
+def test_dashboard_trust_calibration_history_handles_insufficient_metrics_and_empty() -> None:
+    from dashboard.monitoring import trust_calibration_history_frame
+
+    empty = trust_calibration_history_frame([])
+    assert empty.empty
+    assert "policy_sha256" in empty.columns
+    report = _trust_report(status="insufficient_samples")
+    frame = trust_calibration_history_frame([report])
+    assert len(frame) == 1
+    assert frame.iloc[0]["brier_score"] != frame.iloc[0]["brier_score"]
+    assert frame.iloc[0]["status"] == "insufficient_samples"
+
+
+def test_dashboard_trust_calibration_history_validates_selection_and_database(tmp_path) -> None:
+    from dashboard.monitoring import load_trust_calibration_history
+
+    with pytest.raises(FileNotFoundError):
+        load_trust_calibration_history(sqlite_path=tmp_path / "missing.sqlite3")
+    with pytest.raises(ValueError, match="exactly one"):
+        load_trust_calibration_history()
+    with pytest.raises(ValueError, match="exactly one"):
+        load_trust_calibration_history(
+            sqlite_path=tmp_path / "any.sqlite3",
+            postgres_url="postgresql://not-used/db",
+        )
+    with pytest.raises(ValueError, match="supplied together"):
+        load_trust_calibration_history(
+            sqlite_path=tmp_path / "any.sqlite3",
+            model_version="1.0.0",
+        )
+
