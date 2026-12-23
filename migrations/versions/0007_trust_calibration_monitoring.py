@@ -1,6 +1,6 @@
 """Persist labelled trust-calibration drift windows with immutable policy identity.
 
-Revision ID: 0007_trust_calibration_monitoring
+Revision ID: 0007_trust_cal_drift
 Revises: 0006_model_artifact_digest
 Create Date: 2026-12-22
 """
