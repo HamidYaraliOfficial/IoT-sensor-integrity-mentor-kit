@@ -809,6 +809,7 @@ def test_outbox_transaction_failure_releases_nonce_for_same_signed_retry():
     [
         "redis://cache.example.test:6379/0",
         "http://cache.example.test:6379/0",
+        "rediss://cache.example.test:6380/0",
     ],
 )
 def test_production_redis_transport_requires_tls(redis_url: str) -> None:
@@ -821,7 +822,7 @@ def test_production_redis_transport_requires_tls(redis_url: str) -> None:
 def test_production_redis_transport_accepts_rediss() -> None:
     from iot_sensor_integrity.api.app import _validate_production_redis_transport
 
-    _validate_production_redis_transport("rediss://cache.example.test:6380/2")
+    _validate_production_redis_transport("rediss://iot-api:REDACTED@cache.example.test:6380/2")
 
 
 @pytest.mark.parametrize(
@@ -859,4 +860,17 @@ def test_production_replay_guard_rejects_plain_redis_before_client_creation(
 
     with pytest.raises(RuntimeError, match="rediss://"):
         _create_replay_guard()
+
+def test_production_redis_transport_rejects_missing_acl_credentials() -> None:
+    from iot_sensor_integrity.api.app import _validate_production_redis_transport
+
+    with pytest.raises(RuntimeError, match="ACL username/password"):
+        _validate_production_redis_transport("rediss://cache.example.test:6380/2")
+
+
+def test_production_redis_transport_rejects_username_without_password() -> None:
+    from iot_sensor_integrity.api.app import _validate_production_redis_transport
+
+    with pytest.raises(RuntimeError, match="ACL username/password"):
+        _validate_production_redis_transport("rediss://iot-api@cache.example.test:6380/2")
 
