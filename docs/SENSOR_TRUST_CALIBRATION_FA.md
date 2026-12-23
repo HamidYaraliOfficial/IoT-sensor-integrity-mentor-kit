@@ -181,4 +181,26 @@ Policy نسخه‌دار پس از ثبت در Registry می‌تواند توس
 گزارش به SHA دقیق Policy، Dataset Fingerprint و Label Policy Fingerprint متصل است. `SQLiteStore` و `PostgresStore` تاریخچه را در جدول مجزای `trust_calibration_monitoring_snapshots` نگه می‌دارند. `window_id` برای هر نسخه Policy یکتا است؛ Retry با محتوای دقیقاً یکسان idempotent و استفادهٔ مجدد با محتوای متفاوت رد می‌شود. Migration افزایشی آن `0007_trust_cal_drift` است. داشبورد صفحهٔ «تاریخچه Calibration Trust» را جدا از Snapshotهای PSI/Latency نشان می‌دهد.
 
 آستانه‌های پیش‌فرض صرفاً نقطهٔ شروع نرم‌افزاری‌اند؛ برای هر Deployment باید با دادهٔ واقعی مجاز، استقلال Label، میزان کلاس‌ها، تغییر دستگاه/فصل/Operating Mode و SLOهای مصوب بازتنظیم شوند. Alert routing مرکزی، OpenTelemetry/SIEM، Calibration Drift واقعی و اقدام خودکار روی Policy در این مرحله پیاده نشده‌اند.
+## ۹. اجرای دوره‌ای پایش از CLI
+
+پس از بارگذاری Policy نسخه‌دار، می‌توان خروجی هر Window را در یک CSV پس از Inference صادر و با فرمان `iot-integrity-trust-monitor` ارزیابی و ذخیره کرد. این فرمان احتمال‌های ثبت‌شده را از مسیر Predictor دوباره محاسبه نمی‌کند؛ فقط هویت Policy را Verify می‌کند و Label را در مرحلهٔ مستقل Calibration Drift مصرف می‌کند.
+
+```bash
+iot-integrity-trust-monitor \
+  --model-name sensor-trust \
+  --model-version 1.0.0 \
+  --model-registry-dir artifacts/model-registry \
+  --window-id site-a-window-0001 \
+  --evaluation-csv reports/site-a-window.csv \
+  --sqlite-path data/iot_integrity.sqlite3 \
+  --fail-on-non-ok
+```
+
+CSV باید دقیقاً هشت ستون زیر را داشته باشد:
+`model_name`, `model_version`, `policy_sha256`, `dataset_fingerprint`, `label_policy_fingerprint`, `calibrated_trust_probability`, `label` و `message_authentic`. هویت هر ردیف با Registry باید تطبیق کند. فایل به 64 MiB و تعداد ردیف به `--max-rows` محدود است؛ Header تکراری، Label خارج از ۰/۱، Probability نامتناهی/خارج از [۰,۱]، و احراز ناموفق با Label یا Probability غیرصفر Fail-Closed می‌شوند.
+
+برای PostgreSQL به‌جای `--sqlite-path` از `--postgres` و `IOT_POSTGRES_URL` استفاده کنید. جدول `trust_calibration_monitoring_snapshots` باید قبلاً با Alembic Migration `0007_trust_cal_drift` ساخته شده باشد؛ CLI هیچ Migration یا DDL در حالت Runtime اجرا نمی‌کند.
+
+`--fail-on-non-ok` بعد از Persist کردن گزارش، برای `alert` یا `insufficient_samples` کد ۲ می‌دهد؛ بدون آن نیز status دقیق در JSON و تاریخچه ذخیره می‌شود. خطای ثبت/اعتبارسنجی کد ۱ می‌دهد. خطاهای اتصال به دیتابیس به‌صورت Type-only گزارش می‌شوند تا DSN و Credentialها در خروجی افشا نشوند.
+
 
