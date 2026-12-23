@@ -759,6 +759,53 @@ class PostgresStore:
         with self._engine.connect() as connection:
             return int(connection.execute(self._text(query), params).scalar_one())
 
+
+    def trust_calibration_archive_bounds(self) -> tuple[int, int]:
+        """Capture a stable upper record ID and row count for append-only export."""
+        statement = self._text(
+            """SELECT COALESCE(MAX(monitoring_id), 0) AS upper_bound,
+                      COUNT(*) AS row_count
+            FROM trust_calibration_monitoring_snapshots"""
+        )
+        with self._engine.connect() as connection:
+            row = connection.execute(statement).mappings().one()
+        return int(row["upper_bound"]), int(row["row_count"])
+
+    def trust_calibration_archive_page(
+        self,
+        *,
+        after_monitoring_id: int = 0,
+        upper_bound_id: int,
+        limit: int = 500,
+    ) -> list[dict[str, Any]]:
+        """Read a stable keyset page bounded by the export's initial upper ID."""
+        for name, value in (
+            ("after_monitoring_id", after_monitoring_id),
+            ("upper_bound_id", upper_bound_id),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if after_monitoring_id > upper_bound_id:
+            raise ValueError("after_monitoring_id cannot exceed upper_bound_id")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        statement = self._text(
+            """SELECT * FROM trust_calibration_monitoring_snapshots
+            WHERE monitoring_id > :after_id AND monitoring_id <= :upper_bound
+            ORDER BY monitoring_id ASC
+            LIMIT :limit"""
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                statement,
+                {
+                    "after_id": after_monitoring_id,
+                    "upper_bound": upper_bound_id,
+                    "limit": limit,
+                },
+            ).mappings().all()
+        return [decode_trust_calibration_snapshot(row) for row in rows]
+
     def trust_calibration_history(
         self,
         *,
