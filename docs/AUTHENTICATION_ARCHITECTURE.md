@@ -393,7 +393,7 @@ The GitHub Actions `api-integration` job installs the API, database, distributed
 - Automatic worker discovery, centrally maintained fleet membership, distributed rollback/revocation orchestration, and background file watching. The operator CLI can address a supplied direct-worker inventory sequentially but cannot prove that the inventory contains every live process.
 - A deployed production TLS terminator, certificate lifecycle, and network policy for the FastAPI API and non-loopback exporter. The API requires PostgreSQL `sslmode=verify-full` in production, but the CA chain, hostname, certificate lifecycle, and database-side TLS policy must still be provisioned and tested.
 - Production MQTT Broker PKI, device-publisher mTLS enforcement, per-device ACLs, certificate issuance/revocation/rotation, and Broker/network operations.
-- Production Redis HA/failover, ACL design, persistence, capacity, and monitoring. The API now rejects `redis://` in production and requires `rediss://`; TLS trust, ACLs, HA, and operational drills still require deployment evidence.
+- Production Redis HA/failover, persistence, capacity, and monitoring. The API rejects `redis://` and also rejects `rediss://` URLs without both an ACL username and password; CA trust, ACL policy, HA, and operational drills still require deployment evidence.
 - Production IdP provisioning, account lifecycle, MFA, login UX, token issuance/refresh/revocation, and organization-specific role governance.
 - Central SIEM forwarding, immutable audit archive, operational retention, and alert routing.
 - Hardware-in-the-loop validation on real gateways/sensors and production traffic/load testing.
