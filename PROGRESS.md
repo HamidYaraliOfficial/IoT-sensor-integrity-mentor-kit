@@ -2556,3 +2556,79 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 گام نرم‌افزاری بعدی **ذخیره، بازیابی و اجرای نسخه‌بندی‌شدهٔ Policy کالیبره‌شده در ModelArtifactRegistry** است: تعریف Schema Version برای Policy، serialization/deserialization سخت‌گیرانه، Hash verification، تست Tamper/rollback، و وصل‌کردن نسخهٔ Policy به Online Trust Prediction و Model Monitoring. دادهٔ واقعی/مجوزدار و کالیبراسیون میدانی همچنان به‌عنوان کار وابسته به منبع خارجی باز خواهند ماند.
 
+---
+
+## فاز ثبت Immutable Policy در Model Registry و اجرای Online/Monitoring — ۲۲ دسامبر ۲۰۲۶
+
+### تکمیل‌های تأییدشده
+
+- [x] `CalibratedSensorTrustPolicy.from_dict()` با Schema Version 1 و اعتبارسنجی سخت‌گیرانهٔ تمام Fieldها، وزن‌ها، پارامتر Platt، Threshold، شمار نمونه/گروه، Operating Metrics، Holdout Metrics و Reliability Bins.
+- [x] ثبت Policy با `register_sensor_trust_policy` به‌صورت JSON Envelope و بدون Deserialize یا اجرای فایل مدل.
+- [x] الزام SHA-256 برای Bundle دادهٔ چهار Split و پروتکل مستقل Label؛ مقادیر `dataset_fingerprint` و `label_policy_fingerprint` در payload و Registry Metadata نگهداری می‌شوند.
+- [x] Version immutable `model_name@version`؛ تغییر وزن/Platt/Threshold/Metadata نیازمند نسخهٔ تازه است.
+- [x] Loader `load_registered_sensor_trust_policy` نوع Artifact، الگوریتم، Framework، Tag، Schema، Path containment، اندازه حداکثر 1 MiB، byte size و SHA-256 بایت‌های دقیق خوانده‌شده را پیش از JSON Parse بررسی می‌کند.
+- [x] JSON دارای Duplicate Key، NaN/Infinity، Schema ناشناخته، فیلد ناقص/اضافی، Fingerprint نامعتبر یا mismatch میان Envelope و Registry Index رد می‌شود.
+- [x] `OnlineSensorIntegrityMonitor.load_trust_policy()` Policy نسخه‌دار را Verify می‌کند؛ `predict_trust()` بدون Label کار می‌کند و SHA/Version/Dataset Fingerprint/Label Policy Fingerprint را همراه نتیجه برمی‌گرداند.
+- [x] Snapshot جریان EWMA/CUSUM بایت Policy را در خود کپی نمی‌کند؛ بعد از Restart باید Version دقیق دوباره از Registry Verify و بارگذاری شود.
+- [x] `ModelMonitor` با همان Model Name/Version، Artifact Policy را Verify می‌کند؛ SHA در `ModelMonitoringReport` و Monitoring Snapshot ذخیره می‌شود.
+- [x] APIهای `RegisteredSensorTrustPolicy`، `register_sensor_trust_policy`، `load_registered_sensor_trust_policy` و `load_sensor_trust_policy` از Registry Export شده‌اند.
+- [x] README، راهنمای Model Registry، راهنمای Sensor Trust، ماتریس، معیار تحویل و QA Report به‌روز شدند.
+
+### تست‌های این فاز
+
+- [x] Schema round-trip و اعتبارسنجی Payload دستکاری‌شده.
+- [x] عدم ثبت Policy بدون هر دو Fingerprint.
+- [x] ثبت immutable/idempotent و بازیابی byte-identical.
+- [x] تغییر محتوای فایل بدون تغییر اندازه و رد SHA-256.
+- [x] تغییر Label Policy Fingerprint در Index و کشف mismatch با Envelope.
+- [x] رد Model Artifact عمومی، Tag نادرست و Envelope JSON با Duplicate Key/NaN/Schema ناشناخته.
+- [x] Prediction آنلاین با نسخهٔ Verifyشده و Hard Veto احراز اصالت.
+- [x] الزام بارگذاری مجدد Policy بعد از Restart.
+- [x] ثبت SHA Policy در Model Monitoring Snapshot SQLite.
+- [x] رد Version ثبت‌نشده.
+
+### Commitهای کلیدی این فاز
+
+- `2a3182e5` — اتصال Registry Policy به Online Sensor Monitor.
+- `becfe748` — تست Online inference و الزام Reload پس از Restart.
+- `5175ccf9`, `5910d2e3` — مستندات Registry و Trust Runtime.
+- `627b379f`, `7855620d` — اعتبارسنجی سخت‌گیرانه Schema و محدودکردن خواندن Artifact.
+- `fe9868e5` — جلوگیری از Import چرخه‌ای Detection از Registry.
+- `dcae232e` — تست Identity در Online و Monitoring Persistence.
+- `fc4e23b4`, `a551f0cf`, `25737ebd` — الزام و Binding دو Fingerprint مستقل.
+- `64d407cf` — تست mismatch میان provenance Metadata و Artifact.
+- `f9b815f9`, `7bb93281` — مستندات Dataset/Label Fingerprint و قرارداد Registry.
+- `14dbe8d7`, `7cd8a72b` — برگرداندن و Export کردن Registered Policy identity.
+- `ce49e493`, `6ab9c6bb` — استفاده از Identity برگشتی Verified Loader و تست provenance آنلاین.
+- `fe4af81a` — خواندن و Verify روی یک رکورد Immutable Metadata برای جلوگیری از TOCTOU index reread.
+- `934b8844` — اصلاح پیام خطای Fail-Closed.
+- `c36be120` — تست تشخیص Tamper بایت‌های هم‌اندازه.
+
+### شواهد نهایی CI
+
+- SHA کد/تست: `c36be1203ffda982b15001c38899d041e25043e92f99d2f727b1df7dfbc23586`.
+- Python CI #51183254190: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **618 passed و 18 skipped**؛ ۱۸ Skip مربوط به Extras اختیاری نصب‌نشده در Job عمومی است.
+- Integrationها: API/OIDC **62**، PostgreSQL **26**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- Dataset/PIADE Gateها: **79** و **24** تست موفق؛ Coverage به‌ترتیب **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51183254247: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51183254159 روی همین SHA موفق.
+- SBOM #51182556775 روی SHA `934b88443086921f9f30ffb9be61ea510ac19045a229ae92ed49e47531ae5eae` موفق؛ تغییرات بعدی هیچ وابستگی Runtime جدیدی اضافه نکردند.
+
+### موارد باز بعد از فاز
+
+- [ ] امضای دیجیتال/attestation با کلید مستقل و Trust Root؛ Hash فعلی در برابر تغییر هم‌زمان Index و Artifact توسط میزبان متخاصم مصون نیست.
+- [ ] KMS/Vault/HSM، Remote Object Storage، ACL و Rotation برای Registry مرکزی.
+- [ ] Approval، promotion/rollback و policy release gate برای نسخهٔ جدید.
+- [ ] Calibration drift monitoring روی Probability/Label Window و Alert routing با آستانه‌های تأییدشده.
+- [ ] داده واقعی دارای مجوز، پروتکل Ground Truth مستقل، Cross-Device/Cross-Time Holdout و Confidence Interval.
+- [ ] HIL/Plant validation و پذیرش Production.
+
+**مرز:** ثبت Version و SHA هویت بایت Policy را نسبت به Metadata محلی تثبیت می‌کند؛ امضای ناشر یا اصالت مستقل Metadata را ثابت نمی‌کند. احتمال خروجی نیز نسبت به Label عملیاتی مالک داده است، نه حقیقت فیزیکی حسگر.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+گام نرم‌افزاری بعدی: **Trust Calibration Drift Monitoring**. لازم است Probabilityهای خروجی Policy نسخه‌دار و Labelهای Window فقط در زمان ارزیابی، وارد یک پایشگر مستقل شوند؛ Brier/Log-Loss/ECE و False-Accept/Trusted-Recall در پنجره‌های زمان‌دار محاسبه و با baseline ثبت‌شدهٔ Holdout مقایسه شوند. هر هشدار باید فقط به معنی افت Calibration/Operating Metrics باشد، نه اثبات حمله. مسیر online inference نباید برای پیش‌بینی به Label دسترسی داشته باشد. داده واقعی، آستانه‌های عملیاتی و تأیید کارشناس همچنان وابستگی بیرونی خواهند بود.
+
