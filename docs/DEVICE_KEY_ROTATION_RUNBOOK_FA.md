@@ -18,7 +18,7 @@
 
 **مرز Endpoint مدیریتی:** مسیر `POST /api/v1/admin/device-keys/reload` اکنون برای Reload کلید در همان پردازه API پیاده‌سازی شده است. این مسیر به Access Token معتبر OIDC، یکی از Roleهای تعیین‌شده در `IOT_OIDC_KEY_ROTATION_ROLES` (پیش‌فرض `administrator`) و Scope دقیق `device-keys:rotate` نیاز دارد. قبل از Reload، رخداد intent در `system_logs` ثبت می‌شود و پس از موفقیت/شکست نیز رویداد نتیجه نوشته می‌شود. در صورت خرابی Audit Store، عملیات آغاز نمی‌شود یا نتیجه با خطای قابل‌ردیابی برمی‌گردد.
 
-این Endpoint **فقط Worker/پردازه‌ای را Reload می‌کند که درخواست را دریافت کرده است**؛ برای چند Worker یا چند Host، اپراتور باید Endpoint داخلی هر Worker را جداگانه از شبکه مدیریتی فراخوانی کند یا از Restart چرخشی orchestrator استفاده کند. Endpoint، fan-out، watcher، Signal Handler، KMS/Vault/HSM یا ابطال مرکزی چندمیزبانه فراهم نمی‌کند. آن را پشت TLS و شبکه مدیریتی محدود قرار دهید و در معرض اینترنت عمومی نگذارید.
+این Endpoint **فقط Worker/پردازه‌ای را Reload می‌کند که درخواست را دریافت کرده است** و خودش fan-out ندارد. برای اجرای ترتیبی عملیات روی چند پردازه، فرمان اپراتوری `iot-integrity-reload-device-keys` فهرست صریح URLهای مستقیم Workerها را می‌گیرد و به هرکدام جداگانه درخواست می‌فرستد؛ بنابراین یک URL مربوط به Load Balancer جای فهرست مستقیم پردازه‌ها را نمی‌گیرد. این CLI هم Service Discovery، watcher، Signal Handler، rollback توزیع‌شده، KMS/Vault/HSM یا ابطال مرکزی چندمیزبانه فراهم نمی‌کند. Endpoint را پشت TLS و شبکه مدیریتی محدود قرار دهید و در معرض اینترنت عمومی نگذارید.
 
 ## ۲. پیش‌نیازهای امنیتی
 
