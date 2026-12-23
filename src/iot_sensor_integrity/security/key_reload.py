@@ -10,6 +10,7 @@ import ssl
 import sys
 import urllib.error
 import urllib.request
+from urllib.request import HTTPRedirectHandler
 from dataclasses import asdict, dataclass
 from typing import Any, Callable
 from urllib.parse import urlsplit
@@ -21,6 +22,13 @@ TIMEOUT_ENV = "IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS"
 CA_BUNDLE_ENV = "IOT_DEVICE_KEY_RELOAD_CA_BUNDLE"
 MAX_WORKERS = 128
 MAX_RESPONSE_BYTES = 64 * 1024
+
+
+class _RejectRedirectHandler(HTTPRedirectHandler):
+    """Refuse redirects so a worker cannot redirect an operator Bearer token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        return None
 
 
 @dataclass(frozen=True)
@@ -137,7 +145,15 @@ def reload_workers(
         if any(urlsplit(url).scheme == "https" for url in endpoints)
         else None
     )
-    send = opener or urllib.request.urlopen
+    if opener is None:
+        handlers: list[Any] = [_RejectRedirectHandler()]
+        if context is not None:
+            handlers.append(urllib.request.HTTPSHandler(context=context))
+        send = urllib.request.build_opener(*handlers).open
+        send_kwargs = {"timeout": timeout}
+    else:
+        send = opener
+        send_kwargs = {"timeout": timeout, "context": context}
     results: list[WorkerReloadResult] = []
 
     for endpoint in endpoints:
@@ -153,7 +169,7 @@ def reload_workers(
             method="POST",
         )
         try:
-            with send(request, timeout=timeout, context=context) as response:
+            with send(request, **send_kwargs) as response:
                 status_code = int(response.status)
                 body = response.read(MAX_RESPONSE_BYTES + 1)
             if len(body) > MAX_RESPONSE_BYTES:
