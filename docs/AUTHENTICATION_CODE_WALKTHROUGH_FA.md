@@ -349,7 +349,7 @@ Token OIDC مجاز را از Secret Store در `IOT_DEVICE_KEY_RELOAD_BEARER_TO
 - Endpoint مدیریت کلید Role و Scope را جداگانه کنترل می‌کند.
 - Reload موفق فقط Key Store همان پردازه را جایگزین می‌کند.
 - شکست تنظیمات جدید یا خرابی Audit Store از Reload ناامن جلوگیری می‌کند.
-- `tests/test_key_reload.py` URL مقصد، اجبار HTTPS برای مقصد غیرمحلی، اجرای ترتیبی، کنترل Scope پاسخ، ادامه پس از شکست یک Worker، dry-run، Exit Code و عدم افشای Token را پوشش می‌دهد.
+- `tests/test_key_reload.py` URL مقصد، اجبار HTTPS برای مقصد غیرمحلی، اجرای ترتیبی، کنترل Scope پاسخ، ادامه پس از شکست یک Worker، dry-run، Exit Code، عدم افشای Token و ردشدن HTTP Redirect بدون دنبال‌کردن مقصد جایگزین را پوشش می‌دهد.
 
 علاوه بر تست Fake Redis، فایل `tests/integration/test_redis_replay_guard.py` در CI با سرویس Redis 7 اجرا می‌شود؛ ۱۶ تلاش هم‌زمان از دو Client مستقل برای یک Nonce فقط یک Claim موفق دارند. API نیز در `tests/integration/test_ingestion_api.py` از نظر امضای معتبر، Replay، دستکاری بدنه، Device ID جعلی و فیلدهای Ground Truth تست می‌شود. فایل `tests/integration/test_api_postgres_redis_e2e.py` مسیر واقعی FastAPI→Redis 7→PostgreSQL 16 را می‌آزماید. Failover، persistence، TLS/ACL، ازدحام، latency و بار Production همچنان باز هستند.
 
