@@ -235,6 +235,7 @@ Run `iot-integrity-reload-device-keys --dry-run` to validate the endpoint list w
 | HMAC signature | One device request | Recomputed for every request and compared in constant time |
 | Nonce | One device request | Random request identifier; claimed in replay storage with TTL |
 | OIDC access token | Human caller | Supplied as a Bearer token and validated against JWKS/issuer/audience/claims |
+| Operator reload access token | Multi-worker reload CLI | Read from `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN`; sent only as the Authorization header to each explicitly configured worker; never included in the report |
 | Refresh token | Human/IdP session | Not issued, stored, or refreshed by this repository |
 | JWKS public key | API verifier | Resolved from the configured IdP JWKS endpoint; public verification material |
 | Prometheus exporter Bearer token | Prometheus scraper | Read from `IOT_METRICS_BEARER_TOKEN`; required for a non-loopback bind; compared in constant time and never logged |
