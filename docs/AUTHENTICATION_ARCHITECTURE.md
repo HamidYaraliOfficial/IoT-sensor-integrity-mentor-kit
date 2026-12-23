@@ -216,7 +216,15 @@ Role and scope are checked independently. Holding an allowed role without the re
 
 The endpoint writes a credential-free `device_key_reload_requested` audit event before it attempts a reload. It calls `DeviceKeyStore.reload_from_environment()`, which reads and validates the complete candidate mapping before atomically replacing the active mapping in that API process. If the candidate is invalid, the previous mapping is retained and a failure event is written. The result is audited after the operation.
 
-A successful response contains `scope=this_api_process`. This is deliberately narrow: the endpoint does not broadcast to other workers or hosts. In a multi-worker deployment, every worker must be reached by a trusted internal orchestration process or the service must be restarted in a controlled rolling operation. The route must be exposed only through a restricted management network and a properly secured TLS deployment.
+A successful response contains `scope=this_api_process`. This is deliberately narrow: the endpoint reloads only the process that received the request and does not broadcast to other workers or hosts. The route must be exposed only through a restricted management network and a properly secured TLS deployment.
+
+### 5.3 Coordinated reload across API processes
+
+The operator-side utility `src/iot_sensor_integrity/security/key_reload.py` provides the console command `iot-integrity-reload-device-keys`. It consumes an explicit JSON array of direct worker URLs from `IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON`; it does not discover workers and must not be pointed at a load balancer. Each URL must use the exact reload path, contain no credentials/query/fragment, and use HTTPS unless it targets loopback for local testing. The list is limited to 128 endpoints.
+
+The utility reads the OIDC access token from `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN`, never from command-line arguments. The token must have the same configured key-administration role and exact `device-keys:rotate` scope required by the API. `IOT_DEVICE_KEY_RELOAD_CA_BUNDLE` optionally supplies a private CA bundle, and `IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS` sets the per-worker timeout (1–300 seconds).
+
+Run `iot-integrity-reload-device-keys --dry-run` to validate the endpoint list without sending requests, then run `iot-integrity-reload-device-keys` to perform the sequential reload. Every worker is attempted even after an earlier failure. A worker is counted as successful only when its response is HTTP 2xx and contains `status=reloaded`, `scope=this_api_process`, and a non-empty `request_id`. Exit code 0 means every configured endpoint was confirmed; 1 means partial/uncertain completion; 2 means invalid local configuration. A partial run has no automatic rollback: some workers may already have loaded the new map, so operators must reconcile each result before declaring fleet-wide rotation complete. The utility is an auditable execution client for a supplied worker inventory, not a central fleet controller, service-discovery mechanism, or KMS/Vault/HSM integration.
 
 ## 6. Credentials, tokens, and secret handling
 
