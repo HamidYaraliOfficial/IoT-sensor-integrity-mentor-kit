@@ -85,6 +85,30 @@ jobs:
           "$VENV_CLI" benchmark --seeds 7 --levels 1 --samples-per-sensor 1000 --calibration-samples 100 --output-dir artifacts/platform_benchmark
           "$VENV_PYTHON" -c "import json,pathlib; p=pathlib.Path('artifacts/platform_benchmark/benchmark_summary.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d['status']=='completed' and d['run_count']==6 and len(d['dataset_sha256'])==1"
 
+      - name: Parse PowerShell release administration scripts
+        shell: pwsh
+        run: |
+          $files = @(
+            "scripts/configure_main_branch_protection.ps1",
+            "scripts/publish_release_v1_6.ps1"
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Required release administration script is missing: $file"
+            }
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $file),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error "$file : $($_.Message)" }
+              throw "PowerShell syntax validation failed for $file"
+            }
+          }
+
       - name: Lint
         shell: bash
         run: |
