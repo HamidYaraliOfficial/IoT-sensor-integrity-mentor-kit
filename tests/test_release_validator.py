@@ -111,7 +111,7 @@ def test_v1_6_release_validator_accepts_complete_fixture(release_root: Path) -> 
     result = validate_release(release_root)
     assert result == {
         "manifest_files": 1,
-        "checksum_entries": 7,
+        "checksum_entries": 8,
         "zip_archives": 3,
     }
 
