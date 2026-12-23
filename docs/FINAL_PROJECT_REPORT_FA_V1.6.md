@@ -126,7 +126,7 @@ Bootstrap ده Seed، پراکندگی Seedهای یک Generator را خلاصه
 
 ### ۷.۱ API و احراز هویت
 
-FastAPI مسیر `POST /api/v1/measurements` را فراهم می‌کند. احراز هویت دستگاه از HMAC-SHA256، Timestamp، Nonce و Hash بدنه استفاده می‌کند. Redis Replay Guard و Rate Limiting توزیع‌شده با Lua پیاده شده‌اند. OIDC/JWT/JWKS به‌عنوان Resource Server برای اعتبارسنجی هویت و Role/Scope کاربر وجود دارد؛ صدور Token، Login، MFA، مدیریت حساب و Refresh Token برعهده IdP خارجی است.
+FastAPI مسیر `POST /api/v1/measurements` را فراهم می‌کند. احراز هویت دستگاه از HMAC-SHA256، Timestamp، Nonce و Hash بدنه استفاده می‌کند. Redis Replay Guard و Rate Limiting توزیع‌شده با Lua پیاده شده‌اند. OIDC/JWT/JWKS به‌عنوان Resource Server برای اعتبارسنجی هویت و Role/Scope کاربر وجود دارد؛ صدور Token، Login، MFA، مدیریت حساب و Refresh Token برعهده IdP خارجی است. مدیریت کلید دستگاه از Endpoint OIDC-protected با Scope `device-keys:rotate` و Audit انجام می‌شود؛ فرمان اپراتوری `iot-integrity-reload-device-keys` نیز می‌تواند URLهای مستقیم Workerها را ترتیبی فراخوانی کند و پاسخ process-scoped هر پردازه را تأیید کند. کشف خودکار Workerها، rollback توزیع‌شده، KMS/Vault/HSM و استقرار TLS همچنان به زیرساخت Production وابسته‌اند.
 
 ### ۷.۲ MQTT
 
