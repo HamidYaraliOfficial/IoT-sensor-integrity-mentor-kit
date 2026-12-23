@@ -1,0 +1,135 @@
+# Example Prometheus rules for the latest persisted IoT trust-calibration window.
+#
+# WARNING: Durations and severities below are operational examples only.
+# Review them against an approved SLO, ingestion cadence and labelled-data policy
+# before enabling them in a production Prometheus server.
+#
+# These rules intentionally use only bounded exporter labels:
+# status={ok,alert,insufficient_samples} and the fixed alert category set.
+# Never add sensor_id, model_name/version, window_id, policy SHA or raw alert text.
+
+groups:
+  - name: iot-trust-calibration-recording
+    interval: 30s
+    rules:
+      - record: iot_trust_calibration:latest_window_present
+        expr: sum(iot_trust_calibration_latest_window_present)
+
+      - record: iot_trust_calibration:latest_window_ok
+        expr: sum(iot_trust_calibration_latest_window_status{status="ok"})
+
+      - record: iot_trust_calibration:latest_window_alert
+        expr: sum(iot_trust_calibration_latest_window_status{status="alert"})
+
+      - record: iot_trust_calibration:latest_window_insufficient
+        expr: sum(iot_trust_calibration_latest_window_status{status="insufficient_samples"})
+
+      - record: iot_trust_calibration:latest_window_age_seconds
+        expr: max(iot_trust_calibration_latest_window_age_seconds)
+
+      - record: iot_trust_calibration:latest_brier_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="calibration_brier_degradation"})
+
+      - record: iot_trust_calibration:latest_log_loss_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="calibration_log_loss_degradation"})
+
+      - record: iot_trust_calibration:latest_ece_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="calibration_expected_calibration_error"})
+
+      - record: iot_trust_calibration:latest_false_accept_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="decision_false_accept_rate"})
+
+      - record: iot_trust_calibration:latest_trusted_recall_alert
+        expr: sum(iot_trust_calibration_latest_alerts{category="decision_trusted_recall_drop"})
+
+  - name: iot-trust-calibration-alerts
+    rules:
+      - alert: IotTrustCalibrationSnapshotMissing
+        expr: iot_trust_calibration:latest_window_present == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: No persisted trust-calibration window is available
+          description: The exporter has not exposed a persisted trust-calibration window. Check the evaluator schedule, database migration and exporter health.
+
+      - alert: IotTrustCalibrationWindowStale
+        expr: iot_trust_calibration:latest_window_present == 1 and iot_trust_calibration:latest_window_age_seconds > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Latest trust-calibration window is stale
+          description: The latest persisted window is older than the example 15-minute freshness limit. Adjust this limit to the approved evaluation cadence.
+
+      - alert: IotTrustCalibrationInsufficientSamples
+        expr: iot_trust_calibration:latest_window_insufficient == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Trust-calibration window has insufficient class support
+          description: The window was not evaluated because total or per-class sample support was insufficient. This state is not healthy or a zero-error result.
+
+      - alert: IotTrustCalibrationDriftDetected
+        expr: iot_trust_calibration:latest_window_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Trust-calibration or operating-point degradation was reported
+          description: The persisted evaluation crossed one or more configured calibration or decision thresholds. This is not proof of an attack or physical sensor failure.
+
+      - alert: IotTrustCalibrationBrierDegradation
+        expr: iot_trust_calibration:latest_brier_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Brier score degradation detected
+          description: The latest labelled window reports a Brier degradation relative to the registered holdout baseline.
+
+      - alert: IotTrustCalibrationLogLossDegradation
+        expr: iot_trust_calibration:latest_log_loss_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Log-loss degradation detected
+          description: The latest labelled window reports a log-loss degradation relative to the registered holdout baseline.
+
+      - alert: IotTrustCalibrationECEExceeded
+        expr: iot_trust_calibration:latest_ece_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Expected calibration error exceeded its configured limit
+          description: The latest labelled window exceeds the ECE tolerance configured for the drift monitor.
+
+      - alert: IotTrustCalibrationFalseAcceptRate
+        expr: iot_trust_calibration:latest_false_accept_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: False-accept rate exceeded its operating tolerance
+          description: The latest labelled window reports an increase in untrusted observations accepted by the policy.
+
+      - alert: IotTrustCalibrationTrustedRecallDrop
+        expr: iot_trust_calibration:latest_trusted_recall_alert == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Trusted-observation recall dropped below its tolerance
+          description: The latest labelled window reports a trusted-recall degradation relative to the policy baseline or minimum operating constraint.
+
+      - alert: IotTrustCalibrationExporterUnhealthy
+        expr: iot_online_exporter_scrape_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: IoT metrics exporter cannot refresh its source snapshot
+          description: The exporter has failed to refresh its database/Redis source. Existing cached metrics may be stale.
