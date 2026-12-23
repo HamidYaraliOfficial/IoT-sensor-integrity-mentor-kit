@@ -9,7 +9,7 @@
 | کنترل | سیاست Startup | محل پیاده‌سازی |
 |---|---|---|
 | Replay protection | Redis مشترک اجباری؛ MemoryReplayGuard ممنوع | `api/app.py`، `security/auth.py` |
-| Redis transport | فقط URL با Scheme برابر `rediss://` پذیرفته می‌شود | `api/app.py::_validate_production_redis_transport` |
+| Redis transport and ACL | URL باید `rediss://`، hostname، username و password غیرخالی داشته باشد؛ اتصال بدون TLS یا ACL رد می‌شود | `api/app.py::_validate_production_redis_transport` |
 | Database | PostgreSQL اجباری؛ SQLite ممنوع | `api/app.py::_create_store` |
 | PostgreSQL transport | فقط `postgresql+psycopg://` با `sslmode=verify-full` پذیرفته می‌شود | `api/app.py::_validate_production_postgres_transport` |
 | Rate limiting | Backend مشترک؛ MemorySlidingWindowRateLimiter ممنوع | `api/app.py`، `security/rate_limit.py` |
@@ -28,7 +28,7 @@ export IOT_ENV=production
 # Device key map: read-only secret file, outside the repository.
 export IOT_DEVICE_KEYS_JSON_FILE=/run/secrets/iot_device_keys.json
 
-# Redis over TLS. Use a dedicated ACL user and a secret password.
+# Redis over TLS. Both the ACL username and password are mandatory in Production.
 export IOT_REDIS_URL='rediss://iot-api:REDACTED@redis.example.internal:6380/2'
 
 # Runtime database role, with CA trust and hostname verification.
