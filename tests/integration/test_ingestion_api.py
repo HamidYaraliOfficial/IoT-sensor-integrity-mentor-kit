@@ -803,3 +803,60 @@ def test_outbox_transaction_failure_releases_nonce_for_same_signed_retry():
     assert retried.json()["online_queue"]["status"] == "outbox_committed"
     assert len(store.batches) == 1
     assert len(store.outbox_events) == 1
+
+@pytest.mark.parametrize(
+    "redis_url",
+    [
+        "redis://cache.example.test:6379/0",
+        "http://cache.example.test:6379/0",
+    ],
+)
+def test_production_redis_transport_requires_tls(redis_url: str) -> None:
+    from iot_sensor_integrity.api.app import _validate_production_redis_transport
+
+    with pytest.raises(RuntimeError, match="rediss://"):
+        _validate_production_redis_transport(redis_url)
+
+
+def test_production_redis_transport_accepts_rediss() -> None:
+    from iot_sensor_integrity.api.app import _validate_production_redis_transport
+
+    _validate_production_redis_transport("rediss://cache.example.test:6380/2")
+
+
+@pytest.mark.parametrize(
+    "postgres_url",
+    [
+        "postgresql+psycopg://runtime:secret@db.example.test:5432/iot",
+        "postgresql+psycopg://runtime:secret@db.example.test:5432/iot?sslmode=require",
+        "postgresql://runtime:secret@db.example.test:5432/iot?sslmode=verify-full",
+        "postgresql+psycopg://runtime:secret@db.example.test:5432/iot?sslmode=verify-full&sslmode=disable",
+    ],
+)
+def test_production_postgres_transport_requires_verify_full(postgres_url: str) -> None:
+    from iot_sensor_integrity.api.app import _validate_production_postgres_transport
+
+    with pytest.raises(RuntimeError, match="sslmode=verify-full"):
+        _validate_production_postgres_transport(postgres_url)
+
+
+def test_production_postgres_transport_accepts_verify_full() -> None:
+    from iot_sensor_integrity.api.app import _validate_production_postgres_transport
+
+    _validate_production_postgres_transport(
+        "postgresql+psycopg://runtime:secret@db.example.test:5432/iot"
+        "?sslmode=verify-full"
+    )
+
+
+def test_production_replay_guard_rejects_plain_redis_before_client_creation(
+    monkeypatch,
+) -> None:
+    from iot_sensor_integrity.api.app import _create_replay_guard
+
+    monkeypatch.setenv("IOT_ENV", "production")
+    monkeypatch.setenv("IOT_REDIS_URL", "redis://cache.example.test:6379/0")
+
+    with pytest.raises(RuntimeError, match="rediss://"):
+        _create_replay_guard()
+
