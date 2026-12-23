@@ -20,7 +20,7 @@ pip install -e ".[api,database,auth-distributed]"
 export IOT_ENV=production
 # Mount the key map from a secret manager; do not put production keys in environment text files.
 export IOT_DEVICE_KEYS_JSON_FILE='/run/secrets/iot_device_keys.json'
-# TLS is mandatory for shared replay state; Redis ACL credentials are supplied by the secret URI.
+# TLS and both Redis ACL username/password are mandatory for shared production replay state.
 export IOT_REDIS_URL='rediss://default:REDACTED@redis.example.internal:6380/2'
 # Require CA trust and hostname verification for the PostgreSQL runtime role.
 export IOT_POSTGRES_URL='postgresql+psycopg://iot_app:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
