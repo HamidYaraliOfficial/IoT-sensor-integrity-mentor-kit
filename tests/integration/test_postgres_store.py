@@ -16,7 +16,12 @@ import pytest
 pytest.importorskip("sqlalchemy")
 pytest.importorskip("psycopg")
 
-from iot_sensor_integrity.database import PostgresStore  # noqa: E402
+from iot_sensor_integrity.database import PostgresStore, SQLiteStore  # noqa: E402
+from iot_sensor_integrity.database.trust_calibration_archive import (
+    export_trust_calibration_archive,
+    restore_trust_calibration_archive,
+    verify_trust_calibration_archive,
+)  # noqa: E402
 from iot_sensor_integrity.monitoring import ModelMonitor  # noqa: E402
 from iot_sensor_integrity.security.audit import SecurityAuditEvent  # noqa: E402
 
@@ -1057,3 +1062,88 @@ def test_postgres_model_monitoring_history_returns_ordered_snapshots(
 
     with pytest.raises(ValueError, match="supplied together"):
         postgres_store.monitoring_history(model_version=model_version)
+
+
+
+def test_postgres_trust_history_archive_restores_to_sqlite_with_provenance(
+    postgres_store: PostgresStore,
+    tmp_path,
+) -> None:
+    suffix = uuid.uuid4().hex
+    created_at = datetime(2026, 12, 22, 12, 30, tzinfo=timezone.utc)
+    report = {
+        "model_name": f"trust-archive-pg-{suffix}",
+        "model_version": "1.0.0",
+        "policy_sha256": "a" * 64,
+        "dataset_fingerprint": "b" * 64,
+        "label_policy_fingerprint": "c" * 64,
+        "window_id": "postgres-window-001",
+        "observed_at": created_at.isoformat(),
+        "sample_count": 40,
+        "trusted_label_count": 20,
+        "untrusted_label_count": 20,
+        "status": "ok",
+        "baseline_metrics": {
+            "brier_score": 0.08,
+            "log_loss": 0.25,
+            "expected_calibration_error": 0.04,
+            "false_accept_rate": 0.02,
+            "trusted_recall": 0.90,
+        },
+        "window_metrics": {
+            "accuracy": 0.90,
+            "precision": 0.92,
+            "trusted_recall": 0.88,
+            "false_accept_rate": 0.04,
+            "specificity": 0.96,
+            "balanced_accuracy": 0.92,
+            "f1": 0.90,
+            "brier_score": 0.10,
+            "log_loss": 0.30,
+            "expected_calibration_error": 0.06,
+            "maximum_calibration_error": 0.12,
+            "mean_predicted_trust_probability": 0.61,
+            "observed_trusted_rate": 0.60,
+        },
+        "metric_deltas": {
+            "brier_score": 0.02,
+            "log_loss": 0.05,
+            "expected_calibration_error": 0.02,
+            "false_accept_rate": 0.02,
+            "trusted_recall": -0.02,
+        },
+        "alerts": [],
+    }
+    postgres_store.store_trust_calibration_report(report, created_at=created_at)
+
+    archive_dir = tmp_path / "postgres-trust-archive"
+    export_result = export_trust_calibration_archive(
+        postgres_store,
+        archive_dir,
+        page_size=1,
+    )
+    verified = verify_trust_calibration_archive(archive_dir)
+    assert export_result["record_count"] == verified["record_count"]
+    assert verified["verification"] == "ok"
+
+    restored_store = SQLiteStore(tmp_path / "restored-from-postgres.sqlite3")
+    restored_store.initialize()
+    try:
+        first = restore_trust_calibration_archive(restored_store, archive_dir)
+        second = restore_trust_calibration_archive(restored_store, archive_dir)
+        assert first["records_added"] == export_result["record_count"]
+        assert second["records_added"] == 0
+        assert second["records_already_present"] == export_result["record_count"]
+
+        restored = restored_store.trust_calibration_history(
+            model_name=report["model_name"],
+            model_version=report["model_version"],
+        )
+        assert len(restored) == 1
+        assert restored[0]["created_at"] == created_at.isoformat()
+        assert restored[0]["policy_sha256"] == report["policy_sha256"]
+        assert restored[0]["dataset_fingerprint"] == report["dataset_fingerprint"]
+        assert restored[0]["label_policy_fingerprint"] == report["label_policy_fingerprint"]
+        assert restored[0]["window_id"] == report["window_id"]
+    finally:
+        restored_store.close()
