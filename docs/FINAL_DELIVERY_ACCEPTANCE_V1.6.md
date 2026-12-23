@@ -589,3 +589,13 @@ SHA-256 سه ZIP:
 
 تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.
 
+## تأیید نهایی CI برای کد و بسته نسخه ۱٫۶ — ۲۳ دسامبر ۲۰۲۶
+
+- SHA آزموده‌شده: `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`.
+- Python CI [#51368275748](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275748): ۷/۷ Job PASS.
+- Clean OS [#51368275907](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275907): ۴/۴ Runner PASS.
+- Gitleaks [#51368275703](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275703): PASS.
+- Release Validator در Python 3.11/3.12 و PowerShell Parser در هر چهار Runner موفق شدند.
+
+این مدرک، پذیرش نرم‌افزار و بسته committed را تأیید می‌کند؛ اما Branch Protection، Release رسمی، مجوز دارایی‌های ثالث، داده واقعی/برچسب مستقل، IdP/MFA، PKI Broker، KMS/Vault، SIEM، HA/DR و Gateway/HIL همچنان طبق موانع ثبت‌شده نیازمند اقدام/مدرک بیرونی‌اند.
+
