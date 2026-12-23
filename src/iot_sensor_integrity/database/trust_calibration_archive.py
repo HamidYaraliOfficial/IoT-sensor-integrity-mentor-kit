@@ -258,19 +258,15 @@ def _verify_manifest_signature(
     actual_fingerprint = _public_key_fingerprint(public_key)
     if actual_fingerprint != envelope["public_key_sha256"]:
         raise ValueError("archive signature public key fingerprint does not match")
+    from cryptography.exceptions import InvalidSignature
+
     try:
         public_key.verify(
             base64.b64decode(envelope["signature"], validate=True),
             _canonical_json_bytes(dict(manifest)),
         )
-    except Exception as exc:
-        try:
-            from cryptography.exceptions import InvalidSignature
-        except ImportError:  # pragma: no cover
-            InvalidSignature = Exception  # type: ignore[assignment,misc]
-        if isinstance(exc, InvalidSignature):
-            raise ValueError("archive manifest signature verification failed") from exc
-        raise
+    except InvalidSignature as exc:
+        raise ValueError("archive manifest signature verification failed") from exc
     return {
         "status": "verified",
         "key_id": envelope["key_id"],
