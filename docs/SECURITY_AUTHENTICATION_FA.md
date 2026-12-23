@@ -225,6 +225,7 @@ Audit مسیر دستگاه اکنون نتیجه‌های رد/خطا را با
 - `AuthSettings`: کنترل Clock Skew و حداقل TTL امن.
 - `create_app`: endpointهای `POST /api/v1/measurements`، `GET /healthz`، `GET /api/v1/admin/models` و `POST /api/v1/admin/device-keys/reload` با OIDC/RBAC اختیاری.
 - `OIDCVerifier`: اعتبارسنجی Access Token با JWKS، issuer/audience، exp/iat و الگوریتم نامتقارن مجاز.
+- `security/key_reload.py`: فرمان اپراتوری `iot-integrity-reload-device-keys` برای Reload ترتیبی فهرست صریح Workerها؛ تست‌ها در `tests/test_key_reload.py`.
 - `SecurityAuditEvent`: ثبت تصمیم‌های ingestion، authorization و credential management در `system_logs`.
 - `PostgresStore` و `SQLiteStore`: نگهداری داده با مقیدکردن Sensor ID به Device ID/type/unit.
 
