@@ -27,7 +27,7 @@ API برای ثبت موفق به اتصال لحظه‌ای Redis احتیاج 
 در محیط Production ابتدا با حساب مالک Schema اجرا کنید:
 
 ~~~bash
-export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot'
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot?sslmode=verify-full'
 alembic upgrade head
 ~~~
 
@@ -71,7 +71,7 @@ iot-integrity-online-register \
 
 ~~~bash
 IOT_ENV=production
-IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full'
 IOT_REDIS_URL='rediss://...'
 IOT_ONLINE_QUEUE_ENABLED=true
 IOT_ONLINE_STREAM_NAME='iot:online:events'
@@ -102,7 +102,7 @@ outbox_committed را با processed اشتباه نگیرید. تشخیص در 
 Worker مستقل هم Outbox را به Redis منتشر می‌کند و هم پیام‌های Redis را برای تشخیص پردازش می‌کند:
 
 ~~~bash
-IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full' \
 IOT_REDIS_URL='rediss://...' \
 iot-integrity-online-worker \
   --consumer-name worker-node-01 \
@@ -158,7 +158,7 @@ Outboxهای pending و leased را به‌صورت زمان‌بندی‌شده
 Runtime Role عمداً مجوز DELETE ندارد. فرمان نگهداری باید به‌صورت One-shot با حساب مجزای Owner/Migration اجرا شود:
 
 ~~~bash
-IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot' \
+IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://migration-owner:...@db-host/iot?sslmode=verify-full' \
 iot-integrity-online-outbox-prune --retention-days 30
 ~~~
 
@@ -173,7 +173,7 @@ iot-integrity-online-outbox-prune --retention-days 30
 نمونه اجرا:
 
 ~~~bash
-IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full' \
 IOT_REDIS_URL='rediss://...' \
 iot-integrity-online-status \
   --max-outbox-pending 500 \
@@ -203,7 +203,7 @@ iot-integrity-online-status \
 
 ~~~bash
 pip install -e ".[database,auth-distributed]"
-export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full'
 export IOT_REDIS_URL='rediss://...'
 export IOT_METRICS_BIND_HOST='127.0.0.1'
 export IOT_METRICS_PORT=9108
