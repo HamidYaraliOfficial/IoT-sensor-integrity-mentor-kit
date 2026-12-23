@@ -210,6 +210,7 @@ def test_trust_archive_rejects_duplicate_or_non_monotonic_source_ids(tmp_path) -
         # The export helper returns an extra verification field for operators;
         # the persisted manifest schema intentionally contains only its fixed fields.
         manifest.pop("verification", None)
+        manifest.pop("signature_verification", None)
         (archive_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, sort_keys=True),
             encoding="utf-8",
