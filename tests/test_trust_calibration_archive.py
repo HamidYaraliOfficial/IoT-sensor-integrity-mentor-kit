@@ -312,7 +312,7 @@ def test_signed_trust_archive_rejects_modified_manifest_and_wrong_public_key(tmp
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["created_at"] = "2026-12-22T00:00:00+00:00"
         manifest_path.write_text(
-            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\\n",
+            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
         with pytest.raises(ValueError, match="signature verification failed"):
