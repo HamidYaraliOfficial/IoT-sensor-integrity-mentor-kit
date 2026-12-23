@@ -41,7 +41,7 @@
 
 ## کارهایی که اکنون در مخزن آماده‌اند
 
-1. Python CI، Clean OS و Gitleaks روی SHA کد و Workflow `e5975eefa7938b44906bf6fa8e1fac844dc7067cf42a0714946c22145e06ec82` موفق‌اند: Python CI اجرا `51371946920` با ۷/۷ Job، Clean OS اجرا `51371946825` با ۴/۴ Runner و Gitleaks اجرا `51371946827`. لینک اجراها: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946920)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946825)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946827).
+1. روی SHA کد `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c`، Python CI #51414935583 با ۷/۷ Job، Clean OS #51414935684 با ۴/۴ Runner، Gitleaks #51414935501 و SBOM/`pip-audit` #51414935509 همگی موفق‌اند.
 2. Dependency Review فقط برای Pull Requestهای مقصد `main` فعال است. اجرای آزمایشی روی Push برای تشخیص وضعیت تنظیمات در Run `51371699445` با پیام صریح `Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled` شکست خورد؛ بنابراین Workflow به trigger استاندارد Pull Request محدود شد. تا فعال‌سازی Dependency Graph توسط Repo Admin و اجرای موفق روی PR، این کنترل PASS نیست.
 3. Production API در Startup، Redis را به rediss:// دارای ACL username/password و PostgreSQL را به sslmode=verify-full محدود می‌کند.
 4. اسکریپت Branch Protection در 'scripts/configure_main_branch_protection.ps1' آماده است؛ اجرای آن نیازمند مجوز Administration است.
@@ -83,5 +83,5 @@ flowchart TD
 
 ## شواهد اجرای نهایی کد و بسته
 
-در SHA `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`، Python CI برابر ۷/۷ Job، Clean OS برابر ۴/۴ Runner و Gitleaks موفق شدند. Release Validator مشترک در Python 3.11/3.12، تمام ورودی‌های Manifest و سه ZIP را قبول کرد. این شواهد کارهای داخل مخزن را می‌بندند؛ Branch Protection واقعی، انتشار GitHub Release، مجوزهای ثالث و پذیرش میدانی/Production همچنان نیازمند مالک و محیط واقعی‌اند.
+در SHA کد `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c`، Python CI برابر ۷/۷ Job، Clean OS برابر ۴/۴ Runner، Gitleaks و SBOM/`pip-audit` موفق شدند. تست‌های جدید CLI برای Point/Event-Level، کنترل شناسه رخداد، Manifest و Hash نیز در Python CI موفق‌اند. Synthetic Detector Benchmark #51414935538 و Robustness با تمام Validatorها موفق و Artifact #17698440504 آپلود شد. Commit بعدی `738c77aa28228db9eaa7b8a6f488d97d6534b57ff5192fdb8ee50e088455d394` فقط مستندات این نتایج را هماهنگ کرد؛ CI برای آن دوباره اجرا شده است. این شواهد کارهای داخل مخزن را می‌بندند؛ Branch Protection واقعی، انتشار GitHub Release، فعال‌سازی Dependency Graph، مجوزهای ثالث و پذیرش میدانی/Production همچنان نیازمند مالک و محیط واقعی‌اند.
 
