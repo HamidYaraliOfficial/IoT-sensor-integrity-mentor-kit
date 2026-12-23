@@ -287,4 +287,18 @@ iot-integrity-db restore \
 - تست عملکرد و Query Plan روی داده حجیم انجام نشده است.
 - PostgreSQL backup/verify/restore اکنون در CI با PostgreSQL 16 و `pg_dump/pg_restore` آزموده می‌شود؛ TimescaleDB/Hypertable، Backup encryption، Off-site retention، Load benchmark و DR عملیاتی هنوز باز هستند.
 
+
+## آرشیو مستقل تاریخچه Trust Calibration
+
+جدول `trust_calibration_monitoring_snapshots` append-only است. برای جابه‌جایی/حفظ تاریخچه از ابزار `iot-integrity-trust-archive` استفاده کنید؛ این ابزار حذف خودکار یا Prune ندارد.
+
+- Export: `iot-integrity-trust-archive export --sqlite-path data/iot_integrity.sqlite3 --archive-dir backups/trust-history-001`
+- Verify: `iot-integrity-trust-archive verify --archive-dir backups/trust-history-001`
+- Restore: `iot-integrity-trust-archive restore --archive-dir backups/trust-history-001 --sqlite-path data/restored.sqlite3`
+- PostgreSQL: به‌جای `--sqlite-path` از `--postgres` و `IOT_POSTGRES_URL` با Runtime Role استفاده کنید.
+
+Archive شامل JSONL، Manifest، source monitoring ID، created_at اصلی، Policy SHA و دو Fingerprint است. Export از Keyset Paging و Upper-Bound ثابت استفاده می‌کند و پیش از انتشار پوشه SHA/Size را دوباره بررسی می‌کند. Restore ابتدا تمام بسته را Verify، سپس رکوردها را به‌شکل افزایشی ذخیره می‌کند؛ Restore مجدد همان Archive idempotent است و Window موجود با محتوای متفاوت overwrite نمی‌شود. شرح محدودیت‌ها و آزمون‌ها: [راهنمای آرشیو Trust Calibration](TRUST_CALIBRATION_ARCHIVE_FA.md).
+
+**توجه:** SHA-256 کنترل تغییر بایت است، نه امضای دیجیتال یا اثبات منشأ مستقل. مدت نگه‌داری و حذف سوابق تا زمان تصویب سیاست قانونی/شواهدی مالک سامانه فعال نیست؛ Backup نیز جایگزین Off-site، Encryption، Key Management یا DR آزموده‌شده نیست.
+
 </div>
