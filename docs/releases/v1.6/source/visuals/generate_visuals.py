@@ -43,7 +43,7 @@ for ax,(title,y,note) in zip(axs.ravel(),series):
     ax.set_title(title, loc='left', fontweight='bold', color='#18334D')
     ax.set_xlabel('Sample index'); ax.set_ylabel('Synthetic signal value')
     ax.grid(True)
-    ax.text(.02,.03,note,transform=ax.transAxes,fontsize=8,color='#586D80',va='bottom')
+    # Pattern names carry the explanation; keep labels outside the plotted data area.
 axs[0,0].legend(loc='upper left',fontsize=8,frameon=False)
 fig.suptitle('Six Sensor Manipulation Patterns | Synthetic Examples', fontsize=16, fontweight='bold', color='#122A43')
 fig.text(.5,-.01,'Signals are synthetic training examples, not benchmark data or model performance results.',ha='center',fontsize=9,color='#A23B46')
@@ -52,29 +52,29 @@ fig.savefig(OUT/'six_attack_patterns.svg',bbox_inches='tight')
 plt.close(fig)
 
 # Process pipeline architecture as clean vector infographic
-fig, ax = plt.subplots(figsize=(13.5,4.4))
-ax.set_xlim(0,13.5); ax.set_ylim(0,4.5); ax.axis('off')
+fig, ax = plt.subplots(figsize=(13.5,4.7))
+ax.set_xlim(0,13.5); ax.set_ylim(0,4.8); ax.axis('off')
 steps=[
- ('01','Data Ingestion','Raw message and source','#2563EB'),
- ('02','Trust Control','Identity • HMAC • freshness','#10B7A5'),
- ('03','Validation','Schema • units • timestamps','#F2A900'),
- ('04','Feature Engineering','Temporal • contextual','#2563EB'),
- ('05','Detection','Rules • machine learning • deep learning','#169B72'),
- ('06','Event Correlation','Sensor • type • time','#10B7A5'),
- ('07','Evidence and Audit','Decision • traceability • report','#193653'),
+ ('01','Data Ingestion','Raw message\\nand source','#2563EB'),
+ ('02','Trust\\nControl','Identity • HMAC\\n• freshness','#10B7A5'),
+ ('03','Validation','Schema • units\\n• timestamps','#F2A900'),
+ ('04','Feature\\nEngineering','Temporal and\\ncontextual','#2563EB'),
+ ('05','Detection','Rules • ML\\n• deep learning','#169B72'),
+ ('06','Event\\nCorrelation','Sensor • type\\n• time','#10B7A5'),
+ ('07','Evidence\\n& Audit','Decision • trace\\n• reports','#193653'),
 ]
 for i,(num,title,sub,col) in enumerate(steps):
     x=.18+i*1.9
-    patch=FancyBboxPatch((x,1.35),1.58,1.9,boxstyle='round,pad=0.08,rounding_size=0.12',fc='white',ec='#D4DFEA',lw=1.2)
+    patch=FancyBboxPatch((x,1.35),1.62,1.9,boxstyle='round,pad=0.08,rounding_size=0.12',fc='white',ec='#D4DFEA',lw=1.2)
     ax.add_patch(patch)
-    ax.add_patch(FancyBboxPatch((x,3.05),1.58,.18,boxstyle='round,pad=0.02,rounding_size=0.05',fc=col,ec=col))
-    ax.text(x+.79,2.77,num,ha='center',va='center',fontsize=9,color=col,fontweight='bold')
-    ax.text(x+.79,2.31,title,ha='center',va='center',fontsize=10,color='#132F49',fontweight='bold')
-    ax.text(x+.79,1.76,sub,ha='center',va='center',fontsize=8,color='#546A80',wrap=True)
+    ax.add_patch(FancyBboxPatch((x,3.05),1.62,.18,boxstyle='round,pad=0.02,rounding_size=0.05',fc=col,ec=col))
+    ax.text(x+.81,2.82,num,ha='center',va='center',fontsize=9,color=col,fontweight='bold')
+    ax.text(x+.81,2.32,title,ha='center',va='center',fontsize=8.6,color='#132F49',fontweight='bold',linespacing=1.0) 
+    ax.text(x+.81,1.72,sub,ha='center',va='center',fontsize=7.1,color='#546A80',wrap=True,linespacing=1.15)
     if i<6:
-        ax.add_patch(FancyArrowPatch((x+1.62,2.3),(x+1.83,2.3),arrowstyle='-|>',mutation_scale=12,color='#7890A6',lw=1.6))
-ax.text(6.75,4.03,'Reference Pipeline | From Raw Data to Auditable Decisions',ha='center',fontsize=15,fontweight='bold',color='#122A43')
-ax.text(6.75,.65,'Keep raw measurements, derived features, model decisions and events separately traceable.',ha='center',fontsize=10,color='#52677D')
+        ax.add_patch(FancyArrowPatch((x+1.66,2.3),(x+1.84,2.3),arrowstyle='-|>',mutation_scale=12,color='#7890A6',lw=1.6))
+ax.text(6.75,4.42,'Reference Pipeline | From Raw Data to Auditable Decisions',ha='center',fontsize=14,fontweight='bold',color='#122A43')
+ax.text(6.75,.60,'Keep raw measurements, derived features, model decisions and events separately traceable.',ha='center',fontsize=9,color='#52677D')
 fig.savefig(OUT/'reference_pipeline.png',dpi=220,bbox_inches='tight')
 fig.savefig(OUT/'reference_pipeline.svg',bbox_inches='tight')
 plt.close(fig)
@@ -122,9 +122,9 @@ fig.savefig(OUT/'synthetic_sensor_correlation.svg',bbox_inches='tight')
 plt.close(fig)
 
 # Event-level detector timeline
-fig,ax=plt.subplots(figsize=(12.5,3.7))
-ax.set_xlim(0,100); ax.set_ylim(0,4.2); ax.set_yticks([3.2,2.2,1.2],['Ground-truth event','Detector alerts','Event match'])
-ax.set_xlabel('Time index (synthetic)'); ax.grid(axis='x')
+fig,ax=plt.subplots(figsize=(12.5,4.1),constrained_layout=False)
+fig.subplots_adjust(left=.19,right=.98,top=.82,bottom=.24)\nax.set_xlim(0,100); ax.set_ylim(0,4.2); ax.set_yticks([3.2,2.2,1.2],['Ground-truth event','Detector alerts','Event match'])
+ax.set_xlabel('Time index (synthetic)',labelpad=12); ax.grid(axis='x')
 ax.broken_barh([(22,45)],(2.92,.55),facecolors='#F2A900',alpha=.75)
 ax.text(44,3.2,'Attack event interval',ha='center',va='center',fontsize=9,fontweight='bold')
 for x in [18,25,30,39,50,59,72,78]:
@@ -134,7 +134,7 @@ ax.text(42,1.2,'Matched detection interval',ha='center',va='center',fontsize=9,c
 ax.annotate('Detection delay',xy=(25,2.65),xytext=(22,2.0),arrowprops=dict(arrowstyle='->',color='#18334D'),fontsize=9,color='#18334D')
 ax.annotate('False alarm outside event',xy=(18,2.4),xytext=(2,3.85),arrowprops=dict(arrowstyle='->',color='#A23B46'),fontsize=9,color='#A23B46')
 ax.set_title('Event-Level Evaluation: Matching Alert and Attack Intervals',fontsize=14,fontweight='bold',color='#122A43')
-fig.text(.5,-.02,'This timeline is illustrative; define matching tolerance and event-merging rules before evaluation.',ha='center',fontsize=9,color='#A23B46')
+fig.text(.5,.055,'Illustrative timeline. Define matching tolerance and event-merging rules before evaluation.',ha='center',fontsize=8.5,color='#A23B46')
 fig.savefig(OUT/'event_level_matching.png',dpi=220,bbox_inches='tight')
 fig.savefig(OUT/'event_level_matching.svg',bbox_inches='tight')
 plt.close(fig)
