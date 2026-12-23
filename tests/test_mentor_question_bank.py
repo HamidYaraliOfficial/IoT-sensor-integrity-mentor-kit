@@ -64,8 +64,9 @@ def test_question_bank_maps_all_curriculum_modules_and_has_scoring_rubric() -> N
     for dimension in ("درستی فنی", "استدلال", "کاربرد در پروژه", "محدودیت و شواهد"):
         assert dimension in rubric
 
-    assert "۱۰۰ امتیاز پایه" in rubric
-    assert "۴۰ امتیاز تشویقی" in rubric
+    normalized_rubric = rubric.translate(_DIGITS)
+    assert "100 امتیاز پایه" in normalized_rubric
+    assert "40 امتیاز تشویقی" in normalized_rubric
     assert "جایگزین بارم‌بندی رسمی" in rubric
 
 
