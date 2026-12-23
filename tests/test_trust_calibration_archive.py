@@ -159,9 +159,9 @@ def test_trust_archive_tampering_is_rejected_before_restore_changes_database(tmp
         data_file = archive_dir / manifest["data_file"]
         with data_file.open("ab") as stream:
             stream.write(b'{"tampered":true}\n')
-        with pytest.raises(ValueError, match="byte size|SHA-256|record count"):
+        with pytest.raises(ValueError, match="byte size|SHA-256|record count|archive record must contain"):
             verify_trust_calibration_archive(archive_dir)
-        with pytest.raises(ValueError, match="byte size|SHA-256|record count"):
+        with pytest.raises(ValueError, match="byte size|SHA-256|record count|archive record must contain"):
             restore_trust_calibration_archive(destination, archive_dir)
         assert destination.trust_calibration_count() == 0
     finally:
@@ -207,6 +207,9 @@ def test_trust_archive_rejects_duplicate_or_non_monotonic_source_ids(tmp_path) -
         # Recomputed size/hash alone cannot make an invalid record ordering acceptable.
         manifest["size_bytes"] = len(content)
         manifest["sha256"] = hashlib.sha256(content).hexdigest()
+        # The export helper returns an extra verification field for operators;
+        # the persisted manifest schema intentionally contains only its fixed fields.
+        manifest.pop("verification", None)
         (archive_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, sort_keys=True),
             encoding="utf-8",
