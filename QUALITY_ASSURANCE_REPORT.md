@@ -618,3 +618,31 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 - Gitleaks #51282185920 روی آخرین SHA مستنداتی `68c5d0c0` موفق شد.
 
 **مرز پذیرش:** این نتایج پیاده‌سازی نرم‌افزاری و تست‌شدهٔ امضای آرشیو و قالب زمان‌بندی را تأیید می‌کنند؛ به معنی نصب Timer روی سرور مقصد، KMS/HSM، Backup encryption، Off-site replication، PITR/RPO/RTO، DR drill یا تصویب Retention نیست. ۱۸ Skip در Unit suite عمومی وابستگی‌های اختیاری نصب‌نشده در همان Job هستند؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل اجرا شدند. هیچ تاریخچه‌ای به‌طور خودکار حذف نمی‌شود.
+
+## پذیرش به‌روزشده کد/مستندات و بسته ۱٫۶ — ۲۳ دسامبر ۲۰۲۶
+
+| کنترل | SHA | Run | نتیجه |
+|---|---|---:|---|
+| Python CI | `798f6d2184510de7fc48f4bbb991a4493231415a29c52cc7db2fc06092f6ff67` | [51334849827](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334849827) | ۷/۷ Job موفق؛ Python 3.11/3.12 و API/PostgreSQL/Redis/TimescaleDB/MQTT |
+| Clean OS | همان SHA | [51334849782](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334849782) | ۴/۴ Runner موفق؛ Windows/Ubuntu × Python 3.11/3.12 |
+| Gitleaks | HEAD مستندات قبلی | [51335631801](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51335631801) | موفق |
+| SBOM/Supply-chain | SHA کد `ee5104374ffb24c9cf81bde06e25aa78507a8000cc56116f7fa54d4663aee906` | [51334813120](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334813120) | موفق |
+| Build release v1.6 | — | [51295923520](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51295923520) | موفق |
+| Validate release v1.6 | — | [51295923439](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51295923439) | موفق |
+
+پس از SHA تست‌های Python، تغییرات بعدی مستندات/گزارش بوده‌اند؛ Runtime code بعد از اجرای آزموده‌شده تغییر نکرد. SBOM روی SHA کد قبل از تست‌های توسعه‌ای اجرا شد و Dependency Runtime تازه‌ای افزوده نشد.
+
+### موجودی و QA نسخه ۱٫۶
+- ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX؛ ۱۹ جزوه و ۱۹ Deck ماژولی شش‌اسلایدی؛ شش راهنمای حمله.
+- ۳۷ Preview Sheet و QA رندر ۵۰۰ صفحه PDF بدون issue.
+- RTL فارسی Word (پاراگراف/Run/جدول) برابر ۱۰۰٪ و RTL PowerPoint برابر ۱۰۰٪؛ تخلف فونت/branding در QA گزارش نشده است.
+- بسته Participant: ۱۳۴ عضو؛ Answer-leak scan و Mentor-path scan برابر PASS.
+- All-in-one ZIP SHA-256: `b77420efe80bb3b3fe02b83e33514ee608cce6742c7ad7b9be15a35696cd2cf5`.
+- Mentor ZIP SHA-256: `5d68cc511e51882714c560f4e139eb24fe8faa56006f8be25a6f3acc5381514b`.
+- Participant ZIP SHA-256: `5dfa0864a0f6d6696717a2b27c74f05bd690d8677214fff7d02b7c77027a8f0e`.
+
+### پذیرش باقی‌مانده
+- main هنوز Protected نیست؛ اسکریپت `scripts/configure_main_branch_protection.ps1` نیازمند حساب با Administration permission است.
+- GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ `scripts/publish_release_v1_6.ps1` برای ایجاد Release آماده است اما اجرا نشده.
+- License/Attribution دارایی‌های ثالث، داده واقعی دارای مجوز، Ground Truth مستقل، HIL/Gateway، GPU/CUDA و سرویس‌های Production نیازمند مالک و محیط بیرونی‌اند.
+
