@@ -82,8 +82,8 @@ $names = @(
 )
 $assets = @($names | ForEach-Object { Join-Path $FilesRoot $_ })
 foreach ($asset in $assets) { if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) { throw "Release asset missing: $asset" } }
-$args = @("release","create",$Tag) + $assets + @("--repo",$Repo,"--title","IoT Sensor Integrity Mentor Kit v1.6","--notes-file",$NotesPath,"--target",$remoteSha,"--latest")
-& gh @args
+$ghArgs = @("release","create",$Tag) + $assets + @("--repo",$Repo,"--title","IoT Sensor Integrity Mentor Kit v1.6","--notes-file",$NotesPath,"--target",$remoteSha,"--latest")
+& gh @ghArgs
 if ($LASTEXITCODE -ne 0) { throw "GitHub CLI could not create the release." }
 & gh release view $Tag --repo $Repo --json url,tagName,isLatest,assets
 if ($LASTEXITCODE -ne 0) { throw "Release creation could not be verified." }
