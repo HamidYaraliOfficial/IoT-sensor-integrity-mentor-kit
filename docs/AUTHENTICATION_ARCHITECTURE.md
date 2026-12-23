@@ -379,6 +379,7 @@ The GitHub Actions `api-integration` job installs the API, database, distributed
 - Shared Redis sliding-window per-device rate limiting with fail-closed behavior.
 - OIDC/JWT validation using configured issuer, audience, JWKS, asymmetric algorithms, and required claims.
 - Role and scope enforcement for model-registry read and device-key reload.
+- Operator-side multi-worker key reload client validation, sequential execution, response-scope verification, and failure reporting (`tests/test_key_reload.py`).
 - Credential-free audit records for accepted/rejected ingestion and human authorization/key administration.
 - Atomic file-based key-map reload within one API process.
 - API integration tests using Redis and PostgreSQL service containers in GitHub Actions.
