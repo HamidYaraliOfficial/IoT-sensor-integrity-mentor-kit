@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
@@ -150,6 +152,44 @@ def test_reload_workers_rejects_a_load_balancer_scope_response() -> None:
     )
     assert results[0].success is False
     assert results[0].reason == "unexpected_reload_response"
+
+
+def test_reload_workers_rejects_redirects_without_following_them() -> None:
+    requests: list[str] = []
+
+    class RedirectHandler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            requests.append(self.path)
+            self.send_response(302)
+            self.send_header("Location", "/redirect-target")
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            requests.append("GET " + self.path)
+            body = json.dumps(_success("redirected")).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, _format: str, *_args) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+    try:
+        endpoint = f"http://127.0.0.1:{server.server_port}{RELOAD_PATH}"
+        results = reload_workers([endpoint], "private-test-token")
+        assert results[0].success is False
+        assert results[0].status_code == 302
+        assert results[0].reason == "http_302"
+        assert requests == [RELOAD_PATH]
+    finally:
+        server.shutdown()
+        server.server_close()
+        server_thread.join(timeout=3)
 
 
 def test_reload_workers_does_not_send_without_a_bearer_token() -> None:
