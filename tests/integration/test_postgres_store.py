@@ -32,6 +32,83 @@ def postgres_store() -> PostgresStore:
     store.close()
 
 
+def test_postgres_store_persists_idempotent_trust_calibration_windows(
+    postgres_store: PostgresStore,
+) -> None:
+    suffix = uuid.uuid4().hex
+    report = {
+        "model_name": f"trust-policy-{suffix}",
+        "model_version": "1.0.0",
+        "policy_sha256": "a" * 64,
+        "dataset_fingerprint": "b" * 64,
+        "label_policy_fingerprint": "c" * 64,
+        "window_id": "window-001",
+        "observed_at": datetime.now(timezone.utc).isoformat(),
+        "sample_count": 40,
+        "trusted_label_count": 20,
+        "untrusted_label_count": 20,
+        "status": "alert",
+        "baseline_metrics": {
+            "brier_score": 0.08,
+            "log_loss": 0.25,
+            "expected_calibration_error": 0.04,
+            "false_accept_rate": 0.02,
+            "trusted_recall": 0.90,
+        },
+        "window_metrics": {
+            "accuracy": 0.70,
+            "precision": 0.75,
+            "trusted_recall": 0.80,
+            "false_accept_rate": 0.10,
+            "specificity": 0.90,
+            "balanced_accuracy": 0.85,
+            "f1": 0.77,
+            "brier_score": 0.20,
+            "log_loss": 0.55,
+            "expected_calibration_error": 0.25,
+            "maximum_calibration_error": 0.4,
+            "mean_predicted_trust_probability": 0.6,
+            "observed_trusted_rate": 0.5,
+        },
+        "metric_deltas": {
+            "brier_score": 0.12,
+            "log_loss": 0.30,
+            "expected_calibration_error": 0.21,
+            "false_accept_rate": 0.08,
+            "trusted_recall": -0.10,
+        },
+        "alerts": ["calibration:brier_degradation", "decision:false_accept_rate"],
+    }
+
+    monitoring_id = postgres_store.store_trust_calibration_report(report)
+    assert postgres_store.trust_calibration_count(
+        report["model_name"], report["model_version"]
+    ) == 1
+    assert postgres_store.store_trust_calibration_report(report) == monitoring_id
+    assert postgres_store.trust_calibration_count() >= 1
+
+    history = postgres_store.trust_calibration_history(
+        model_name=report["model_name"],
+        model_version=report["model_version"],
+    )
+    assert len(history) == 1
+    assert history[0]["monitoring_id"] == monitoring_id
+    assert history[0]["policy_sha256"] == report["policy_sha256"]
+    assert history[0]["dataset_fingerprint"] == report["dataset_fingerprint"]
+    assert history[0]["label_policy_fingerprint"] == report["label_policy_fingerprint"]
+    assert history[0]["window_metrics"]["brier_score"] == pytest.approx(0.20)
+    assert history[0]["alerts"] == report["alerts"]
+
+    conflicting = dict(report)
+    conflicting["window_metrics"] = dict(report["window_metrics"])
+    conflicting["window_metrics"]["brier_score"] = 0.21
+    with pytest.raises(ValueError, match="different report content"):
+        postgres_store.store_trust_calibration_report(conflicting)
+    assert postgres_store.trust_calibration_count(
+        report["model_name"], report["model_version"]
+    ) == 1
+
+
 def test_postgres_store_initializes_and_commits_measurements_atomically(
     postgres_store: PostgresStore,
 ) -> None:
