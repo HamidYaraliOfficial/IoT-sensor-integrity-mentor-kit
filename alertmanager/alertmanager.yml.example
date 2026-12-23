@@ -1,0 +1,63 @@
+# Example Alertmanager configuration for IoT Trust Calibration alerts.
+#
+# Copy this file to the path used by --config.file after reviewing the deployment
+# paths and SLOs. This is a template; it does not deliver notifications until
+# the referenced secret file is mounted and the Alertmanager service is started.
+#
+# SECURITY:
+# - The webhook URL (which may contain a token) is read from url_file, never inline.
+# - Mount the URL file read-only with owner-only permissions (for example 0400).
+# - The file must contain one HTTPS URL for the approved receiver.
+# - Server certificate validation is enabled. TLS 1.2 or newer is required.
+# - If the receiver uses a private CA, uncomment ca_file and mount that CA file.
+# - For mutual TLS, uncomment cert_file/key_file together and mount both securely.
+# - Do not put credentials, real URLs, certificate material or private keys in Git.
+#
+# ROUTING:
+# - Unmatched alerts are sent to the empty discard receiver, not the webhook.
+# - Only the explicit Trust Calibration alert names below reach the webhook.
+# - No broad inhibition rule is configured; independent alert categories remain visible.
+# - The grouping labels are bounded and do not include Policy/Window/Sensor IDs.
+#
+# OPERATION:
+# - The durations below are examples; adjust them to the approved evaluation cadence
+#   and operational SLO before enabling notification delivery.
+# - A Trust Calibration alert is not proof of an attack or physical sensor failure.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: discard-unmatched
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - receiver: iot-trust-calibration-webhook
+      matchers:
+        - 'alertname=~"IotTrustCalibration(SnapshotMissing|WindowStale|InsufficientSamples|DriftDetected|BrierDegradation|LogLossDegradation|ECEExceeded|FalseAcceptRate|TrustedRecallDrop|ExporterUnhealthy)"'
+        - 'severity="warning"'
+      continue: false
+
+receivers:
+  # Deliberately empty: unrelated alerts are not forwarded by this template.
+  - name: discard-unmatched
+
+  - name: iot-trust-calibration-webhook
+    webhook_configs:
+      - url_file: /run/secrets/iot_trust_alert_webhook_url
+        send_resolved: false
+        max_alerts: 20
+        timeout: 10s
+        http_config:
+          follow_redirects: false
+          tls_config:
+            insecure_skip_verify: false
+            min_version: TLS12
+            # For a private receiver PKI, mount and enable this line:
+            # ca_file: /run/secrets/iot_trust_alert_receiver_ca.pem
+            #
+            # For mutual TLS, mount both files and enable both lines:
+            # cert_file: /run/secrets/iot_trust_alert_client.crt
+            # key_file: /run/secrets/iot_trust_alert_client.key
