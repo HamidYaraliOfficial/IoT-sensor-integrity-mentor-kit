@@ -1336,7 +1336,7 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 - [ ] بهبود و کالیبراسیون Detectorها؛ نتایج فعلی Benchmark مصنوعی‌اند و F1/تعمیم میدانی برای ادعای صنعتی کافی نیست.
 - [ ] Cross-Dataset/Cross-Device، دیتاست واقعی دارای مجوز و Ground Truth مستقل.
 - [ ] اتصال Online/Ensemble/Conformal به Inference/Registry و تکمیل SHAP/local explanation، scheduler و alert routing.
-- [ ] تکمیل Broker/IdP واقعی، MFA/Token lifecycle، TLS termination، KMS/Vault/HSM و هماهنگی چرخش چند Worker.
+- [ ] تکمیل Broker/IdP واقعی، MFA/Token lifecycle، TLS termination و KMS/Vault/HSM؛ ابزار اپراتوری Reload ترتیبی برای فهرست صریح Workerها اکنون پیاده‌سازی و CI-tested است، اما Service Discovery، هماهنگی خودکار عضویت ناوگان و rollback/ابطال توزیع‌شده چند Worker همچنان باقی‌اند.
 - [ ] SIEM/WORM، Backup encryption/Off-site، PITR/WAL، DR/RPO/RTO و Load/Scale عملیاتی.
 - [ ] پذیرش دستی Desktop و HIL/Gateway واقعی.
 - [ ] Branch protection و Required Status Checks برای `main`؛ وضعیت فعلی `protected=false` است و اقدام مدیریتی لازم دارد.
