@@ -176,9 +176,13 @@ Timestamp در بازه ±Clock Skew پذیرفته می‌شود؛ در نتی�
 - پس از موفقیت مجوزدهی، رویداد intent قبل از تغییر کلید ثبت می‌شود. در صورت شکست ثبت Audit، Reload انجام نمی‌شود.
 - `DeviceKeyStore.reload_from_environment()` کل فایل را اعتبارسنجی و Mapping همان پردازه را اتمیک جایگزین می‌کند؛ در صورت شکست، Mapping قبلی حفظ می‌شود.
 - پس از عملیات، رویداد موفقیت یا شکست در `system_logs` با `event_type=security.credential_management` ثبت می‌شود.
-- پاسخ موفق `scope=this_api_process` دارد؛ هیچ fan-out خودکاری به Worker یا Host دیگر انجام نمی‌شود. برای چند Worker باید مسیر داخلی هر Worker جداگانه فراخوانی شود یا orchestrator از Restart چرخشی استفاده کند.
+- پاسخ موفق `scope=this_api_process` دارد؛ خود Endpoint هیچ fan-out خودکاری به Worker یا Host دیگر انجام نمی‌دهد. برای اجرای ترتیبی عملیات روی چند پردازه، فرمان اپراتوری `iot-integrity-reload-device-keys` از ماژول `src/iot_sensor_integrity/security/key_reload.py` اضافه شده است.
 
-این Endpoint را فقط پشت TLS معتبر و روی شبکه مدیریتی محدود قرار دهید. این مسیر جایگزین KMS/Vault/HSM، watcher، کنترل‌کننده توزیع‌شده یا مدیریت مرکزی کلید نیست.
+این فرمان فهرست صریح و به‌روز Workerها را از `IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON` دریافت می‌کند؛ هر URL باید مستقیماً به مسیر `/api/v1/admin/device-keys/reload` برسد و URL Load Balancer جای فهرست پردازه‌ها نیست. مقصدهای غیرمحلی باید HTTPS باشند. Token مجاز OIDC با Role مدیریتی و Scope دقیق `device-keys:rotate` از طریق `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` و Secret Store به محیط اپراتور تزریق می‌شود، نه آرگومان CLI. `IOT_DEVICE_KEY_RELOAD_CA_BUNDLE` برای CA خصوصی و `IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS` برای Timeout هر مقصد قابل تنظیم‌اند.
+
+ابتدا `iot-integrity-reload-device-keys --dry-run` را اجرا کنید؛ سپس فرمان را بدون `--dry-run` اجرا کنید. درخواست‌ها ترتیبی هستند، هر Worker حتی پس از شکست مقصد قبلی امتحان می‌شود و موفقیت فقط با پاسخ دارای `status=reloaded`، `scope=this_api_process` و `request_id` تأیید می‌شود. Exit code صفر یعنی همه مقصدها تأیید شده‌اند؛ یک یعنی شکست جزئی/نامطمئن؛ دو یعنی پیکربندی محلی نامعتبر است. ابزار rollback خودکار انجام نمی‌دهد و Service Discovery یا کنترل‌کننده دائمی ناوگان نیست؛ در شکست جزئی، اپراتور باید وضعیت هر پردازه را تطبیق دهد.
+
+این Endpoint را فقط پشت TLS معتبر و روی شبکه مدیریتی محدود قرار دهید. CLI عملیاتی نیز جایگزین KMS/Vault/HSM، watcher، Service Discovery یا مدیریت مرکزی چرخه عمر Workerها نیست.
 
 ## ۱۰. لاگ و Audit
 
