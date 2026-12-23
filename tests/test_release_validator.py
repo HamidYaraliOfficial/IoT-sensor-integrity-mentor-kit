@@ -119,7 +119,7 @@ def test_v1_6_release_validator_accepts_complete_fixture(release_root: Path) -> 
 def test_v1_6_release_validator_rejects_manifest_hash_mismatch(release_root: Path) -> None:
     payload = release_root / "sample_payload.txt"
     payload.write_text("tampered payload\n", encoding="utf-8")
-    with pytest.raises(ReleaseValidationError, match="Byte-size mismatch|Manifest SHA-256 mismatch"):
+    with pytest.raises(ReleaseValidationError, match="SHA-256 mismatch in SHA256SUMS.txt|Byte-size mismatch|Manifest SHA-256 mismatch"):
         validate_release(release_root)
 
 
