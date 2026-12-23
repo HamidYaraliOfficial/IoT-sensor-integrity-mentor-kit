@@ -148,7 +148,8 @@ def trust_calibration_history_frame(
         ):
             raise ValueError("trust calibration snapshot alerts must be a list of strings")
         metrics = report["window_metrics"]
-        baseline = report["baseline_metrics"]
+        if not isinstance(report["baseline_metrics"], Mapping):
+            raise ValueError("trust calibration snapshot baseline_metrics must be a mapping")
         if not isinstance(metrics, Mapping) or not isinstance(baseline, Mapping):
             raise ValueError("trust calibration snapshot metrics must be mappings")
 
