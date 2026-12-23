@@ -244,6 +244,24 @@ Exporter برای هر زوج مدل/نسخه فقط آخرین گزارش ذخ�
 
 CI با PostgreSQL 16 و Redis 7 رفتار نرم‌افزاری را بررسی می‌کند. این شواهد به‌تنهایی پذیرش Production را اثبات نمی‌کنند. Redis ACL/TLS، persistence، replication/failover، HA، Backup/DR، retention/partition، load/throughput، latency p50/p95، چندWorker روی میزبان‌های مستقل، مانیتورینگ و آزمون Gateway/HIL باید در محیط هدف جداگانه بررسی شوند.
 
+
+
+### متریک‌های Trust Calibration Drift
+
+Exporter پس از اجرای Migration `0007_trust_cal_drift`، آخرین Window ثبت‌شدهٔ Trust Calibration را از جدول `trust_calibration_monitoring_snapshots` می‌خواند و فقط یک Window سراسری را در هر Scrape منتشر می‌کند. متریک‌های جدید:
+
+- `iot_trust_calibration_latest_window_present`: وجود/عدم وجود Snapshot.
+- `iot_trust_calibration_latest_window_status{status="ok|alert|insufficient_samples"}`: وضعیت One-hot با سه مقدار ثابت.
+- `iot_trust_calibration_latest_sample_count`، `trusted_label_count` و `untrusted_label_count`.
+- `iot_trust_calibration_latest_window_timestamp_seconds` و `window_age_seconds`.
+- مقادیر `brier_score`، `log_loss`، `expected_calibration_error`، `maximum_calibration_error`، `false_accept_rate` و `trusted_recall` به‌همراه Gaugeهای `*_available`.
+- `iot_trust_calibration_latest_alert_count` و `iot_trust_calibration_latest_alerts{category=...}` با دسته‌بندی ثابت و محدود.
+
+برای جلوگیری از Cardinality و نشت اطلاعات، Model Name/Version، Dataset/Label Fingerprint، Policy SHA، Window ID، Sensor ID، Feature Name و متن Alert خام به‌عنوان Prometheus Label منتشر نمی‌شوند. این هویت‌ها فقط در تاریخچهٔ محافظت‌شدهٔ SQLite/PostgreSQL قابل مشاهده‌اند. Exporter تنها آخرین Window کل Registry/DB را انتخاب می‌کند؛ Metricهای سریالی برای هر Window یا مدل ساخته نمی‌شود.
+
+در وضعیت `insufficient_samples`، مقدار status جداگانه یک می‌شود و Metricهای محاسبه‌نشده با `*_available=0` معرفی می‌شوند؛ صفر به‌عنوان Brier/ECE یا نرخ واقعی جعلی منتشر نمی‌شود. اگر هنوز Snapshot وجود نداشته باشد، `latest_window_present=0` و همه وضعیت‌های One-hot صفر خواهند بود.
+
+این متریک‌ها فقط آخرین گزارش **Persisted** را منعکس می‌کنند؛ Exporter خودش Window نمی‌سازد، Label دریافت نمی‌کند و Calibration اجرا نمی‌کند. CLI `iot-integrity-trust-monitor` یا Scheduler بیرونی باید ابتدا Window را ارزیابی و ذخیره کند. آستانه و Alert Rule در Prometheus/Alertmanager باید توسط مالک سرویس بر اساس داده واقعی و SLO تعیین شود؛ هشدار افت Calibration به‌تنهایی اثبات حمله نیست.
 </div>
 
 ### ارتباط احراز هویت Exporter با معماری مرکزی
