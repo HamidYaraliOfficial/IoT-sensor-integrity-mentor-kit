@@ -2,7 +2,7 @@
 
 # معیار پذیرش نهایی و وضعیت شواهد — نسخه ۱٫۶
 **پروژه:** IoT Sensor Integrity Mentor Kit  
-**تاریخ ثبت:** ۲۱ دسامبر ۲۰۲۶
+**تاریخ ثبت:** ۲۳ دسامبر ۲۰۲۶
 
 وضعیت تفصیلی الزامات در [ماتریس پوشش ۱۷۱ الزام](MASTER_PROMPT_COVERAGE_MATRIX_V1.6.md) نگهداری می‌شود. وجود سند یا تست به‌تنهایی معادل تکمیل قابلیت Production نیست.
 
@@ -15,7 +15,7 @@
 | EDU-03 | متن تدریس منتور | Partial | Notes و Speaker Script موجود؛ متن گفتاری هر زیربخش کامل تأیید نشده |
 | EDU-04 | تمرین و پاسخ‌نامه | Partial / بانک ۸۴ پرسشی و Rubric پاسخ افزوده شده | `MENTOR_QUESTION_BANK_FA.md` شامل ۸۴ پرسش/مسئله با پاسخ تشریحی، پوشش ۱۹ ماژول، شش سناریوی موردی، سه تمرین محاسباتی و Rubric ۰–۴؛ Curriculum و Mentor Checklist به آن متصل شده‌اند | اجرای آزمون واقعی در تمام جلسات، بانک چهارگزینه‌ای/آنلاین، تمرین‌های عملی داده‌دار با خروجی مرجع برای تمام جلسات و تأیید نهایی مدرس هنوز لازم است |
 | EDU-05 | منابع معتبر | Partial | فایل Bib و راهنما موجود؛ تطبیق DOI/مجوز/نسخه تمام منابع لازم است |
-| EDU-06 | کیفیت PDF و راست‌چین | PASS در QA خودکار نسخه ۱٫۶ | ۵۹ PDF/۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX؛ Noto Sans Arabic؛ RTL پاراگراف/Run/جدول Word و PPTX برابر ۱۰۰٪؛ صفر صفحه خالی؛ ۳۷ Preview Sheet |
+| EDU-06 | کیفیت PDF و راست‌چین | PASS در QA خودکار نسخه ۱٫۶ | ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX؛ Noto Sans Arabic؛ RTL پاراگراف/Run/جدول Word و PPTX برابر ۱۰۰٪؛ صفر صفحه خالی؛ ۳۷ Preview Sheet |
 | EDU-07 | نام تهیه‌کننده | Partial | در اسناد اصلی درج شده؛ تمام فایل‌های جداگانه باید کنترل شوند |
 
 ## ۲. معیار نرم‌افزاری
@@ -560,3 +560,32 @@ Workflow `.github/workflows/synthetic-benchmark.yml` نیز به‌روزرسا�
 - URL آزمایشی فقط در Secret موقت Runner بود و از دامنه رزروشده `.invalid` استفاده می‌کرد؛ هیچ Webhook واقعی/درخواست Notification اجرا نشد.
 - Python CI #51261199717 روی SHA کد/تست `6adcedd56e005ee49f2ce3584cfcb63e0c3d552899778b903787bd8e8847ae3c`: ۷/۷ Job موفق؛ Python 3.11/3.12 هرکدام ۶۵۵ passed/۱۸ skipped؛ API ۶۲، PostgreSQL ۲۷، Redis ۱۲، MQTT ۲۳، TimescaleDB ۱۵؛ Dataset/PIADE Gate ۷۹/۲۴ و Coverage ۸۸٫۸۰٪/۹۰٫۴۱٪؛ Mypy/Ruff pass.
 - Clean OS #51261199812: ۴/۴ Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51261462332 روی docs HEAD `d1ec04d` موفق.
+
+## الحاقیه پذیرش یکپارچهٔ مخزن و انتشار نسخه ۱٫۶ — ۲۳ دسامبر ۲۰۲۶
+
+### شواهد تازهٔ CI و امنیت
+
+- Python CI [#51334849827](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334849827) روی SHA `798f6d2184510de7fc48f4bbb991a4493231415a29c52cc7db2fc06092f6ff67`: **۷/۷ Job موفق** شامل Python 3.11/3.12، API/OIDC، PostgreSQL، Redis، TimescaleDB و MQTT.
+- Clean OS [#51334849782](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334849782) روی همان SHA: **۴/۴ Runner موفق** در Windows/Ubuntu × Python 3.11/3.12.
+- Gitleaks [#51335631801](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51335631801) روی HEAD مستندات قبلی موفق است.
+- SBOM/Supply-chain [#51334813120](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51334813120) روی SHA کد `ee5104374ffb24c9cf81bde06e25aa78507a8000cc56116f7fa54d4663aee906` موفق است؛ commit بعدی تست/مستندات بود و وابستگی Runtime جدیدی اضافه نشد.
+- Build و Validate نسخه ۱٫۶ در Runهای #51295923520 و #51295923439 موفق‌اند.
+
+### صحت بستهٔ ۱٫۶
+
+۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ جزوه و Deck مستقل شش‌اسلایدی و شش راهنمای حمله در Manifest ثبت شده‌اند. QA برای PDFها issue گزارش نکرده؛ RTL Word/PowerPoint برابر ۱۰۰٪ است و اسکن نشت پاسخ در بسته شرکت‌کنندگان PASS است.
+
+SHA-256 سه ZIP:
+- All-in-one: `b77420efe80bb3b3fe02b83e33514ee608cce6742c7ad7b9be15a35696cd2cf5`
+- Mentor: `5d68cc511e51882714c560f4e139eb24fe8faa56006f8be25a6f3acc5381514b`
+- Participant: `5dfa0864a0f6d6696717a2b27c74f05bd690d8677214fff7d02b7c77027a8f0e`
+
+### موانع تحویل که هنوز بسته نشده‌اند
+
+- **GH-09 Branch Protection: BLOCKED.** در API شاخه `main` مقدار `protected=false` و Required Status Checks خالی بود. Workflowهای Python CI و Clean OS اکنون برای تمام Push/PRهای main اجرا می‌شوند. اسکریپت `scripts/configure_main_branch_protection.ps1` برای فعال‌سازی و Verify تنظیمات آماده است؛ اجرای آن نیازمند مجوز Administration است.
+- **REL-01 GitHub Release: BLOCKED تا اجرای مدیر/مالک.** فهرست Releases خالی و تگ `v1.6` ناموجود بود. ZIPها و فایل‌های انتشار در main commit شده‌اند، اما Release رسمی هنوز ایجاد نشده است. اسکریپت `scripts/publish_release_v1_6.ps1` پس از اعتبارسنجی Manifest/Hash/ZIP، Release را با GitHub CLI ایجاد می‌کند.
+- **License/Attribution:** GPL-3 در ریشه موجود است، اما حقوق انتشار تمام داده‌ها، تصاویر، فونت‌ها و مستندات ثالث هنوز توسط مالک تأیید نشده است.
+- **پذیرش میدانی/Production:** داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant، Gateway/HIL، GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis HA و DR همچنان به محیط و شواهد بیرونی وابسته‌اند.
+
+تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.
+
