@@ -55,13 +55,13 @@ plt.close(fig)
 fig, ax = plt.subplots(figsize=(13.5,4.7))
 ax.set_xlim(0,13.5); ax.set_ylim(0,4.8); ax.axis('off')
 steps=[
- ('01','Data Ingestion','Raw message\\nand source','#2563EB'),
- ('02','Trust\\nControl','Identity • HMAC\\n• freshness','#10B7A5'),
- ('03','Validation','Schema • units\\n• timestamps','#F2A900'),
- ('04','Feature\\nEngineering','Temporal and\\ncontextual','#2563EB'),
- ('05','Detection','Rules • ML\\n• deep learning','#169B72'),
- ('06','Event\\nCorrelation','Sensor • type\\n• time','#10B7A5'),
- ('07','Evidence\\n& Audit','Decision • trace\\n• reports','#193653'),
+ ('01','Data Ingestion','Raw message\nand source','#2563EB'),
+ ('02','Trust\nControl','Identity • HMAC\n• freshness','#10B7A5'),
+ ('03','Validation','Schema • units\n• timestamps','#F2A900'),
+ ('04','Feature\nEngineering','Temporal and\ncontextual','#2563EB'),
+ ('05','Detection','Rules • ML\n• deep learning','#169B72'),
+ ('06','Event\nCorrelation','Sensor • type\n• time','#10B7A5'),
+ ('07','Evidence\n& Audit','Decision • trace\n• reports','#193653'),
 ]
 for i,(num,title,sub,col) in enumerate(steps):
     x=.18+i*1.9
