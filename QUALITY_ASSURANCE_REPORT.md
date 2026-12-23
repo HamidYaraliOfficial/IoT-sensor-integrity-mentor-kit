@@ -646,3 +646,24 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 - GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ `scripts/publish_release_v1_6.ps1` برای ایجاد Release آماده است اما اجرا نشده.
 - License/Attribution دارایی‌های ثالث، داده واقعی دارای مجوز، Ground Truth مستقل، HIL/Gateway، GPU/CUDA و سرویس‌های Production نیازمند مالک و محیط بیرونی‌اند.
 
+## آخرین اجرای پذیرش یکپارچه Release Validator — ۲۳ دسامبر ۲۰۲۶
+
+کد/تست/اعتبارسنج روی SHA `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`:
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51368275748](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275748) | ۷/۷ Job موفق |
+| Clean OS acceptance | [51368275907](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275907) | ۴/۴ Runner موفق |
+| Gitleaks | [51368275703](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368275703) | موفق |
+
+در دو Job Python 3.11 و 3.12، تست واحد، تست‌های منفی/مثبت Release Validator، اجرای واقعی Validator روی بسته کامل، Coverage Gateها، mypy، Bandit و Ruff موفق شدند. در هر چهار Runner سیستم‌عامل، آزمون نصب تمیز، Smoke Testها و Parse اسکریپت‌های PowerShell موفق شدند.
+
+Validator مشترک `scripts/validate_v1_6_release.py`:
+- ۲۲۹ ورودی Manifest را از نظر وجود، اندازه و SHA-256 کنترل می‌کند؛
+- هر سه فایل Checksum را می‌خواند و تمام ورودی‌ها را تطبیق می‌دهد؛
+- QA و شمار ۵۹ PDF/۵۰۰ صفحه/۳۸ DOCX/۲۱ PPTX را کنترل می‌کند؛
+- SHA-256، اندازه، تعداد اعضا و CRC هر سه ZIP را می‌آزماید؛
+- مسیرهای خطرناک/خارج از ریشه را رد می‌کند.
+
+همین Validator در Python CI، Workflow انتشار دستی GitHub و اسکریپت انتشار محلی استفاده می‌شود.
+
