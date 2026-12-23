@@ -2901,3 +2901,55 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - [ ] Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، PKI و ACL واقعی Broker، SIEM/WORM، Gateway/HIL و Load Test Production هنوز انجام نشده‌اند.
 
 **نتیجه این فاز:** ابزار هماهنگ‌سازی اپراتوری برای URLهای مستقیم Workerها، تست، Workflow پذیرش cross-platform و مستندات مربوطه تکمیل و روی `main` Push شدند. این موضوع تکمیل نرم‌افزاری دامنه احراز هویت درخواستی را تقویت می‌کند، اما به معنی Production readiness یا پایان همه ۱۷۱ الزام پروژه نیست.
+
+
+---
+
+## تکمیل نرم‌افزاری Integrity و Provenance آرشیو Trust Calibration — ۲۲ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] قابلیت Export/Verify/Restore افزایشی و idempotent موجود بررسی شد؛ از ایجاد ابزار تکراری جلوگیری شد.
+- [x] امضای اختیاری Ed25519 روی JSON Canonical Manifest اضافه شد؛ امضا در Sidecar مستقل `manifest.signature.json` ذخیره می‌شود.
+- [x] کلید خصوصی در آرشیو کپی نمی‌شود؛ فایل PEM خصوصی باید خارج از Git/Bundle و با مجوز محدود نگهداری شود.
+- [x] Key ID و SHA-256 Fingerprint کلید عمومی در Sidecar ثبت می‌شود؛ Verify/Restore می‌تواند Key ID مورد انتظار را با `--trusted-key-id` کنترل کند.
+- [x] Restore آرشیو امضاشده بدون Public Key مستقل رد می‌شود؛ `--require-signature` برای جلوگیری از Downgrade به آرشیو بدون امضا فراهم شد.
+- [x] آرشیوهای قدیمی بدون امضا برای سازگاری حفظ شده‌اند؛ در حالت Verify عادی وضعیت `unsigned` و برای Sidecar بدون Public Key وضعیت `present_not_verified` اعلام می‌شود و هیچ‌یک به‌عنوان امضای تأییدشده گزارش نمی‌شوند.
+- [x] CLIهای `export`، `verify` و `restore` به گزینه‌های امضای خصوصی، Public Key و Require Signature مجهز شدند.
+- [x] Extra اختیاری `archive-signing` با وابستگی `cryptography` اضافه شد؛ Dependency اصلی پروژه سنگین‌تر نشد.
+- [x] تست‌های Ed25519 شامل Restore بدون کلید، Wrong Key/Key ID، دستکاری Manifest، سازگاری آرشیو بدون امضا، Restore تکراری و CLI اضافه شدند.
+- [x] Integration واقعی PostgreSQL 16 → JSONL Archive → SQLite Restore اضافه شد؛ حفظ `created_at`، Policy SHA، Dataset/Label fingerprints و Window identity بررسی می‌شود.
+- [x] CI اصلی Extra امضا را نصب می‌کند؛ پذیرش تمیز Windows/Ubuntu نیز نصب Extra و اجرای CLI را پوشش می‌دهد.
+
+### Commitهای این فاز
+
+- `e82a6a1a` — پیاده‌سازی Ed25519 manifest signature.
+- `0da98a01` — اتصال گزینه‌های امضا و Verify به CLI.
+- `23ee037d` — اضافه‌کردن Extra اختیاری `archive-signing`.
+- `cd7413e2` — نصب Extra در Python CI.
+- `aad80432` — تست‌های Ed25519، Tamper و Trust-key.
+- `4eca13f7` — اصلاح مدیریت InvalidSignature.
+- `9c29cb8b` — تست CLI برای جلوگیری از Restore بدون Public Key معتبر.
+- `c07f5224` — اصلاح Import لازم تست CLI.
+- `7695e02a` — Integration PostgreSQL → Archive → SQLite.
+- `d4779634` و `3550f9b4` — اصلاح newline واقعی Sidecar و Manifest تستی.
+- مستندات و ماتریس پذیرش نیز در Commitهای مستقل همگام شدند.
+
+### شواهد آزمون
+
+- [ ] Python CI روی SHA کد/تست نهایی هنوز در حال اجرا/انتظار است؛ تا دریافت نتیجه، PASS اعلام نمی‌شود.
+- [ ] Clean OS acceptance پس از افزودن `archive-signing` باید هر چهار Runner Windows/Ubuntu × Python 3.11/3.12 را بپذیرد.
+- [x] Gitleaks روی Commitهای میانی موفق شده است؛ اجرای آن روی آخرین SHA پس از پایان تغییرات مستنداتی باید کنترل شود.
+- [x] تست‌ها مسیر signed restore را فقط با Public Key مستقل و Key ID مورد انتظار قبول می‌کنند؛ تست واقعی CI در انتظار است.
+
+### مرزهای باقی‌مانده و مسئولیت مالک/استقرار
+
+- [x] Integrity بایتی، Manifest امضاشده و Verify کلیددار برای آرشیو Trust در کد مخزن پیاده‌سازی شده‌اند.
+- [ ] نگهداری/Rotation کلید خصوصی در KMS/HSM یا Secret Manager سازمانی و نگهداری Trust Anchor خارج از محیط Backup نیازمند زیرساخت مقصد است.
+- [ ] Backup encryption در حالت سکون و انتقال Off-site/Immutable Object Storage هنوز پیکربندی نشده‌اند.
+- [ ] تازگی/ضد-Replay آرشیو، Chain of Custody، کنترل Rollback به نسخه قدیمی و امضای زمان/شماره توالی نیازمند سیاست و سرویس مرجع مستقل است.
+- [ ] مالک سامانه باید Retention period، مبنای `created_at` یا `observed_at`، incident/legal hold و فرایند حذف را تصویب کند؛ تا آن زمان هیچ Prune/DELETE خودکاری اضافه نمی‌شود.
+- [ ] PITR/WAL، RPO/RTO، DR drill، HA/Failover و Restore در Stage/Production واقعی باید اجرا شوند.
+- [ ] این قابلیت فقط تاریخچه Trust Calibration را آرشیو می‌کند؛ Backup کامل پایگاه داده و Artifact Registry را جایگزین نمی‌کند.
+
+**نتیجه این فاز:** نرم‌افزار امضای اختیاری Ed25519، CLI و تست‌های SQLite/PostgreSQL برای اصالت و بازیابی تاریخچه Trust اضافه شده‌اند. وضعیت پذیرش نهایی تا سبزشدن CI روی آخرین کد و پذیرش چهار Runner باز می‌ماند؛ KMS/HSM، Encryption/Off-site، Retention مصوب و DR عملیاتی نیز همچنان وابسته به محیط واقعی هستند.
