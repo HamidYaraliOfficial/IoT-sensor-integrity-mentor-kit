@@ -103,6 +103,7 @@ BEGIN
         'sensor_measurements',
         'detection_results',
         'model_monitoring_snapshots',
+        'trust_calibration_monitoring_snapshots',
         'online_monitor_states',
         'online_stream_states',
         'online_stream_events'
@@ -131,6 +132,7 @@ BEGIN
         'detection_results',
         'system_logs',
         'model_monitoring_snapshots',
+        'trust_calibration_monitoring_snapshots',
         'online_monitor_states'
     ]
     LOOP
