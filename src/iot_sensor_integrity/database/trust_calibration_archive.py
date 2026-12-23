@@ -161,7 +161,6 @@ def _public_key_fingerprint(public_key: Any) -> str:
 
 
 def _write_manifest_signature(
-    manifest_path: Path,
     signature_path: Path,
     manifest: Mapping[str, Any],
     private_key: Any,
@@ -178,7 +177,7 @@ def _write_manifest_signature(
         "signature": base64.b64encode(signature).decode("ascii"),
     }
     with signature_path.open("xb") as stream:
-        stream.write(_canonical_json_bytes(envelope) + b"\\n")
+        stream.write(_canonical_json_bytes(envelope) + b"\n")
         stream.flush()
         os.fsync(stream.fileno())
     return envelope
@@ -652,7 +651,6 @@ def export_trust_calibration_archive(
         if signing_private_key is not None:
             signature_path = temporary_dir / _SIGNATURE_FILENAME
             _write_manifest_signature(
-                manifest_path,
                 signature_path,
                 manifest,
                 signing_private_key,
