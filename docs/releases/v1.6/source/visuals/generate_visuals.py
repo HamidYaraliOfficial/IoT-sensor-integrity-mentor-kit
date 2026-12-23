@@ -123,7 +123,8 @@ plt.close(fig)
 
 # Event-level detector timeline
 fig,ax=plt.subplots(figsize=(12.5,4.1),constrained_layout=False)
-fig.subplots_adjust(left=.19,right=.98,top=.82,bottom=.24)\nax.set_xlim(0,100); ax.set_ylim(0,4.2); ax.set_yticks([3.2,2.2,1.2],['Ground-truth event','Detector alerts','Event match'])
+fig.subplots_adjust(left=.19,right=.98,top=.82,bottom=.24)
+ax.set_xlim(0,100); ax.set_ylim(0,4.2); ax.set_yticks([3.2,2.2,1.2],['Ground-truth event','Detector alerts','Event match'])
 ax.set_xlabel('Time index (synthetic)',labelpad=12); ax.grid(axis='x')
 ax.broken_barh([(22,45)],(2.92,.55),facecolors='#F2A900',alpha=.75)
 ax.text(44,3.2,'Attack event interval',ha='center',va='center',fontsize=9,fontweight='bold')
