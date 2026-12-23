@@ -65,3 +65,10 @@ pwsh -File scripts/publish_release_v1_6.ps1
 ## ۳. موارد خارج از اختیار اسکریپت‌ها
 
 این دو اسکریپت فقط مدیریت انتشار و شاخه را تکمیل می‌کنند. تصمیم حقوقی مالک درباره License/Attribution دارایی‌های ثالث، دیتاست واقعی مجاز و Ground Truth مستقل، Gateway/HIL و GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis/PostgreSQL HA و DR همچنان به مالک، مجوز و محیط بیرونی نیاز دارند. این موارد تا دریافت شواهد واقعی Partial یا Blocked می‌مانند.
+
+## Validator مشترک و شواهد آزمون
+
+منطق کنترل انتشار در `scripts/validate_v1_6_release.py` متمرکز شده است. این ابزار از کتابخانه استاندارد Python استفاده می‌کند و در Python CI، Workflow دستی انتشار و اسکریپت PowerShell محلی فراخوانی می‌شود. تست‌های منفی و مثبت در `tests/test_release_validator.py` قرار دارند.
+
+آخرین اجرای کامل: Python CI #51368275748 (۷/۷)، Clean OS #51368275907 (۴/۴) و Gitleaks #51368275703 (موفق)، روی SHA `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`.
+
