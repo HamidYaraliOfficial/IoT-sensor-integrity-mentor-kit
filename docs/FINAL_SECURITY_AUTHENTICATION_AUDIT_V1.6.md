@@ -263,3 +263,19 @@ Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیا�
 
 **نتیجهٔ قابلیت جدید:** فرمان `iot-integrity-reload-device-keys` با URL مستقیم و صریح هر Worker، اجرای ترتیبی، تأیید scope پردازه، گزارش امن نتیجه و Exit Code غیرصفر برای شکست جزئی پیاده‌سازی و آزموده شده است. این ابزار به Service Discovery، KMS/Vault/HSM، rollback توزیع‌شده یا استقرار واقعی Workerها ادعایی ندارد.
 
+## ۱۱. سخت‌سازی Transport در Production — ۲۳ دسامبر ۲۰۲۶
+
+در ممیزی نهایی مشخص شد یک نمونه قدیمی در `docs/AUTHENTICATED_INGESTION_API_FA.md` برای Production از `redis://` و PostgreSQL بدون الزام TLS استفاده می‌کرد. علاوه بر اصلاح نمونه، Startup API اکنون سیاست Transport زیر را Fail-Closed enforce می‌کند:
+
+- `IOT_ENV=production`: `IOT_REDIS_URL` باید Scheme برابر `rediss://` داشته باشد؛ اتصال TCP بدون TLS رد می‌شود.
+- `IOT_ENV=production`: `IOT_POSTGRES_URL` باید Scheme برابر `postgresql+psycopg://` و دقیقاً `sslmode=verify-full` داشته باشد؛ حالت‌های بدون TLS، `require` یا پارامترهای تکراری رد می‌شوند.
+- این کنترل‌ها پیش از ساخت Client/Store اعمال می‌شوند؛ هیچ مقدار URL، Password یا Secret در خطای کاربر چاپ نمی‌شود.
+
+**شواهد کد:** `src/iot_sensor_integrity/api/app.py::_validate_production_redis_transport` و `_validate_production_postgres_transport`.
+
+**تست رگرسیون:** `tests/integration/test_ingestion_api.py` شامل رد Redis بدون TLS، پذیرش `rediss://`، رد PostgreSQL فاقد `verify-full` و کنترل فراخوانی Factory است. نتیجه نهایی تست باید از اجرای CI روی Commit این تغییر ثبت شود.
+
+**مستندات هماهنگ‌شده:** `.env.example`، `docs/AUTHENTICATED_INGESTION_API_FA.md`، `docs/POSTGRESQL_LEAST_PRIVILEGE_FA.md`، `docs/DISTRIBUTED_ONLINE_WORKER_FA.md`، `docs/TIMESCALEDB_HYPERTABLE_FA.md` و `docs/database_schema_fa.md`؛ Runbook عملیاتی نیز در `docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md` اضافه شد.
+
+**محدودیت باقی‌مانده:** الزام Scheme و SSL Mode، خودِ Redis/PostgreSQL را ایجاد یا پیکربندی نمی‌کند. CA معتبر، hostname منطبق، ACL/اعتبارنامه Redis، HA/Failover/Persistence، TLS termination عمومی API، IdP/MFA عملیاتی، Broker PKI/ACL، SIEM/WORM، Gateway/HIL و Load Test باید در محیط مقصد provision و با شواهد عملیاتی تأیید شوند. موفقیت CI به‌تنهایی این اقلام را نمی‌بندد.
+
