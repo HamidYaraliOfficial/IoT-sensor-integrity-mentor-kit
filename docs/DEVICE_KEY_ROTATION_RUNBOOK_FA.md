@@ -73,6 +73,18 @@ mv -f /run/secrets/device-keys.json.next /run/secrets/device-keys.json
 
 ## ۵. چرخش عادی مرحله‌ای
 
+### فرمان هماهنگ‌سازی چند Worker
+
+برای اجرای یکسان عملیات روی چند پردازه API، ابزار `iot-integrity-reload-device-keys` اضافه شده است. این ابزار از Endpoint مدیریتی موجود استفاده می‌کند و جایگزین کنترلر داخل API یا Service Discovery نیست؛ اپراتور باید فهرست کامل و به‌روز Workerها را از سامانه استقرار دریافت کند.
+
+1. متغیر `IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON` را با آرایه JSON از URL مستقیم هر Worker تنظیم کنید؛ مسیر هر URL باید دقیقاً `/api/v1/admin/device-keys/reload` باشد. URL مربوط به Load Balancer، query string، fragment و user-info پذیرفته نمی‌شود.
+2. برای مقصدهای غیرمحلی HTTPS الزامی است. برای CA داخلی از `IOT_DEVICE_KEY_RELOAD_CA_BUNDLE` استفاده کنید؛ timeout هر Worker با `IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS` تنظیم می‌شود.
+3. متغیر `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` را از Secret Store به محیط فرایند اپراتور تزریق کنید. این Token باید همان Role مجاز و Scope دقیق `device-keys:rotate` را داشته باشد؛ Token در آرگومان CLI، خروجی یا گزارش ذخیره نمی‌شود.
+4. ابتدا `iot-integrity-reload-device-keys --dry-run` را اجرا کنید. در این حالت فقط ساختار و مقصدها اعتبارسنجی می‌شوند و هیچ درخواست شبکه‌ای ارسال نمی‌شود.
+5. سپس `iot-integrity-reload-device-keys` را اجرا کنید. ابزار درخواست‌ها را ترتیبی می‌فرستد، تمام مقصدها را حتی پس از شکست یک Worker بررسی می‌کند و فقط پاسخ دارای `status=reloaded`، `scope=this_api_process` و `request_id` را موفق می‌شمارد.
+
+کد خروجی صفر یعنی همه Workerهای فهرست‌شده تأیید شده‌اند؛ خروجی یک یعنی حداقل یک Worker Reload نشده یا پاسخ قابل‌تأیید نداده است؛ خروجی دو یعنی پیکربندی ورودی نامعتبر است. در حالت شکست جزئی، برخی Workerها ممکن است قبلاً Reload شده باشند؛ این ابزار rollback خودکار انجام نمی‌دهد و اپراتور باید نتیجهٔ هر Worker را بررسی و عملیات را تا تکمیل/بازیابی دنبال کند. سقف فهرست ۱۲۸ مقصد است.
+
 ### مرحله A — آماده‌سازی نسخه جدید
 
 1. برای دستگاه هدف، یک Secret تازه و `key_id` جدید بسازید.
