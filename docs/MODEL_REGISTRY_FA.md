@@ -123,6 +123,6 @@ print(result["trust_policy"])  # model_name, version, SHA-256
 pytest -q tests/test_model_registry.py
 ```
 
-آزمون‌ها ثبت/بازیابی، idempotency، immutable version، tamper detection، ورودی نامعتبر، metric غیرمتناهی، schema ناسازگار Index و ثبت هم‌زمان شش Process مستقل بدون Lost Update را بررسی می‌کنند.
+آزمون‌ها ثبت/بازیابی، idempotency، immutable version، tamper detection، ورودی نامعتبر، metric غیرمتناهی، schema ناسازگار Index و ثبت هم‌زمان شش Process مستقل بدون Lost Update را بررسی می‌کنند. مسیر Policy کالیبره‌شده نیز در `tests/test_trust_policy_registry.py` با Envelope نسخه‌دار، دو Fingerprint، Hash verification، Tamper هم‌اندازه، تغییر Metadata provenance، Duplicate JSON Key، رد Artifact عمومی، immutable round-trip، اجرای Online پس از بارگذاری مجدد و ذخیره SHA در Monitoring Snapshot آزموده شده است.
 
 </div>
