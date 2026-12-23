@@ -44,3 +44,11 @@ jobs:
             prom/prometheus:v3.17.0 \
             check rules --lint=all --lint-fatal \
             /etc/prometheus/rules/trust_calibration_rules.yml
+
+      - name: Test alert and recording rule behavior with promtool
+        run: |
+          docker run --rm \
+            --volume "${GITHUB_WORKSPACE}/prometheus:/etc/prometheus/rules:ro" \
+            --entrypoint=/bin/promtool \
+            prom/prometheus:v3.17.0 \
+            test rules /etc/prometheus/rules/trust_calibration_rules.test.yml
