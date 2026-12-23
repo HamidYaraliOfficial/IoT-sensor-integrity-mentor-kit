@@ -193,7 +193,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 
 راهنمای انگلیسی `docs/AUTHENTICATION_ARCHITECTURE.md` به‌عنوان مرجع یکپارچه اضافه شد. این فایل اجزای واقعی کد، ترتیب HMAC، جریان ingestion، اعتبارسنجی OIDC/JWT، استخراج Role/Scope، سیاست‌های Credential و Token، رفتار Audit، Endpointها، پاسخ‌های HTTP، فرمان‌های تست و محدودیت‌های Production را مستند می‌کند. این مستند قابلیت‌های خارج از مخزن را به‌عنوان پیاده‌سازی موجود معرفی نمی‌کند.
 
-**موارد خارج از تکمیل مستندات و همچنان باز:** استقرار TLS و گواهی‌ها، KMS/Vault/HSM، fan-out و ابطال هماهنگ کلید در همه Workerها/Hostها، Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، IdP عملیاتی و چرخه حساب/MFA/Token، SIEM/WORM و آزمون سخت‌افزار/بار Production. بستن این موارد نیازمند محیط، سرویس، زیرساخت و تصمیم عملیاتی خارج از GitHub CI است.
+**موارد خارج از تکمیل مستندات و همچنان باز:** استقرار TLS و گواهی‌ها، KMS/Vault/HSM، Service Discovery و کنترل‌کننده دائمی عضویت Workerها، rollback و ابطال توزیع‌شده، Redis HA/Failover و سخت‌سازی ACL/TLS/Persistence، IdP عملیاتی و چرخه حساب/MFA/Token، SIEM/WORM و آزمون سخت‌افزار/بار Production. اکنون CLI اپراتوری می‌تواند URLهای مستقیم و صریح Workerها را ترتیبی فراخوانی و موفقیت هر پردازه را بررسی کند؛ این قابلیت فهرست Workerها را کشف نمی‌کند و جای orchestrator یا زیرساخت واقعی را نمی‌گیرد.
 
 ## ۱۰. ممیزی تکمیلی همه مرزهای Credential — ۲۲ دسامبر ۲۰۲۶
 
