@@ -215,12 +215,13 @@ def test_dashboard_loads_read_only_trust_calibration_history(tmp_path) -> None:
     assert len(reports) == 2
     frame = trust_calibration_history_frame(reports)
     assert len(frame) == 2
-    assert frame.iloc[0]["policy_sha256"] == "a" * 64
-    assert frame.iloc[0]["status"] == "insufficient_samples"
-    assert frame.iloc[1]["status"] == "alert"
-    assert frame.iloc[1]["brier_score"] == pytest.approx(0.20)
-    assert frame.iloc[1]["false_accept_rate"] == pytest.approx(0.10)
-    assert frame.iloc[1]["alert_count"] == 2
+    by_window = frame.set_index("window_id")
+    assert by_window.loc["window-small", "policy_sha256"] == "a" * 64
+    assert by_window.loc["window-small", "status"] == "insufficient_samples"
+    assert by_window.loc["window-001", "status"] == "alert"
+    assert by_window.loc["window-001", "brier_score"] == pytest.approx(0.20)
+    assert by_window.loc["window-001", "false_accept_rate"] == pytest.approx(0.10)
+    assert by_window.loc["window-001", "alert_count"] == 2
 
 
 def test_dashboard_trust_calibration_history_handles_insufficient_metrics_and_empty() -> None:
