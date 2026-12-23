@@ -423,3 +423,44 @@ Synthetic/Robustness Benchmark #51152954789 به‌طور مستقل روی SHA 
 
 SHA-256 تغییر فایل را نسبت به Registry Metadata کشف می‌کند؛ اگر مهاجم/مدیر میزبان بتواند هم Artifact و هم Registry Index را بازنویسی کند، SHA به‌تنهایی امضای ناشر یا اعتماد مستقل نیست. امضای دیجیتال با کلید مستقل، KMS/Vault/HSM، Remote Object Storage، Approval/Promotion/Rollback و کنترل دسترسی چندمیزبانه هنوز پیاده نشده‌اند. همچنین Calibration Drift Monitoring، مجوز داده واقعی و Ground Truth مستقل، Cross-Device/Cross-Time Holdout، HIL و پذیرش Production باز هستند.
 
+## پذیرش نهایی Trust Calibration Drift، پایگاه داده و CLI — ۲۳ دسامبر ۲۰۲۶
+
+### تحویل نرم‌افزاری
+
+- `TrustCalibrationDriftMonitor.from_registry` نسخهٔ Policy را از ModelArtifactRegistry Verify می‌کند؛ هر گزارش با `model_name@version`، SHA-256، Dataset Fingerprint و Label Policy Fingerprint ثبت می‌شود.
+- مسیر Online Prediction همچنان Label-free است؛ Label تنها پس از Inference وارد ارزیابی Window می‌شود.
+- Metricهای پنجره: Brier، Log Loss، ECE/MCE، False-Accept Rate و Trusted Recall نسبت به Holdout baseline همان Policy.
+- وضعیت Window: `ok`، `alert` یا `insufficient_samples`. پنجرهٔ ناکافی Healthy محسوب نمی‌شود؛ هشدار افت Calibration/Operating نیز اثبات حمله نیست.
+- Migration افزایشی `0007_trust_cal_drift` جدول `trust_calibration_monitoring_snapshots` را در SQLite/PostgreSQL می‌سازد؛ Window ID برای هر Model/Version یکتا است؛ Retry با محتوای یکسان idempotent و استفادهٔ مجدد با محتوای متفاوت رد می‌شود.
+- Runtime Role PostgreSQL فقط SELECT/INSERT دارد؛ UPDATE/DELETE روی تاریخچه Calibration مجاز نیست.
+- داشبورد Streamlit صفحهٔ مستقل و فقط‌خواندنی «تاریخچه Calibration Trust» را جدا از PSI/Latency عمومی نمایش می‌دهد.
+- فرمان نصب‌شدهٔ `iot-integrity-trust-monitor` CSV پس از Inference را با SHA/Version/Dataset Fingerprint/Label Policy Fingerprint همان Policy تطبیق می‌دهد؛ حجم CSV به 64 MiB و تعداد ردیف به `--max-rows` محدود است؛ Header تکراری، Label/Probability نامعتبر، Authentication failure با برچسب/احتمال غیرصفر و هویت Policy ناسازگار Fail-Closed هستند.
+- `--fail-on-non-ok` پس از ذخیره گزارش برای `alert` و `insufficient_samples` کد خروج ۲ می‌دهد؛ خطای اعتبارسنجی/ذخیره کد ۱ می‌دهد. خطای DB به‌صورت Type-only بازمی‌گردد و DSN افشا نمی‌شود.
+
+### تست‌های پذیرش
+
+- [x] Baseline سالم در برابر Window سالم و محاسبه Delta.
+- [x] افت احتمال‌ها و فعال‌شدن هشدارهای Calibration/Operating.
+- [x] Window کوچک/تک‌کلاسه به‌عنوان insufficient و نه ok.
+- [x] Label/Probability ناسازگار با Hard Veto، Feature نامعتبر و Timestamp بدون timezone رد می‌شود.
+- [x] SQLite insert/history/count، Retry idempotent، رد Window ID تکراری با محتوای متفاوت و اعتبارسنجی Hash/Label Counts.
+- [x] PostgreSQL integration برای Persistence، History، Idempotency و رد محتوای متعارض.
+- [x] Migration SQLite/PostgreSQL Upgrade/Downgrade/Re-upgrade و Runtime Role SELECT/INSERT-only.
+- [x] Dashboard تاریخچهٔ read-only، فیلتر Model/Version، SHA/Fingerprints و وضعیت insufficient.
+- [x] CLI: ذخیره Window، کد خروج ۲ پس از Persist هشدار، ثبت Window ناکافی، رد Fingerprint اشتباه، رد Policy tampered، Header تکراری و سقف ردیف.
+
+### شواهد قطعی CI روی HEAD
+
+- SHA کد/تست: `d92147cb6ff71c7738345aa244a90d851ec104dc199a5bf977543ba70d4102d4`.
+- Python CI #51255364976: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۴۴ passed و ۱۸ skipped**.
+- API/OIDC: **۶۲**؛ PostgreSQL: **۲۷**؛ Redis: **۱۲**؛ MQTT Bridge: **۲۳**؛ TimescaleDB: **۱۵** تست موفق.
+- Dataset/PIADE Gateها: **۷۹** و **۲۴** تست موفق؛ Coverage به‌ترتیب **۸۸٫۸۰٪** و **۹۰٫۴۱٪**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51255364809: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51255364865 روی همان SHA موفق.
+- SBOM #51254967573 روی SHA `0cc998d87a432d71db42fd1193dc78b3761f2f148bac35a5cc953ab8c36902e9` موفق؛ تغییرات بعدی فقط تست، مستندات و اصلاح import بوده‌اند و وابستگی Runtime جدیدی اضافه نشده است.
+
+### محدودیت‌های باقی‌مانده
+
+این پذیرش، اجرای نرم‌افزاری Drift Monitor و زنجیرهٔ ذخیره‌سازی را تأیید می‌کند؛ هنوز Dataset حسگر واقعی دارای مجوز، پروتکل مستقل Ground Truth، Holdout واقعی Cross-Device/Cross-Time/Plant، Confidence Interval و اعتبارسنجی آستانه‌های صنعتی اجرا نشده است. Alert routing مرکزی، OpenTelemetry/SIEM، Scheduler چندمیزبانه، Retention/DR، امضای Policy با کلید مستقل/KMS/HSM و HIL/Production نیز باز هستند. احتمال کالیبره‌شده فقط نسبت به Label عملیاتی مالک داده معنا دارد، نه حقیقت فیزیکی حسگر.
+
