@@ -1,0 +1,46 @@
+name: Prometheus trust-calibration rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prometheus/**"
+      - "tests/test_prometheus_rules.py"
+      - ".github/workflows/prometheus-rules.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "prometheus/**"
+      - "tests/test_prometheus_rules.py"
+      - ".github/workflows/prometheus-rules.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prometheus-rules-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promtool:
+    name: promtool check rules (Prometheus 3.17.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Validate Prometheus rules with pinned promtool
+        run: |
+          docker run --rm \
+            --volume "${GITHUB_WORKSPACE}/prometheus:/etc/prometheus/rules:ro" \
+            --entrypoint=/bin/promtool \
+            prom/prometheus:v3.17.0 \
+            check rules --lint=all --lint-fatal \
+            /etc/prometheus/rules/trust_calibration_rules.yml
