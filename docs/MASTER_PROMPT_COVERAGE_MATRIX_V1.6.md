@@ -164,9 +164,9 @@
 | ۱۴۲ | Status Definition | Done | Done/Partial/Pending/Blocked documented | apply consistently to all artifacts |
 | ۱۴۳ | Dependencies | Partial | requirements and workflow | dependency graph and critical path |
 | ۱۴۴ | Automated Quality Control | Partial / Python + 4-module branch coverage + targeted Mypy + full-source Bandit + OS/secret/supply-chain gates PASS | Python CI #51122715043 روی SHA `b0933c64`: 7/7 Job؛ Python 3.11/3.12 هرکدام 566 passed/18 skipped؛ API 62، PostgreSQL 26، TimescaleDB 15، MQTT 23، Redis 12 و Ruff؛ Branch coverage چهار ماژول Dataset: registry 85%, quality 90%, card 90%, CLI 89%, مجموع 88.80% و 79 تست اختصاصی در هر Python؛ Mypy بدون خطا در 4 فایل؛ Bandit کل `src/iot_sensor_integrity` بدون یافته Medium/High؛ Clean OS #51122714929 چهار Runner Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51122714967 و Supply-chain #51122714893 روی همین SHA موفق | coverage جامع کل مخزن، Mypy خارج از چهار ماژول، SAST عمیق‌تر، Branch Protection/Required checks، alert routing مرکزی و HIL باز است |
-| ۱۴۵ | Branch Strategy | Partial | main branch and commit history | branch protection and release branch policy |
+| ۱۴۵ | Branch Strategy | Partial / enforcement script and CI checks prepared | Python CI و Clean OS برای همه Push/PRهای main اجرا می‌شوند؛ `scripts/configure_main_branch_protection.ps1` با Strict Required Checks و Verify وضعیت آماده است | تنظیم واقعی main به `protected=true` نیازمند اجرای مدیر دارای Administration permission است؛ فعلاً API مقدار `protected=false` گزارش می‌کند |
 | ۱۴۶ | Issue Templates | Done | .github/ISSUE_TEMPLATE/؛ فرم‌های Bug، Dataset، Experiment، Documentation و تنظیم منع Issue خالی | بازبینی تجربه مشارکت‌کننده در آینده |
-| ۱۴۷ | Release Management | Partial | v1.3 release and v1.4 builder | tags, changelog, immutable release and asset listing |
+| ۱۴۷ | Release Management | Partial / v1.6 package and validated manual publisher prepared | سه ZIP و ۵۹ PDF/۵۰۰ صفحه/۳۸ DOCX/۲۱ PPTX در main؛ Manifest/Checksum/QA؛ `scripts/publish_release_v1_6.ps1` و `.github/workflows/publish-release-v1.6.yml` برای انتشار کنترل‌شده آماده‌اند | GitHub Tag و Release رسمی `v1.6` هنوز ساخته نشده‌اند؛ Workflow دستی باید توسط مالک با `confirm_release=yes` اجرا و Assetها Verify شوند |
 | ۱۴۸ | GitHub Security | Partial / latest Gitleaks + SBOM/VEX workflows PASS | روی SHA `8b4e748f`: Gitleaks #51106888532 اسکن کامل History موفق؛ Supply-chain #51106888483: CycloneDX 1.6 با ۷۲ مؤلفه، یک یافتهٔ خام آسیب‌پذیری برای Pillow 13.0.0، یک VEX محدود و صفر یافتهٔ تأییدنشده؛ Actions با permissions محدود و SHA pin شده | VEX به مسیر استفادهٔ فعلی محدود است و به‌معنی وصله‌شدن Pillow نیست؛ Dependabot/Secret Protection settings، branch protection و dependency review مدیریتی هنوز نیاز به تأیید دارند |
 | ۱۴۹ | No fabricated results | Done | clear synthetic/actual separation in docs | enforce for every new chart/result |
 | ۱۵۰ | CPU/GPU variants | Partial / CPU CI PASS؛ CUDA hardware pending | PyTorch CPU validation #51061240753: ۹ passed، ۱ CUDA skipped به‌علت نبود GPU؛ انتخاب cpu/auto/cuda و خطای صریح CUDA unavailable | GPU runner واقعی، Driver/Wheel compatibility و profiling latency/throughput/RAM/VRAM/Power روی Gateway هدف |
@@ -406,7 +406,7 @@
 | Mini-project 02 HMAC/Nonce | Implemented demo | HMAC-SHA256 و رد بدنه/Nonce تکراری | کلید و Nonce Store نمونه برای Production نیست |
 | Mini-project 03–09 detection/evaluation | Implemented baseline | Calibration جدا، Replay، Freeze، CUSUM، peer context، Dataset Card و Point/Event report | Classifier/مدل فیزیکی و benchmark میدانی کامل نیست |
 | Mini-project 10 SQLite evidence | Implemented / CI | Experiment FK، Prediction rows، Backup/Restore و آزمون بقای شمارش‌ها | encryption، off-host backup، retention و DR عملیاتی باز است |
-| Persian release rebuild | PASS | ۵۹ PDF، ۴۶۹ صفحه، ۳۸ DOCX، ۲۱ PPTX | پذیرش مستقل سیستم‌عامل/HIL خارج از این Workflow است |
+| Persian release rebuild | PASS | ۵۹ PDF، ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX | پذیرش مستقل سیستم‌عامل/HIL خارج از این Workflow است |
 | Persian release QA | PASS | Noto Sans Arabic، RTL Word/PPTX=100%، صفر صفحه خالی، صفر تصویر شخصی، ۳۷ Preview Sheet | بازبینی محتوایی عمیق همه فصل‌ها و پذیرش کاربر همچنان لازم است |
 
 ## الحاقیه فنی Endpoint مدیریت کلید — ۲۱ دسامبر ۲۰۲۶
@@ -589,4 +589,13 @@ Restore در صورت شکست میانی ممکن است مقصد را جزئا
 - `iot-integrity generate`: CSV + Metadata + Manifest؛ ثبت seed/attack/sensor/window/intensity، Dataset ID مبتنی بر SHA-256، label distribution و attack records؛ Event ID قطعی `evt-{attack}-seed{seed}`؛ الزام `--sensor-id` هنگام حمله؛ تست deterministic-output.
 - `iot-integrity dataset`: JSON پاسخ اکنون هر سه مسیر CSV، Metadata و Manifest را برمی‌گرداند؛ تست CLI مسیر Manifest و Seed/Level را Verify می‌کند.
 - CI روی SHA `de8c5c21f060b125d604daab8e804e8a3276d13c8c168882bf3b1977f2443c85`: Python CI 7/7، Unit 575 passed/18 skipped در هر Python، API 62، PostgreSQL 26، Redis 12، MQTT 23، TimescaleDB 15؛ Clean OS 4/4؛ Gitleaks موفق.
+
+## الحاقیه مدیریت مخزن و انتشار نسخه ۱٫۶ — ۲۳ دسامبر ۲۰۲۶
+
+- Python CI #51365700148 روی SHA `63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9`: ۷/۷ Job موفق؛ Clean OS #51365699973: ۴/۴ Runner موفق؛ Gitleaks #51365700051: موفق.
+- آخرین HEAD گزارش‌شده `e868980afbc5b27ae0ed3a29cc153df6c2fe00fd15d14db800ca71d7620c8416` شامل Workflow انتشار دستی و راهنمای اجرای آن است؛ نتایج CI روی همین HEAD هنگام ثبت گزارش هنوز در حال اجرا هستند.
+- Release Package v1.6 شامل ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و سه ZIP است؛ QA و Checksumها در Manifest فایل‌های انتشار موجودند.
+- GH-09 همچنان **BLOCKED** است تا مدیر مخزن اسکریپت Branch Protection را اجرا کند و API وضعیت `protected=true` و Required Checkهای مورد انتظار را تأیید کند.
+- REL-01 همچنان **BLOCKED** تا اجرای Workflow دستی، ایجاد Tag/Release رسمی v1.6 و تأیید Assetها.
+- داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant/HIL/Gateway، GPU/CUDA واقعی، مجوز دارایی‌های ثالث و سرویس‌های Production همچنان نیازمند شواهد و تصمیم بیرونی‌اند.
 
