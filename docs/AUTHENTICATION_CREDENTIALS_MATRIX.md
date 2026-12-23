@@ -142,7 +142,7 @@ tamper-evident remote log service, retention policy, or alert-routing system.
 
 | Item | Implemented behavior | Remaining owner/action |
 |---|---|---|
-| Device HMAC key | Validated file/environment reload with atomic in-process map replacement; protected OIDC admin route records intent/result | Secret manager/KMS/Vault/HSM integration; coordinate every worker/host or controlled rolling restart; verify fleet-wide revocation |
+| Device HMAC key | Validated file/environment reload with atomic in-process map replacement; protected OIDC admin route records intent/result; operator CLI can sequentially address a supplied worker list | Secret manager/KMS/Vault/HSM integration; maintain an authoritative worker inventory; verify every worker and fleet-wide revocation; no automatic service discovery or distributed rollback |
 | OIDC signing keys | API resolves public keys from configured JWKS | IdP owns signing-key lifecycle, token issuance, account lifecycle and revocation policy |
 | Prometheus token | Read from process environment and checked per HTTP request | Generate/rotate via secret store; restart/reload exporter under deployment control |
 | MQTT certificates | Bridge requires configured CA, client certificate and private key files | Operate CA, enrollment, issuance, expiry, revocation, ACLs and trust-bundle rotation |
