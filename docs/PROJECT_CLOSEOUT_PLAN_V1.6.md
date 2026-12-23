@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | GH-01 | Required checks برای main | Repo Admin | CI و نام Jobهای پایدار | API شاخه با protected=true و تمام Required Contextها | PENDING OWNER ACTION |
 | GH-02 | GitHub Release رسمی v1.6 | Repo Owner/Release Manager | Workflow دستی و تأیید انتشار | Tag v1.6، صفحه Release، تمام Assets و تأیید Hash پس از دانلود | PENDING OWNER ACTION |
-| GH-03 | Dependabot alerts/security updates و dependency review | Repo Admin | تنظیمات Security مخزن | وضعیت Enabled در GitHub Settings/API و یک چرخه هشدار/PR آزمایش‌شده | BLOCKED |
+| GH-03 | Dependabot alerts/security updates و dependency review | Repo Admin | تنظیمات Security مخزن و Workflowهای PR | `.github/dependabot.yml` با برنامه هفتگی؛ SBOM/CycloneDX و `pip-audit` در `supply-chain.yml`؛ Workflow مستقل `dependency-review.yml` با Action ثابت‌شده و آستانه Moderate؛ افزودن `dependency-review` به Required Checks script | PARTIAL / PENDING OWNER ACTION — اجرای نخست روی PR و فعال‌سازی Dependabot alerts/security updates در Settings هنوز لازم است |
 | LIC-01 | حقوق انتشار فونت، تصویر، نمودار، متن و داده ثالث | Rights Holder / Repo Owner | موجودی کامل دارایی‌ها و منابع | جدول License/Attribution برای هر دارایی و تأیید کتبی موارد ابهام‌دار | BLOCKED |
 | DATA-01 | دریافت Dataset واقعی دارای مجوز | Dataset Custodian | دسترسی ناشر/سازمان و قرارداد استفاده | فایل/نسخه، DOI یا منبع، مجوز، Hash، Dataset Card و ممیزی ساختاری | BLOCKED |
 | DATA-02 | Ground Truth مستقل و قابل ممیزی | Domain Expert + Evaluator | DATA-01 و پروتکل Labeling | دستورالعمل Labeling، دو بازبین/داوری اختلاف، inter-rater agreement و نسخه برچسب | BLOCKED |
@@ -41,8 +41,8 @@
 
 ## کارهایی که اکنون در مخزن آماده‌اند
 
-1. Python CI و Clean OS برای همه Push/PRهای main اجرا می‌شوند؛ آخرین اجرای تأییدشده روی SHA کد '63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9' به‌ترتیب ۷/۷ و ۴/۴ موفق بوده است.
-2. Gitleaks روی همان SHA موفق است.
+1. Python CI، Clean OS و Gitleaks روی HEAD فعلی `1dc0effe18e34cea81d4b804a4207c7e2bb24fb5eb2953b1e7e5409907cbeda7` اجرا شده و موفق‌اند: Python CI اجرا `51368980743` با ۷/۷ Job، Clean OS اجرا `51368980706` با ۴/۴ Runner و Gitleaks اجرا `51368980713`. لینک اجراها: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368980743)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368980706)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51368980713).
+2. Dependency Review اکنون برای Pull Requestهای مقصد `main` پیکربندی شده است؛ این Workflow تا زمان اجرای نخست روی یک PR، هنوز شواهد PASS اجرایی ندارد.
 3. Production API در Startup، Redis را به rediss:// دارای ACL username/password و PostgreSQL را به sslmode=verify-full محدود می‌کند.
 4. اسکریپت Branch Protection در 'scripts/configure_main_branch_protection.ps1' آماده است؛ اجرای آن نیازمند مجوز Administration است.
 5. اسکریپت محلی انتشار 'scripts/publish_release_v1_6.ps1' و Workflow دستی '.github/workflows/publish-release-v1.6.yml' آماده‌اند؛ هیچ‌کدام هنوز Release رسمی ایجاد نکرده‌اند.
