@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/releases/v1.6/files/source_assets/visuals/illustrated_iot_cover_16x9.png" alt="IoT Sensor Integrity and Trust Analytics" width="100%">
+<img src="docs/releases/v1.6/files/source_assets/visuals/illustrated_iot_cover_16x9.svg" alt="IoT Sensor Integrity and Trust Analytics" width="100%">
 
 # IoT Sensor Integrity & Trust Analytics
 
@@ -49,19 +49,19 @@
 نمای کلی معماری، اجزای اصلی و ارتباط میان آن‌ها را نشان می‌دهد:
 
 <p align="center">
-  <img src="docs/diagrams/system_architecture_overview.svg" alt="نمودار معماری جامع سامانه IoT Sensor Integrity" width="100%">
+  <img src="docs/diagrams/system_architecture_overview.svg" alt="System architecture overview" width="100%">
 </p>
 
 ### لایه‌های اعتماد و پردازش
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/trust_architecture_layers.png" alt="لایه‌های معماری اعتماد داده حسگر" width="88%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/trust_architecture_layers.svg" alt="Trust architecture layers" width="88%">
 </p>
 
 ### جریان پردازش مرجع
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/reference_pipeline.png" alt="خط لوله مرجع از تولید داده تا ارزیابی" width="100%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/reference_pipeline.svg" alt="Reference processing pipeline" width="100%">
 </p>
 
 جریان اصلی سامانه به این ترتیب است:
@@ -97,7 +97,7 @@
 ### خانواده‌های روش‌های تشخیص
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/model_family_map.png" alt="نقشه خانواده‌های روش‌های آماری، یادگیری ماشین، یادگیری عمیق و تصمیم ترکیبی" width="100%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/model_family_map.svg" alt="Detection model families" width="100%">
 </p>
 
 این نمودار دسته‌بندی روش‌ها را نشان می‌دهد؛ انتخاب مدل اجرایی به مسیر آزمایش، داده، وابستگی نصب‌شده و معیار ارزیابی بستگی دارد. پیچیدگی بیشتر لزوماً به معنی عملکرد بهتر نیست.
@@ -105,7 +105,7 @@
 ## شش خانواده حمله
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/six_attack_patterns.png" alt="نمای تصویری شش الگوی دستکاری داده حسگر" width="100%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/six_attack_patterns.svg" alt="Six sensor manipulation patterns" width="100%">
 </p>
 
 | نوع حمله | توضیح |
@@ -129,7 +129,7 @@
 ## طراحی آزمایش و ارزیابی
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_metric_map.png" alt="نقشه معیارهای ارزیابی در سطح نمونه، رخداد و عملیات" width="100%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_metric_map.svg" alt="Evaluation metrics across sample, event and operational levels" width="100%">
 </p>
 
 ارزیابی در سه سطح انجام می‌شود:
@@ -139,11 +139,11 @@
 - **Operational:** نرخ هشدار کاذب به ازای sensor-hour، زمان پردازش و شاخص‌های اجرایی.
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_split_design.png" alt="نمونه جداسازی داده برای ارزیابی زمانی، دستگاهی و رخدادی" width="100%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/evaluation_split_design.svg" alt="Temporal, device-based and event-based evaluation splits" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/event_level_matching.png" alt="نمونه تطبیق یک‌به‌یک رخداد واقعی و رخداد پیش‌بینی‌شده" width="92%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/event_level_matching.svg" alt="Event-level matching between ground-truth events and detected alerts" width="92%">
 </p>
 
 واحد جداسازی داده باید با ادعای تعمیم سازگار باشد؛ پنجره‌های هم‌پوشان یک رخداد یا داده وابسته به یک دستگاه نباید به‌صورت تصادفی میان آموزش و آزمون پخش شوند. مقادیر Ground Truth نیز فقط برای آموزش/ارزیابی مجازند و نباید به‌عنوان ویژگی ورودی Detector استفاده شوند.
@@ -164,7 +164,7 @@
 ## ذخیره‌سازی، پایش و رابط کاربری
 
 <p align="center">
-  <img src="docs/releases/v1.6/files/source_assets/visuals/iot_data_model_er.png" alt="مدل مفهومی داده و روابط موجودیت‌های سامانه" width="92%">
+  <img src="docs/releases/v1.6/files/source_assets/visuals/iot_data_model_er.svg" alt="IoT data model and entity relationships" width="92%">
 </p>
 
 - **SQLite:** گزینه سبک برای آزمایش و اجرای محلی.
