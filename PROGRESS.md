@@ -3007,3 +3007,27 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - [ ] بازبینی علمی و تأیید نهایی مدرس روی پوشش سرفصل، منابع، سطح دشواری و تناسب با آیین‌نامه رسمی مسابقه.
 
 **مرز پذیرش:** افزودن ۸۴ پرسش و Rubric، بانک ارزیابی را از نظر ساختاری گسترش می‌دهد؛ اما به‌تنهایی تکمیل همه خروجی‌های آموزشی یا تأیید مدرس را ثابت نمی‌کند. تست خودکار مستندات پس از Commit اجرا می‌شود و وضعیت CI تا دریافت نتیجه باز می‌ماند.
+
+## وضعیت یکپارچه تحویل مخزن — ۲۳ دسامبر ۲۰۲۶
+
+### موارد تأییدشده
+- Python CI Run `51334849827` روی SHA `798f6d2184510de7fc48f4bbb991a4493231415a29c52cc7db2fc06092f6ff67`: **۷/۷ Job موفق**.
+- Clean OS Run `51334849782` روی همان SHA: **۴/۴ Runner موفق**.
+- Gitleaks Run `51335631801` روی HEAD مستندات قبلی: موفق.
+- SBOM/Supply-chain Run `51334813120` روی SHA کد `ee5104374ffb24c9cf81bde06e25aa78507a8000cc56116f7fa54d4663aee906`: موفق.
+- بسته v1.6 در مخزن موجود است: ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و سه ZIP کنترل‌شده؛ Build/Validate موفق ثبت شده‌اند.
+
+### اصلاحات جدید
+- Python CI و Clean OS از Path Filter خارج شدند تا Required Checkها در PR مستنداتی نیز گزارش شوند.
+- یادداشت انتشار فارسی v1.6 و راهنمای GitHub Release/Branch Protection اضافه شده‌اند.
+- اسکریپت‌های PowerShell برای Branch Protection و انتشار رسمی Release با کنترل Hash/QA اضافه شده‌اند.
+- README، Acceptance و QA Report به بسته و شواهد جدید متصل شدند؛ تعداد صفحات اشتباه ۴۶۹ به ۵۰۰ اصلاح شد.
+
+### مواردی که هنوز Done نیستند
+- Branch Protection در GitHub هنوز فعال نشده و به مجوز Administration نیاز دارد؛ اسکریپت `scripts/configure_main_branch_protection.ps1` آماده است.
+- GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
+- تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
+- داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
+
+موفقیت CI پذیرش نرم‌افزار را نشان می‌دهد؛ نه مجوز انتشار، Release رسمی، Branch Protection، دقت روی داده واقعی یا آماده‌بودن Production را.
+
