@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0007_trust_calibration_monitoring"
+revision = "0007_trust_cal_drift"
 down_revision = "0006_model_artifact_digest"
 branch_labels = None
 depends_on = None
