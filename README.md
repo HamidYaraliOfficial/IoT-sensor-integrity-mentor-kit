@@ -279,6 +279,13 @@ streamlit run dashboard/app.py
 
 ## بسته آموزشی و منابع دانشجویان
 
+**بستهٔ تحویل نسخهٔ ۱٫۶ آماده دریافت است:** ۵۹ PDF در ۵۰۰ صفحه، ۳۸ فایل Word، ۲۱ فایل PowerPoint و سه آرشیو کنترل‌شده برای مجموعه کامل، منتور و شرکت‌کننده. گزارش QA، Manifest و SHA-256 نیز همراه بسته ثبت شده‌اند. وضعیت رسمی GitHub Release و راه فعال‌سازی حفاظت شاخه در [راهنمای انتشار و حفاظت شاخه](docs/GITHUB_RELEASE_AND_BRANCH_PROTECTION_FA.md) آمده است.
+
+- [یادداشت انتشار نسخه ۱٫۶](docs/releases/v1.6/RELEASE_NOTES_FA_v1.6.md)
+- [گزارش QA نسخه ۱٫۶](docs/releases/v1.6/files/QA_REPORT_FA_v1.6.json)
+- [Manifest فایل‌های انتشار](docs/releases/v1.6/files/RELEASE_MANIFEST_FA_v1.6.json)
+- [Checksum آرشیوها](docs/releases/v1.6/files/ROLE_PACKAGE_SHA256.txt)
+
 این مخزن علاوه بر کد، مجموعه آموزشی فارسی و راست‌به‌چپ را در اختیار دانشجو و مدرس قرار می‌دهد:
 
 | منبع | توضیح |
