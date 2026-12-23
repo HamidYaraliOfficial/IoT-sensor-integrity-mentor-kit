@@ -144,7 +144,7 @@
 | Pin کردن GitHub Actions | PASS | ۲۷ ارجاع Action در ۱۳ Workflow؛ همه با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ هیچ Tag متغیر باقی نمانده است |
 | دیتاست واقعی | Blocked تا بررسی مجوز | تأیید License، دسترسی، نسخه، برچسب‌ها و حق بازتوزیع |
 | Classifier عملیاتی نوع حمله/حسگر/زمان | Partial | جداسازی Ground Truth و آزمون بدون Leakage |
-| Backup/Restore و Load Test عملیاتی | Partial / signed Trust archive implementation added; CI pending | PostgreSQL Backup/Verify/Restore قبلاً در CI موفق بود؛ آرشیو Trust اکنون Export/Verify/Restore افزایشی با SHA-256 Manifest، امضای اختیاری Ed25519، الزام Public Key مستقل برای Restore امضاشده، تست tamper/key-id/wrong-key و Integration PostgreSQL 16 → SQLite دارد | Backup encryption، Off-site، KMS/HSM private-key custody/rotation، PITR/WAL، RPO/RTO، retention approval، DR drill، HA/failover و Load/Scale عملیاتی باز است |
+| Backup/Restore و Load Test عملیاتی | Partial / signed Trust archive implementation added; CI pending | PostgreSQL Backup/Verify/Restore قبلاً در CI موفق بود؛ آرشیو Trust اکنون Export/Verify/Restore افزایشی با SHA-256 Manifest، امضای اختیاری Ed25519، الزام Public Key مستقل برای Restore امضاشده، تست tamper/key-id/wrong-key و Integration PostgreSQL 16 → SQLite، نمونهٔ systemd timer/service و تست shell برای اجرای ترتیبی Export/Verify و کنترل Permission/Symlink دارد | Backup encryption، Off-site، KMS/HSM private-key custody/rotation، PITR/WAL، RPO/RTO، retention approval، DR drill، HA/failover و Load/Scale عملیاتی باز است |
 | پذیرش سخت‌افزاری/HIL | Pending | Gateway و حسگر واقعی در محیط مجاز |
 | Branch protection و Required status checks | BLOCKED / اقدام مدیریتی GitHub | API در آخرین بررسی main را با protected=false گزارش کرد؛ فعال‌سازی نیازمند مجوز مدیریتی مخزن است |
 
