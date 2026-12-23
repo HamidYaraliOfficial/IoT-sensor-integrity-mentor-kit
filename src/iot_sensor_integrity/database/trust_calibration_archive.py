@@ -143,9 +143,12 @@ def _validate_archive_envelope(
 
 
 def _read_manifest(archive_dir: str | Path) -> tuple[Path, dict[str, Any]]:
-    root = Path(archive_dir).expanduser().resolve()
-    if not root.is_dir() or root.is_symlink():
-        raise FileNotFoundError("trust calibration archive directory does not exist or is unsafe")
+    supplied_root = Path(archive_dir).expanduser()
+    if supplied_root.is_symlink():
+        raise ValueError("trust calibration archive directory must not be a symbolic link")
+    root = supplied_root.resolve()
+    if not root.is_dir():
+        raise FileNotFoundError("trust calibration archive directory does not exist")
     entries = {item.name for item in root.iterdir()}
     if entries != {_MANIFEST_FILENAME, _DATA_FILENAME}:
         raise ValueError("archive directory must contain exactly manifest.json and trust_calibration_history.jsonl")
@@ -306,6 +309,8 @@ def export_trust_calibration_archive(
     target = Path(destination).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
     target = target.parent.resolve() / target.name
+    if not target.name or target.name in {".", ".."}:
+        raise ValueError("archive destination must name a new directory")
     if target.exists() or target.is_symlink():
         raise FileExistsError("archive destination already exists; export never overwrites an archive")
 
