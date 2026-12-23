@@ -92,3 +92,11 @@
 
 ساختار نسخه ۱٫۶، فایل‌های انتشار و گردش CI روی Commit کد `5f6d2f7c` شواهد موفق دارند؛ Commitهای بعدی این فاز مستنداتی‌اند و کد اجرایی را تغییر ندادند. شاخه‌های قدیمی بررسی شدند و موردی که نیازمند Merge ایمن باشد پیدا نشد. مخزن از نظر Python CI، اسکن Secret، SBOM، Benchmark و پذیرش محیط تمیز وضعیت موفق دارد. با این حال Branch Protection غیرفعال است و KMS/Vault، TLS/Rate Limiting عملیاتی، fan-out چند Worker، SIEM/WORM، پذیرش Desktop/HIL و داده میدانی کامل نشده‌اند؛ بنابراین **مخزن را Production-ready یا تمام الزامات پروژه را Done اعلام نمی‌کنیم**.
 
+## به‌روزرسانی ممیزی مخزن — ۲۳ دسامبر ۲۰۲۶
+
+- Python CI روی SHA `63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9` برابر ۷/۷ Job موفق؛ Clean OS برابر ۴/۴ Runner موفق؛ Gitleaks نیز موفق بوده است.
+- Python CI و Clean OS اکنون روی همه Push/PRهای main اجرا می‌شوند تا تغییرات مستنداتی هم Required Check قابل مشاهده داشته باشند.
+- `.github/workflows/publish-release-v1.6.yml` فعال است و با تأیید دستی `confirm_release=yes` بسته را کنترل و Release رسمی را ایجاد می‌کند؛ GitHub Releases list هنوز خالی است، پس Release ایجادشده محسوب نمی‌شود.
+- `scripts/configure_main_branch_protection.ps1` برای فعال‌سازی Required Checks و جلوگیری از Force Push/حذف شاخه آماده است؛ API هنوز `protected=false` را گزارش می‌کند و اجرای اسکریپت نیازمند Administration permission است.
+- بسته v1.6 در main شامل ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و سه ZIP با Checksum/QA است. این وضعیت، پذیرش داده میدانی، حقوق انتشار، HIL یا Production را اثبات نمی‌کند.
+
