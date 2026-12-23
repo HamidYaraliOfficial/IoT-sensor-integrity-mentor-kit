@@ -24,6 +24,9 @@ secrets/
 credentials/
 
 # Local data and generated artifacts
+backups/trust-calibration-*/
+backups/trust-history-*/
+trust-calibration-archive/
 data/generated/
 data/raw_private/
 reports/generated/
