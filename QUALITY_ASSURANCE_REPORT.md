@@ -495,3 +495,38 @@ SHA-256 تغییر فایل را نسبت به Registry Metadata کشف می‌�
 
 این پذیرش، اجرای نرم‌افزار، Verify هویت Policy، ذخیره تاریخچه، idempotency، Migration و حداقل دسترسی Runtime را تأیید می‌کند؛ اما اعتبار Ground Truth، صلاحیت برچسب‌گذار، Calibration صنعتی یا پایداری آستانه‌ها در دستگاه/فصل/Operating Mode واقعی را اثبات نمی‌کند. داده دارای مجوز، Cross-Device/Cross-Time/Plant holdout، Confidence Interval، اعتبارسنجی SLO هشدار و HIL/Production هنوز باز هستند. Alert فقط افت Calibration/Operating Metrics را نشان می‌دهد، نه حمله یا خرابی فیزیکی.
 
+## پذیرش Prometheus Exporter برای Trust Calibration Drift — ۲۳ دسامبر ۲۰۲۶
+
+### پیاده‌سازی
+
+- [x] جمع‌آوری متریک، آخرین Window ذخیره‌شده را با PostgresStore.trust_calibration_history(limit=1) می‌خواند؛ Exporter خودش Calibration یا Label ingestion انجام نمی‌دهد.
+- [x] آخرین status به‌صورت One-hot و با Label ثابت ok، alert یا insufficient_samples منتشر می‌شود.
+- [x] وجود Window، sample/trusted/untrusted counts، timestamp و age، Brier، Log-Loss، ECE/MCE، False-Accept Rate و Trusted Recall صادر می‌شوند.
+- [x] Metricهای محاسبه‌نشده در Window ناکافی با *_available=0 مشخص می‌شوند و مقدار عددی جعلی صفر به‌جای Metric واقعی تولید نمی‌شود.
+- [x] Alertها به دسته‌های ثابت و محدود نگاشت می‌شوند؛ متن Alert خام، Sensor ID، Feature Name، Model Name/Version، Policy SHA، Dataset/Label Fingerprint و Window ID به Prometheus Label تبدیل نمی‌شوند.
+- [x] در نبود Snapshot، latest_window_present=0 و تمام statusهای One-hot صفر صادر می‌شوند.
+- [x] ارتباط HTTP همان کنترل‌های موجود را حفظ می‌کند: Loopback پیش‌فرض، Bearer برای Bind غیرمحلی، TLS از طریق Reverse Proxy/شبکه خصوصی و Health 503 در صورت شکست آخرین Collection.
+
+### تست‌های افزوده
+
+- [x] Snapshot حالت Alert، Metricهای Calibration/Operating و Alert Category.
+- [x] نبود Labelهای پرکاردینالیتی/حساس در exposition.
+- [x] حالت insufficient_samples: status جداگانه، عدم صدور Metric جعلی و available=0.
+- [x] نبود کامل Window: present/status/alert count صفر.
+- [x] Collector، Fake Postgres/Redis و بسته‌شدن اتصال‌ها با قرارداد Trust history.
+
+### شواهد قطعی CI
+
+- SHA کد/تست: 6b740bcf889b398f17c272f0480e96482af0104940dde6f5de4613b060fae989.
+- Python CI #51256972140: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **۶۴۷ passed و ۱۸ skipped**.
+- API/OIDC: ۶۲؛ PostgreSQL: ۲۷؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
+- Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51256972133: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51256972139 روی همان SHA موفق.
+- SBOM #51256739802 روی SHA ad383db623b99c0e1ca005cb1f6d93e9540e624a337480a86d41d9d7949f5e54 موفق؛ Commitهای بعدی شامل تست امنیت Runtime و اسناد بوده‌اند و وابستگی Runtime جدیدی اضافه نشده است.
+
+### محدودیت
+
+Exporter فقط آخرین Snapshot Persisted را منتشر می‌کند؛ نه Scheduler است و نه ارزیاب Window. Alertmanager، ruleهای عملیاتی مصوب، OTel/SIEM، TLS termination و شبکه/Secret مدیریت‌شدهٔ Production همچنان باید در محیط مقصد پیکربندی شوند. Metricهای پیش‌فرض یا Synthetic برای تعیین SLO/threshold صنعتی کافی نیستند.
+
