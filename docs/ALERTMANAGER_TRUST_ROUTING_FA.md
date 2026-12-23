@@ -60,7 +60,7 @@ Host Secret Store
 
 - `group_wait=30s`، `group_interval=5m`، `repeat_interval=4h`.
 - `timeout=10s` و حداکثر ۲۰ Alert در هر Webhook request.
-- `send_resolved=true` وضعیت Resolved را نیز به Receiver می‌فرستد؛ اگر Receiver آن را پشتیبانی نمی‌کند، پس از آزمون مقصد می‌توان آن را خاموش کرد.
+- `send_resolved=false` در Template فعلی، اعلان Resolved را به Receiver نمی‌فرستد؛ اگر مقصد به پیام Resolve نیاز دارد، پس از تأیید قرارداد API و آزمون end-to-end می‌توان آن را به‌صورت آگاهانه فعال کرد.
 - Redirectها دنبال نمی‌شوند تا Endpoint نتواند درخواست را به مقصد دیگری هدایت کند.
 - هیچ `inhibit_rules` عمومی تعریف نشده است؛ به‌خصوص Alert کمبود نمونه یا False-Accept نباید با یک هشدار Drift کلی پنهان شود.
 
