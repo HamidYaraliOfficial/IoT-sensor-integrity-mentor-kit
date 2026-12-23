@@ -368,4 +368,29 @@ monitoring_id = store.store_trust_calibration_report(report)
 Migration افزایشی `0007_trust_cal_drift` جدول را به دیتابیس‌های Alembic-managed اضافه می‌کند. Runtime Role در PostgreSQL فقط SELECT/INSERT دارد و مجوز UPDATE/DELETE نمی‌گیرد. Dashboard Streamlit صفحهٔ مستقل «تاریخچه Calibration Trust» را برای مشاهده status، SHA، fingerprintها، Brier، Log-Loss، ECE، False-Accept و Recall نمایش می‌دهد.
 
 **محدودیت:** تا زمانی که دادهٔ واقعی دارای مجوز، پروتکل Ground Truth مستقل و Holdout زمانی/دستگاهی اجرا نشده، این قابلیت فقط اجرای نرم‌افزاری پایش را ثابت می‌کند. افزایش ECE/Brier یا هشدار Operating Point فقط افت نسبت به Label عملیاتی را نشان می‌دهد؛ نه اثبات حمله. Thresholdهای CI یا داده مصنوعی نباید به‌عنوان Threshold صنعتی استفاده شوند.
+### اجرای Window با CLI و CSV خروجی Prediction
+
+فرمان نصب‌شده `iot-integrity-trust-monitor` یک Window ارزیابی‌شده را از CSV پس از پیش‌بینی می‌خواند، هویت Policy را با Registry Verify می‌کند، گزارش را ذخیره می‌کند و در صورت درخواست روی Alert/Insufficient exit code غیرصفر می‌دهد.
+
+نمونه:
+```bash
+iot-integrity-trust-monitor \
+  --model-name sensor-trust \
+  --model-version 1.0.0 \
+  --model-registry-dir artifacts/model-registry \
+  --window-id site-a-window-2026-12-22-01 \
+  --evaluation-csv reports/site-a-window.csv \
+  --sqlite-path data/iot_integrity.sqlite3 \
+  --observed-at 2026-12-22T12:00:00+00:00 \
+  --fail-on-non-ok
+```
+
+برای PostgreSQL به‌جای `--sqlite-path` از `--postgres` و `IOT_POSTGRES_URL` با Runtime Role استفاده کنید؛ Migration `0007_trust_cal_drift` باید پیش‌تر توسط Migration Owner اجرا شده باشد.
+
+CSV باید دقیقاً این ستون‌ها را داشته باشد:
+`model_name, model_version, policy_sha256, dataset_fingerprint, label_policy_fingerprint, calibrated_trust_probability, label, message_authentic`.
+هر ردیف باید هویت یکسان با همان Policy ثبت‌شده داشته باشد. CLI SHA و دو Fingerprint را برای هر ردیف بررسی می‌کند؛ مقادیر متفاوت، Label غیر دودویی، احراز اصالت نامعتبر، Probability خارج از [0,1]، CSV با Header تکراری، فایل بزرگ‌تر از 64 MiB یا تعداد ردیف بیش از `--max-rows` رد می‌شوند. Authentication failure باید هم Label صفر و هم Probability صفر داشته باشد.
+
+`--fail-on-non-ok` پس از ذخیره گزارش، برای statusهای `alert` یا `insufficient_samples` کد خروج ۲ برمی‌گرداند. این کد به معنای شکست فرایند ذخیره نیست؛ وضعیت Window به‌صورت جداگانه در JSON خروجی گزارش می‌شود. بدون این گزینه، گزارش ذخیره می‌شود و کد خروج موفق خواهد بود مگر خطای اعتبارسنجی/ذخیره رخ دهد.
+
 
