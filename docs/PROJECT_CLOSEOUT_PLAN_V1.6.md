@@ -41,13 +41,13 @@
 
 ## کارهایی که اکنون در مخزن آماده‌اند
 
-1. روی SHA کد `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c`، Python CI #51414935583 با ۷/۷ Job، Clean OS #51414935684 با ۴/۴ Runner، Gitleaks #51414935501 و SBOM/`pip-audit` #51414935509 همگی موفق‌اند.
+1. روی SHA کد `6a8ec838784c53e0616a851f9d41ccf1a7ef2b6b83512b7c3c990d0fd49b0bd7`، Python CI #51417349645 با ۷/۷ Job (هر نسخه Python: ۷۰۰ passed و ۱۸ skipped)، Clean OS #51417349556 با ۴/۴ Runner، Gitleaks #51417349408 و SBOM/`pip-audit` #51417349554 موفق‌اند.
 2. Dependency Review فقط برای Pull Requestهای مقصد `main` فعال است. اجرای آزمایشی روی Push برای تشخیص وضعیت تنظیمات در Run `51371699445` با پیام صریح `Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled` شکست خورد؛ بنابراین Workflow به trigger استاندارد Pull Request محدود شد. تا فعال‌سازی Dependency Graph توسط Repo Admin و اجرای موفق روی PR، این کنترل PASS نیست.
 3. Production API در Startup، Redis را به rediss:// دارای ACL username/password و PostgreSQL را به sslmode=verify-full محدود می‌کند.
 4. اسکریپت Branch Protection در 'scripts/configure_main_branch_protection.ps1' آماده است؛ اجرای آن نیازمند مجوز Administration است.
 5. اسکریپت محلی انتشار 'scripts/publish_release_v1_6.ps1' و Workflow دستی '.github/workflows/publish-release-v1.6.yml' آماده‌اند؛ هیچ‌کدام هنوز Release رسمی ایجاد نکرده‌اند.
 6. بسته v1.6 در main شامل ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و سه ZIP با Manifest/Checksum است.
-7. فرمان تک‌حسگر `iot-integrity evaluate` اکنون با گزینه `--event-level` ارزیابی رخداد یک‌به‌یک را در کنار Point metrics انجام می‌دهد؛ زمان/شناسه رخداد کنترل می‌شود و Event F1، Detection Delay و False Alarms per Sensor-Hour در Report و Manifest ثبت می‌شوند. تست مثبت/منفی این قابلیت روی SHA `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c` در Python CI #51414935583 موفق است.
+7. فرمان تک‌حسگر `iot-integrity evaluate` هم Event-Level matching (`--event-level`) و هم کالیبراسیون مستقل (`--reference-csv`) را پشتیبانی می‌کند. کنترل شناسه رخداد، انتخاب حسگر Reference و ثبت SHA-256/size هر دو ورودی در Report/Manifest آزموده شده‌اند؛ Python CI #51417349645 روی SHA `6a8ec838784c53e0616a851f9d41ccf1a7ef2b6b83512b7c3c990d0fd49b0bd7` موفق است.
 
 ## ترتیب وابستگی
 
@@ -83,5 +83,5 @@ flowchart TD
 
 ## شواهد اجرای نهایی کد و بسته
 
-در SHA کد `05809ffe9f6d509b61437ba92b3a3ebb2e508b95ce266b4520dd8e42cc98554c`، Python CI برابر ۷/۷ Job، Clean OS برابر ۴/۴ Runner، Gitleaks و SBOM/`pip-audit` موفق شدند. تست‌های جدید CLI برای Point/Event-Level، کنترل شناسه رخداد، Manifest و Hash نیز در Python CI موفق‌اند. Synthetic Detector Benchmark #51414935538 و Robustness با تمام Validatorها موفق و Artifact #17698440504 آپلود شد. Commit بعدی `738c77aa28228db9eaa7b8a6f488d97d6534b57ff5192fdb8ee50e088455d394` فقط مستندات این نتایج را هماهنگ کرد؛ CI برای آن دوباره اجرا شده است. این شواهد کارهای داخل مخزن را می‌بندند؛ Branch Protection واقعی، انتشار GitHub Release، فعال‌سازی Dependency Graph، مجوزهای ثالث و پذیرش میدانی/Production همچنان نیازمند مالک و محیط واقعی‌اند.
+در SHA کد `6a8ec838784c53e0616a851f9d41ccf1a7ef2b6b83512b7c3c990d0fd49b0bd7`، Python CI #51417349645 برابر ۷/۷ Job موفق است؛ Unit Tests در Python 3.11 و 3.12 هرکدام ۷۰۰ passed و ۱۸ skipped دارند. Clean OS #51417349556 برابر ۴/۴ Runner، Gitleaks #51417349408، SBOM/`pip-audit` #51417349554 و Synthetic Detector Benchmark #51417349465 نیز موفق‌اند. Benchmark Validatorها را کامل گذراند و Artifact #17697508168 آپلود شد. قابلیت `--reference-csv` و Event-Level نیز در همین CI پذیرفته شدند. این شواهد کارهای داخل مخزن را می‌بندند؛ Branch Protection واقعی، انتشار GitHub Release، فعال‌سازی Dependency Graph، مجوزهای ثالث و پذیرش میدانی/Production همچنان نیازمند مالک و محیط واقعی‌اند.
 
