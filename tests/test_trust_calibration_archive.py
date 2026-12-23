@@ -16,7 +16,6 @@ from iot_sensor_integrity.database.trust_calibration_archive import (
 
 
 def _report(index: int) -> dict:
-    suffix = f"{index:064x}"
     return {
         "model_name": "sensor-trust",
         "model_version": "1.0.0",
