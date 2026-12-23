@@ -13,6 +13,7 @@ import os
 from datetime import datetime, timezone
 from uuid import uuid4
 from typing import Any, Protocol
+from urllib.parse import parse_qs, urlsplit
 
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
@@ -114,6 +115,30 @@ def _environment_settings() -> AuthSettings:
         ) from exc
 
 
+def _validate_production_redis_transport(redis_url: str) -> None:
+    """Require encrypted Redis transport before using shared security state."""
+    parsed = urlsplit(redis_url.strip())
+    if parsed.scheme != "rediss" or not parsed.hostname:
+        raise RuntimeError(
+            "Production IOT_REDIS_URL must use rediss:// with TLS enabled"
+        )
+
+
+def _validate_production_postgres_transport(postgres_url: str) -> None:
+    """Require full certificate and hostname verification for production PostgreSQL."""
+    parsed = urlsplit(postgres_url.strip())
+    ssl_modes = parse_qs(parsed.query).get("sslmode", [])
+    if (
+        parsed.scheme != "postgresql+psycopg"
+        or not parsed.hostname
+        or ssl_modes != ["verify-full"]
+    ):
+        raise RuntimeError(
+            "Production IOT_POSTGRES_URL must use postgresql+psycopg:// "
+            "with sslmode=verify-full"
+        )
+
+
 def _create_replay_guard() -> tuple[Any, Any | None]:
     """Create Redis replay storage, or a local in-memory guard outside production."""
     environment = os.getenv("IOT_ENV", "development").strip().lower()
@@ -125,6 +150,8 @@ def _create_replay_guard() -> tuple[Any, Any | None]:
                 "IOT_REDIS_URL is required in production; MemoryReplayGuard is unsafe"
             )
         return MemoryReplayGuard(), None
+    if production:
+        _validate_production_redis_transport(redis_url)
 
     try:
         import redis
@@ -184,6 +211,8 @@ def _create_store() -> MeasurementStore:
     production = environment in {"prod", "production"}
     postgres_url = os.getenv("IOT_POSTGRES_URL")
     if postgres_url:
+        if production:
+            _validate_production_postgres_transport(postgres_url)
         from iot_sensor_integrity.database import PostgresStore
 
         postgres_store = PostgresStore(postgres_url)
