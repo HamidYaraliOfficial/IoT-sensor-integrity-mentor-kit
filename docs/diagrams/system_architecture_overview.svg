@@ -29,13 +29,13 @@
       <path d="M1 1 L10 6 L1 11 Z" fill="#86a8c9"/>
     </marker>
     <style>
-      .title{font:700 38px 'Segoe UI',Arial,sans-serif;fill:#f4f8ff;letter-spacing:.3px}
-      .subtitle{font:400 18px 'Segoe UI',Arial,sans-serif;fill:#a8bed7}
-      .section{font:700 19px 'Segoe UI',Arial,sans-serif;fill:#f8fbff}
-      .node{font:600 19px 'Segoe UI',Arial,sans-serif;fill:#14263c}
-      .detail{font:400 15px 'Segoe UI',Arial,sans-serif;fill:#536a82}
-      .tag{font:700 13px 'Segoe UI',Arial,sans-serif;fill:#e9f2ff;letter-spacing:1.2px}
-      .small{font:500 14px 'Segoe UI',Arial,sans-serif;fill:#d7e5f4}
+      .title{font:700 38px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#f4f8ff;letter-spacing:.3px}
+      .subtitle{font:400 18px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#a8bed7}
+      .section{font:700 19px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#f8fbff}
+      .node{font:600 19px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#14263c}
+      .detail{font:400 15px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#536a82}
+      .tag{font:700 13px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#e9f2ff;letter-spacing:1.2px}
+      .small{font:500 14px 'DejaVu Sans',Arial,Helvetica,sans-serif;fill:#d7e5f4}
       .arrow{stroke:#86a8c9;stroke-width:3;fill:none;marker-end:url(#arrow)}
       .card{fill:#f7faff;stroke:#dbe7f3;stroke-width:1.5}
       .nodebox{fill:#ffffff;stroke:#d8e4f0;stroke-width:1.3}
