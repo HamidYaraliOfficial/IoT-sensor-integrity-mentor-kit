@@ -1,6 +1,6 @@
 [Unit]
 Description=Daily signed Trust Calibration archive export
-Documentation=file:/usr/share/doc/iot-sensor-integrity/TRUST_CALIBRATION_ARCHIVE_FA.md
+Documentation=https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/blob/main/docs/TRUST_CALIBRATION_ARCHIVE_FA.md
 
 [Timer]
 OnCalendar=*-*-* 02:15:00 UTC
