@@ -51,7 +51,7 @@
 - Secret از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شود؛ تعریف هم‌زمان هر دو منبع رد می‌شود.
 - در استقرار Production فایل Secret باید خارج از مخزن، فقط‌خواندنی و با مجوز دسترسی محدود به فرایند API mount شود.
 - Secret واقعی نباید در Git، Screenshot، PDF یا Log ثبت شود.
-- `DeviceKeyStore.reload_from_environment()` برای چرخش/ابطال فایل‌محور به‌صورت اتمیک پیاده‌سازی شده است. Endpoint `POST /api/v1/admin/device-keys/reload` نیز با OIDC، Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result افزوده شد؛ این Endpoint فقط پردازه دریافت‌کننده را Reload می‌کند و fan-out چند Worker/Host، watcher و اتصال KMS/Vault/HSM همچنان وجود ندارد.
+- `DeviceKeyStore.reload_from_environment()` برای چرخش/ابطال فایل‌محور به‌صورت اتمیک پیاده‌سازی شده است. Endpoint `POST /api/v1/admin/device-keys/reload` با OIDC، Role مدیریتی، Scope `device-keys:rotate` و Audit intent/result فقط پردازه دریافت‌کننده را Reload می‌کند. فرمان اپراتوری `iot-integrity-reload-device-keys` نیز URLهای مستقیم و صریح چند Worker را ترتیبی فراخوانی و پاسخ `this_api_process` هر پردازه را تأیید می‌کند؛ Service Discovery، watcher، rollback توزیع‌شده و اتصال KMS/Vault/HSM همچنان وجود ندارد.
 - در Production باید Key Lifecycle، Audit و Recovery Runbook تعریف شوند.
 
 ## ۴-A. ممیزی پایدار دسترسی انسانی رجیستری
