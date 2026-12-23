@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 import sys
 from datetime import datetime
@@ -109,7 +110,7 @@ def _read_evaluation_csv(
                 raise ValueError(
                     f"calibrated_trust_probability at CSV row {row_number} must be numeric"
                 ) from exc
-            if not 0.0 <= probability <= 1.0 or not __import__("math").isfinite(probability):
+            if not 0.0 <= probability <= 1.0 or not math.isfinite(probability):
                 raise ValueError(
                     f"calibrated_trust_probability at CSV row {row_number} must be finite and in [0, 1]"
                 )
