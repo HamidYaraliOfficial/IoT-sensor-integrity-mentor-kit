@@ -241,7 +241,7 @@ key_store.reload_from_environment()
 
 در API، مسیر `POST /api/v1/admin/device-keys/reload` همین متد را پس از اعتبارسنجی Bearer Access Token خارجی OIDC اجرا می‌کند. Roleهای مجاز از `IOT_OIDC_KEY_ROTATION_ROLES` و به‌صورت پیش‌فرض `administrator` هستند؛ Scope دقیق `device-keys:rotate` نیز اجباری است. نبود Bearer یا Token نامعتبر 401، Role/Scope ناکافی 403 و نبود OIDC یا خرابی Audit Store 503 می‌دهد.
 
-قبل از اجرای Reload رویداد `device_key_reload_requested` و پس از آن رویداد موفقیت یا شکست در `system_logs` با `event_type=security.credential_management` ثبت می‌شود. در صورت نامعتبر بودن فایل جدید، Mapping فعال قبلی حفظ و خطا به‌صورت عمومی گزارش می‌شود. پاسخ موفق با `scope=this_api_process` صریحاً فقط همان پردازه را تأیید می‌کند؛ این Endpoint به Workerهای دیگر یا Hostهای دیگر fan-out نمی‌کند. برای چند Worker باید Endpoint داخلی تک‌تک آن‌ها را اجرا کرد یا از Restart چرخشی استفاده کرد. این مسیر watcher خودکار، KMS/Vault یا ابطال مرکزی چندمیزبانه نیست.
+قبل از اجرای Reload رویداد `device_key_reload_requested` و پس از آن رویداد موفقیت یا شکست در `system_logs` با `event_type=security.credential_management` ثبت می‌شود. در صورت نامعتبر بودن فایل جدید، Mapping فعال قبلی حفظ و خطا به‌صورت عمومی گزارش می‌شود. پاسخ موفق با `scope=this_api_process` فقط همان پردازه را تأیید می‌کند؛ خود Endpoint fan-out ندارد. برای اجرای ترتیبی روی چند پردازه، فرمان اپراتوری `iot-integrity-reload-device-keys` URL مستقیم هر Worker را از فهرست صریح می‌گیرد و پاسخ جداگانه آن را بررسی می‌کند. این CLI Service Discovery، watcher خودکار، rollback توزیع‌شده، KMS/Vault یا ابطال مرکزی چندمیزبانه نیست.
 
 ## ۶. زمان و سیاست ضدبازپخش
 
