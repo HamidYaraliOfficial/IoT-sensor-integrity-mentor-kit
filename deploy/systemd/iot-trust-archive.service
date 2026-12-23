@@ -1,0 +1,28 @@
+[Unit]
+Description=Export and verify signed IoT Trust Calibration history
+Documentation=man:iot-integrity-trust-archive(1)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/iot-integrity/trust-archive.env
+
+[Service]
+Type=oneshot
+User=iot-integrity
+Group=iot-integrity
+EnvironmentFile=/etc/iot-integrity/trust-archive.env
+StateDirectory=iot-integrity
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/iot-integrity
+ExecStart=/usr/bin/bash /usr/local/libexec/archive_trust_calibration.sh
+TimeoutStartSec=45min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/etc/iot-integrity/keys
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
