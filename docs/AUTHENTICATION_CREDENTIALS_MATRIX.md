@@ -171,7 +171,7 @@ production load/latency testing.
 | Persian code walkthrough and security guides | `docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md`; `docs/SECURITY_AUTHENTICATION_FA.md`; `docs/OIDC_RBAC_FA.md` |
 | MQTT/Prometheus operations | `docs/MQTT_BRIDGE_FA.md`; `docs/DISTRIBUTED_ONLINE_WORKER_FA.md` |
 | Unified request sequence | `docs/diagrams/authentication_flow.mmd` |
-| Safe environment-variable placeholders for OIDC, MQTT Bridge, and Prometheus | `.env.example` |
+| Safe environment-variable placeholders for OIDC, MQTT Bridge, Prometheus, and the multi-worker reload CLI | `.env.example` |
 
 Focused local checks:
 
