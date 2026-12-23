@@ -2634,77 +2634,6 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 ---
 
-## فاز نهایی Trust Calibration Drift Monitoring، CLI و تاریخچهٔ Persisted — ۲۳ دسامبر ۲۰۲۶
-
-### تحویل و ادغام
-
-- [x] `TrustCalibrationDriftMonitor.from_registry` Policy نسخه‌دار را Verify می‌کند و SHA/Version و دو Fingerprint را در هر گزارش حفظ می‌کند.
-- [x] Prediction آنلاین بدون Label باقی می‌ماند؛ Label مستقل فقط در ارزیابی پس از Inference مصرف می‌شود.
-- [x] Brier، Log Loss، ECE/MCE، False-Accept Rate و Trusted Recall در هر Window با Holdout baseline همان نسخه مقایسه می‌شوند.
-- [x] وضعیت‌های `ok`، `alert` و `insufficient_samples` پیاده‌سازی شده‌اند؛ Window ناکافی هرگز Healthy ثبت نمی‌شود.
-- [x] جدول جداگانه `trust_calibration_monitoring_snapshots` در SQLite و PostgreSQL ایجاد شده؛ SHA Policy، Dataset Fingerprint و Label Policy Fingerprint، Window ID، شمار نمونه‌ها، baseline، metrics/deltas/status/alerts ذخیره می‌شوند.
-- [x] Retry همان Window با محتوای یکسان idempotent است؛ محتوای متفاوت با همان Model/Version/Window ID رد می‌شود.
-- [x] Migration افزایشی `0007_trust_cal_drift` به زنجیره پس از 0006 اضافه و Upgrade/Downgrade/Re-upgrade SQLite/PostgreSQL آزموده شد.
-- [x] Runtime Role در PostgreSQL برای تاریخچه Calibration فقط SELECT/INSERT دارد و مجوز UPDATE/DELETE نمی‌گیرد.
-- [x] Streamlit صفحهٔ مستقل «تاریخچه Calibration Trust» را از Snapshotهای PSI/Latency جدا و فقط‌خواندنی نمایش می‌دهد.
-- [x] CLI نصب‌شدهٔ `iot-integrity-trust-monitor` CSV خروجی Prediction را با هویت دقیق Policy ثبت‌شده تطبیق می‌دهد، Label و Hard Veto را اعتبارسنجی می‌کند و Window را در SQLite/PostgreSQL ذخیره می‌کند.
-- [x] سقف اندازه CSV برابر 64 MiB و سقف پیش‌فرض ردیف 100,000 است؛ سقف ردیف قابل تنظیم است.
-- [x] `--fail-on-non-ok` بعد از ذخیره هشدار/Window ناکافی Exit Code 2 می‌دهد؛ شکست اعتبارسنجی/ذخیره Exit Code 1؛ DSN و Credential در پیام خطا افشا نمی‌شود.
-- [x] README، راهنمای Trust، Monitoring، Database Schema، ماتریس پوشش، Acceptance و QA به‌روز شدند.
-
-### تست‌های افزوده‌شده
-
-- [x] تست‌های monitor برای Window سالم، افت Calibration و Operating، insufficient samples، ورودی نامعتبر، Hard Veto و timezone.
-- [x] SQLite persistence/history/count، idempotency، duplicate content conflict، malformed hash و inconsistent sample counts.
-- [x] PostgreSQL persistence/history/count و جلوگیری از تغییر گزارش با Window ID تکراری.
-- [x] Migration lifecycle SQLite/PostgreSQL و بررسی Runtime permissions.
-- [x] Dashboard read-only برای Windowهای سالم/هشدار/ناکافی و فیلتر Policy.
-- [x] CLI برای Window سالم، هشدار و Exit Code 2 بعد از Persist، Window ناکافی، هویت ناسازگار Policy، Policy دستکاری‌شده، Header تکراری و row overflow.
-- [x] رفع Assertion وابسته به ترتیب ردیف Dashboard؛ آزمون بر اساس Window ID انجام می‌شود.
-- [x] رفع Lint یک import بدون استفاده در تست CLI.
-
-### Commitهای مهم این فاز
-
-- `e302...` و `4...` — پیاده‌سازی Drift Monitor، report normalization، schema SQLite/PostgreSQL، migration 0007 و Store methods. (شناسه‌های کامل در تاریخچه GitHub ثبت شده‌اند.)
-- `94ce3611` — اصلاح تست ترتیب Dashboard بر اساس Window ID.
-- `adb52c48`, `6d6a8a57`, `66fd47e0`, `3fee07cb` — مستندات Database، Model Monitoring، Trust Calibration و README.
-- `8c47a7f4`, `90d3d33f` — به‌روزرسانی ماتریس الزام‌ها و GH-23.
-- `8141dc10`, `67141109`, `dffb15ab`, `0cc998d8` — CLI Window و Entry Point نصب‌شده.
-- `dbb1a7a9` — تست‌های CLI.
-- `e63bbe56`, `e1ac5324`, `ec67b9bf` — راهنما و README CLI.
-- `d92147cb` — رفع import بدون استفاده در تست CLI و آخرین SHA پذیرفته‌شده.
-
-### شواهد قطعی CI
-
-- SHA کد/تست: `d92147cb6ff71c7738345aa244a90d851ec104dc199a5bf977543ba70d4102d4`.
-- Python CI #51255364976: **۷/۷ Job موفق**.
-- Python 3.11 و 3.12: هرکدام **644 passed و 18 skipped**.
-- API/OIDC **62**، PostgreSQL **27**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
-- Dataset/PIADE Gateها **79** و **24**؛ Coverage **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا و Ruff موفق.
-- Clean OS #51255364809: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
-- Gitleaks #51255364865 روی همان SHA موفق.
-- SBOM #51254967573 روی SHA `0cc998d87a432d71db42fd1193dc78b3761f2f148bac35a5cc953ab8c36902e9` موفق؛ Commitهای بعدی Dependency Runtime جدیدی اضافه نکردند.
-
-### موارد باز پس از تکمیل نرم‌افزار این فاز
-
-- [ ] اجرای دادهٔ واقعی حسگر دارای مجوز و تأیید DOI/License/Terms و mapping معنایی.
-- [ ] Ground Truth مستقل از Featureها و Cross-Device/Cross-Time/Plant Holdout.
-- [ ] Confidence Interval، effect size، stability و تعیین threshold عملیاتی با متخصص فرایند.
-- [ ] Scheduler چندمیزبانه، Alert routing مرکزی، OpenTelemetry/SIEM و Retention/DR.
-- [ ] Policy signing/attestation با کلید مستقل، KMS/Vault/HSM و Trust Root؛ SHA محلی به‌تنهایی در برابر مدیر میزبان متخاصم امضا نیست.
-- [ ] Approval، promotion/rollback و RBAC چندکاربره برای انتشار Policy.
-- [ ] HIL، Gateway واقعی و پذیرش Production.
-
-**مرز:** CI، صحت پیاده‌سازی، عدم نشت Label به Prediction، Integrity/Provenance داخلی Policy، ذخیره تاریخچه و عملکرد CLI را اثبات می‌کند؛ Calibration میدانی و صحت فیزیکی حسگر را اثبات نمی‌کند.
-
----
-
-### نقطهٔ ادامه بعدی پروژه
-
-گام نرم‌افزاری بعدی **Export متریک‌های Trust Calibration Drift به Prometheus و سیاست Alert Routing** است؛ متریک‌ها باید فقط از Snapshotهای ذخیره‌شده خوانده شوند، Labelهای خام یا شناسه‌های پرکاردینالیتی را به Prometheus Label تبدیل نکنند، و میان وضعیت `insufficient_samples` و `alert` تمایز بگذارند. این مسیر جایگزین دریافت Ground Truth واقعی یا راه‌اندازی Alertmanager/SIEM سازمانی نیست.
-
----
-
 ## فاز Trust Calibration Drift Monitoring، CLI پس از Inference، تاریخچه Append-only و Dashboard — ۲۳ دسامبر ۲۰۲۶
 
 ### پیاده‌سازی انجام‌شده
@@ -2766,7 +2695,7 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 ### نقطهٔ ادامه بعدی پروژه
 
-گام نرم‌افزاری بعدی **Centralized Trust Alert Routing و سیاست عملیاتی Window Lifecycle** است: Alertهای Trust Drift باید از رکورد Append-only به Outbox قابل‌تکرار و idempotent منتقل شوند؛ مقصدها (Webhook/SIEM/Notification) باید با ACL و Secret reference، Retry/Backoff، Deduplication، DLQ و Audit مدیریت شوند. هم‌زمان باید Retention/Partition و Export/Backup برای تاریخچه Calibration تعریف و تست شود. این مسیر نباید به‌صورت پیش‌فرض اقدام خودکار روی Policy یا خاموش‌کردن حسگر انجام دهد؛ تصمیم عملیاتی نیازمند Approval انسانی و داده واقعی است.
+گام نرم‌افزاری بعدی **Prometheus Alert/Recording Rule templates و اعتبارسنجی promtool** است: Ruleهای مستقل برای نبود Snapshot، Window ناکافی، Brier/Log-Loss/ECE degradation، False-Accept increase و Trusted-Recall drop بساز؛ labelها باید ثابت و کم‌کاردینالیتی باشند و هیچ Policy/Window/Sensor ID در label قرار نگیرد. Ruleها تا زمان تصویب SLO فقط Template هستند و نباید Production threshold تلقی شوند. اتصال Alertmanager، Notification، OTel/SIEM و تأیید انسانی در گام بعد باقی می‌ماند.
 
 ---
 
