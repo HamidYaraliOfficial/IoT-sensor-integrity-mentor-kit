@@ -75,6 +75,7 @@ def _collect_online_metrics() -> dict[str, Any]:
             "redis_dead_letter_entries": queue_status["dead_letter_entries"],
             "redis_stream_capacity": queue_status["max_stream_length"],
             "model_monitoring_reports": store.latest_monitoring_reports(limit=100),
+            "trust_calibration_reports": store.trust_calibration_history(limit=1),
         }
     finally:
         if client is not None:
@@ -279,6 +280,134 @@ def render_prometheus_metrics(
                         value,
                         model_labels,
                     )
+
+    trust_reports = snapshot.get("trust_calibration_reports", [])
+    trust_statuses = ("ok", "alert", "insufficient_samples")
+    trust_categories = (
+        "calibration:brier_degradation",
+        "calibration:log_loss_degradation",
+        "calibration:expected_calibration_error",
+        "decision:false_accept_rate",
+        "decision:trusted_recall_drop",
+        "insufficient_samples_or_class_support",
+    )
+    if trust_reports:
+        report = trust_reports[0]
+        if isinstance(report, dict) and report.get("status") in trust_statuses:
+            status = str(report["status"])
+            gauge(
+                "iot_trust_calibration_latest_window_present",
+                "Whether a persisted Trust Calibration evaluation window is available.",
+                1,
+            )
+            for selected_status in trust_statuses:
+                gauge(
+                    "iot_trust_calibration_latest_window_status",
+                    "One-hot status of the latest persisted Trust Calibration evaluation window.",
+                    1 if selected_status == status else 0,
+                    f'status="{selected_status}"',
+                )
+            gauge(
+                "iot_trust_calibration_latest_sample_count",
+                "Sample count in the latest persisted Trust Calibration evaluation window.",
+                report.get("sample_count", 0),
+            )
+            gauge(
+                "iot_trust_calibration_latest_trusted_label_count",
+                "Trusted label count in the latest persisted Trust Calibration evaluation window.",
+                report.get("trusted_label_count", 0),
+            )
+            gauge(
+                "iot_trust_calibration_latest_untrusted_label_count",
+                "Untrusted label count in the latest persisted Trust Calibration evaluation window.",
+                report.get("untrusted_label_count", 0),
+            )
+            observed_at = datetime.fromisoformat(
+                str(report["observed_at"]).replace("Z", "+00:00")
+            )
+            gauge(
+                "iot_trust_calibration_latest_window_timestamp_seconds",
+                "Unix timestamp of the latest persisted Trust Calibration evaluation window.",
+                observed_at.timestamp(),
+            )
+            gauge(
+                "iot_trust_calibration_latest_window_age_seconds",
+                "Age of the latest persisted Trust Calibration evaluation window.",
+                max(0.0, time.time() - observed_at.timestamp()),
+            )
+
+            window_metrics = report.get("window_metrics", {})
+            metric_names = (
+                "brier_score",
+                "log_loss",
+                "expected_calibration_error",
+                "maximum_calibration_error",
+                "false_accept_rate",
+                "trusted_recall",
+            )
+            if not isinstance(window_metrics, dict):
+                window_metrics = {}
+            for metric_name in metric_names:
+                raw_value = window_metrics.get(metric_name)
+                available = (
+                    isinstance(raw_value, (int, float))
+                    and not isinstance(raw_value, bool)
+                    and float(raw_value) == float(raw_value)
+                    and abs(float(raw_value)) != float("inf")
+                )
+                gauge(
+                    f"iot_trust_calibration_latest_{metric_name}_available",
+                    f"Whether {metric_name} is available in the latest Trust Calibration window.",
+                    1 if available else 0,
+                )
+                if available:
+                    gauge(
+                        f"iot_trust_calibration_latest_{metric_name}",
+                        f"{metric_name} in the latest persisted Trust Calibration window.",
+                        float(raw_value),
+                    )
+
+            alerts = report.get("alerts", [])
+            if not isinstance(alerts, (list, tuple)):
+                alerts = []
+            gauge(
+                "iot_trust_calibration_latest_alert_count",
+                "Number of alerts in the latest persisted Trust Calibration evaluation window.",
+                len(alerts),
+            )
+            active_alerts = {str(item) for item in alerts}
+            for category in trust_categories:
+                gauge(
+                    "iot_trust_calibration_latest_alerts",
+                    "Latest Trust Calibration alerts by fixed, bounded alert category.",
+                    1 if category in active_alerts else 0,
+                    f'category="{category.replace(":", "_")}"',
+                )
+    else:
+        gauge(
+            "iot_trust_calibration_latest_window_present",
+            "Whether a persisted Trust Calibration evaluation window is available.",
+            0,
+        )
+        for selected_status in trust_statuses:
+            gauge(
+                "iot_trust_calibration_latest_window_status",
+                "One-hot status of the latest persisted Trust Calibration evaluation window.",
+                0,
+                f'status="{selected_status}"',
+            )
+        gauge(
+            "iot_trust_calibration_latest_alert_count",
+            "Number of alerts in the latest persisted Trust Calibration evaluation window.",
+            0,
+        )
+        for category in trust_categories:
+            gauge(
+                "iot_trust_calibration_latest_alerts",
+                "Latest Trust Calibration alerts by fixed, bounded alert category.",
+                0,
+                f'category="{category.replace(":", "_")}"',
+            )
 
     gauge(
         "iot_model_monitor_versions_exported",
