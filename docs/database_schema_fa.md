@@ -308,21 +308,21 @@ pip install -e ".[archive-signing]"
 Export امضاشده با کلید خصوصی Ed25519 خارج از مخزن و Bundle انجام می‌شود:
 
 ```bash
-iot-integrity-trust-archive export --postgres \\
-  --archive-dir backups/trust-history-signed-001 \\
-  --signing-private-key /secure/keys/trust-archive-private.pem \\
+iot-integrity-trust-archive export --postgres \
+  --archive-dir backups/trust-history-signed-001 \
+  --signing-private-key /secure/keys/trust-archive-private.pem \
   --signing-key-id trust-backup-2026
 ```
 
 Verify و Restore آرشیو امضاشده باید Public Key مستقل و Key ID مورد انتظار را دریافت کنند؛ برای جلوگیری از Downgrade، `--require-signature` را فعال کنید:
 
 ```bash
-iot-integrity-trust-archive verify --archive-dir backups/trust-history-signed-001 \\
-  --verification-public-key /secure/keys/trust-archive-public.pem \\
+iot-integrity-trust-archive verify --archive-dir backups/trust-history-signed-001 \
+  --verification-public-key /secure/keys/trust-archive-public.pem \
   --trusted-key-id trust-backup-2026 --require-signature
 
-iot-integrity-trust-archive restore --archive-dir backups/trust-history-signed-001 --postgres \\
-  --verification-public-key /secure/keys/trust-archive-public.pem \\
+iot-integrity-trust-archive restore --archive-dir backups/trust-history-signed-001 --postgres \
+  --verification-public-key /secure/keys/trust-archive-public.pem \
   --trusted-key-id trust-backup-2026 --require-signature
 ```
 
