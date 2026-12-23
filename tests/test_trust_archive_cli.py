@@ -5,6 +5,8 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
+import pytest
+
 from iot_sensor_integrity.database import SQLiteStore
 from iot_sensor_integrity.database.trust_archive_cli import main
 
