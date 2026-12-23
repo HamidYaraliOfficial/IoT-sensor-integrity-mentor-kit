@@ -101,6 +101,25 @@ sequenceDiagram
         end
     end
 
+    rect rgb(255, 248, 235)
+        Note over U,KCLI: Multi-process key rotation is orchestrated by an operator-side CLI, not by the API endpoint
+        U->>KCLI: Run iot-integrity-reload-device-keys with explicit worker URL inventory
+        KCLI->>KCLI: Validate JSON list, exact path, HTTPS policy, and unique direct destinations
+        Note over KCLI: Read OIDC Bearer token from environment/secret store; never from CLI args
+        loop Each explicitly listed worker (sequential)
+            KCLI->>API: POST /api/v1/admin/device-keys/reload + Bearer token
+            API->>OIDC: Verify issuer, audience, JWKS signature, expiry, roles and scope
+            OIDC-->>API: Verified principal
+            API->>API: Require administrator role + device-keys:rotate
+            API->>DB: Persist reload intent and result audit
+            API->>K: Reload and atomically replace this process key map
+            API-->>KCLI: HTTP outcome + status + scope=this_api_process + request_id
+            KCLI->>KCLI: Accept only exact process-scope success; never follow redirects
+        end
+        Note over KCLI: Exit 0 all listed workers confirmed; 1 partial/uncertain; 2 invalid local configuration
+        Note over KCLI,API: Explicit inventory only: no service discovery, load-balancer fan-out, or distributed rollback
+    end
+
     rect rgb(250, 240, 250)
         Note over P,E: Standalone monitoring exporter uses a dedicated service token, not OIDC or device HMAC
         P->>E: GET /metrics or /healthz + Authorization: Bearer token
@@ -117,5 +136,5 @@ sequenceDiagram
     Note over U,IdP: Login, passwords, MFA, token issuance/refresh/revocation belong to the external IdP.
     Note over API,H: Device HMAC is request-scoped and is not a JWT or Bearer token.
     Note over MB,B: Bridge mTLS identifies the Bridge client; device-publisher mTLS and Topic ACLs require separate Broker policy.
-    Note over API,K: Key reload affects only the receiving API process; there is no worker/host fan-out.
+    Note over API,K: The API reload route affects only its receiving process; the operator CLI calls explicit direct worker URLs but does not discover workers or roll back partial reloads.
     Note over API,DB: FastAPI TLS termination, KMS/Vault/HSM, central SIEM/WORM, Redis HA and production operations remain deployment work.
