@@ -90,8 +90,8 @@ mv -f /run/secrets/device-keys.json.next /run/secrets/device-keys.json
 1. برای دستگاه هدف، یک Secret تازه و `key_id` جدید بسازید.
 2. نسخه قدیمی را حذف نکنید؛ ابتدا هر دو نسخه را در فایل Secret قرار دهید.
 3. فایل جدید را اعتبارسنجی و اتمیک منتشر کنید.
-4. برای هر Worker/Host، از شبکه مدیریتی و با Access Token مجاز، مسیر `POST /api/v1/admin/device-keys/reload` را فراخوانی کنید؛ در استقراری که دسترسی مستقیم به Worker ممکن نیست، از Restart چرخشی orchestrator استفاده کنید.
-5. پاسخ باید `status=reloaded` و `scope=this_api_process` داشته باشد؛ این پاسخ فقط همان پردازه را تأیید می‌کند.
+4. در استقرار چندپردازه، پس از `--dry-run` از فرمان `iot-integrity-reload-device-keys` با فهرست مستقیم تمام Workerها استفاده کنید؛ اگر مقصد مستقیم در دسترس نیست، Restart چرخشی orchestrator را اجرا کنید.
+5. برای تک‌تک Workerها باید `status=reloaded` و `scope=this_api_process` همراه Request ID تأیید شود؛ گزارش موفق Load Balancer جای تأیید Workerها را نمی‌گیرد.
 6. با یک درخواست امضاشده آزمایشی، استفاده از Key ID جدید را بررسی کنید.
 
 نمونه فراخوانی در کد کنترل عملیاتیِ درون همان پردازه:
