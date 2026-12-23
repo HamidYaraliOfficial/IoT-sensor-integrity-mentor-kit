@@ -11,6 +11,14 @@
 - API شاخه `main` مقدار `protected=false` و Required Status Checks خاموش را نشان داد.
 - Python CI و Clean OS باید برای همه Push/PRهای main اجرا شوند؛ Path Filter نباید اجازه Skip شدن Required Checkها در PR مستنداتی را بدهد.
 
+## پیش‌نیاز Dependency Review و Dependabot
+
+Workflow فایل `.github/workflows/dependency-review.yml` با Action ثابت‌شده `actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294` برای Pull Requestهای مقصد `main` اجرا می‌شود و آسیب‌پذیری‌های Dependencyهای Runtime با شدت Moderate یا بالاتر را مسدود می‌کند. این کنترل به فعال‌بودن **Dependency Graph** در تنظیمات مخزن نیاز دارد.
+
+اجرای تشخیصی `51371699445` با پیام `Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled` شکست خورد؛ پس هنوز نمی‌توان این گیت را PASS دانست. مدیر مخزن باید در Settings بخش Security/Code security، قابلیت Dependency Graph را فعال کند؛ سپس Dependabot alerts و Dependabot security updates را نیز فعال کرده و یک Pull Request آزمایشی برای تأیید موفقیت Job با نام `dependency-review` باز کند.
+
+اسکریپت حفاظت شاخه اکنون `dependency-review` را نیز Required Check می‌کند. **تا قبل از فعال‌سازی Dependency Graph و اجرای موفق این Check، اسکریپت حفاظت شاخه را با `-Apply` اجرا نکنید**؛ در غیر این صورت PRها به‌درستی به علت Check ناموفق مسدود خواهند شد.
+
 ## ۱. فعال‌کردن Branch Protection
 
 فایل `scripts/configure_main_branch_protection.ps1` تنظیمات زیر را اعمال می‌کند:
@@ -18,6 +26,7 @@
 - Required status checks با Strict mode برای ماتریس Python و Integrationهای Redis/PostgreSQL/TimescaleDB/API/MQTT؛
 - چهار Runner Windows/Ubuntu × Python 3.11/3.12؛
 - اسکن کامل تاریخچه Gitleaks؛
+- گیت `dependency-review` برای Pull Requestها (پس از فعال‌سازی Dependency Graph)؛
 - الزام Pull Request بدون تحمیل حداقل یک Approval؛
 - بستن Force Push و حذف شاخه؛
 - فعال‌کردن Conversation Resolution و Enforce برای Adminها.
@@ -70,5 +79,5 @@ pwsh -File scripts/publish_release_v1_6.ps1
 
 منطق کنترل انتشار در `scripts/validate_v1_6_release.py` متمرکز شده است. این ابزار از کتابخانه استاندارد Python استفاده می‌کند و در Python CI، Workflow دستی انتشار و اسکریپت PowerShell محلی فراخوانی می‌شود. تست‌های منفی و مثبت در `tests/test_release_validator.py` قرار دارند.
 
-آخرین اجرای کامل: Python CI #51368275748 (۷/۷)، Clean OS #51368275907 (۴/۴) و Gitleaks #51368275703 (موفق)، روی SHA `a1d1bce1275a679bb7770243ca6e168efd46a76f9289186cd3d7ff9221423590`.
+آخرین اجرای تأییدشده کد و Workflow: Python CI #51371946920 (۷/۷ Job)، Clean OS #51371946825 (۴/۴ Runner) و Gitleaks #51371946827 (موفق)، روی SHA `e5975eefa7938b44906bf6fa8e1fac844dc7067cf42a0714946c22145e06ec82`. لینک‌ها: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946920)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946825)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51371946827). Commitهای مستنداتی بعدی محتوای اجرایی را تغییر نمی‌دهند.
 
