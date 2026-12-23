@@ -43,7 +43,7 @@
       <circle cx="583" cy="330" r="36" fill="#7564c8" opacity=".12"/>
       <circle cx="583" cy="330" r="25" fill="#7564c8"/>
       <text x="583" y="337" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="700">03</text>
-      <text x="583" y="397" text-anchor="middle" fill="#16344f" font-size="19" font-weight="700">Trust & Validation</text>
+      <text x="583" y="397" text-anchor="middle" fill="#16344f" font-size="19" font-weight="700">Trust &amp; Validation</text>
       <line x1="508" y1="418" x2="658" y2="418" stroke="#e5edf4"/>
       <text x="583" y="456" text-anchor="middle" fill="#4a6278" font-size="15">Source identity</text><text x="583" y="490" text-anchor="middle" fill="#4a6278" font-size="15">Message freshness</text><text x="583" y="524" text-anchor="middle" fill="#4a6278" font-size="15">Schema • units • ranges</text>
       <rect x="501" y="572" width="164" height="54" rx="10" fill="#7564c8" opacity=".10"/>
@@ -91,7 +91,7 @@
       <circle cx="1463" cy="330" r="36" fill="#356f9e" opacity=".12"/>
       <circle cx="1463" cy="330" r="25" fill="#356f9e"/>
       <text x="1463" y="337" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="700">07</text>
-      <text x="1463" y="397" text-anchor="middle" fill="#16344f" font-size="19" font-weight="700">Evidence & Audit</text>
+      <text x="1463" y="397" text-anchor="middle" fill="#16344f" font-size="19" font-weight="700">Evidence &amp; Audit</text>
       <line x1="1388" y1="418" x2="1538" y2="418" stroke="#e5edf4"/>
       <text x="1463" y="456" text-anchor="middle" fill="#4a6278" font-size="15">Alerts and decisions</text><text x="1463" y="490" text-anchor="middle" fill="#4a6278" font-size="15">Traceable evidence</text><text x="1463" y="524" text-anchor="middle" fill="#4a6278" font-size="15">Reports and audit records</text>
       <rect x="1381" y="572" width="164" height="54" rx="10" fill="#356f9e" opacity=".10"/>
