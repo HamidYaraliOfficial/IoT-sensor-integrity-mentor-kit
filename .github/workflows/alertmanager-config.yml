@@ -1,0 +1,55 @@
+name: Alertmanager configuration validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "alertmanager/**"
+      - "tests/test_alertmanager_config.py"
+      - ".github/workflows/alertmanager-config.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "alertmanager/**"
+      - "tests/test_alertmanager_config.py"
+      - ".github/workflows/alertmanager-config.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alertmanager-config-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  amtool:
+    name: amtool check-config (Alertmanager 0.35.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Create disposable URL-file secret for config validation
+        shell: bash
+        run: |
+          install -d -m 0700 "${RUNNER_TEMP}/alertmanager-secrets"
+          printf '%s' 'https://alert-receiver.invalid/webhook' \
+            > "${RUNNER_TEMP}/alertmanager-secrets/iot_trust_alert_webhook_url"
+          chmod 0400 "${RUNNER_TEMP}/alertmanager-secrets/iot_trust_alert_webhook_url"
+
+      - name: Validate Alertmanager configuration with pinned amtool
+        run: |
+          docker run --rm \
+            --volume "${GITHUB_WORKSPACE}/alertmanager:/etc/alertmanager:ro" \
+            --volume "${RUNNER_TEMP}/alertmanager-secrets:/run/secrets:ro" \
+            --entrypoint=/bin/amtool \
+            prom/alertmanager:v0.35.1 \
+            check-config /etc/alertmanager/alertmanager.yml.example \
+            --enable-feature=utf8-strict-mode
