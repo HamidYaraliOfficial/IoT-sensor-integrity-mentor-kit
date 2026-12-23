@@ -238,3 +238,26 @@ Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیا�
 
 **مرز پذیرش:** نرم‌افزار و مسیرهای CI فوق پیاده‌سازی/آزموده شده‌اند؛ CLI هماهنگ‌سازی Reload فقط URLهای صریح اپراتور را پوشش می‌دهد و کشف خودکار ناوگان یا rollback توزیع‌شده ندارد. این پذیرش به معنی تکمیل استقرار KMS/Vault/HSM، TLS termination عمومی، Redis HA/failover/ACL/TLS/persistence، IdP/MFA عملیاتی، Broker PKI و ACL واقعی، SIEM/WORM، Gateway/HIL یا Load Test محیط Production نیست.
 
+## ۱۱. پذیرش CLI هماهنگ‌سازی Reload و اصلاح رگرسیون آرشیو
+
+**کد و تست آزموده‌شده:** Commit `3a420e9dfcefefd423e026bdd42eb2de5e423504fbcd44d4b1d27bb83dd61643`؛ اجرای Python CI شماره `51271711231` با **۷ از ۷ Job موفق** پایان یافت.
+
+| مجموعه آزمون | نتیجه |
+|---|---:|
+| Unit suite، Python 3.11 | 677 passed، 18 skipped |
+| Unit suite، Python 3.12 | 677 passed، 18 skipped |
+| Authenticated API/OIDC integration | 62 passed |
+| PostgreSQL 16 integration | 27 passed |
+| Redis 7 replay/rate-limit/online stream integration | 12 passed |
+| TimescaleDB integration | 15 passed |
+| MQTT 5 Bridge و Broker آزمایشی mTLS/ACL | 23 passed |
+| Ruff در Jobهای مربوط | موفق |
+| Clean OS acceptance `51271711288` | 4 از 4 Runner موفق |
+| Gitleaks `51271711237` | موفق |
+
+۱۸ مورد Skip در دو Unit suite عمومی مربوط به Extraهای اختیاری نصب‌نشده در آن Job هستند؛ مسیرهای API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های خود اجرا شدند. در نتیجه، Skipها به‌عنوان تست موفق شمرده نشده‌اند. تست‌های `tests/test_key_reload.py` در Unit suite هر دو نسخه Python اجرا شده‌اند.
+
+در همین مسیر، ناسازگاری serialization زمان `observed_at` در آرشیو Trust Calibration به ISO-8601 اصلاح و تست‌های tampering/manifest با قرارداد واقعی schema هماهنگ شدند. این اصلاح مستقل از احراز هویت بود اما برای سبزشدن کامل CI لازم بود.
+
+**نتیجهٔ قابلیت جدید:** فرمان `iot-integrity-reload-device-keys` با URL مستقیم و صریح هر Worker، اجرای ترتیبی، تأیید scope پردازه، گزارش امن نتیجه و Exit Code غیرصفر برای شکست جزئی پیاده‌سازی و آزموده شده است. این ابزار به Service Discovery، KMS/Vault/HSM، rollback توزیع‌شده یا استقرار واقعی Workerها ادعایی ندارد.
+
