@@ -1,0 +1,88 @@
+<div dir="rtl" align="right">
+
+# آرشیو، Verify و Restore تاریخچهٔ Trust Calibration
+
+این مسیر برای جابه‌جایی/حفظ Snapshotهای append-only جدول `trust_calibration_monitoring_snapshots` طراحی شده است. ابزار فعلی فقط Export، Verify و Restore افزایشی دارد؛ **هیچ دستور حذف، Prune یا Retention deletion ارائه نمی‌کند**، چون مدت نگه‌داری و سیاست حفظ شواهد باید توسط مالک سامانه تصویب شود.
+
+## ساختار آرشیو
+
+هر Archive یک پوشه با دو فایل دارد:
+
+```text
+trust-calibration-archive/
+├── manifest.json
+└── trust_calibration_history.jsonl
+```
+
+هر خط JSONL یک رکورد را با این اطلاعات نگه می‌دارد:
+- `source_monitoring_id`: شناسهٔ رکورد در دیتابیس مبدأ، برای ممیزی و کنترل ترتیب.
+- `created_at`: زمان اصلی درج Snapshot؛ Restore آن را حفظ می‌کند.
+- `report`: گزارش کامل شامل Model/Version، Policy SHA-256، Dataset و Label Policy Fingerprints، Window ID، شمار نمونه‌ها، baseline، metrics/deltas/status و alerts.
+
+Manifest شامل نوع/نسخه Schema آرشیو، تاریخ ساخت، نام جدول مبدأ، شمار رکوردها، اولین/آخرین source ID، اندازه بایت و SHA-256 فایل JSONL است. JSON به‌صورت Canonical (کلیدهای مرتب، UTF-8 و بدون NaN/Infinity) نوشته می‌شود.
+
+## Export
+
+```bash
+iot-integrity-trust-archive export \
+  --sqlite-path data/iot_integrity.sqlite3 \
+  --archive-dir backups/trust-calibration-2026-12-23 \
+  --page-size 500
+```
+
+برای PostgreSQL به‌جای `--sqlite-path` از `--postgres` و `IOT_POSTGRES_URL` با Runtime Role استفاده کنید. Migration `0007_trust_cal_drift` باید پیش‌تر توسط Migration Owner اجرا شده باشد.
+
+Export:
+- ابتدا یک upper ID و row count ثابت ثبت می‌کند.
+- صفحات را با Keyset و ترتیب `monitoring_id ASC` می‌خواند؛ ورود Windowهای تازه بعد از watermark داخل Archive جاری نمی‌شود.
+- اگر Row در حین Export ناپدید شود یا تعداد خروجی با شمار اولیه برابر نباشد، ساخت Archive را Fail می‌کند.
+- ابتدا یک پوشهٔ موقت می‌سازد، SHA/Size را مجدداً بررسی می‌کند و سپس پوشه را با Rename اتمیک در مقصد منتشر می‌کند.
+- پوشهٔ موجود را overwrite نمی‌کند. برای Archive جدید، مسیر جدید انتخاب کنید.
+
+حداکثر Page Size برابر ۱۰۰۰، حداکثر اندازه فایل داده ۲ GiB، حداکثر اندازه هر رکورد ۲ MiB و حداکثر تعداد رکورد ۱۰ میلیون است.
+
+## Verify
+
+```bash
+iot-integrity-trust-archive verify \
+  --archive-dir backups/trust-calibration-2026-12-23
+```
+
+Verify فقط خواندنی است و موارد زیر را کنترل می‌کند:
+- پوشه دقیقاً شامل دو فایل شناخته‌شده باشد و Symlink نداشته باشد.
+- Manifest و Schema دقیقاً نسخهٔ پشتیبانی‌شده باشند.
+- SHA-256 و byte size با فایل JSONL برابر باشند.
+- تمام خطوط JSON معتبر، بدون کلید تکراری و فاقد عدد NaN/Infinity باشند.
+- source IDها مثبت و صعودی باشند؛ Model/Version/Window identity تکراری وجود نداشته باشد.
+- Timestampها timezone-aware و reportها با Schema فعلی Trust Calibration معتبر باشند.
+- count، اولین/آخرین ID و اندازه با Manifest تطبیق داشته باشند.
+
+SHA-256 صحت بایت‌ها را نسبت به Manifest بررسی می‌کند؛ **امضای دیجیتال یا اثبات منشأ مستقل نیست**. برای زنجیرهٔ اعتماد در برابر مدیر میزبان متخاصم به امضای Manifest با کلید مستقل/KMS/HSM نیاز است.
+
+## Restore افزایشی
+
+```bash
+iot-integrity-trust-archive restore \
+  --archive-dir backups/trust-calibration-2026-12-23 \
+  --sqlite-path data/restored.sqlite3
+```
+
+برای PostgreSQL از `--postgres` و `IOT_POSTGRES_URL` استفاده کنید. Restore:
+1. کل Archive را پیش از هر Write Verify می‌کند و یک کپی موقت با مجوز محدود می‌سازد.
+2. رکوردها را با هویت اصلی Policy/Window و `created_at` اصلی به Store می‌فرستد.
+3. اگر همان Model/Version/Window با محتوای یکسان وجود داشته باشد، Store آن را Idempotent می‌بیند و رکورد دوباره ساخته نمی‌شود.
+4. اگر همان کلید Window با محتوای متفاوت وجود داشته باشد، آن را overwrite نمی‌کند و با خطا متوقف می‌شود.
+
+در صورت قطع اتصال در میانهٔ Restore، ممکن است بخشی از رکوردها درج شده باشند؛ اجرای مجدد همان Archive امن و idempotent است. مقصد را پاک نکنید؛ ابتدا علت خطا را برطرف و Restore را مجدداً اجرا کنید. فایل آرشیو هرگز در جریان Restore تغییر نمی‌کند.
+
+## سیاست Retention
+
+در این نسخه فرمان حذف یا پاک‌سازی خودکار وجود ندارد. قبل از تعریف Retention باید موارد زیر توسط مالک سامانه تصویب شود:
+- مدت نگه‌داری و مبنای زمانی آن (created_at یا observed_at).
+- الزامات قانونی/قراردادی، incident hold و جلوگیری از حذف شواهد باز.
+- Backup cadence، محل Off-site، رمزنگاری، کلیدهای Restore، RPO/RTO و آزمون بازیابی.
+- تأیید انسانی، dry-run، گزارش رکوردهای کاندید و ثبت Audit برای هر عملیات حذف آتی.
+
+تا زمان تصویب این سیاست، تاریخچه Append-only باقی می‌ماند. Archive محلی یا Backup به‌تنهایی جایگزین Off-site/DR و کلید مستقل نیست.
+
+</div>
