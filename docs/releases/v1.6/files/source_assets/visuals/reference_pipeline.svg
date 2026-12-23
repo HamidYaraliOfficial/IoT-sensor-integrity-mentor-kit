@@ -9,9 +9,9 @@
 </defs>
 <rect width="1600" height="850" fill="url(#bg)"/>
 <rect x="0" y="0" width="1600" height="170" fill="url(#head)"/>
-<text x="800" y="75" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle">Reference Processing Pipeline</text>
-<text x="800" y="119" fill="#c6d9e8" font-family="Inter,Arial,sans-serif" font-size="19" text-anchor="middle">From raw IoT telemetry to explainable, auditable decisions</text>
-<g font-family="Inter,Arial,sans-serif">
+<text x="800" y="75" fill="#ffffff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="38" font-weight="700" text-anchor="middle">Reference Processing Pipeline</text>
+<text x="800" y="119" fill="#c6d9e8" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19" text-anchor="middle">From raw IoT telemetry to explainable, auditable decisions</text>
+<g font-family="DejaVu Sans,Arial,Helvetica,sans-serif">
   <path d="M263 448 H285 M483 448 H505 M703 448 H725 M923 448 H945 M1143 448 H1165 M1363 448 H1385" stroke="#6b89a5" stroke-width="4" fill="none" marker-end="url(#arrow)"/>
   <g filter="url(#shadow)">
       <rect x="43" y="245" width="200" height="405" rx="20" fill="#ffffff" stroke="#d7e3ed" stroke-width="1.5"/>
@@ -100,6 +100,6 @@
     </g>
 </g>
 <rect x="115" y="710" width="1370" height="75" rx="18" fill="#e1edf6" stroke="#cbdbe8"/>
-<text x="800" y="741" fill="#193a57" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">Traceability by design</text>
-<text x="800" y="768" fill="#4a657c" font-family="Inter,Arial,sans-serif" font-size="16" text-anchor="middle">Raw measurements, derived features, model outputs and detected events remain separately identifiable.</text>
+<text x="800" y="741" fill="#193a57" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19" font-weight="700" text-anchor="middle">Traceability by design</text>
+<text x="800" y="768" fill="#4a657c" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="16" text-anchor="middle">Raw measurements, derived features, model outputs and detected events remain separately identifiable.</text>
 </svg>
