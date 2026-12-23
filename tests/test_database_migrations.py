@@ -42,6 +42,7 @@ def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp
         assert "online_stream_states" not in inspect(engine).get_table_names()
         assert "online_stream_events" not in inspect(engine).get_table_names()
         assert "online_event_outbox" not in inspect(engine).get_table_names()
+        assert "trust_calibration_monitoring_snapshots" not in inspect(engine).get_table_names()
 
         command.upgrade(config, "head")
         indexes_after_reupgrade = {
@@ -52,6 +53,7 @@ def test_sqlite_incremental_audit_index_migration_supports_upgrade_downgrade(tmp
         assert "online_stream_states" in inspect(engine).get_table_names()
         assert "online_stream_events" in inspect(engine).get_table_names()
         assert "online_event_outbox" in inspect(engine).get_table_names()
+        assert "trust_calibration_monitoring_snapshots" in inspect(engine).get_table_names()
     finally:
         engine.dispose()
 
@@ -119,6 +121,7 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         }
         assert "model_artifact_sha256" in monitoring_columns
         assert "online_monitor_states" in tables
+        assert "trust_calibration_monitoring_snapshots" in tables
         assert "idx_system_logs_event_time" in {
             index["name"] for index in inspector.get_indexes("system_logs")
         }
@@ -137,9 +140,10 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
             ).scalar_one()
         assert preserved == "keep-me"
         assert legacy_digest is None
-        assert revision == "0006_model_artifact_digest"
+        assert revision == "0007_trust_calibration_monitoring"
 
         command.downgrade(config, "0005_online_event_outbox")
+        assert "trust_calibration_monitoring_snapshots" not in inspect(engine).get_table_names()
         assert "model_artifact_sha256" not in {
             column["name"] for column in inspect(engine).get_columns("model_monitoring_snapshots")
         }
@@ -147,5 +151,6 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
         assert "model_artifact_sha256" in {
             column["name"] for column in inspect(engine).get_columns("model_monitoring_snapshots")
         }
+        assert "trust_calibration_monitoring_snapshots" in inspect(engine).get_table_names()
     finally:
         engine.dispose()
