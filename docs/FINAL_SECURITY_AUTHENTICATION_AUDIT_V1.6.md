@@ -240,22 +240,24 @@ Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیا�
 
 ## ۱۱. پذیرش CLI هماهنگ‌سازی Reload و اصلاح رگرسیون آرشیو
 
-**کد و تست آزموده‌شده:** Commit `3a420e9dfcefefd423e026bdd42eb2de5e423504fbcd44d4b1d27bb83dd61643`؛ اجرای Python CI شماره `51271711231` با **۷ از ۷ Job موفق** پایان یافت.
+**کد و تست آزموده‌شده:** Commit `224de7deb294e6e3a47254c490ad708a0d4e2bd47d744dc86d7c91af648c0830`؛ اجرای Python CI شماره `51273073116` با **۷ از ۷ Job موفق** پایان یافت.
 
 | مجموعه آزمون | نتیجه |
 |---|---:|
-| Unit suite، Python 3.11 | 677 passed، 18 skipped |
-| Unit suite، Python 3.12 | 677 passed، 18 skipped |
+| Unit suite، Python 3.11 | 678 passed، 18 skipped |
+| Unit suite، Python 3.12 | 678 passed، 18 skipped |
 | Authenticated API/OIDC integration | 62 passed |
 | PostgreSQL 16 integration | 27 passed |
 | Redis 7 replay/rate-limit/online stream integration | 12 passed |
 | TimescaleDB integration | 15 passed |
 | MQTT 5 Bridge و Broker آزمایشی mTLS/ACL | 23 passed |
 | Ruff در Jobهای مربوط | موفق |
-| Clean OS acceptance `51271711288` | 4 از 4 Runner موفق |
-| Gitleaks `51271711237` | موفق |
+| Clean OS acceptance `51273312687` (کد Workflow: `21f902e`) | 4 از 4 Runner موفق؛ هر دو CLI در هر چهار محیط اجرا شدند |
+| Gitleaks `51273312683` (کد Workflow: `21f902e`) | موفق |
 
-۱۸ مورد Skip در دو Unit suite عمومی مربوط به Extraهای اختیاری نصب‌نشده در آن Job هستند؛ مسیرهای API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های خود اجرا شدند. در نتیجه، Skipها به‌عنوان تست موفق شمرده نشده‌اند. تست‌های `tests/test_key_reload.py` در Unit suite هر دو نسخه Python اجرا شده‌اند.
+۱۸ مورد Skip در دو Unit suite عمومی مربوط به Extraهای اختیاری نصب‌نشده در آن Job هستند؛ مسیرهای API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT در Jobهای مستقل با وابستگی‌ها و سرویس‌های خود اجرا شدند. در نتیجه، Skipها به‌عنوان تست موفق شمرده نشده‌اند. تست‌های `tests/test_key_reload.py` در هر دو نسخه Python اجرا شدند؛ از جمله تست HTTP واقعی که اثبات می‌کند کلاینت به پاسخ Redirect (302) دنبال نمی‌کند.
+
+پذیرش تمیز روی Windows و Ubuntu نیز نصب و اجرای `iot-integrity-reload-device-keys --help` را در هر چهار ترکیب سیستم‌عامل/Python تأیید کرد. Commit `21f902e` فقط Workflow پذیرش را توسعه داد؛ کد و تست‌های Python در SHA `224de7d` آزموده شدند.
 
 در همین مسیر، ناسازگاری serialization زمان `observed_at` در آرشیو Trust Calibration به ISO-8601 اصلاح و تست‌های tampering/manifest با قرارداد واقعی schema هماهنگ شدند. این اصلاح مستقل از احراز هویت بود اما برای سبزشدن کامل CI لازم بود.
 
