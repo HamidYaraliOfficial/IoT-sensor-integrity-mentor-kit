@@ -237,9 +237,9 @@ def main(argv: list[str] | None = None) -> int:
 
         monitoring_id = store.store_trust_calibration_report(report)
         result = {
-            "status": "stored",
+            "storage_status": "stored",
             "monitoring_id": monitoring_id,
-            **report.to_dict(),
+            "report": report.to_dict(),
         }
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
         return 2 if args.fail_on_non_ok and report.status != "ok" else 0
