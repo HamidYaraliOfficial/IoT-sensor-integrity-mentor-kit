@@ -405,3 +405,45 @@ Endpointهای Exporter به‌صورت پیش‌فرض روی Loopback Bind م�
 
 این شواهد، صحت نرم‌افزار، ذخیرهٔ Append-only، idempotency، کنترل مجوز، متریک‌های محدود از نظر Cardinality و رفتار Exporter را تأیید می‌کنند؛ اما Ground Truth مستقل، کیفیت Calibration، نرخ خطای میدانی، صحت فیزیکی اندازه‌گیری یا تشخیص حمله را اثبات نمی‌کنند. دادهٔ واقعی دارای مجوز، Cross-Device/Cross-Time/Plant holdout، Confidence Interval، SLO هشدار، Alertmanager/SIEM، Retention/Partition، Backup/DR، HA/Failover، امضای دیجیتال/KMS و HIL/Production همچنان باز هستند.
 
+
+## الحاقیه Recording/Alert Rules برای Trust Calibration در Prometheus — ۲۳ دسامبر ۲۰۲۶
+
+### منبع واحد Ruleها
+
+فایل `prometheus/trust_calibration_rules.yml` دو گروه مستقل دارد:
+
+1. **Recording Rules** برای وضعیت One-hot آخرین Window، وجود Snapshot، سن Window و Categoryهای ثابت Brier/Log-Loss/ECE/False-Accept/Trusted Recall/insufficient-support.
+2. **Alert Rules** برای Snapshot missing/stale، insufficient samples، Drift کلی، افت متریک‌های Calibration، افت Operating Point و شکست آخرین Refresh در Exporter.
+
+این Ruleها از Metricهای ثابت Exporter استفاده می‌کنند و شناسه Policy/Window/حسگر/Feature/Dataset/Fingerprint را به Label تبدیل نمی‌کنند. فایل هیچ Receiver یا مقصد Notification تعریف نمی‌کند؛ Routing در Alertmanager باید جداگانه با Secret Store و TLS تنظیم شود.
+
+نمونهٔ اتصال Prometheus:
+
+~~~yaml
+rule_files:
+  - /etc/prometheus/rules/trust_calibration_rules.yml
+~~~
+
+اعتبارسنجی:
+
+~~~bash
+promtool check rules prometheus/trust_calibration_rules.yml
+promtool check config /etc/prometheus/prometheus.yml
+~~~
+
+تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی، Categoryهای لازم و جداسازی حالت‌های missing/stale/insufficient/degradation را بررسی می‌کند. اگر `promtool` در محیط آزمون نصب باشد، همان تست اعتبارسنجی Promtool را نیز اجرا می‌کند؛ در CI فعلی اعتبارسنجی ساختاری YAML تأیید شده است.
+
+۱۵ دقیقه برای نبود Window، ۹۰۰ ثانیه برای Stale و Hold Durationهای ۵/۱۵ دقیقه **مقادیر نمونه** هستند؛ پیش از Production باید با Cadence ارزیابی، تاخیر Ground Truth و SLO مصوب تنظیم شوند. Ruleها هیچ اقدام خودکاری روی حسگر یا Policy انجام نمی‌دهند.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA: `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354`.
+- Python CI #51259037980: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
+- API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق.
+- Dataset/PIADE Gateها ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51259038095 روی همان SHA موفق.
+- SBOM #51256739802 روی SHA پایهٔ Runtime `ad383db6` موفق؛ تغییرات بعدی Runtime Dependency جدیدی اضافه نکردند.
+
+### محدودیت باقی‌مانده
+
+Templateها Notification تحویل نمی‌دهند. Alertmanager Receiver، Secret File/Store، TLS، grouping/inhibition، retry/repeat، Alertmanager HA، Webhook/SIEM/Email/On-call و SLO مصوب باید متناسب با محیط مقصد تکمیل شوند. CI صحت YAML/Rule logic و Cardinality را بررسی می‌کند؛ تحویل عملیاتی هشدار یا SLA پاسخگویی را اثبات نمی‌کند.
