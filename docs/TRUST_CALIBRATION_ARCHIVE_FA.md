@@ -57,7 +57,62 @@ Verify فقط خواندنی است و موارد زیر را کنترل می‌
 - Timestampها timezone-aware و reportها با Schema فعلی Trust Calibration معتبر باشند.
 - count، اولین/آخرین ID و اندازه با Manifest تطبیق داشته باشند.
 
-SHA-256 صحت بایت‌ها را نسبت به Manifest بررسی می‌کند؛ **امضای دیجیتال یا اثبات منشأ مستقل نیست**. برای زنجیرهٔ اعتماد در برابر مدیر میزبان متخاصم به امضای Manifest با کلید مستقل/KMS/HSM نیاز است.
+SHA-256 صحت بایت‌ها را نسبت به Manifest بررسی می‌کند؛ به‌تنهایی **امضای دیجیتال یا اثبات منشأ مستقل نیست**. برای احراز منشأ، امضای اختیاری Ed25519 روی Manifest پشتیبانی می‌شود. کلید خصوصی نباید داخل آرشیو یا Git قرار بگیرد و Public Key باید از مسیر مستقل و مورداعتماد به مقصد Verify/Restore برسد.
+
+## امضای دیجیتال Manifest با Ed25519
+
+ابتدا Extra اختیاری امضا را نصب کنید:
+
+```bash
+pip install -e ".[archive-signing]"
+```
+
+یک جفت کلید Ed25519 روی میزبان امن/آفلاین بسازید؛ کلید خصوصی را فقط در Secret Store یا مسیر محافظت‌شده نگه دارید:
+
+```bash
+umask 077
+openssl genpkey -algorithm ED25519 -out /secure/keys/trust-archive-private.pem
+chmod 600 /secure/keys/trust-archive-private.pem
+openssl pkey -in /secure/keys/trust-archive-private.pem -pubout \\
+  -out /secure/keys/trust-archive-public.pem
+```
+
+Export امضاشده از SQLite:
+
+```bash
+iot-integrity-trust-archive export \\
+  --sqlite-path data/iot_integrity.sqlite3 \\
+  --archive-dir backups/trust-calibration-signed-001 \\
+  --signing-private-key /secure/keys/trust-archive-private.pem \\
+  --signing-key-id trust-backup-2026
+```
+
+برای PostgreSQL به‌جای `--sqlite-path`، گزینه `--postgres` و `IOT_POSTGRES_URL` را به‌کار ببرید. خروجی امضاشده سه فایل خواهد داشت: Manifest، JSONL و `manifest.signature.json`. فایل sidecar شامل الگوریتم، Key ID، Fingerprint کلید عمومی و امضای Base64 روی JSON Canonical Manifest است؛ کلید خصوصی هرگز در Bundle کپی نمی‌شود.
+
+Verify اصالت باید با Public Key و Key ID مورد انتظار از کانال مستقل انجام شود:
+
+```bash
+iot-integrity-trust-archive verify \\
+  --archive-dir backups/trust-calibration-signed-001 \\
+  --verification-public-key /secure/keys/trust-archive-public.pem \\
+  --trusted-key-id trust-backup-2026 \\
+  --require-signature
+```
+
+Restore آرشیو امضاشده نیز باید همان Trust Anchor را دریافت کند:
+
+```bash
+iot-integrity-trust-archive restore \\
+  --archive-dir backups/trust-calibration-signed-001 \\
+  --sqlite-path data/restored.sqlite3 \\
+  --verification-public-key /secure/keys/trust-archive-public.pem \\
+  --trusted-key-id trust-backup-2026 \\
+  --require-signature
+```
+
+اگر Sidecar وجود داشته باشد اما Public Key معتبر ارائه نشود، Restore رد می‌شود. در حالت Verify بدون Public Key، وضعیت `present_not_verified` فقط وجود امضا را اعلام می‌کند و **احراز اصالت نیست**. `--require-signature` برای زمانی است که سیاست Backup امضا را الزامی کرده؛ در این حالت حذف Sidecar نیز به رد آرشیو می‌انجامد. آرشیوهای قدیمی و بدون امضا همچنان برای سازگاری قابل Verify/Restore هستند، مگر آنکه حالت سخت‌گیرانه درخواست شود.
+
+امضا از جعل Manifest/Hash بدون کلید خصوصی جلوگیری می‌کند؛ اما رمزنگاری فایل در حالت سکون، محرمانگی داده، تازگی Backup در برابر Replay یک آرشیو قدیمی، امضای کد/Policy یا حفاظت در برابر افشای کلید خصوصی را فراهم نمی‌کند. Public Key مورداعتماد و فهرست Key IDهای مجاز باید خارج از همان Bundle نگهداری و دوره‌ای بازبینی شوند.
 
 ## Restore افزایشی
 
