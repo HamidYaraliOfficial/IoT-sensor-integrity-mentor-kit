@@ -252,7 +252,7 @@ The current key lifecycle mechanism supports file-based rotation, not centralize
 1. Create a new random secret and a new key ID using an approved secret-delivery mechanism.
 2. Temporarily configure both old and new key IDs for the device.
 3. Atomically replace the mounted secret file with correct ownership and restrictive permissions.
-4. Reload each API process through the protected administration route or perform a rolling restart.
+4. Reload each API process through the protected administration route, use `iot-integrity-reload-device-keys` with a direct URL for every worker, or perform a controlled rolling restart.
 5. Move the device to the new key ID and verify successful signed requests.
 6. Remove the old key ID from the secret file, publish the file atomically, and refresh every API process again.
 7. Confirm that the old key ID is rejected and the new key ID remains accepted.
