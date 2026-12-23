@@ -47,7 +47,7 @@ Passwordها را در Secret Manager یا مکانیزم امن استقرار 
 در زمان Deployment، آدرس اتصال جداگانهٔ Migration را تزریق کنید:
 
 \`\`\`bash
-export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_MIGRATION_URL='postgresql+psycopg://iot_integrity_owner:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 pip install -e ".[database]"
 alembic upgrade head
 alembic current
@@ -63,7 +63,7 @@ Alembic در \`migrations/env.py\` متغیر \`IOT_POSTGRES_MIGRATION_URL\` ر�
 
 \`\`\`bash
 export IOT_ENV=production
-export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity'
+export IOT_POSTGRES_URL='postgresql+psycopg://iot_integrity_app:REDACTED@db.example.internal:5432/iot_integrity?sslmode=verify-full'
 export IOT_REDIS_URL='rediss://...'
 uvicorn iot_sensor_integrity.api.app:app --host 127.0.0.1 --port 8000
 \`\`\`
