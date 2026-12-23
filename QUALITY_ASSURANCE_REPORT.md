@@ -556,54 +556,31 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 این شواهد نرم‌افزار و پیکربندی را می‌سنجند؛ هنوز Prometheus Alertmanager Rules/SLOها، مسیر OTel/SIEM، داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Device/Cross-Time/Plant holdout، Confidence Interval و اعتبارسنجی HIL/Production باز هستند.
 
 
-## پذیرش Prometheus Recording/Alert Rule Templates — ۲۳ دسامبر ۲۰۲۶
+## پذیرش نهایی Prometheus Recording/Alert Rules و Promtool — ۲۳ دسامبر ۲۰۲۶
 
-فایل مرجع واحد Ruleها در `prometheus/trust_calibration_rules.yml` نگهداری می‌شود. Group اول Recording Ruleهای وضعیت Window، سن Snapshot و Categoryهای محدود را می‌سازد؛ Group دوم alertهای زیر را تعریف می‌کند:
+### تحویل و ساختار
 
-- نبود Snapshot و Window قدیمی.
-- insufficient samples/class support.
-- Drift کلی.
-- افت Brier، Log-Loss و ECE.
-- افزایش False-Accept Rate و افت Trusted Recall.
-- شکست آخرین Refresh در Prometheus Exporter.
+- [x] یک فایل مرجع واحد نگهداری می‌شود: `prometheus/trust_calibration_rules.yml`. نسخهٔ موازی در `deploy/prometheus/` و تست تکراری حذف شده‌اند تا دو مجموعه Rule مشابه هم‌زمان فعال نشوند.
+- [x] Group اول Recording Ruleهای وضعیت آخرین Window، سن Snapshot و Categoryهای محدود را می‌سازد.
+- [x] Group دوم نبود Snapshot، Window قدیمی، insufficient samples، Drift کلی، Brier/Log-Loss/ECE، False-Accept، Trusted Recall و شکست Refresh Exporter را جدا می‌کند.
+- [x] Labelها ثابت و کم‌کاردینالیتی‌اند؛ هیچ Model/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name یا متن Alert خام به‌عنوان Label Prometheus منتشر نمی‌شود.
+- [x] زمان نبود Window برابر ۱۵ دقیقه و سن Snapshot برابر ۹۰۰ ثانیه فقط مقدار نمونه‌اند؛ پیش از Production باید با cadence و SLO مصوب بازتنظیم شوند.
+- [x] فایل Rule هیچ Receiver/Notification route یا اقدام خودکار روی Policy/حسگر تعریف نمی‌کند.
 
-Ruleها از status/alert categoryهای ثابت Exporter استفاده می‌کنند؛ هیچ Model/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name یا متن Alert خام به‌عنوان Label Prometheus منتشر نمی‌شود. Alertmanager Receiver/route در این Template تعریف نشده و باید جداگانه با Secret Store/TLS و SLO مصوب مالک سامانه تنظیم شود.
+### اعتبارسنجی
 
-تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی، وجود تمام Categoryهای Exporter و تفکیک missing/stale/insufficient/degradation را کنترل می‌کند. در صورت وجود `promtool` در محیط، همان تست `promtool check rules` را نیز اجرا می‌کند؛ CI فعلی بدون promtool، اعتبارسنجی ساختاری YAML را انجام می‌دهد.
+- [x] `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی و وجود Categoryهای لازم را بررسی می‌کند.
+- [x] Workflow مستقل `.github/workflows/prometheus-rules.yml` با Docker image ثابت `prom/prometheus:v3.17.0`، ابزار رسمی `promtool` را اجرا می‌کند.
+- [x] دستور اجراشده: `promtool check rules --lint=all --lint-fatal prometheus/trust_calibration_rules.yml`.
+- [x] Promtool Workflow #51259859126: **موفق** روی SHA `ba7aca934f76c2b804ca91768e7f4ad8d4db8c63fd68dc4df06a5f88fc0b820d`.
+- [x] تست‌های Python/Exporter و Core Rule Structure روی SHA `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354` موفق بودند: Python CI #51259037980، **۷/۷ Job**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
+- [x] Integrationها: API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق.
+- [x] Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
+- [x] Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #51259038095 روی SHA `c4da0eec` موفق؛ Gitleaks برای Commitهای بعدی اسناد نیز اجرا شده و آخرین اجرای آن در حال پایان است.
+- [x] SBOM #51256739802 روی SHA پایه Runtime `ad383db6` موفق؛ پس از آن وابستگی Runtime جدیدی به Python package افزوده نشد.
 
-### شواهد قطعی CI
+### مرز پذیرش
 
-- SHA: `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354`.
-- Python CI #51259037980: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
-- API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق.
-- Dataset/PIADE Gateها ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
-- Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51259038095 روی همان SHA موفق.
+Promtool اعتبار نحو، PromQL، نام‌ها و lint Ruleها را بررسی کرده است؛ این نتیجه به معنی اجرای زنده Prometheus، اتصال به Alertmanager، تحویل Notification، SLO مصوب، OTel/SIEM یا پذیرش آستانه‌های صنعتی نیست. Alertها افت Calibration/Operating یا مشکل تازگی Snapshot را نشان می‌دهند و اثبات حمله نیستند. داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Device/Cross-Time/Plant Holdout، Confidence Interval و اعتبارسنجی HIL/Production نیز همچنان باز هستند.
 
-**مرز:** Ruleهای YAML Template هستند؛ هیچ Receiver یا Notification مقصد را فعال نمی‌کنند. ۱۵ دقیقه نبود Window و ۹۰۰ ثانیه سن Snapshot نمونه‌اند و باید طبق Cadence/SLO محیط مقصد تنظیم شوند. CI صحت ساختار/نام/برچسب Rule را بررسی می‌کند؛ اجرای عملی Alertmanager و مسیر Notification را اثبات نمی‌کند.
-
-
-## پذیرش Prometheus Recording/Alert Rule Templates — ۲۳ دسامبر ۲۰۲۶
-
-فایل مرجع واحد Ruleها در `prometheus/trust_calibration_rules.yml` نگهداری می‌شود. Group اول Recording Ruleهای وضعیت آخرین Window، سن Snapshot و دسته‌های محدود را می‌سازد؛ Group دوم alertهای زیر را تعریف می‌کند:
-
-- نبود Snapshot و Window قدیمی.
-- insufficient samples/class support.
-- Drift کلی.
-- افت Brier، Log-Loss و ECE.
-- افزایش False-Accept Rate و افت Trusted Recall.
-- شکست آخرین Refresh در Prometheus Exporter.
-
-Ruleها از status/alert categoryهای ثابت Exporter استفاده می‌کنند؛ هیچ Model/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name یا متن Alert خام به‌عنوان Label Prometheus منتشر نمی‌شود. Alertmanager Receiver/route در این Template تعریف نشده و باید جداگانه با Secret Store/TLS و SLO مصوب مالک سامانه تنظیم شود.
-
-تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی، وجود تمام Categoryهای Exporter و تفکیک missing/stale/insufficient/degradation را کنترل می‌کند. در صورت وجود `promtool` در محیط، همان تست `promtool check rules` را نیز اجرا می‌کند؛ CI فعلی اعتبارسنجی ساختاری YAML را انجام داده است.
-
-### شواهد قطعی CI
-
-- SHA: `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354`.
-- Python CI #51259037980: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
-- API/OIDC: ۶۲؛ PostgreSQL: ۲۷؛ Redis: ۱۲؛ MQTT Bridge: ۲۳؛ TimescaleDB: ۱۵ تست موفق.
-- Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
-- Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
-- Gitleaks #51259038095 روی همان SHA موفق.
-
-**مرز:** Ruleهای YAML Template هستند؛ Receiver و ارسال اعلان را فعال نمی‌کنند. ۱۵ دقیقه نبود Window و ۹۰۰ ثانیه سن Snapshot نمونه‌اند و باید طبق Cadence/SLO مقصد تنظیم شوند. CI صحت ساختار/نام/برچسب Rule را بررسی می‌کند؛ اجرای عملی Alertmanager و مسیر Notification را اثبات نمی‌کند.
