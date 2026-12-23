@@ -214,7 +214,7 @@ iot-integrity-model-monitor \
 اجرای PostgreSQL با Runtime Role و جدول‌های از پیش Migration‌شده:
 
 ~~~bash
-IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot' \
+IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full' \
 iot-integrity-model-monitor \
   --model-name sensor-detector \
   --model-version 1.2.0 \
@@ -250,7 +250,7 @@ streamlit run dashboard/app.py
 
 ~~~bash
 pip install -e ".[dashboard,database]"
-export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot'
+export IOT_POSTGRES_URL='postgresql+psycopg://runtime:...@db-host/iot?sslmode=verify-full'
 streamlit run dashboard/app.py
 ~~~
 
