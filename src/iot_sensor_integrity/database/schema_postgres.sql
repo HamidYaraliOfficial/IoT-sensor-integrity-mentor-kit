@@ -233,3 +233,27 @@ CREATE TABLE IF NOT EXISTS online_event_outbox (
 
 CREATE INDEX IF NOT EXISTS idx_online_event_outbox_delivery
     ON online_event_outbox(status, lease_expires_at, created_at);
+
+
+CREATE TABLE IF NOT EXISTS trust_calibration_monitoring_snapshots (
+    monitoring_id BIGSERIAL PRIMARY KEY,
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    policy_sha256 CHAR(64) NOT NULL,
+    dataset_fingerprint CHAR(64) NOT NULL,
+    label_policy_fingerprint CHAR(64) NOT NULL,
+    window_id TEXT NOT NULL,
+    observed_at TIMESTAMPTZ NOT NULL,
+    sample_count BIGINT NOT NULL CHECK(sample_count > 0),
+    trusted_label_count BIGINT NOT NULL CHECK(trusted_label_count >= 0),
+    untrusted_label_count BIGINT NOT NULL CHECK(untrusted_label_count >= 0),
+    status TEXT NOT NULL CHECK(status IN ('ok', 'alert', 'insufficient_samples')),
+    report_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    CHECK(trusted_label_count + untrusted_label_count = sample_count),
+    UNIQUE(model_name, model_version, window_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_trust_calibration_monitoring_policy_time
+    ON trust_calibration_monitoring_snapshots(model_name, model_version, observed_at DESC);
+
