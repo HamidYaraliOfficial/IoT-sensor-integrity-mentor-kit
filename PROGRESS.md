@@ -2757,3 +2757,57 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 گام نرم‌افزاری بعدی نمونه Alert/Recording Rules و اعتبارسنجی پیکربندی Prometheus است. Ruleها باید بین نبود Snapshot، Window ناکافی، Calibration Drift و Operating degradation تمایز بگذارند؛ نام Ruleها و برچسب‌ها ثابت باشند و هیچ Label حسگر/Window/Policy وارد Cardinality نشود. این Ruleها باید Template باشند و تا زمان دریافت SLO/Threshold مصوب، مقدارهای نمونه را Production-ready معرفی نکنند.
 
+
+---
+
+## فاز Prometheus Recording/Alert Rules برای Trust Calibration Drift — ۲۳ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] یک منبع واحد برای Ruleها در `prometheus/trust_calibration_rules.yml` نگه‌داری شد؛ فایل/تست تکراری `deploy/prometheus/trust_calibration_alerts.yml` حذف شد.
+- [x] Group اول Recording Ruleهای وضعیت One-hot، Window age و Categoryهای محدود را می‌سازد.
+- [x] Group دوم Alertهای Snapshot missing/stale، insufficient samples، Drift کلی، Brier/Log-Loss/ECE degradation، False-Accept/Trusted Recall و Exporter unhealthy را تعریف می‌کند.
+- [x] Category `insufficient_samples_or_class_support` نیز به Recording Rules اضافه شد تا تمام Alert Categoryهای ثابت Exporter پوشش داده شوند.
+- [x] Labelهای Rule محدود به مقادیر ثابت و Severity هستند؛ شناسهٔ Policy/Window/حسگر/Feature/Dataset/Fingerprint به Label تبدیل نمی‌شود.
+- [x] Ruleها فقط آخرین Snapshot Persisted را رصد می‌کنند؛ Window یا Label تولید نمی‌کنند و اقدام خودکار روی Policy/حسگر انجام نمی‌دهند.
+- [x] آستانه ۹۰۰ ثانیه و Durationهای ۵/۱۵ دقیقه در فایل به‌عنوان نمونه معرفی شده‌اند و نیازمند تطبیق با Cadence/SLO محیط مقصد هستند.
+- [x] تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی، Categoryهای لازم و جداسازی missing/stale/insufficient/degradation را بررسی می‌کند؛ اگر `promtool` در محیط نصب باشد، `promtool check rules` نیز اجرا می‌شود.
+- [x] README، Distributed Online Worker Guide، ماتریس ۱۷۱ الزام، Final Delivery Acceptance و QA Report به‌روز شدند.
+
+### Commitهای مهم این فاز
+
+- `7a50d8d8` — ثبت Category کمبود نمونه در Prometheus Recording Rules.
+- `d7bbdb2e` — افزودن لینک Template Ruleها به README.
+- `69c99f9d` و `c4da0eec` — حذف Template و تست تکراری برای حفظ یک منبع واحد.
+- `c5d7c6a0` و `a4f5939a` — به‌روزرسانی شواهد و لینک‌های README.
+- `3dd2b290` — به‌روزرسانی Matrix.
+- `03d94d37` — به‌روزرسانی Final Delivery Acceptance.
+- `0a2056d6` — به‌روزرسانی QA Report.
+
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA: `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354`.
+- Python CI #51259037980: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **651 passed و 18 skipped**؛ ۱۸ Skip به‌دلیل Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integrationها: API/OIDC **62**، PostgreSQL **27**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- Dataset/PIADE Gateها: **79** و **24** تست موفق؛ Coverage برابر **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51259038095 روی همان SHA موفق.
+- SBOM #51256739802 روی SHA پایهٔ Runtime `ad383db6` موفق؛ تغییرات بعدی Runtime Dependency جدیدی اضافه نکردند.
+
+### محدودیت‌ها و موارد باز
+
+- [x] Recording/Alert Ruleهای نمونه و آزمون ساختار/Label/cardinality.
+- [ ] اجرای `promtool` در CI اجباری یا اضافه‌کردن ابزار pinned به Job مستقل؛ در CI فعلی تست promtool فقط در صورت نصب ابزار اجرا می‌شود.
+- [ ] Alertmanager Receiver، Secret File/Secret Store، TLS، Grouping، Inhibition، Retry/Repeat و routing به Webhook/Email/On-call/SIEM.
+- [ ] SLO و Thresholdهای عملیاتی مصوب؛ ۹۰۰ ثانیه و ۵/۱۵ دقیقه صرفاً مقادیر نمونه‌اند.
+- [ ] Retention/Partition، Backup/DR/PITR و بازیابی تاریخچهٔ Calibration.
+- [ ] Label adjudication واقعی، دادهٔ مجاز Cross-Device/Cross-Time/Plant، Confidence Interval و اعتبارسنجی HIL/Production.
+
+**مرز:** Rule Templateها وضعیت ثبت‌شده را به Signal عملیاتی تبدیل می‌کنند؛ گیرنده/ارسال اعلان یا اقدام خودکار روی حسگر را فعال نمی‌کنند. Alert اثبات حمله یا خرابی فیزیکی نیست.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+گام بعدی **Alertmanager امن و قابل‌آزمون** است: یک Template جداگانه با Receiverهای placeholder، Secret reference به‌جای Token در متن YAML، TLS/CA، grouping و inhibition، و آزمون پیکربندی؛ سپس باید Retention/Backup تاریخچه Trust Calibration بسته شود. فعال‌سازی واقعی مقصد Webhook/SIEM/Notification و تعیین SLO فقط با Secretها و Cadence مصوب محیط مقصد امکان‌پذیر است. هیچ Rule نباید به‌صورت خودکار حسگر را خاموش، Policy را تغییر یا نسخهٔ مدل را Rollback کند.
