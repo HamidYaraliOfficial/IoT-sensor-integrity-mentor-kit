@@ -2755,7 +2755,7 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 ### نقطهٔ ادامه بعدی پروژه
 
-گام نرم‌افزاری بعدی نمونه Alert/Recording Rules و اعتبارسنجی پیکربندی Prometheus است. Ruleها باید بین نبود Snapshot، Window ناکافی، Calibration Drift و Operating degradation تمایز بگذارند؛ نام Ruleها و برچسب‌ها ثابت باشند و هیچ Label حسگر/Window/Policy وارد Cardinality نشود. این Ruleها باید Template باشند و تا زمان دریافت SLO/Threshold مصوب، مقدارهای نمونه را Production-ready معرفی نکنند.
+گام نرم‌افزاری بعدی نمونه Alert/Recording Rules و اعتبارسنجی پیکربندی Prometheus است. Ruleها در `prometheus/trust_calibration_rules.yml` پیاده‌سازی شدند؛ یک فایل مرجع واحد، Recording/Alert Ruleهای کم‌کاردینالیتی و پنج سناریوی semantic test دارند. Workflow مستقل Prometheus 3.17.0 هر دو فرمان `promtool check rules --lint=all --lint-fatal` و `promtool test rules` را اجرا کرده و موفق شده است. Threshold/Durationها همچنان نمونه‌اند و تا تصویب SLO نباید Production-ready تلقی شوند.
 
 
 ---
@@ -2810,4 +2810,55 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 ### نقطهٔ ادامه بعدی پروژه
 
-گام بعدی **Alertmanager امن و قابل‌آزمون** است: یک Template جداگانه با Receiverهای placeholder، Secret reference به‌جای Token در متن YAML، TLS/CA، grouping و inhibition، و آزمون پیکربندی؛ سپس باید Retention/Backup تاریخچه Trust Calibration بسته شود. فعال‌سازی واقعی مقصد Webhook/SIEM/Notification و تعیین SLO فقط با Secretها و Cadence مصوب محیط مقصد امکان‌پذیر است. هیچ Rule نباید به‌صورت خودکار حسگر را خاموش، Policy را تغییر یا نسخهٔ مدل را Rollback کند.
+گام بعدی **Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration** است: طراحی retention policy و پاک‌سازی idempotent بر اساس زمان نگه‌داری مصوب، export/backup شامل Report JSON و هویت Policy/Fingerprintها، manifest با SHA-256، Restore آزمایشی به دیتابیس خالی، و تست سازگاری Migration 0007 و Runtime Role. قبل از تعیین مدت نگه‌داری یا حذف خودکار، باید سیاست حفظ شواهد و الزامات حقوقی مالک سامانه مشخص شود. Webhook واقعی، Secret Manager/PKI، Alertmanager HA، On-call و OTel/SIEM همچنان به محیط مقصد وابسته‌اند.
+
+---
+
+## فاز Alertmanager امن برای Trust Calibration و اعتبارسنجی amtool — ۲۳ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] Template مرجع در `alertmanager/alertmanager.yml.example` ثبت شد؛ هیچ سرویس Alertmanager یا Receiver واقعی در CI راه‌اندازی نمی‌شود.
+- [x] Root Route از Receiver خنثی `discard-unmatched` استفاده می‌کند و تنها allowlist ده Alert مشخص `IotTrustCalibration...` با Severity برابر warning به Webhook Trust می‌روند.
+- [x] Grouping فقط `alertname` و `severity` است؛ Policy/Window/Sensor ID و Fingerprint به Group Key اضافه نمی‌شوند.
+- [x] URL Webhook از Secret File با `url_file` خوانده می‌شود؛ URL/Token واقعی در YAML یا Git ثبت نشده است.
+- [x] TLS peer verification روشن است، حداقل TLS 1.2 است و Redirect غیرفعال است؛ مسیر CA و Client Certificate/Key به‌صورت Secret-mounted placeholder تعریف شده‌اند.
+- [x] `send_resolved=false` با رفتار مستندات و تست‌ها یکسان است.
+- [x] تست‌ها allowlist، discard receiver، Grouping محدود، URL file، TLS validation، عدم Redirect، نبود Secret واقعی و نبود Inhibition خاموش‌کنندهٔ Categoryهای مستقل را بررسی می‌کنند.
+
+### Commitهای مهم
+
+- `ddfd4bec` — Template امن Alertmanager با Secret-backed URL/TLS.
+- `6adcedd5` — تست Route، allowlist و TLS/Secret settings.
+- `f6fa9eeb` — Workflow مستقل amtool check-config.
+- `2ec08add` — مستندات اولیهٔ Trust Routing.
+- `5142988c`، `68f16804` — README و اصلاح دقیق send_resolved.
+- `d1ec04d9` — ممیزی و مستندکردن مسیر Alertmanager.
+
+### شواهد پذیرش
+
+- [x] Workflow #51261294528 روی SHA `f6fa9eeb7e5396576734c2643df26662fb1e5089a60378e4d6fb89e59506f886` با Alertmanager `v0.35.1` و دستور `amtool check-config --enable-feature=utf8-strict-mode` موفق شد.
+- [x] خروجی CLI: `Checking '/etc/alertmanager/alertmanager.yml.example' SUCCESS`.
+- [x] URL آزمون از دامنه رزروشده `.invalid` و فایل Secret موقت با مجوز محدود استفاده می‌کند؛ هیچ Webhook یا Notification واقعی ارسال نشد.
+- [x] Python CI #51261199717 روی SHA `6adcedd56e005ee49f2ce3584cfcb63e0c3d552899778b903787bd8e8847ae3c`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **655 passed و 18 skipped**.
+- [x] API/OIDC 62، PostgreSQL 27، Redis 12، MQTT 23، TimescaleDB 15؛ Dataset/PIADE Gateها 79/24؛ Coverage 88.80%/90.41%؛ Mypy و Ruff موفق.
+- [x] Clean OS #51261199812: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #51262358018 روی SHA مستنداتی `ea8612f9` موفق؛ اجرای جدید Gitleaks روی آخرین Commitهای مستنداتی باید در پایان این فاز کنترل شود.
+
+### محدودیت‌ها و موارد باز
+
+- [x] Template امن، allowlist و check-config با amtool اعتبارسنجی شده‌اند.
+- [ ] provision کردن Secret واقعی و CA/Client Certificate در Secret Manager محیط مقصد.
+- [ ] TLS/mTLS handshake و Webhook delivery واقعی، Retry/Backoff، Deduplication و Receiver API contract.
+- [ ] Alertmanager HA/Clustering، Alertmanager Notification routing، On-call و OTel/SIEM.
+- [ ] تصویب SLO، Severity/Repeat Interval و سیاست send_resolved با مالک مقصد.
+- [ ] آزمون End-to-end از Snapshot persisted تا دریافت Notification در محیط مجاز.
+
+**مرز:** amtool پیکربندی را Parse/Validate می‌کند؛ ارسال اعلان، صحت Secret مقصد، اتصال TLS واقعی یا رفتار Receiver را اثبات نمی‌کند. هیچ Rule یا Route به‌طور خودکار حسگر را خاموش یا Policy را تغییر نمی‌دهد.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را تکمیل کن؛ شامل retention policy مصوب، export/backup با SHA-256 manifest، Restore آزمایشی، سازگاری SQLite/PostgreSQL، migration 0007، runtime privileges و آزمون حفظ provenance. حذف خودکار سوابق تا زمان تصویب مدت نگه‌داری و سیاست حفظ شواهد مجاز نیست.
+
