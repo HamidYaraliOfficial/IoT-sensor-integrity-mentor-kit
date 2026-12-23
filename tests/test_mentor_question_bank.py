@@ -67,3 +67,52 @@ def test_question_bank_maps_all_curriculum_modules_and_has_scoring_rubric() -> N
     assert "۱۰۰ امتیاز پایه" in rubric
     assert "۴۰ امتیاز تشویقی" in rubric
     assert "جایگزین بارم‌بندی رسمی" in rubric
+
+
+
+def _coverage_ids(specification: str) -> set[int]:
+    """Expand explicit question numbers and inclusive ranges."""
+    text = specification.translate(_DIGITS)
+    covered: set[int] = set()
+    for match in re.finditer(r"(\d+)\s*[–-]\s*(\d+)", text):
+        start, end = int(match.group(1)), int(match.group(2))
+        assert end >= start, f"descending question range: {match.group(0)}"
+        covered.update(range(start, end + 1))
+    remainder = re.sub(r"\d+\s*[–-]\s*\d+", " ", text)
+    covered.update(int(value) for value in re.findall(r"\d+", remainder))
+    return covered
+
+
+def test_every_question_is_assigned_to_at_least_one_module() -> None:
+    text = _BANK.read_text(encoding="utf-8")
+    map_start = text.index("## نقشه پوشش پرسش‌ها")
+    map_end = text.index("## تمرین‌های محاسباتی", map_start)
+    coverage = text[map_start:map_end]
+    rows = [
+        line for line in coverage.splitlines()
+        if re.match(r"^\|\s*[۰-۹0-9]+\s*[—-]", line)
+    ]
+
+    mapped: set[int] = set()
+    for row in rows:
+        cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+        assert len(cells) >= 3, f"malformed module coverage row: {row}"
+        mapped.update(_coverage_ids(cells[1]))
+
+    expected = set(range(1, 85))
+    assert mapped == expected, (
+        f"question coverage mismatch; missing={sorted(expected - mapped)}, "
+        f"unknown={sorted(mapped - expected)}"
+    )
+
+
+def test_curriculum_and_mentor_checklist_reference_the_canonical_question_bank() -> None:
+    curriculum = (_ROOT / "docs" / "curriculum_fa.md").read_text(encoding="utf-8")
+    checklist = (_ROOT / "docs" / "mentor_delivery_checklist_fa.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert curriculum.count("### ماژول ") == 19
+    assert "MENTOR_QUESTION_BANK_FA.md" in curriculum
+    assert "MENTOR_QUESTION_BANK_FA.md" in checklist
+    assert "Rubric داخلی تصحیح پاسخ" in checklist
