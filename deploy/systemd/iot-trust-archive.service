@@ -1,6 +1,6 @@
 [Unit]
 Description=Export and verify signed IoT Trust Calibration history
-Documentation=man:iot-integrity-trust-archive(1)
+Documentation=https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/blob/main/docs/TRUST_CALIBRATION_ARCHIVE_FA.md
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=/etc/iot-integrity/trust-archive.env
@@ -10,6 +10,7 @@ Type=oneshot
 User=iot-integrity
 Group=iot-integrity
 EnvironmentFile=/etc/iot-integrity/trust-archive.env
+Environment=PATH=/opt/iot-integrity/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 StateDirectory=iot-integrity
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/iot-integrity
