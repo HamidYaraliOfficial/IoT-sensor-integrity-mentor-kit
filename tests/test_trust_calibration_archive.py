@@ -218,3 +218,122 @@ def test_trust_archive_rejects_duplicate_or_non_monotonic_source_ids(tmp_path) -
             verify_trust_calibration_archive(archive_dir)
     finally:
         store.close()
+
+
+
+def test_signed_trust_archive_requires_trusted_key_before_restore(tmp_path) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    source = _store(tmp_path / "signed-source.sqlite3")
+    destination = _store(tmp_path / "signed-restored.sqlite3")
+    created_at = _insert_history(source, 3)
+    archive_dir = tmp_path / "signed-archive"
+    signing_key = Ed25519PrivateKey.generate()
+    verification_key = signing_key.public_key()
+    try:
+        manifest = export_trust_calibration_archive(
+            source,
+            archive_dir,
+            page_size=2,
+            signing_private_key=signing_key,
+            signing_key_id="trust-backup-2026",
+        )
+        assert (archive_dir / "manifest.signature.json").is_file()
+        assert manifest["signature_verification"]["status"] == "verified"
+
+        structural = verify_trust_calibration_archive(archive_dir)
+        assert structural["signature_verification"]["status"] == "present_not_verified"
+        with pytest.raises(ValueError, match="public key"):
+            restore_trust_calibration_archive(destination, archive_dir)
+
+        verified = verify_trust_calibration_archive(
+            archive_dir,
+            verification_public_key=verification_key,
+            trusted_key_id="trust-backup-2026",
+            require_signature=True,
+        )
+        assert verified["signature_verification"]["status"] == "verified"
+        with pytest.raises(ValueError, match="trusted key ID"):
+            verify_trust_calibration_archive(
+                archive_dir,
+                verification_public_key=verification_key,
+                trusted_key_id="unexpected-key",
+            )
+
+        first = restore_trust_calibration_archive(
+            destination,
+            archive_dir,
+            verification_public_key=verification_key,
+            trusted_key_id="trust-backup-2026",
+            require_signature=True,
+        )
+        second = restore_trust_calibration_archive(
+            destination,
+            archive_dir,
+            verification_public_key=verification_key,
+            trusted_key_id="trust-backup-2026",
+            require_signature=True,
+        )
+        assert first["records_added"] == 3
+        assert first["signature_verification"]["status"] == "verified"
+        assert second["records_added"] == 0
+        assert second["records_already_present"] == 3
+        restored = destination.trust_calibration_history(limit=10)
+        by_window = {item["window_id"]: item for item in restored}
+        for index, timestamp in enumerate(created_at):
+            assert by_window[f"plant-a-window-{index:04d}"]["created_at"] == timestamp.isoformat()
+    finally:
+        source.close()
+        destination.close()
+
+
+def test_signed_trust_archive_rejects_modified_manifest_and_wrong_public_key(tmp_path) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    source = _store(tmp_path / "tamper-source.sqlite3")
+    archive_dir = tmp_path / "tamper-signed-archive"
+    signing_key = Ed25519PrivateKey.generate()
+    try:
+        export_trust_calibration_archive(
+            source,
+            archive_dir,
+            signing_private_key=signing_key,
+            signing_key_id="trust-backup-2026",
+        )
+        with pytest.raises(ValueError, match="fingerprint"):
+            verify_trust_calibration_archive(
+                archive_dir,
+                verification_public_key=Ed25519PrivateKey.generate().public_key(),
+            )
+
+        manifest_path = archive_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["created_at"] = "2026-12-22T00:00:00+00:00"
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="signature verification failed"):
+            verify_trust_calibration_archive(
+                archive_dir,
+                verification_public_key=signing_key.public_key(),
+                trusted_key_id="trust-backup-2026",
+                require_signature=True,
+            )
+    finally:
+        source.close()
+
+
+def test_unsigned_trust_archive_can_be_verified_but_strict_mode_rejects_it(tmp_path) -> None:
+    store = _store(tmp_path / "unsigned-source.sqlite3")
+    archive_dir = tmp_path / "unsigned-archive"
+    try:
+        export_trust_calibration_archive(store, archive_dir)
+        result = verify_trust_calibration_archive(archive_dir)
+        assert result["signature_verification"]["status"] == "unsigned"
+        with pytest.raises(ValueError, match="required"):
+            verify_trust_calibration_archive(archive_dir, require_signature=True)
+    finally:
+        store.close()
