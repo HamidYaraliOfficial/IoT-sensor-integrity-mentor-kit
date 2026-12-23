@@ -8,98 +8,98 @@
 </defs>
 <rect width="1600" height="1160" fill="url(#bg)"/>
 <rect width="1600" height="160" fill="url(#header)"/>
-<text x="800" y="72" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="700">Six Sensor Manipulation Patterns</text>
-<text x="800" y="116" text-anchor="middle" fill="#c4d9e8" font-family="Inter,Arial,sans-serif" font-size="19">Illustrative examples of signal-level integrity threats</text>
+<text x="800" y="72" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="38" font-weight="700">Six Sensor Manipulation Patterns</text>
+<text x="800" y="116" text-anchor="middle" fill="#c4d9e8" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19">Illustrative examples of signal-level integrity threats</text>
 <g filter="url(#shadow)">
  <rect x="55" y="205" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="97" cy="249" r="22" fill="#2878c7"/>
- <text x="97" y="255" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">01</text>
- <text x="133" y="257" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="700">False Data Injection (FDI)</text>
- <text x="83" y="295" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">An offset is added to a copied sensor signal.</text>
+ <text x="97" y="255" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">01</text>
+ <text x="133" y="257" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="21" font-weight="700">False Data Injection (FDI)</text>
+ <text x="83" y="295" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">An offset is added to a copied sensor signal.</text>
  <rect x="83" y="327" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="103" y1="360" x2="488" y2="360" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="402" x2="488" y2="402" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="444" x2="488" y2="444" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="486" x2="488" y2="486" stroke="#e5edf3" stroke-width="1"/>
  <line x1="103" y1="491" x2="488" y2="491" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(97 347) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" fill="none" stroke="#8aa0b3" stroke-width="3" stroke-dasharray="7 6"/><path d="M 0 66 C 35 35 65 30 100 60 S 165 100 200 58 S 265 25 300 58 S 365 100 400 55" fill="none" stroke="#2878c7" stroke-width="3.5"/>
  </g>
- <rect x="85" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="107" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Reference signal</text>
- <rect x="280" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="302" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Observed signal</text>
- <text x="85" y="587" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="85" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="107" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Reference signal</text>
+ <rect x="280" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="302" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Observed signal</text>
+ <text x="85" y="587" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g><g filter="url(#shadow)">
  <rect x="565" y="205" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="607" cy="249" r="22" fill="#159b91"/>
- <text x="607" y="255" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">02</text>
- <text x="643" y="257" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="700">Replay Attack</text>
- <text x="593" y="295" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">Previously recorded valid readings are sent again.</text>
+ <text x="607" y="255" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">02</text>
+ <text x="643" y="257" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="21" font-weight="700">Replay Attack</text>
+ <text x="593" y="295" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">Previously recorded valid readings are sent again.</text>
  <rect x="593" y="327" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="613" y1="360" x2="998" y2="360" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="402" x2="998" y2="402" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="444" x2="998" y2="444" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="486" x2="998" y2="486" stroke="#e5edf3" stroke-width="1"/>
  <line x1="613" y1="491" x2="998" y2="491" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(607 347) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" fill="none" stroke="#8aa0b3" stroke-width="3" stroke-dasharray="7 6"/><path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 C 235 55 265 55 300 88 S 365 130 400 88" fill="none" stroke="#2878c7" stroke-width="3.5"/>
  </g>
- <rect x="595" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="617" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Reference signal</text>
- <rect x="790" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="812" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Observed signal</text>
- <text x="595" y="587" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="595" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="617" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Reference signal</text>
+ <rect x="790" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="812" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Observed signal</text>
+ <text x="595" y="587" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g><g filter="url(#shadow)">
  <rect x="1075" y="205" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="1117" cy="249" r="22" fill="#8063c8"/>
- <text x="1117" y="255" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">03</text>
- <text x="1153" y="257" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="700">Sensor Freeze</text>
- <text x="1103" y="295" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">The reported value remains constant despite changing conditions.</text>
+ <text x="1117" y="255" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">03</text>
+ <text x="1153" y="257" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="21" font-weight="700">Sensor Freeze</text>
+ <text x="1103" y="295" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">The reported value remains constant despite changing conditions.</text>
  <rect x="1103" y="327" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="1123" y1="360" x2="1508" y2="360" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="402" x2="1508" y2="402" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="444" x2="1508" y2="444" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="486" x2="1508" y2="486" stroke="#e5edf3" stroke-width="1"/>
  <line x1="1123" y1="491" x2="1508" y2="491" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(1117 347) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" fill="none" stroke="#8aa0b3" stroke-width="3" stroke-dasharray="7 6"/><path d="M 0 96 C 35 65 65 60 100 90 L 400 90" fill="none" stroke="#2878c7" stroke-width="3.5"/>
  </g>
- <rect x="1105" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="1127" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Reference signal</text>
- <rect x="1300" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="1322" y="547" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Observed signal</text>
- <text x="1105" y="587" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="1105" y="535" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="1127" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Reference signal</text>
+ <rect x="1300" y="535" width="14" height="14" rx="3" fill="#2878c7"/><text x="1322" y="547" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Observed signal</text>
+ <text x="1105" y="587" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g><g filter="url(#shadow)">
  <rect x="55" y="650" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="97" cy="694" r="22" fill="#d18b32"/>
- <text x="97" y="700" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">04</text>
- <text x="133" y="702" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="700">Gradual Drift</text>
- <text x="83" y="740" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">A small bias accumulates over time.</text>
+ <text x="97" y="700" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">04</text>
+ <text x="133" y="702" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="21" font-weight="700">Gradual Drift</text>
+ <text x="83" y="740" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">A small bias accumulates over time.</text>
  <rect x="83" y="772" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="103" y1="805" x2="488" y2="805" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="847" x2="488" y2="847" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="889" x2="488" y2="889" stroke="#e5edf3" stroke-width="1"/><line x1="103" y1="931" x2="488" y2="931" stroke="#e5edf3" stroke-width="1"/>
  <line x1="103" y1="936" x2="488" y2="936" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(97 792) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" fill="none" stroke="#8aa0b3" stroke-width="3" stroke-dasharray="7 6"/><path d="M 0 100 C 35 68 65 64 100 94 S 165 134 200 100 S 265 76 300 100 S 365 150 400 130" fill="none" stroke="#2878c7" stroke-width="3.5"/>
  </g>
- <rect x="85" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="107" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Reference signal</text>
- <rect x="280" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="302" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Observed signal</text>
- <text x="85" y="1032" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="85" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="107" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Reference signal</text>
+ <rect x="280" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="302" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Observed signal</text>
+ <text x="85" y="1032" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g><g filter="url(#shadow)">
  <rect x="565" y="650" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="607" cy="694" r="22" fill="#c45b64"/>
- <text x="607" y="700" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">05</text>
- <text x="643" y="702" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="700">Spike Injection</text>
- <text x="593" y="740" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">A short, extreme change is introduced into the signal.</text>
+ <text x="607" y="700" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">05</text>
+ <text x="643" y="702" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="21" font-weight="700">Spike Injection</text>
+ <text x="593" y="740" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">A short, extreme change is introduced into the signal.</text>
  <rect x="593" y="772" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="613" y1="805" x2="998" y2="805" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="847" x2="998" y2="847" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="889" x2="998" y2="889" stroke="#e5edf3" stroke-width="1"/><line x1="613" y1="931" x2="998" y2="931" stroke="#e5edf3" stroke-width="1"/>
  <line x1="613" y1="936" x2="998" y2="936" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(607 792) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" fill="none" stroke="#8aa0b3" stroke-width="3" stroke-dasharray="7 6"/><path d="M 0 96 C 35 65 65 60 100 90 L 220 88 L 240 4 L 258 145 L 275 88 C 320 60 365 130 400 85" fill="none" stroke="#2878c7" stroke-width="3.5"/>
  </g>
- <rect x="595" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="617" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Reference signal</text>
- <rect x="790" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="812" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Observed signal</text>
- <text x="595" y="1032" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="595" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="617" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Reference signal</text>
+ <rect x="790" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="812" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Observed signal</text>
+ <text x="595" y="1032" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g><g filter="url(#shadow)">
  <rect x="1075" y="650" width="480" height="405" rx="22" fill="#fff" stroke="#d7e3ed"/>
  <circle cx="1117" cy="694" r="22" fill="#3a8798"/>
- <text x="1117" y="700" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700">06</text>
- <text x="1153" y="702" fill="#17344f" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700">Multi-sensor Inconsistency</text>
- <text x="1103" y="740" fill="#60788e" font-family="Inter,Arial,sans-serif" font-size="14">One channel diverges from related sensor measurements.</text>
+ <text x="1117" y="700" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14" font-weight="700">06</text>
+ <text x="1153" y="702" fill="#17344f" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="19" font-weight="700">Multi-sensor Inconsistency</text>
+ <text x="1103" y="740" fill="#60788e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="14">One channel diverges from related sensor measurements.</text>
  <rect x="1103" y="772" width="424" height="190" rx="12" fill="#f7fafd" stroke="#e5edf3"/>
  <line x1="1123" y1="805" x2="1508" y2="805" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="847" x2="1508" y2="847" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="889" x2="1508" y2="889" stroke="#e5edf3" stroke-width="1"/><line x1="1123" y1="931" x2="1508" y2="931" stroke="#e5edf3" stroke-width="1"/>
  <line x1="1123" y1="936" x2="1508" y2="936" stroke="#a9bac8" stroke-width="1.5"/>
  <g transform="translate(1117 792) scale(.94 1.05)">
  <path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 88 S 265 55 300 88 S 365 130 400 85" transform="translate(0 0)" fill="none" stroke="#2878c7" stroke-width="3"/><path d="M 0 96 C 35 65 65 60 100 90 S 165 130 200 30 S 265 5 300 38 S 365 70 400 25" fill="none" stroke="#c45b64" stroke-width="3"/>
  </g>
- <rect x="1105" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="1127" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Related channels</text>
- <rect x="1300" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="1322" y="992" fill="#61798e" font-family="Inter,Arial,sans-serif" font-size="12">Divergent channel</text>
- <text x="1105" y="1032" fill="#526d83" font-family="Inter,Arial,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
+ <rect x="1105" y="980" width="14" height="14" rx="3" fill="#8aa0b3"/><text x="1127" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Related channels</text>
+ <rect x="1300" y="980" width="14" height="14" rx="3" fill="#2878c7"/><text x="1322" y="992" fill="#61798e" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Divergent channel</text>
+ <text x="1105" y="1032" fill="#526d83" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="12">Synthetic illustration • not measured field data</text>
  </g>
-<text x="800" y="1115" text-anchor="middle" fill="#193a57" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700">Signal patterns are illustrative and intended for training and detector design.</text>
+<text x="800" y="1115" text-anchor="middle" fill="#193a57" font-family="DejaVu Sans,Arial,Helvetica,sans-serif" font-size="17" font-weight="700">Signal patterns are illustrative and intended for training and detector design.</text>
 </svg>
