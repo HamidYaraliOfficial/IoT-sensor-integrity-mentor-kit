@@ -140,7 +140,7 @@ def test_sqlite_alembic_baseline_is_repeatable_and_preserves_existing_data(tmp_p
             ).scalar_one()
         assert preserved == "keep-me"
         assert legacy_digest is None
-        assert revision == "0007_trust_calibration_monitoring"
+        assert revision == "0007_trust_cal_drift"
 
         command.downgrade(config, "0005_online_event_outbox")
         assert "trust_calibration_monitoring_snapshots" not in inspect(engine).get_table_names()
