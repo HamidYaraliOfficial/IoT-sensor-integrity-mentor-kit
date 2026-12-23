@@ -409,6 +409,7 @@ These are explicit deployment and operations boundaries. They must not be descri
 | Prometheus Exporter Bearer authentication | `src/iot_sensor_integrity/ingestion/prometheus_exporter.py` |
 | MQTT 5 Bridge mTLS and HMAC forwarding | `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` |
 | Security audit event model | `src/iot_sensor_integrity/security/audit.py` |
+| Operator-side multi-worker key reload client | `src/iot_sensor_integrity/security/key_reload.py`; `tests/test_key_reload.py`; command `iot-integrity-reload-device-keys` |
 | HTTP routes, middleware, request validation, storage wiring | `src/iot_sensor_integrity/api/app.py` |
 | Device-authentication unit tests | `tests/test_auth.py` |
 | OIDC verifier unit tests | `tests/test_oidc_auth.py` |
