@@ -268,3 +268,30 @@ Exporter پس از اجرای Migration `0007_trust_cal_drift`، آخرین Wind
 
 Bearer متغیر `IOT_METRICS_BEARER_TOKEN` فقط متعلق به HTTP Exporter است و با OIDC Access Token یا HMAC دستگاه مشترک نیست. Token برای Bind غیرمحلی الزامی و حداقل ۳۲ نویسه است؛ در صورت تنظیم، هم `/metrics` و هم `/healthz` محافظت می‌شوند. Bearer Token رمزنگاری انتقال نیست؛ برای Scrape خارج از Loopback از شبکه خصوصی یا Reverse Proxy دارای TLS استفاده کنید. جدول جامع Credentialها و مسئولیت چرخش در `AUTHENTICATION_CREDENTIALS_MATRIX.md` و معماری کامل در `AUTHENTICATION_ARCHITECTURE.md` ثبت شده‌اند.
 
+## Templateهای Prometheus Recording/Alert Rules برای Trust Calibration
+
+فایل نمونهٔ Ruleها در مسیر `prometheus/trust_calibration_rules.yml` قرار دارد و دو Group مجزا تعریف می‌کند: Recording Ruleهای وضعیت آخرین Window و Alert Ruleهای عملیاتی. این فایل باید در پیکربندی Prometheus مقصد به `rule_files` اضافه شود:
+
+```yaml
+rule_files:
+  - /etc/prometheus/rules/trust_calibration_rules.yml
+```
+
+اعتبارسنجی قبل از Reload:
+
+```bash
+promtool check rules prometheus/trust_calibration_rules.yml
+promtool check config /etc/prometheus/prometheus.yml
+```
+
+Ruleها این حالات را جدا می‌کنند:
+- نبود Snapshot و قدیمی‌شدن آخرین Window.
+- `insufficient_samples` که هرگز Healthy تلقی نمی‌شود.
+- Drift کلی و هشدارهای مشخص Brier، Log-Loss، ECE، False-Accept و Trusted Recall.
+- شکست آخرین Refresh در Prometheus Exporter.
+
+**Thresholdها و Durationهای YAML نمونه‌اند، نه SLO یا مقدار Production.** به‌خصوص Window stale پیش‌فرض نمونه ۱۵ دقیقه است؛ قبل از فعال‌سازی باید با دورهٔ واقعی ارزیابی، تاخیر Label adjudication و توافق SLO بازتنظیم شود. تمام Ruleها Severity ثابت و labelهای ثابت دارند و از شناسه Policy/Window/حسگر/Feature استفاده نمی‌کنند. Notification route در Alertmanager، OTel/SIEM و تأیید انسانی در این فایل تعریف نشده و باید جداگانه توسط مالک سامانه تنظیم شود.
+
+تست `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Rule Name، برچسب‌های ثابت، وجود Categoryهای لازم و جداسازی حالت کمبود نمونه از Drift را بررسی می‌کند. در محیطی که `promtool` نصب باشد، همان تست نیز `promtool check rules` را اجرا می‌کند؛ در CI بدون promtool، اعتبارسنجی YAML و ساختار به‌صورت مستقل انجام می‌شود.
+
+
