@@ -561,26 +561,44 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 ### تحویل و ساختار
 
 - [x] یک فایل مرجع واحد نگهداری می‌شود: `prometheus/trust_calibration_rules.yml`. نسخهٔ موازی در `deploy/prometheus/` و تست تکراری حذف شده‌اند تا دو مجموعه Rule مشابه هم‌زمان فعال نشوند.
-- [x] Group اول Recording Ruleهای وضعیت آخرین Window، سن Snapshot و Categoryهای محدود را می‌سازد.
-- [x] Group دوم نبود Snapshot، Window قدیمی، insufficient samples، Drift کلی، Brier/Log-Loss/ECE، False-Accept، Trusted Recall و شکست Refresh Exporter را جدا می‌کند.
+- [x] Recording Ruleها وضعیت One-hot، سن Snapshot و Categoryهای محدود را می‌سازند؛ Alert Ruleها نبود Snapshot، Window قدیمی، insufficient samples، Drift کلی، Brier/Log-Loss/ECE، False-Accept، Trusted Recall و شکست Refresh Exporter را جدا می‌کنند.
 - [x] Labelها ثابت و کم‌کاردینالیتی‌اند؛ هیچ Model/Version، Policy SHA، Dataset/Label Fingerprint، Window ID، Sensor ID، Feature Name یا متن Alert خام به‌عنوان Label Prometheus منتشر نمی‌شود.
-- [x] زمان نبود Window برابر ۱۵ دقیقه و سن Snapshot برابر ۹۰۰ ثانیه فقط مقدار نمونه‌اند؛ پیش از Production باید با cadence و SLO مصوب بازتنظیم شوند.
+- [x] زمان نبود Window برابر ۱۵ دقیقه و سن Snapshot برابر ۹۰۰ ثانیه صرفاً مقادیر نمونه‌اند و قبل از Production باید با cadence/SLO مصوب بازتنظیم شوند.
 - [x] فایل Rule هیچ Receiver/Notification route یا اقدام خودکار روی Policy/حسگر تعریف نمی‌کند.
 
-### اعتبارسنجی
+### اعتبارسنجی نحوی و معنایی
 
-- [x] `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی و وجود Categoryهای لازم را بررسی می‌کند.
-- [x] Workflow مستقل `.github/workflows/prometheus-rules.yml` با Docker image ثابت `prom/prometheus:v3.17.0`، ابزار رسمی `promtool` را اجرا می‌کند.
-- [x] دستور اجراشده: `promtool check rules --lint=all --lint-fatal prometheus/trust_calibration_rules.yml`.
-- [x] Promtool Workflow #51259859126: **موفق** روی SHA `ba7aca934f76c2b804ca91768e7f4ad8d4db8c63fd68dc4df06a5f88fc0b820d`.
-- [x] تست‌های Python/Exporter و Core Rule Structure روی SHA `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354` موفق بودند: Python CI #51259037980، **۷/۷ Job**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
-- [x] Integrationها: API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق.
-- [x] Dataset/PIADE Gateها: ۷۹ و ۲۴ تست موفق؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy پنج فایل بدون خطا و Ruff موفق.
-- [x] Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
-- [x] Gitleaks #51259038095 روی SHA `c4da0eec` موفق؛ Gitleaks برای Commitهای بعدی اسناد نیز اجرا شده و آخرین اجرای آن در حال پایان است.
-- [x] SBOM #51256739802 روی SHA پایه Runtime `ad383db6` موفق؛ پس از آن وابستگی Runtime جدیدی به Python package افزوده نشد.
+- [x] `tests/test_prometheus_rules.py` ساختار YAML، یکتایی Group/Rule Name، ثابت‌بودن Labelها، عدم استفاده از شناسه‌های پرکاردینالیتی و Categoryهای لازم را بررسی می‌کند.
+- [x] Workflow مستقل `.github/workflows/prometheus-rules.yml` با Docker image ثابت `prom/prometheus:v3.17.0`، دو فرمان رسمی را اجرا می‌کند: `promtool check rules --lint=all --lint-fatal` و `promtool test rules`.
+- [x] Promtool Workflow #51261007844 روی SHA `166f937c7afd3c9d3b8b5d45635293eea0d6acc9e8f989de06987591fa4eb620` موفق شد؛ ابزار ۲۱ Rule را شناسایی کرد و تست‌های semantic را نیز با SUCCESS تمام کرد.
+- [x] تست‌های سناریویی نبود Snapshot، Stale Window، insufficient class support، Drift/Brier و Exporter refresh failure را پوشش می‌دهند.
+- [x] تست Python/Exporter/Rule Structure روی SHA `c4da0eec2ce61b0fc15ff10f10427ea2be585729c5f6934faffb1ccb07661354` موفق بود: Python CI #51259037980، **۷/۷ Job**؛ Python 3.11 و 3.12 هرکدام **۶۵۱ passed و ۱۸ skipped**.
+- [x] Integrationها: API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵ تست موفق؛ Dataset/PIADE Gateها ۷۹ و ۲۴؛ Coverage برابر ۸۸٫۸۰٪ و ۹۰٫۴۱٪؛ Mypy و Ruff موفق.
+- [x] Clean OS #51259037977: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق؛ Gitleaks #51259038095 نیز روی همان SHA موفق بود.
 
-### مرز پذیرش
+**مرز پذیرش:** promtool نحو، PromQL، lint و رفتار Ruleها را بررسی کرده است؛ این نتیجه به معنی اجرای زنده Prometheus، اتصال به Alertmanager، تحویل Notification، SLO مصوب، OTel/SIEM یا پذیرش آستانه‌های صنعتی نیست. Alertها افت Calibration/Operating یا مشکل تازگی Snapshot را نشان می‌دهند و اثبات حمله نیستند.
 
-Promtool اعتبار نحو، PromQL، نام‌ها و lint Ruleها را بررسی کرده است؛ این نتیجه به معنی اجرای زنده Prometheus، اتصال به Alertmanager، تحویل Notification، SLO مصوب، OTel/SIEM یا پذیرش آستانه‌های صنعتی نیست. Alertها افت Calibration/Operating یا مشکل تازگی Snapshot را نشان می‌دهند و اثبات حمله نیستند. داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Device/Cross-Time/Plant Holdout، Confidence Interval و اعتبارسنجی HIL/Production نیز همچنان باز هستند.
+## پذیرش Alertmanager امن برای Trust Calibration — ۲۳ دسامبر ۲۰۲۶
+
+### پیاده‌سازی و مرزهای امنیتی
+
+- [x] Template مرجع در `alertmanager/alertmanager.yml.example` قرار دارد؛ صرفاً فایل نمونه است و سرویس Alertmanager را اجرا یا به مقصد واقعی متصل نمی‌کند.
+- [x] Route ریشه از Receiver خنثی `discard-unmatched` استفاده می‌کند؛ فقط ده نام مشخص `IotTrustCalibration...` با Severity برابر warning به Webhook Trust می‌روند.
+- [x] Grouping فقط بر اساس `alertname` و `severity` است؛ Policy/Window/Sensor ID و Fingerprint در Group Key وجود ندارند.
+- [x] URL Webhook از فایل Secret با `url_file` خوانده می‌شود؛ URL/Token واقعی در YAML، مخزن یا Docker image قرار نمی‌گیرد.
+- [x] TLS validation خاموش نیست؛ حداقل TLS برابر TLS 1.2 است؛ Redirect دنبال نمی‌شود؛ فایل CA و Client Certificate/Key به‌صورت placeholder برای Secret mount امن مستند شده‌اند.
+- [x] `send_resolved=false` به‌صورت صریح تنظیم شده است؛ فعال‌کردن اعلان Resolved نیازمند تأیید قرارداد مقصد است.
+- [x] تست‌ها allowlist ده Alert، discard receiver، Grouping محدود، URL file، TLS validation، عدم Redirect، نبود Secret واقعی و نبود Inhibition خاموش‌کنندهٔ Categoryهای مستقل را بررسی می‌کنند.
+
+### شواهد قطعی اعتبارسنجی
+
+- [x] Workflow #51261294528 روی SHA `f6fa9eeb7e5396576734c2643df26662fb1e5089a60378e4d6fb89e59506f886` با Alertmanager `v0.35.1` و `amtool check-config --enable-feature=utf8-strict-mode` موفق شد.
+- [x] Log ابزار: `Checking '/etc/alertmanager/alertmanager.yml.example' SUCCESS`.
+- [x] Workflow فایل Secret موقت را در مسیر Runner با دسترسی محدود می‌سازد و URL از دامنه رزروشده `.invalid` استفاده می‌کند؛ هیچ درخواست Webhook یا Notification واقعی ارسال نمی‌شود.
+- [x] Python CI #51261199717 روی SHA کد/تست `6adcedd56e005ee49f2ce3584cfcb63e0c3d552899778b903787bd8e8847ae3c`: **۷/۷ Job موفق**؛ Python 3.11 و 3.12 هرکدام **۶۵۵ passed و ۱۸ skipped**.
+- [x] Integrationها: API/OIDC ۶۲؛ PostgreSQL ۲۷؛ Redis ۱۲؛ MQTT Bridge ۲۳؛ TimescaleDB ۱۵؛ Dataset/PIADE Gateها ۷۹ و ۲۴؛ Coverage ۸۸٫۸۰٪/۹۰٫۴۱٪؛ Mypy و Ruff موفق.
+- [x] Clean OS #51261199812: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- [x] Gitleaks #51262358018 روی آخرین SHA مستنداتی `ea8612f9c6b539e37924439821e631a7fd5d8462fa0529f5c07379480c69a5b1` موفق شد.
+
+**محدودیت عملیاتی:** این Run فقط Parse/Validate پیکربندی را ثابت می‌کند؛ Webhook واقعی، URL/Token مقصد، CA خصوصی، Mutual TLS handshake، تحویل، Retry، Idempotency در مقصد، Alertmanager HA، On-call، Alertmanager clustering و Notification delivery آزمایش نشده‌اند. این موارد به Secretها، PKI، SLO و قرارداد API محیط مقصد وابسته‌اند. هشدار Calibration نیز اثبات حمله یا خرابی فیزیکی نیست.
 
