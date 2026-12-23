@@ -2703,3 +2703,68 @@ Synthetic multi-seed Benchmark #51152954789 روی SHA قبلی `a05e827` موف
 
 گام نرم‌افزاری بعدی **Export متریک‌های Trust Calibration Drift به Prometheus و سیاست Alert Routing** است؛ متریک‌ها باید فقط از Snapshotهای ذخیره‌شده خوانده شوند، Labelهای خام یا شناسه‌های پرکاردینالیتی را به Prometheus Label تبدیل نکنند، و میان وضعیت `insufficient_samples` و `alert` تمایز بگذارند. این مسیر جایگزین دریافت Ground Truth واقعی یا راه‌اندازی Alertmanager/SIEM سازمانی نیست.
 
+---
+
+## فاز Trust Calibration Drift Monitoring، CLI پس از Inference، تاریخچه Append-only و Dashboard — ۲۳ دسامبر ۲۰۲۶
+
+### پیاده‌سازی انجام‌شده
+
+- [x] `TrustCalibrationDriftMonitor.from_registry()` نسخهٔ دقیق Policy را از ModelArtifactRegistry بارگذاری و SHA-256، Dataset Fingerprint و Label Policy Fingerprint را Verify می‌کند.
+- [x] مسیر ارزیابی Drift از مسیر Online Prediction جدا است؛ Predictor هیچ Labelی دریافت نمی‌کند. Label فقط در مرحلهٔ post-inference و پس از دریافت Ground Truth مستقل وارد Evaluator می‌شود.
+- [x] `message_authentic=False` باید هم Label صفر و هم Probability صفر داشته باشد؛ ناسازگاری Fail-Closed است.
+- [x] Window دارای Support کافی، Brier Score، Log Loss، ECE، MCE، False-Accept Rate و Trusted Recall را محاسبه و با Holdout baseline و قیدهای ثبت‌شدهٔ Policy مقایسه می‌کند.
+- [x] وضعیت‌های `ok`، `alert` و `insufficient_samples` مستقل‌اند؛ Window ناکافی هرگز به‌عنوان سالم ثبت نمی‌شود.
+- [x] CLI یک‌باراجرای `iot-integrity-trust-monitor` اضافه/تکمیل شد؛ CSV پس از Inference را با هشت ستون اجباری، Header یکتا، سقف 64 MiB/حداکثر ردیف، تطبیق Policy SHA/Version/Fingerprint و اعتبارسنجی Label/Probability می‌خواند.
+- [x] گزینهٔ `--fail-on-non-ok` بعد از Persist گزارش برای `alert` یا `insufficient_samples` کد خروج ۲ می‌دهد؛ خطای Parse/Identity/Storage کد ۱ می‌دهد و DSN/Credential در Error output افشا نمی‌شود.
+- [x] SQLite و PostgreSQL گزارش‌ها را در جدول مجزای `trust_calibration_monitoring_snapshots` ذخیره می‌کنند؛ SHA Policy، دو Fingerprint، Window ID، شمار Labelها، وضعیت، Metrics، Deltaها و Alerts محفوظ‌اند.
+- [x] `window_id` برای هر `model_name@version` یکتا است؛ Retry با JSON یکسان idempotent است و استفاده مجدد از همان ID با محتوای متفاوت رد می‌شود.
+- [x] Migration افزایشی Alembic با شناسه `0007_trust_cal_drift` از `0006_model_artifact_digest` منشعب شد؛ جدول و Index تاریخچه را می‌سازد و مسیر Upgrade/Downgrade/Re-upgrade آزموده شده است.
+- [x] Runtime Role در PostgreSQL فقط SELECT/INSERT دارد؛ UPDATE/DELETE روی جدول Drift اعطا نمی‌شود.
+- [x] Dashboard Streamlit صفحهٔ Read-only مستقل برای Trust Calibration History دارد؛ Metricهای PSI/Latency با Calibration Drift مخلوط نشده‌اند.
+- [x] تست‌های Monitor، CLI، tampered policy، policy mismatch، insufficient window، SQLite idempotency/conflict، PostgreSQL persistence، migration lifecycle، Runtime permissions و Dashboard helper/page وجود دارند.
+- [x] README، Model Monitoring Guide، Trust Calibration Guide، ماتریس ۱۷۱ الزام، Final Delivery Acceptance و QA Report به‌روز شدند.
+
+### Commitهای مهم این فاز
+
+- `0cc998d8` — تفکیک `storage_status` از status ارزیابی در خروجی CLI.
+- `e1ac5324` و `e63bbe56` — مستندات CSV پس از Inference و فرمان پایش Drift.
+- `dbb1a7a9` — تست‌های CLI برای Policy identity، Label/Probability و خطاهای CSV.
+- `ec67b9bf` — ثبت فرمان پایش Drift در README.
+- `d92147cb` — حذف Import بلااستفاده pytest برای رفع Ruff در Clean OS.
+- `89b87111` — به‌روزرسانی شواهد و لینک‌های README.
+- `64b163dc` — Matrix پذیرش GH-23.
+- `25e58162` — Final Delivery Acceptance.
+- `fcba4ed0` — QA Report.
+ 
+### شواهد قطعی CI روی SHA کد/تست
+
+- SHA کد/تست پذیرفته‌شده: `d92147cb6ff71c7738345aa244a90d851ec104dc199a5bf977543ba70d4102d4`.
+- Python CI #51255364976: **۷/۷ Job موفق**.
+- Python 3.11 و 3.12: هرکدام **644 passed و 18 skipped**؛ ۱۸ Skip به دلیل Extraهای اختیاری نصب‌نشده در Job عمومی است.
+- Integrationهای مستقل: API/OIDC **62**، PostgreSQL **27**، Redis **12**، MQTT Bridge **23**، TimescaleDB **15** تست موفق.
+- Dataset/PIADE Gateها: **79** و **24** تست موفق؛ Coverage به‌ترتیب **88.80%** و **90.41%**؛ Mypy پنج فایل بدون خطا؛ Ruff موفق.
+- Clean OS #51255364809: **۴/۴ Runner** Windows/Ubuntu × Python 3.11/3.12 موفق.
+- Gitleaks #51255364865 روی همین SHA موفق.
+- SBOM #51254967573 روی SHA پایهٔ کد `0cc998d` موفق؛ Commitهای بعدی شامل مستندات و تست CLI بودند و هیچ Dependency Runtime تازه‌ای اضافه نشد.
+
+### مرز علمی/امنیتی و موارد باز
+
+- [x] اعتبارسنجی Identity Policy و تفکیک Label از Online Prediction.
+- [x] Brier/Log-Loss/ECE/MCE/False-Accept/Trusted Recall و Window status.
+- [x] SQLite/PostgreSQL Append-only history، Idempotency و منع UPDATE/DELETE برای Runtime Role.
+- [x] Migration 0007، تست PostgreSQL واقعی، Runtime permission و Dashboard.
+- [ ] Label adjudication واقعی توسط مرجع مستقل و دارای صلاحیت؛ CSV به‌تنهایی استقلال Label را اثبات نمی‌کند.
+- [ ] دادهٔ واقعی دارای مجوز، Cross-Device/Cross-Time/Plant holdout، Confidence Interval و اعتبارسنجی Thresholdهای هشدار.
+- [ ] Alert Routing مرکزی، Outbox/Retry، OpenTelemetry/SIEM و تأیید انسانی.
+- [ ] Scheduler چندمیزبانه، هماهنگی چندWorker، Retention/Partition، Backup/DR و PITR.
+- [ ] امضای دیجیتال Policy/Manifest، KMS/Vault/HSM، Trust Root مستقل، Remote Object Storage و Approval/Promotion/Rollback.
+- [ ] HIL/Plant/Gateway واقعی، Load/Failover، Production rollout و پذیرش امنیتی نهایی.
+
+**مرز:** CI صحت نرم‌افزار، ذخیره تاریخچه، idempotency، Migration و حداقل دسترسی Runtime را تأیید می‌کند؛ Calibration صنعتی یا حمله/خرابی فیزیکی را اثبات نمی‌کند. Alert فقط افت معیارها نسبت به Holdout baseline و Label عملیاتی را نشان می‌دهد.
+
+---
+
+### نقطهٔ ادامه بعدی پروژه
+
+گام نرم‌افزاری بعدی **Centralized Trust Alert Routing و سیاست عملیاتی Window Lifecycle** است: Alertهای Trust Drift باید از رکورد Append-only به Outbox قابل‌تکرار و idempotent منتقل شوند؛ مقصدها (Webhook/SIEM/Notification) باید با ACL و Secret reference، Retry/Backoff، Deduplication، DLQ و Audit مدیریت شوند. هم‌زمان باید Retention/Partition و Export/Backup برای تاریخچه Calibration تعریف و تست شود. این مسیر نباید به‌صورت پیش‌فرض اقدام خودکار روی Policy یا خاموش‌کردن حسگر انجام دهد؛ تصمیم عملیاتی نیازمند Approval انسانی و داده واقعی است.
+
