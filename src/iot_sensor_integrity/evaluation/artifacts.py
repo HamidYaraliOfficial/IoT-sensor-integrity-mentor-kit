@@ -645,7 +645,7 @@ def write_point_evaluation_bundle(
         "",
         "| Metric | Value |",
         "|---|---:|",
-    ]
+    ])
     for key in ("tp", "tn", "fp", "fn", "accuracy", "precision", "recall", "f1", "false_positive_rate"):
         if key in metrics:
             lines.append(f"| {key.replace('_', ' ')} | {_display(metrics[key])} |")
