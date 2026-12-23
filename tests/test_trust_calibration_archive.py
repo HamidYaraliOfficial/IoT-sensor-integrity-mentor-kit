@@ -108,6 +108,7 @@ def test_trust_archive_export_uses_keyset_pages_and_preserves_history(tmp_path) 
         assert rows[0]["report"]["policy_sha256"] == hashlib.sha256(
             b"policy-0"
         ).hexdigest()
+        assert rows[0]["report"]["observed_at"] == "2026-12-21T12:00:00+00:00"
     finally:
         source.close()
 

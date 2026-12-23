@@ -135,10 +135,14 @@ def _validate_archive_envelope(
     if logical_key in seen_windows:
         raise ValueError("archive contains a duplicate model/version/window identity")
     seen_windows.add(logical_key)
+    report_payload = {field: normalized[field] for field in _REPORT_FIELDS}
+    # The normalizer returns observed_at as a timezone-aware datetime for the
+    # database layer. The portable archive format stores all timestamps as ISO-8601.
+    report_payload["observed_at"] = normalized["observed_at"].isoformat()
     return {
         "source_monitoring_id": source_id,
         "created_at": normalized["created_at"].isoformat(),
-        "report": {field: normalized[field] for field in _REPORT_FIELDS},
+        "report": report_payload,
     }, source_id
 
 
