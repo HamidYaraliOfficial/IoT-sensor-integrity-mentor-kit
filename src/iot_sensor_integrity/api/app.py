@@ -118,9 +118,15 @@ def _environment_settings() -> AuthSettings:
 def _validate_production_redis_transport(redis_url: str) -> None:
     """Require encrypted Redis transport before using shared security state."""
     parsed = urlsplit(redis_url.strip())
-    if parsed.scheme != "rediss" or not parsed.hostname:
+    if (
+        parsed.scheme != "rediss"
+        or not parsed.hostname
+        or not parsed.username
+        or not parsed.password
+    ):
         raise RuntimeError(
-            "Production IOT_REDIS_URL must use rediss:// with TLS enabled"
+            "Production IOT_REDIS_URL must use rediss:// with TLS and "
+            "an authenticated Redis ACL username/password"
         )
 
 
