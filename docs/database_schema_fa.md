@@ -297,8 +297,39 @@ iot-integrity-db restore \
 - Restore: `iot-integrity-trust-archive restore --archive-dir backups/trust-history-001 --sqlite-path data/restored.sqlite3`
 - PostgreSQL: به‌جای `--sqlite-path` از `--postgres` و `IOT_POSTGRES_URL` با Runtime Role استفاده کنید.
 
-Archive شامل JSONL، Manifest، source monitoring ID، created_at اصلی، Policy SHA و دو Fingerprint است. Export از Keyset Paging و Upper-Bound ثابت استفاده می‌کند و پیش از انتشار پوشه SHA/Size را دوباره بررسی می‌کند. Restore ابتدا تمام بسته را Verify، سپس رکوردها را به‌شکل افزایشی ذخیره می‌کند؛ Restore مجدد همان Archive idempotent است و Window موجود با محتوای متفاوت overwrite نمی‌شود. شرح محدودیت‌ها و آزمون‌ها: [راهنمای آرشیو Trust Calibration](TRUST_CALIBRATION_ARCHIVE_FA.md).
+Archive شامل JSONL، Manifest، source monitoring ID، created_at اصلی، Policy SHA و دو Fingerprint است. Export از Keyset Paging و Upper-Bound ثابت استفاده می‌کند و پیش از انتشار پوشه SHA/Size را دوباره بررسی می‌کند. Restore ابتدا تمام بسته را Verify، سپس رکوردها را به‌شکل افزایشی ذخیره می‌کند؛ Restore مجدد همان Archive idempotent است و Window موجود با محتوای متفاوت overwrite نمی‌شود. خروجی PostgreSQL نیز می‌تواند به SQLite و بالعکس Restore شود؛ CI مسیر PostgreSQL 16 → Archive → SQLite و حفظ provenance را می‌آزماید.
 
-**توجه:** SHA-256 کنترل تغییر بایت است، نه امضای دیجیتال یا اثبات منشأ مستقل. مدت نگه‌داری و حذف سوابق تا زمان تصویب سیاست قانونی/شواهدی مالک سامانه فعال نیست؛ Backup نیز جایگزین Off-site، Encryption، Key Management یا DR آزموده‌شده نیست.
+برای امضای اختیاری Manifest، Extra زیر را نصب کنید:
+
+```bash
+pip install -e ".[archive-signing]"
+```
+
+Export امضاشده با کلید خصوصی Ed25519 خارج از مخزن و Bundle انجام می‌شود:
+
+```bash
+iot-integrity-trust-archive export --postgres \\
+  --archive-dir backups/trust-history-signed-001 \\
+  --signing-private-key /secure/keys/trust-archive-private.pem \\
+  --signing-key-id trust-backup-2026
+```
+
+Verify و Restore آرشیو امضاشده باید Public Key مستقل و Key ID مورد انتظار را دریافت کنند؛ برای جلوگیری از Downgrade، `--require-signature` را فعال کنید:
+
+```bash
+iot-integrity-trust-archive verify --archive-dir backups/trust-history-signed-001 \\
+  --verification-public-key /secure/keys/trust-archive-public.pem \\
+  --trusted-key-id trust-backup-2026 --require-signature
+
+iot-integrity-trust-archive restore --archive-dir backups/trust-history-signed-001 --postgres \\
+  --verification-public-key /secure/keys/trust-archive-public.pem \\
+  --trusted-key-id trust-backup-2026 --require-signature
+```
+
+آرشیو امضاشده بدون Public Key معتبر Restore نمی‌شود. Verify بدون کلید فقط وجود Signature را نشان می‌دهد و احراز اصالت نیست. Public Key مورداعتماد باید از کانالی مستقل از Bundle دریافت شود؛ امضا رمزنگاری/محرمانگی فایل یا حفاظت در برابر افشای کلید خصوصی را فراهم نمی‌کند. کلید خصوصی را در Git یا Archive قرار ندهید و فایل آن را با دسترسی محدود نگه دارید.
+
+شرح محدودیت‌ها و آزمون‌ها: [راهنمای آرشیو Trust Calibration](TRUST_CALIBRATION_ARCHIVE_FA.md).
+
+**توجه:** SHA-256 کنترل تغییر بایت است، نه امضای دیجیتال یا اثبات منشأ مستقل. امضای Ed25519 اختیاری است و فقط منشأ Manifest را با Trust Anchor مستقل اعتبارسنجی می‌کند؛ تازگی Backup در برابر Replay یک آرشیو قدیمی، Encryption، Off-site replication یا DR آزموده‌شده را جایگزین نمی‌کند. مدت نگه‌داری و حذف سوابق تا زمان تصویب سیاست قانونی/شواهدی مالک سامانه فعال نیست.
 
 </div>
