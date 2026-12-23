@@ -2937,10 +2937,12 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 
 ### شواهد آزمون
 
-- [ ] Python CI روی SHA کد/تست نهایی هنوز در حال اجرا/انتظار است؛ تا دریافت نتیجه، PASS اعلام نمی‌شود.
-- [ ] Clean OS acceptance پس از افزودن `archive-signing` باید هر چهار Runner Windows/Ubuntu × Python 3.11/3.12 را بپذیرد.
-- [x] Gitleaks روی Commitهای میانی موفق شده است؛ اجرای آن روی آخرین SHA پس از پایان تغییرات مستنداتی باید کنترل شود.
-- [x] تست‌ها مسیر signed restore را فقط با Public Key مستقل و Key ID مورد انتظار قبول می‌کنند؛ تست واقعی CI در انتظار است.
+- [x] Python CI #51281817526 روی SHA آزموده‌شده `89812f24b51078f2e593afc5d81e4a39ca650ad2d93872322d81721e9b719e61`: **۷/۷ Job موفق**.
+- [x] Python 3.11 و 3.12 هرکدام **685 passed و 18 skipped**؛ ۱۸ Skip به‌دلیل Extraهای اختیاری نصب‌نشده در Unit Job عمومی است.
+- [x] API/OIDC: **62 passed**؛ PostgreSQL 16: **28 passed**؛ Redis: **12 passed**؛ TimescaleDB: **15 passed**؛ MQTT Bridge: **23 passed**؛ Ruff موفق.
+- [x] Clean OS acceptance #51281817463: **۴/۴ Runner موفق**؛ Windows/Ubuntu × Python 3.11/3.12؛ Extra امضا نصب شد و هر دو CLI اجرا شدند.
+- [x] Gitleaks #51282185920 روی آخرین SHA مستنداتی `68c5d0c0` موفق شد.
+- [x] Unit suite شامل signed restore، Wrong Key/Key ID، Tamper Manifest، unsigned compatibility و سه تست systemd scheduler اجرا شد؛ PostgreSQL integration نیز تست جدید Archive → SQLite را در شمار ۲۸ تست موفق پوشش داد.
 
 ### مرزهای باقی‌مانده و مسئولیت مالک/استقرار
 
