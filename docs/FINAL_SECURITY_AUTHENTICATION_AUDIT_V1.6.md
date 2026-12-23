@@ -125,6 +125,7 @@ HMAC Signature به Method، Path، Device ID، Key ID، Timestamp، Nonce و Ha
 | HTTP API → Redis → PostgreSQL E2E | Implemented as CI integration test; gateway hardware not included |
 | MQTT Bridge client mTLS | Implemented and CI-tested with temporary client identities and ACL-configured test Broker; production Broker PKI, publisher mTLS and device Topic ACL remain deployment work |
 | Prometheus Exporter Bearer authentication | Implemented; loopback-only token-optional policy, non-loopback minimum 32-character token, constant-time check for `/metrics` and `/healthz`; unit tests present |
+| Multi-worker device-key reload coordinator | Implemented as an operator CLI; direct worker URL inventory is explicit, requests are sequential, process-scoped success responses are verified, and partial completion returns non-zero; no service discovery or rollback |
 
 ### شواهد احراز هویت انسانی (OIDC)
 
