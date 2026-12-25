@@ -433,4 +433,52 @@ These are explicit deployment and operations boundaries. They must not be descri
 
 ## 12. Current CI evidence
 
-The latest verified code/test revision for the multi-worker reload coordinator, including HTTP redirect rejection, is `224de7deb294e6e3a47254c490ad708a0d4e2bd47d744dc86d7c91af648c0830`, validated by Python CI run `51273073116` (7/7 jobs successful). Python 3.11 and 3.12 each reported 678 passed and 18 skipped; API/OIDC reported 62 passed, PostgreSQL 27, Redis 12, TimescaleDB 15, and MQTT 23. The redirect test uses a real local HTTP server and confirms the client does not follow a 302 response. Clean OS acceptance for the CLI installation smoke test, `51273312687`, passed all four Windows/Ubuntu × Python 3.11/3.12 runners; both console entry points, including `iot-integrity-reload-device-keys --help`, ran successfully. Gitleaks run `51273312683` succeeded on the workflow commit `21f902ecd2fd65f93e30972cbde4da183d8c913ea7950c18815fb09dd180715a`. The 18 skips in each general unit job are optional-extra tests not installed in that job; the relevant API, database, Redis, TimescaleDB, and MQTT suites ran in dedicated jobs. Documentation-only commits after the tested code revision do not change the tested source SHA. CI success proves only the code paths and hosted service containers exercised by those jobs; it does not prove the production deployment items listed above.
+The current `main` snapshot reviewed on 25 December 2026 is
+`b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`.
+The following GitHub Actions push runs completed successfully for this
+revision:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Python CI | [51730804132](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804132) | 7/7 jobs successful |
+| Clean OS acceptance | [51730804096](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804096) | 4/4 runners successful: Ubuntu/Windows × Python 3.11/3.12 |
+| Gitleaks full-history scan | [51730804153](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804153) | Successful |
+
+The Python CI run reported the following results:
+
+| Test group | Result |
+|---|---:|
+| General unit suite, Python 3.11 | 700 passed, 18 skipped |
+| General unit suite, Python 3.12 | 700 passed, 18 skipped |
+| Authenticated API/OIDC integration | 74 passed |
+| PostgreSQL integration | 28 passed |
+| Redis replay/rate-limit/online-stream integration | 12 passed |
+| TimescaleDB integration | 15 passed |
+| MQTT 5 Bridge and test Broker | 23 passed |
+| Ruff | Passed in the relevant jobs |
+
+The 18 skips in each general unit job are optional-dependency tests not
+installed in that minimal job; the OIDC unit test is among them because
+PyJWT is not installed there. The dedicated `api-integration` job installs
+the user-authentication extra and ran `tests/test_oidc_auth.py` together
+with the authenticated API integration suites (74 passed). PostgreSQL,
+Redis, TimescaleDB, and MQTT tests also ran in their dedicated service-backed
+jobs; their results are not inferred from the general unit suite.
+
+The multi-worker reload implementation and its HTTP-redirect rejection were
+previously validated on code revision
+`224de7deb294e6e3a47254c490ad708a0d4e2bd47d744dc86d7c91af648c0830`
+(Python CI run `51273073116`, 7/7 jobs; Clean OS run `51273312687`,
+4/4 runners; Gitleaks run `51273312683`). The newer `main` run above
+is the current repository snapshot evidence. Historical test counts must
+remain attached to their own commit SHA and must not be mixed with results
+from another revision.
+
+PR #19 is a separate, unmerged branch. Its successful checks do not change
+the fact that its changes are not part of `main` until the required
+independent review and merge have occurred.
+
+CI success verifies only the code paths and hosted service containers
+exercised by those jobs. It does not prove a production IdP, KMS/HSM/Vault,
+TLS terminator, MQTT PKI/ACL, Redis/PostgreSQL HA, central SIEM/WORM,
+hardware-in-the-loop, or production load deployment.
