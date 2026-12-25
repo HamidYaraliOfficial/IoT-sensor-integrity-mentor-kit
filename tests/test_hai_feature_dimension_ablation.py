@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 
 import numpy as np
@@ -109,7 +110,20 @@ def test_ablation_runs_three_feature_dimensions_without_target_label_fit(tmp_pat
     assert len(result["cross_capture_summary"]) == 19
     assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in result["results"])
     assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in result["process_metrics"])
-\n    output_root = tmp_path / "ablation"\n    saved_summary = json.loads((output_root / "hai_feature_ablation_summary.json").read_text(encoding="utf-8"))\n    saved_manifest = json.loads((output_root / "hai_feature_ablation_manifest.json").read_text(encoding="utf-8"))\n    assert saved_summary["status"] == "completed"\n    assert len(saved_summary["results"]) == 19\n    for name, metadata in saved_manifest["artifacts"].items():\n        payload = (output_root / name).read_bytes()\n        assert len(payload) == metadata["size_bytes"]\n        import hashlib\n        assert hashlib.sha256(payload).hexdigest() == metadata["sha256"]\n    report = (output_root / "hai_feature_ablation_report.md").read_text(encoding="utf-8")\n    assert len(report.splitlines()) > 20\n    assert "\\\\n" not in report\n
+
+    output_root = tmp_path / "ablation"
+    saved_summary = json.loads((output_root / "hai_feature_ablation_summary.json").read_text(encoding="utf-8"))
+    saved_manifest = json.loads((output_root / "hai_feature_ablation_manifest.json").read_text(encoding="utf-8"))
+    assert saved_summary["status"] == "completed"
+    assert len(saved_summary["results"]) == 19
+    for name, metadata in saved_manifest["artifacts"].items():
+        payload = (output_root / name).read_bytes()
+        assert len(payload) == metadata["size_bytes"]
+        assert hashlib.sha256(payload).hexdigest() == metadata["sha256"]
+    report = (output_root / "hai_feature_ablation_report.md").read_text(encoding="utf-8")
+    assert len(report.splitlines()) > 20
+    assert "\\n" not in report
+
     control = next(row for row in result["results"] if row["method"] == "always_normal")
     assert control["predicted_positive_rows"] == 0
     assert len(result["selected_features"]["P1"]) == 8
