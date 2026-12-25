@@ -13,6 +13,14 @@
 
 به‌روزرسانی‌های Minor و Patch در گروه‌های مجزا تجمیع می‌شوند. Majorها جدا باقی می‌مانند تا سازگاری شکسته، تغییرات API و محدودیت‌های نسخه با بازبینی انسانی ارزیابی شوند. سقف PR باز برای pip برابر ۱۰ و برای GitHub Actions برابر ۵ است.
 
+## تفکیک وابستگی‌های اجرایی و ابزارهای ساخت اسناد
+
+- وابستگی‌های برنامه در `pyproject.toml` و گروه‌های اختیاری آن تعریف می‌شوند و ممیزی Runtime را تشکیل می‌دهند.
+- فایل‌های `docs/releases/v*/source/requirements-dev.txt` فقط برای ساخت و کنترل اسناد انتشار استفاده می‌شوند؛ این‌ها وابستگی‌های محیط توسعه/ساخت هستند و جزو Runtime برنامه نیستند.
+- پسوند `-dev` عمدی است: GitHub برای Manifestهای pip، فایل requirements با نام حاوی `dev` یا `test` را در Dependency Graph در Scope توسعه طبقه‌بندی می‌کند؛ فایل بدون این نشانه به‌طور پیش‌فرض Runtime در نظر گرفته می‌شود.
+- Workflow `dependency-review.yml` همچنان روی آسیب‌پذیری Moderate یا بالاتر در Scope اجرایی سخت‌گیر است. یافته‌های Development حذف یا پنهان نمی‌شوند؛ همچنان در Dependency Graph، Dependabot و SBOM قابل مشاهده و نیازمند بازبینی هستند، اما صرفاً به‌دلیل یک ابزار ساخت اسناد، مانع PRهایی که Runtime را تغییر نمی‌دهند نمی‌شوند.
+- این طبقه‌بندی راه دورزدن بررسی نیست: اگر بسته‌ای به کد برنامه منتقل شد، باید در `pyproject.toml` ثبت و در ممیزی Runtime ارزیابی شود.
+
 ## فرایند پذیرش
 
 هر PR وابستگی باید پیش از Merge بررسی شود:
@@ -46,6 +54,6 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 
 ## وضعیت تنظیمات مدیریتی GitHub
 
-- شاخه main در آخرین بررسی API با protected=false گزارش شد؛ Required status checks و Branch protection هنوز فعال نیستند و برای فعال‌سازی به دسترسی مدیریتی مخزن نیاز است.
+- شاخه `main` اکنون `protected=true` است، اما Branch Protection هنوز کامل نیست: ۱۲ Required Check از ۱۳ مورد ثبت شده و `windows-latest / Python 3.11` جا افتاده است؛ مقدار enforcement برابر `non_admins` است و مالک باید **Do not allow bypassing the above settings** را فعال کند.
 - فعال‌بودن Dependabot alerts و Dependabot security updates از طریق تنظیمات امنیتی مخزن تأیید نشده است؛ وجود .github/dependabot.yml به‌تنهایی این قابلیت‌ها را روشن نمی‌کند.
 - ادغام خودکار PRها پیکربندی نشده است.
