@@ -81,6 +81,9 @@ def test_hai_preparation_uses_process_labels_and_keeps_truth_separate() -> None:
     assert metadata["processes"]["P4"]["test_label_column"] == "attack"
     assert metadata["target_labels_used_for_fit_or_prediction"] is False
     assert metadata["target_attack_event_count_per_tag_stream"] == 6 * 2
+    assert metadata["source_capture_id"] == "train1"
+    assert metadata["target_capture_id"] == "test1"
+    assert metadata["is_forward_temporal_holdout"] is False
 
 
 def test_hai_event_ids_follow_process_specific_attack_windows() -> None:
