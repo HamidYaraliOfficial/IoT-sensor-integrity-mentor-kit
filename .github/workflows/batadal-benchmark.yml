@@ -60,7 +60,7 @@ jobs:
           from pathlib import Path
           path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
           payload = path.read_bytes()
-          actual = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
           assert actual == "bcb2ac6719f4c61a11d241dbca4491978899fc0f", actual
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
