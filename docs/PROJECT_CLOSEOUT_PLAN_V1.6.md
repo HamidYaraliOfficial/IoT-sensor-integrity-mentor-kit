@@ -17,7 +17,7 @@
 
 ## شواهد آخرین اعتبارسنجی PR #19 — ۲۴ دسامبر ۲۰۲۶
 
-- Current PR #19 head: `7454940b7f0492c81a1a1fc600dd082843165d897ae3722457c62e9da46ac091`.
+- Current PR #19 head: `d6464c01a1d61a112d6561eb413737b16f591195e19d912d1c941556eb0d95e6` (validation is in progress on this SHA).
 - Python CI #51735136053: 7/7 jobs successful.
 - Clean OS #51735136058: 4/4 runners successful.
 - Gitleaks #51735136157: successful.
@@ -27,6 +27,16 @@
 - These checks do not constitute owner approval of third-party distribution rights, nor a Pillow security patch.
 
 **راهنمای اجرای مالک بدون ترمینال:** [راهنمای تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md)؛ شامل Dependency Graph، Dependabot، Branch Protection، Required Checks و انتشار v1.6 از Actions.
+
+
+## وضعیت جدید Gate انتشار و ممیزی حقوق — ۲۵ دسامبر ۲۰۲۶
+
+- انتشار رسمی اکنون در `.github/workflows/publish-release-v1.6.yml` به دو ورودی صریح و Environment محافظت‌شده `v1.6-public-release` متصل است.
+- `scripts/validate_release_rights.py` باید قبل از انتشار، هشت حوزه حقوقی، مدرک واقعی موجود در مخزن یا URL امن، هویت Dispatch‌کننده، نام/سمت صاحب حق، تاریخ ISO-8601 و تطبیق Hash هر سه ZIP با Checksumها و Role Manifest را تأیید کند.
+- `docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json` فعلاً `pending` است؛ این مدرک نباید توسط دستیار یا بدون اختیار حقوقی پر شود.
+- Environment باید توسط Repo Admin ساخته/تنظیم شود: Required Reviewer مستقل، Prevent self-review و جلوگیری از Bypass مدیران. صرف تعریف Environment در YAML این تنظیمات را اعمال نمی‌کند.
+- اسکریپت PowerShell قدیمی انتشار عمداً غیرفعال شده تا مسیر جایگزین از Environment عبور نکند.
+- برای مجوز Third-party، ۷۲ مؤلفه SBOM فهرست شده و pydeck 0.9.4 با منبع PyPI به‌صورت Override دقیق Apache-2.0 ثبت شده؛ نبود Provenance برای Wheel و هشدار امنیتی Pillow همچنان بازند.
 
 ## قواعد وضعیت
 
