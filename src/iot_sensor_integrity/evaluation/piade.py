@@ -170,6 +170,20 @@ def prepare_piade_cross_device_frames(
         previous_state = state
         previous_interval_end = interval_end
 
+    scenario_ids: list[str] = []
+    scenario_number = 0
+    previous_scenario_end: pd.Timestamp | None = None
+    for interval_start, interval_end in zip(target_starts, target_ends, strict=True):
+        if (
+            previous_scenario_end is None
+            or interval_start > previous_scenario_end + max_event_gap
+        ):
+            scenario_number += 1
+        scenario_ids.append(
+            f"{target_id}:continuous-segment-{scenario_number:06d}"
+        )
+        previous_scenario_end = interval_end
+
     source_records: list[dict[str, Any]] = []
     target_records: list[dict[str, Any]] = []
     truth_records: list[dict[str, Any]] = []
@@ -190,10 +204,11 @@ def prepare_piade_cross_device_frames(
             for value in source_values.to_numpy(dtype=float)
         )
 
-        for row, is_positive, event_id in zip(
+        for row, is_positive, event_id, scenario_id in zip(
             target_rows.itertuples(index=False),
             target_is_impaired,
             event_ids,
+            scenario_ids,
             strict=True,
         ):
             raw_id = int(row.raw_row_id)
@@ -206,7 +221,7 @@ def prepare_piade_cross_device_frames(
                     "sensor_id": target_sensor,
                     "value": numeric_value,
                     "event_time": row.interval_start,
-                    "scenario_id": f"PIADE:{target_id}",
+                    "scenario_id": scenario_id,
                 }
             )
             truth_records.append(
@@ -245,6 +260,7 @@ def prepare_piade_cross_device_frames(
         "target_measurement_rows": int(len(target_measurements)),
         "target_positive_rows": int(target_ground_truth["label"].sum()),
         "target_event_count": int(target_ground_truth["attack_event_id"].nunique()),
+        "continuous_segment_count": int(len(set(scenario_ids))),
         "event_grouping": (
             "one event is a contiguous sequence of positive intervals with the same "
             "operational impairment state and no more than 60 seconds between the "
