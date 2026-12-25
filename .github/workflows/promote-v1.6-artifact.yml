@@ -53,6 +53,18 @@ jobs:
             exit 1
           fi
 
+      - name: Refuse stale artifacts when main has advanced
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          current_main="$(git rev-parse HEAD)"
+          if [ "$current_main" != "$SOURCE_SHA" ]; then
+            echo "Refusing stale artifact: main is $current_main but the build used $SOURCE_SHA."
+            echo "Run the v1.6 builder again against the current main branch."
+            exit 1
+          fi
+
       - name: Download the exact artifact from the successful build run
         env:
           GH_TOKEN: ${{ github.token }}
