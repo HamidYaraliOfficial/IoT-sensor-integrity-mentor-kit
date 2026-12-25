@@ -92,7 +92,7 @@ jobs:
           filename, expected = sys.argv[1:]
           path = Path("data/external/hai-21.03") / filename
           payload = path.read_bytes()
-          actual = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
           assert actual == expected, (filename, actual, expected)
           print(filename, "git_blob_sha1=", actual, "sha256=", hashlib.sha256(payload).hexdigest())
           PY
@@ -104,7 +104,7 @@ jobs:
 
           wheel = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
           payload = wheel.read_bytes()
-          actual = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
           expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
           assert actual == expected, (actual, expected)
           print("Pinned eTaPR wheel verified:", actual)
