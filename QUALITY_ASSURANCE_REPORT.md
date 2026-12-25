@@ -6,6 +6,7 @@
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
 > - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
 > - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
+> - قفل انتشار در PR #19 fail-closed است: رکورد `RIGHTS_APPROVAL_FA_v1.6.json` باید به Hash دقیق بسته متصل و توسط صاحب حق برای هر هشت حوزه مستند شود؛ Workflow علاوه بر دو ورودی yes به Environment `v1.6-public-release` با Required reviewer و Prevent self-review متصل است. رکورد فعلی pending است و PowerShell publisher غیرفعال شده است.
 > - داده واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره، پذیرش Office، زیرساخت Production و آزمون سخت‌افزار/GPU به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
 
 
@@ -663,7 +664,7 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 
 ### پذیرش باقی‌مانده
 - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست و در PRها به بازبین مستقل نیاز دارد.
-- GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ `scripts/publish_release_v1_6.ps1` برای ایجاد Release آماده است اما اجرا نشده.
+- GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ رکورد حقوق `RIGHTS_APPROVAL_FA_v1.6.json` هنوز pending است و Environment `v1.6-public-release` باید توسط مالک با بازبین مستقل/Prevent self-review تنظیم شود؛ اسکریپت PowerShell محلی انتشار عمداً غیرفعال است.
 - License/Attribution دارایی‌های ثالث، داده واقعی دارای مجوز، Ground Truth مستقل، HIL/Gateway، GPU/CUDA و سرویس‌های Production نیازمند مالک و محیط بیرونی‌اند.
 
 ## آخرین اجرای پذیرش یکپارچه Release Validator — ۲۳ دسامبر ۲۰۲۶
