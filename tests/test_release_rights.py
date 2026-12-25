@@ -164,6 +164,28 @@ def test_rights_gate_requires_evidence_for_every_scope_area(release_fixture) -> 
         validate_rights_approval(root, approval_path, ACTOR)
 
 
+def test_rights_gate_rejects_nonexistent_repository_evidence(release_fixture) -> None:
+    root, approval_path, approval, _ = release_fixture
+    approval["review_scope"][REQUIRED_REVIEW_AREAS[0]]["evidence"] = [
+        "docs/rights-evidence/does-not-exist.md"
+    ]
+    _write_json(approval_path, approval)
+
+    with pytest.raises(RightsApprovalError, match="Evidence file does not exist"):
+        validate_rights_approval(root, approval_path, ACTOR)
+
+
+def test_rights_gate_rejects_http_evidence_url(release_fixture) -> None:
+    root, approval_path, approval, _ = release_fixture
+    approval["review_scope"][REQUIRED_REVIEW_AREAS[0]]["evidence"] = [
+        "http://example.org/license"
+    ]
+    _write_json(approval_path, approval)
+
+    with pytest.raises(RightsApprovalError, match="must use HTTPS"):
+        validate_rights_approval(root, approval_path, ACTOR)
+
+
 def test_rights_gate_requires_timezone_aware_approval_time(release_fixture) -> None:
     root, approval_path, approval, _ = release_fixture
     approval["approved_at"] = "2026-12-24T18:00:00"
