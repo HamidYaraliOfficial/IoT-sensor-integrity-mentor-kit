@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -21,7 +23,7 @@ def _small_hai_captures() -> tuple[pd.DataFrame, pd.DataFrame]:
     train_start = pd.Timestamp("2020-07-11T00:00:00Z")
     for index in range(600):
         row = {
-            "time": (train_start + pd.Timedelta(seconds=index)).strftime("%Y%m%d %H:%M:%S"),
+            "time": (train_start + pd.Timedelta(index, unit="s")).strftime("%Y%m%d %H:%M:%S"),
             "attack": 0,
             "attack_P1": 0,
             "attack_P2": 0,
@@ -107,7 +109,7 @@ def test_ablation_runs_three_feature_dimensions_without_target_label_fit(tmp_pat
     assert len(result["cross_capture_summary"]) == 19
     assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in result["results"])
     assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in result["process_metrics"])
-
+\n    output_root = tmp_path / "ablation"\n    saved_summary = json.loads((output_root / "hai_feature_ablation_summary.json").read_text(encoding="utf-8"))\n    saved_manifest = json.loads((output_root / "hai_feature_ablation_manifest.json").read_text(encoding="utf-8"))\n    assert saved_summary["status"] == "completed"\n    assert len(saved_summary["results"]) == 19\n    for name, metadata in saved_manifest["artifacts"].items():\n        payload = (output_root / name).read_bytes()\n        assert len(payload) == metadata["size_bytes"]\n        import hashlib\n        assert hashlib.sha256(payload).hexdigest() == metadata["sha256"]\n    report = (output_root / "hai_feature_ablation_report.md").read_text(encoding="utf-8")\n    assert len(report.splitlines()) > 20\n    assert "\\\\n" not in report\n
     control = next(row for row in result["results"] if row["method"] == "always_normal")
     assert control["predicted_positive_rows"] == 0
     assert len(result["selected_features"]["P1"]) == 8
