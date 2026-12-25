@@ -130,14 +130,17 @@ jobs:
           assert summary["protocol"]["target_labels_used_for_fit_or_calibration"] is False
           assert summary["protocol"]["target_labels_used_for_prediction"] is False
           assert summary["protocol"]["target_labels_used_for_scoring_only"] is True
-          assert len(summary["results"]) == 16
+          assert len(summary["results"]) == 17
           assert len(summary["calibration"]) == 15
-          assert len(summary["event_delays"]) == 112
+          assert len(summary["event_delays"]) == 119
           assert all(row["predicted_positive_observations"] == 0
                      for row in summary["results"] if row["method"] == "always_normal")
+          positive_control = next(row for row in summary["results"] if row["method"] == "always_attack")
+          assert positive_control["predicted_positive_observations"] == 2089
+          assert positive_control["batadal_score"] == 0.75
           with (root / "batadal_results.csv").open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
-          assert len(rows) == 16
+          assert len(rows) == 17
           assert len(manifest["artifacts"]) == 7
           for name, metadata in manifest["artifacts"].items():
               payload = (root / name).read_bytes()
