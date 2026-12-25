@@ -253,6 +253,7 @@ def evaluate_pair(
             "target_base_interval_rows": int(meta["target_raw_rows"]),
             "target_base_positive_intervals": int(meta["target_positive_rows"]),
             "target_base_operational_events": int(meta["target_event_count"]),
+            "target_continuous_segments": int(meta["continuous_segment_count"]),
             "tp": int(point["tp"]),
             "tn": int(point["tn"]),
             "fp": int(point["fp"]),
@@ -486,6 +487,7 @@ def render_report(
         "- The default detector thresholds are not optimized on PIADE; results quantify the transfer behavior of the frozen configuration.",
         "- Operational events are contiguous positive intervals with the same impairment state and no more than 60 seconds between the previous interval end and next interval start. A non-positive interval, impairment-state change, or larger gap ends an event; alarm-code changes alone do not split an episode.",
         "- Event-level observations are counted per sensor channel because the same machine interval is represented in three channel streams.",
+        "- Both ground-truth events and predicted alarm episodes are scoped to contiguous capture segments; segments are separated when the next interval starts more than 60 seconds after the previous interval ends.",
         "- These are benchmark results on one public dataset and are not proof of field or production performance.",
         "",
         "## Dataset citation",
@@ -599,6 +601,7 @@ def run_experiment(raw_csv: Path, output_dir: Path) -> dict[str, Any]:
             "target_measurement_rows": int(metadata["target_measurement_rows"]),
             "target_positive_rows": int(metadata["target_positive_rows"]),
             "target_event_count": int(metadata["target_event_count"]),
+            "target_continuous_segment_count": int(metadata["continuous_segment_count"]),
         })
         print(
             f"[{pair_index:02d}/{len(pairs):02d}] {source_device} -> {target_device}: "
