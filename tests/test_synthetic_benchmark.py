@@ -131,10 +131,26 @@ def test_three_seed_benchmark_writes_bootstrap_intervals_and_paired_comparisons(
     assert comparisons["n_pairs"].eq(3).all()
     assert comparisons["low_repeat_count"].all()
     assert comparisons["metric"].nunique() == 4
+    assert comparisons["p_value_raw"].between(0.0, 1.0).all()
+    assert comparisons["p_value_holm"].between(0.0, 1.0).all()
+    assert (comparisons["p_value_holm"] >= comparisons["p_value_raw"]).all()
+    assert comparisons["significant_after_holm"].dtype == bool
+    assert comparisons["permutation_exact"].all()
+    assert comparisons["permutation_count"].eq(8).all()
 
     saved = json.loads(
         (tmp_path / "benchmark_summary.json").read_text(encoding="utf-8")
     )
     assert saved["outputs"]["pairwise_comparisons_csv"] == "benchmark_pairwise_comparisons.csv"
     assert len(saved["pairwise_comparisons"]) == 20
+    assert saved["statistical_analysis"]["hypothesis_test"] == (
+        "two-sided paired sign-flip permutation test on seed-aligned deltas"
+    )
+    assert saved["statistical_analysis"]["multiple_testing_method"] == (
+        "Holm step-down correction across all base-detector pairwise comparisons in this benchmark"
+    )
+    assert saved["statistical_analysis"]["multiple_testing_family_size"] == 20
+    assert saved["statistical_analysis"]["significant_comparisons_after_holm"] == int(
+        comparisons["significant_after_holm"].sum()
+    )
 
