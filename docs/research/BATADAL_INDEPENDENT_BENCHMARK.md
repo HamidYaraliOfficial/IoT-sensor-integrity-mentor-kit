@@ -4,39 +4,41 @@
 
 ## Measured results
 
-The final test series contains 2,089 hourly observations: 407 positive attack hours across seven official events and 1,682 normal hours. All target predictions were frozen before any target labels were reconstructed or cross-checked.
+The five-budget expanded run generated 16 method rows (15 model/threshold pairs plus the always-normal control), 15 source-calibration records and 112 attack/method delay rows. The benchmark itself completed; a validator initially had a stale expected CSV row count (7 rather than 16). The validator has been corrected, and a final run with four-decimal threshold identifiers is in progress. Values below are measured from the expanded-run artifact; the final workflow will re-verify the same output structure and hashes.
 
-| Method | Precision | Recall | Point F1 | FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | False alarm events |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Always normal | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.250 | 0 |
-| Isolation Forest, 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.231 | 0.429 | 0.300 | 0.122 | 0.412 | 10 |
-| Isolation Forest, 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.167 | 0.714 | 0.270 | 0.092 | 0.506 | 25 |
-| Mahalanobis, 0.5% | 0.312 | 0.823 | 0.453 | 0.439 | 0.041 | 1.000 | 0.080 | 0.345 | 0.842 | 162 |
-| Mahalanobis, 1% | 0.287 | 0.862 | 0.431 | 0.518 | 0.049 | 1.000 | 0.093 | 0.334 | 0.834 | 137 |
-| PCA reconstruction, 0.5% | **0.815** | 0.324 | **0.464** | **0.0178** | 0.130 | 1.000 | **0.230** | **0.713** | 0.806 | 47 |
-| PCA reconstruction, 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.096 | 1.000 | 0.175 | 0.670 | 0.809 | 66 |
+The nominal normal-only calibration budgets are 0.25%, 0.5%, 1%, 2% and 5%. The final 20% of the normal-only source series contains 1,753 observations. Empirical exceedance rates are respectively 0.228%, 0.456%, 0.970%, 1.997% and 4.963% (threshold quantiles are taken only from this source-normal segment).
 
-The nominal 0.5% and 1% operating points are calibrated only from the final 20% of the normal-only source series. Empirical calibration exceedance rates are 0.456% and 0.970%, respectively. They are not fitted to the test set.
+| Method | Calibration budget | Precision | Recall | Point F1 | Target FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | False-alarm events |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.222 | 0.286 | 0.250 | 0.132 | 0.361 | 7 |
+| Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.231 | 0.429 | 0.300 | 0.122 | 0.412 | 10 |
+| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.167 | 0.714 | 0.270 | 0.092 | 0.506 | 25 |
+| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.140 | 1.000 | 0.246 | 0.076 | 0.517 | 43 |
+| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.081 | 1.000 | 0.151 | 0.207 | 0.646 | 79 |
+| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.038 | 1.000 | 0.074 | 0.388 | 0.862 | 176 |
+| Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.041 | 1.000 | 0.080 | 0.345 | 0.842 | 162 |
+| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.049 | 1.000 | 0.093 | 0.334 | 0.834 | 137 |
+| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.058 | 1.000 | 0.110 | 0.329 | 0.820 | 113 |
+| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.064 | 1.000 | 0.120 | 0.309 | 0.812 | 103 |
+| PCA reconstruction | 0.25% | **0.868** | 0.290 | 0.435 | **0.0107** | **0.189** | 1.000 | **0.318** | 0.655 | 0.777 | **30** |
+| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.130 | 1.000 | 0.230 | **0.713** | 0.806 | 47 |
+| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.096 | 1.000 | 0.175 | 0.670 | 0.809 | 66 |
+| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.075 | 1.000 | 0.140 | 0.662 | 0.820 | 86 |
+| PCA reconstruction | 5% | 0.578 | 0.499 | **0.536** | 0.0880 | 0.061 | 1.000 | 0.115 | 0.607 | 0.836 | 108 |
+| Always normal | N/A | 0.000 | 0.000 | 0.000 | 0.0000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.250 | 0 |
 
 ### Attack-wise detection delay
 
-| Method | Attack 8 | 9 | 10 | 11 | 12 | 13 | 14 | Detected |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Isolation Forest, 0.5% | 20h | 23h | missed | 4h | missed | missed | missed | 3/7 |
-| Isolation Forest, 1% | 19h | 23h | 10h | 4h | missed | missed | 12h | 5/7 |
-| Mahalanobis, 0.5% | 2h | 0h | 0h | 0h | 0h | 0h | 1h | 7/7 |
-| Mahalanobis, 1% | 2h | 0h | 0h | 0h | 0h | 0h | 0h | 7/7 |
-| PCA reconstruction, both thresholds | 2h | 1h | 0h | 0h | 5h | 0h | 6h | 7/7 |
+For PCA reconstruction, the time-to-detection in hours for official attack IDs 8–14 is:
+- 0.25% calibration: 15, 1, 0, 0, 5, 4, 8 (all 7 detected);
+- 0.5%, 1% and 2% calibration: 2, 1, 0, 0, 5, 0, 6 (all 7 detected);
+- 5% calibration: 2, 1, 0, 0, 3, 0, 5 (all 7 detected).
 
-### Interpretation
+For the 0.25% PCA point, all seven attack windows are detected with 30 false-alarm events, point precision 0.868, target FPR 1.07%, event precision 0.189, event recall 1.0, event F1 0.318 and eTaPR F1 0.655. The 0.5% PCA point has the highest eTaPR (0.713) and lower point FPR than higher budgets, but event F1 is lower (0.230) and false-alarm episodes increase to 47. At 5%, point F1 rises to 0.536, but target FPR reaches 8.80%, event F1 falls to 0.115 and false alarms rise to 108. These operating points expose an explicit precision/recall/event-burden trade-off; no threshold is chosen by optimizing target labels.
 
-PCA reconstruction at the 0.5% normal-calibration operating point is the most balanced of the tested methods: it detects all seven attack intervals, reaches point precision 0.815, point F1 0.464, event F1 0.230 and eTaPR F1 0.713, with target FPR 1.78%. It emits 47 false-alarm events, so the operational burden is still material and should not be hidden. The 1% PCA point increases point recall slightly and raises point F1 to 0.476, but FPR rises to 3.21%, event F1 falls to 0.175 and false-alarm events increase to 66. The 0.5% operating point is therefore the more conservative event-level choice, not a post-hoc maximum-F1 selection.
+Mahalanobis obtains the highest official aggregate S (0.862 at 0.25%) and detects all seven attack intervals, but target FPR remains 29.7%, event precision is only 0.038 and it produces 176 false-alarm events. Its high official score does not make it operationally preferred. Isolation Forest moves from low FPR and missed events toward seven-of-seven event coverage only at 2%/5% calibration budgets, while point recall remains at or below 0.093 and false-alarm events rise sharply.
 
-Mahalanobis obtains the largest official BATADAL aggregate score (0.842 at 0.5%) and detects all events almost immediately. However, it flags 43.9% of normal hours, produces 162 false-alarm events and has event precision 0.041. Its high official score does not make it the operationally preferred method. The official score weights time-to-detection and the balanced confusion-matrix score equally; pointwise false-alarm burden and event fragmentation remain important supplementary measurements. Isolation Forest is conservative, but misses two to four of the seven attacks and has very low point recall.
-
-The main empirical finding is therefore a trade-off, not a uniformly superior detector: PCA gives the strongest balance in this baseline suite, Mahalanobis favors rapid detection at an unacceptable alarm rate, and Isolation Forest suppresses alarms at the cost of missed attacks. These results are useful as a reproducible comparative baseline; they do not prove production readiness.
-
-
+The best balanced event-level point among these tested normal-only baselines is PCA at a 0.25% normal calibration budget, while PCA at 0.5% gives the largest eTaPR. This is a trade-off, not a uniformly optimal detector. BATADAL remains a simulated C-Town benchmark and does not establish field readiness.
 
 ## Research objective
 
