@@ -276,7 +276,7 @@ All result bundles contain CSV tables, machine-readable summaries, plots and SHA
 Verified workflow evidence:
 - HAI multivariate ablation: [run #51843837035](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035), [artifact 17871830509](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035/artifacts/17871830509).
 - HAI supervised leave-one-capture-out corrected run: [run #51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495), [artifact 17873060660](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495/artifacts/17873060660).
-- BATADAL five-budget normal-only benchmark: [run #51849763923](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923), [artifact 17872541446](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923/artifacts/17872783137).
+- BATADAL five-budget normal-only benchmark: [run #51849763923](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923), [artifact 17872783137](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923/artifacts/17872783137).
 
 ## 9. Conclusion
 
