@@ -127,7 +127,7 @@
 - Python CI هفت Job و پذیرش Windows/Ubuntu چهار Runner موفق است.
 - پل MQTT 5 در CI با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه آزموده شده؛ این شاهد، راه‌اندازی Broker Production یا پذیرش Gateway واقعی نیست.
 - Benchmark ده‌Seedی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است؛ فقط داده مصنوعی را پوشش می‌دهد.
-- Branch protection هنوز غیرفعال است و به اقدام مدیریتی در تنظیمات GitHub نیاز دارد.
+- **یادداشت تاریخی ۲۱ دسامبر ۲۰۲۶:** هنگام ثبت این الحاقیه، Branch Protection هنوز فعال نبود. وضعیت جاری در سربرگ ممیزی ۲۴ دسامبر ۲۰۲۶ ثبت شده است: `protected=true`، ۱۳/۱۳ Required Checks و enforcement=`everyone`؛ یک Approval از Reviewer مستقل برای Merge لازم است.
 
 ## الحاقیه پذیرش Commit کد 066a55d6 — ۲۱ دسامبر ۲۰۲۶
 
