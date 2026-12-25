@@ -114,6 +114,8 @@ def test_artifact_promotion_only_pushes_a_dedicated_branch_and_opens_a_reviewabl
         "github.event.workflow_run.conclusion == 'success'",
         "github.event.workflow_run.head_branch == 'main'",
         "github.event.workflow_run.head_repository.full_name == github.repository",
+        "Refuse stale artifacts when main has advanced",
+        'if [ "$current_main" != "$SOURCE_SHA" ]; then',
         "git init --object-format=sha256",
         "git fetch --no-tags --depth=1 origin main",
         'CURRENT_MAIN_SHA="$(git rev-parse HEAD)"',
