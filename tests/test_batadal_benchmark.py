@@ -78,17 +78,32 @@ def test_event_fae_threshold_respects_alarm_rate_and_duty_cap() -> None:
         target_fae_per_hour=0.2,
         duty_cap=0.25,
     )
-    predictions = (scores > selected["threshold"]).astype(np.int8)
+    predictions = (scores >= selected["threshold"]).astype(np.int8)
     achieved_fae = _alarm_event_count(predictions) / len(scores)
     duty = float(predictions.mean())
     assert achieved_fae <= 0.2
     assert duty <= 0.25
     assert selected["calibration_fae_per_hour"] == achieved_fae
     assert selected["calibration_duty_fraction"] == duty
-    assert selected["threshold_comparison_operator"] == ">"
+    assert selected["threshold_comparison_operator"] == ">="
 
 
 def test_event_fae_budgets_are_predeclared_and_hourly() -> None:
-    assert EVENT_FAE_BUDGETS == (0.01, 0.025, 0.05)
+    assert EVENT_FAE_BUDGETS == (0.01, 0.025, 0.05, 0.1, 0.2, 0.5)
     assert EVENT_DUTY_CAP == 0.25
     assert _alarm_event_count(np.asarray([0, 1, 1, 0, 1, 0, 1, 1])) == 3
+
+
+def test_event_fae_zero_alarm_fallback_uses_strictly_higher_threshold() -> None:
+    scores = np.full(16, 0.5, dtype=float)
+    selected = _calibrate_event_fae_threshold(
+        scores,
+        target_fae_per_hour=0.01,
+        duty_cap=0.25,
+    )
+    predictions = (scores >= selected["threshold"]).astype(np.int8)
+    assert selected["threshold_policy"] == "zero_alarm_fallback_if_no_candidate_meets_A1_budgets"
+    assert selected["threshold_comparison_operator"] == ">="
+    assert not predictions.any()
+    assert selected["calibration_fae_per_hour"] == 0.0
+    assert selected["calibration_duty_fraction"] == 0.0
