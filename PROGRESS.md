@@ -3103,3 +3103,46 @@ SHA: `5cb6e2e63bfb27f9f414bf3ca047fd2c138072f03dbcffe66b0c5375def86437`.
 - Dataset واقعی مجاز، Ground Truth مستقل، پذیرش Office/چاپ/آموزشی، IdP/MFA، KMS/Vault/HSM، Broker PKI/ACL، Redis/PostgreSQL HA/TLS، SIEM/WORM، DR، Gateway/HIL و GPU/CUDA به دسترسی و شواهد واقعی نیاز دارند.
 
 موفقیت این CI پذیرش نرم‌افزار و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR، استقرار Production یا پذیرش میدانی را جایگزین نمی‌کند.
+
+
+---
+
+## ممیزی نهایی مسیر Artifact Promotion و پذیرش CI — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** `535ccc3321a046605b9e8e39a72d232154316f52c564590a43835165bdad3e26`.
+
+### اصلاح مسیر انتشار
+- [x] Workflow انتقال `.github/workflows/promote-v1.6-artifact.yml` فقط رویداد `workflow_run` حاصل از Build کامل نسخهٔ v1.6 روی شاخهٔ `main` را می‌پذیرد؛ Trigger از نوع Push ندارد.
+- [x] فقط Build موفق همان Repository و SHA فعلی `main` مجاز است؛ اگر `main` بعد از Build جلو رفته باشد، Artifact قدیمی Fail-Closed رد می‌شود.
+- [x] Artifact دقیق `v1.6-built-release-<sha>` دانلود و قبل از Stage شدن با `scripts/validate_v1_6_release.py` دوباره اعتبارسنجی می‌شود.
+- [x] فایل‌های تولیدشده فقط در `docs/releases/v1.6/files/` Stage و روی شاخهٔ `automation/v1.6-artifact-<run-id>` Push می‌شوند؛ Workflow سپس PR بازبینی‌پذیر ایجاد می‌کند و Merge خودکار انجام نمی‌دهد.
+- [x] `GITHUB_TOKEN` فقط `Actions: read` و `Contents: read` دارد. Secret `V1_6_PROMOTION_TOKEN` پیش از درخواست PR/Push بررسی می‌شود؛ نبود Secret عملیات را متوقف می‌کند.
+- [x] بدنهٔ چندخطی PR از طریق Heredoc داخل بلوک YAML `run: |` ساخته و با `--body-file` ارسال می‌شود. تست ایمنی، تورفتگی تمام خطوط Heredoc را کنترل می‌کند تا YAML نامعتبر نشود.
+- [x] تست‌های `tests/test_workflow_safety.py` Trigger فقط workflow_run، شرط Build موفق روی main، تطبیق SHA، اعتبارسنجی Artifact، محدودیت مسیرهای Stage شده، ترتیب بررسی Secret، عدم Push به main و ممنوعیت Merge خودکار را پوشش می‌دهند.
+
+### اعتبارسنجی نهایی روی SHA فوق
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51751947610](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947610) | PASS؛ ۷/۷ Job؛ Python 3.11 و 3.12، API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT |
+| Clean OS acceptance | [51751947584](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947584) | PASS؛ ۴/۴ Runner؛ Ubuntu/Windows × Python 3.11/3.12 |
+| Dependency Review | [51751947583](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947583) | PASS؛ Runtime و Development هر دو |
+| Gitleaks | [51751947627](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947627) | PASS؛ اسکن کامل تاریخچه |
+| SBOM / Supply-chain audit | [51751947657](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947657) | PASS؛ ۱۳/۱۳ Step |
+| Validate Persian v1.6 | [51751947595](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947595) | PASS؛ ۱۱/۱۱ Step |
+
+### خروجی بسته و SBOM
+- بسته v1.6: **۵۹ PDF / ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX**؛ ۶۰ پاراگراف کد LTR، کنترل RTL، فونت، PDF QA، Manifest، SHA-256 و ZIP CRC موفق.
+- SBOM CycloneDX 1.6: **۷۲ مؤلفه و ۷۱ بسته ثالث**؛ یک یافتهٔ خام Pillow تحت VEX محدود ارزیابی شده و صفر یافتهٔ تأییدنشده وجود دارد. Pillow 13.0.0 همچنان upstream-unpatched است و Patch اعلام نمی‌شود.
+- Artifact پیش‌نمایش QA: [#17835227245](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947595/artifacts/17835227245)، Retention تا ۱ ژانویهٔ ۲۰۲۷.
+- Artifact ممیزی SBOM: [#17834652929](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947657/artifacts/17834652929)، Retention تا ۲۴ ژانویهٔ ۲۰۲۷.
+
+### موانع باقیماندهٔ مالک/بازبین
+- PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد؛ Reviewها خالی هستند. ادغام بدون این تأیید انجام نمی‌شود.
+- Repo Admin باید Secret `V1_6_PROMOTION_TOKEN` را با Fine-grained scope محدود به همین مخزن و فقط `Contents: Read and write` و `Pull requests: Read and write` بسازد.
+- Repo Admin باید Environment `v1.6-public-release` را با Required Reviewer مستقل، Prevent self-review و غیرفعال‌بودن Bypass مدیران تنظیم کند.
+- رکورد حقوق انتشار هنوز `pending` است و هر ۸ حوزه تأیید نشده‌اند؛ هیچ GitHub Release یا Tag رسمی `v1.6` وجود ندارد.
+- وضعیت Dependabot alerts/security updates باید توسط مالک در Settings تأیید شود.
+- داده واقعی دارای مجوز، Ground Truth مستقل، بازبینی Office/چاپ، IdP/MFA، KMS/Vault/HSM، MQTT PKI/ACL، HA/TLS، SIEM/WORM، DR، HIL و GPU/CUDA همچنان به شواهد بیرونی نیاز دارند.
+
+موفقیت این CI پذیرش کد و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR یا پذیرش Production/میدانی را جایگزین نمی‌کند.

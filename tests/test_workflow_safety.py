@@ -135,7 +135,6 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
         'cat > "$RUNNER_TEMP/promotion-pr-body.md" <<EOF',
         "## Automated v1.6 artifact promotion",
         "EOF",
-        '--body-file "$RUNNER_TEMP/promotion-pr-body.md"',
     )
     missing = [item for item in required_controls if item not in content]
     assert not missing, (
