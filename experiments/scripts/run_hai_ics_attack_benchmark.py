@@ -298,6 +298,7 @@ def prepare_hai_frames(
                     "label": int(label),
                     "attack_event_id": event_id,
                     "attack_type": f"attack_{process}",
+                    "process": process,
                 })
 
     source = pd.DataFrame(source_rows)
