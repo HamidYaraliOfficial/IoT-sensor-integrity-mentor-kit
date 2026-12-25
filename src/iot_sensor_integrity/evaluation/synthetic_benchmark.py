@@ -724,6 +724,135 @@ def _cross_sensor_ensemble_aggregates(
 
 
 
+
+def _cross_sensor_ablation_aggregates(
+    runs: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Aggregate seed-level leave-one-detector-out metrics with bootstrap CIs."""
+    if not runs:
+        return []
+    frame = pd.DataFrame(runs)
+    metrics = (
+        "f1",
+        "event_f1",
+        "false_alarms_per_sensor_hour",
+        "mean_detection_delay_seconds",
+    )
+    output: list[dict[str, Any]] = []
+    completed = frame.loc[frame["status"].eq("completed")]
+    for (level, dropped), group in completed.groupby(
+        ["level", "dropped_detector"], sort=True
+    ):
+        record: dict[str, Any] = {
+            "level": int(level),
+            "dropped_detector": str(dropped),
+            "seed_count": int(group["seed"].nunique()),
+            "mean_valid_sensor_fold_count": float(
+                group["valid_sensor_fold_count"].mean()
+            ),
+        }
+        for metric_index, metric in enumerate(metrics):
+            values = group[metric].to_numpy(dtype=float)
+            record[f"{metric}_mean"] = float(values.mean())
+            record[f"{metric}_std"] = (
+                float(values.std(ddof=1)) if values.size > 1 else 0.0
+            )
+            if values.size >= 3:
+                interval = bootstrap_mean_confidence_interval(
+                    values,
+                    confidence=0.95,
+                    n_resamples=5_000,
+                    seed=70_000_000 + int(level) * 1_000
+                    + tuple(sorted(frame["dropped_detector"].unique())).index(str(dropped)) * 10
+                    + metric_index,
+                )
+                record[f"{metric}_ci95_lower"] = interval["ci_lower"]
+                record[f"{metric}_ci95_upper"] = interval["ci_upper"]
+            else:
+                record[f"{metric}_ci95_lower"] = None
+                record[f"{metric}_ci95_upper"] = None
+        output.append(record)
+    return output
+
+
+def _cross_sensor_ablation_comparisons(
+    weighted_runs: list[dict[str, Any]],
+    ablation_runs: list[dict[str, Any]],
+    *,
+    seed_count: int,
+) -> list[dict[str, Any]]:
+    """Compare the full weighted model with each fixed-threshold ablation by seed."""
+    if seed_count < 3 or not weighted_runs or not ablation_runs:
+        return []
+    metrics = {
+        "f1": "higher_is_better",
+        "event_f1": "higher_is_better",
+        "false_alarms_per_sensor_hour": "lower_is_better",
+        "mean_detection_delay_seconds": "lower_is_better",
+    }
+    weighted_frame = pd.DataFrame(weighted_runs)
+    ablation_frame = pd.DataFrame(ablation_runs)
+    rows: list[dict[str, Any]] = []
+    dropped_detectors = sorted(ablation_frame["dropped_detector"].astype(str).unique())
+    for level in sorted(weighted_frame["level"].unique()):
+        full = weighted_frame.loc[
+            weighted_frame["level"].eq(level)
+            & weighted_frame["status"].eq("completed")
+        ].sort_values("seed")
+        for drop_index, dropped in enumerate(dropped_detectors):
+            ablated = ablation_frame.loc[
+                ablation_frame["level"].eq(level)
+                & ablation_frame["dropped_detector"].eq(dropped)
+                & ablation_frame["status"].eq("completed")
+            ].sort_values("seed")
+            aligned = full.merge(
+                ablated,
+                on=["level", "seed"],
+                how="inner",
+                suffixes=("_full", "_ablation"),
+                validate="one_to_one",
+            )
+            if len(aligned) < 3:
+                continue
+            for metric_index, (metric, direction) in enumerate(metrics.items()):
+                reference = aligned[f"{metric}_ablation"].to_numpy(dtype=float)
+                candidate = aligned[f"{metric}_full"].to_numpy(dtype=float)
+                bootstrap = paired_bootstrap_comparison(
+                    reference,
+                    candidate,
+                    confidence=0.95,
+                    n_resamples=5_000,
+                    seed=80_000_000 + int(level) * 10_000
+                    + drop_index * 100 + metric_index,
+                )
+                permutation = paired_sign_flip_permutation_test(
+                    reference,
+                    candidate,
+                    seed=81_000_000 + int(level) * 10_000
+                    + drop_index * 100 + metric_index,
+                )
+                rows.append({
+                    "level": int(level),
+                    "dropped_detector": dropped,
+                    "metric": metric,
+                    "metric_direction": direction,
+                    "candidate_model": "full_calibrated_weighted_ensemble",
+                    "reference_model": f"fixed_threshold_ablation_without_{dropped}",
+                    **bootstrap,
+                    "p_value_raw": float(permutation["p_value_two_sided"]),
+                    "permutation_method": permutation["method"],
+                    "permutation_exact": bool(permutation["exact"]),
+                    "permutation_count": int(permutation["permutations"]),
+                })
+    if rows:
+        adjusted = holm_adjust_pvalues([row["p_value_raw"] for row in rows])
+        for row, adjusted_p in zip(rows, adjusted, strict=True):
+            row["p_value_holm"] = float(adjusted_p)
+            row["significant_after_holm"] = bool(adjusted_p <= 0.05)
+    return rows
+
+
+
 def _aggregate_runs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     frame = pd.DataFrame(rows)
     aggregates: list[dict[str, Any]] = []
