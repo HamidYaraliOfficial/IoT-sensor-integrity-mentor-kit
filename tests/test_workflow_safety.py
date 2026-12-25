@@ -45,7 +45,7 @@ def test_workflows_do_not_write_directly_to_main_or_use_unapproved_write_apis() 
     )
 
 
-def test_repository_write_permissions_are_limited_to_release_and_promotion_workflows() -> None:
+def test_repository_write_permissions_are_limited_to_release_and_reviewed_promotion_workflows() -> None:
     offenders: list[str] = []
     for path in _workflow_files():
         content = path.read_text(encoding="utf-8")
@@ -128,3 +128,9 @@ def test_artifact_promotion_only_pushes_a_dedicated_branch_and_opens_a_reviewabl
         r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b[^\n]*\bmain\b",
         content,
     ), "Artifact promotion must never push directly to main."
+
+    assert "--force-with-lease" in content, (
+        "Updating an existing automation branch must use a compare-and-swap lease."
+    )
+    assert "gh pr create" in content, "The promotion workflow must open a pull request."
+    assert "gh pr merge" not in content, "The promotion workflow must never merge automatically."
