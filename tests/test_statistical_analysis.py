@@ -7,6 +7,8 @@ import pytest
 from iot_sensor_integrity.evaluation.statistical_analysis import (
     bootstrap_mean_confidence_interval,
     paired_bootstrap_comparison,
+    paired_sign_flip_permutation_test,
+    holm_adjust_pvalues,
 )
 
 
@@ -73,6 +75,74 @@ def test_paired_effect_size_is_none_when_all_differences_are_constant() -> None:
 def test_bootstrap_rejects_invalid_or_too_small_samples(values) -> None:
     with pytest.raises(ValueError):
         bootstrap_mean_confidence_interval(values, n_resamples=1000)
+
+
+def test_exact_paired_sign_flip_permutation_test_is_reproducible() -> None:
+    report = paired_sign_flip_permutation_test(
+        [0.0, 0.0, 0.0],
+        [1.0, 1.0, 1.0],
+    )
+
+    assert report["n_pairs"] == 3
+    assert report["mean_difference_candidate_minus_reference"] == pytest.approx(1.0)
+    assert report["p_value_two_sided"] == pytest.approx(0.25)
+    assert report["exact"] is True
+    assert report["permutations"] == 8
+    assert report["method"] == "exact_two_sided_paired_sign_flip"
+
+
+def test_monte_carlo_paired_sign_flip_is_seeded_and_plus_one_corrected() -> None:
+    reference = np.zeros(17)
+    candidate = np.linspace(0.1, 0.9, 17)
+    first = paired_sign_flip_permutation_test(
+        reference,
+        candidate,
+        seed=17,
+        n_resamples=2_000,
+    )
+    second = paired_sign_flip_permutation_test(
+        reference,
+        candidate,
+        seed=17,
+        n_resamples=2_000,
+    )
+
+    assert first == second
+    assert first["exact"] is False
+    assert first["permutations"] == 2_000
+    assert 0.0 < first["p_value_two_sided"] <= 1.0
+
+
+def test_holm_adjustment_is_monotone_and_restores_input_order() -> None:
+    adjusted = holm_adjust_pvalues([0.01, 0.04, 0.03])
+
+    assert adjusted.tolist() == pytest.approx([0.03, 0.06, 0.06])
+    assert np.all(adjusted >= np.asarray([0.01, 0.04, 0.03]))
+    assert np.all((adjusted >= 0.0) & (adjusted <= 1.0))
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        [0.1, float("nan")],
+        [-0.01, 0.2],
+        [0.2, 1.01],
+        [[0.1, 0.2]],
+    ],
+)
+def test_holm_rejects_invalid_p_values(values) -> None:
+    with pytest.raises(ValueError):
+        holm_adjust_pvalues(values)
+
+
+def test_sign_flip_rejects_unpaired_or_invalid_inputs() -> None:
+    with pytest.raises(ValueError, match="equal length"):
+        paired_sign_flip_permutation_test([0.1, 0.2, 0.3], [0.2, 0.3])
+    with pytest.raises(ValueError, match="finite"):
+        paired_sign_flip_permutation_test(
+            [0.1, 0.2, 0.3],
+            [0.2, float("nan"), 0.4],
+        )
 
 
 def test_paired_comparison_rejects_unpaired_or_nonfinite_inputs() -> None:
