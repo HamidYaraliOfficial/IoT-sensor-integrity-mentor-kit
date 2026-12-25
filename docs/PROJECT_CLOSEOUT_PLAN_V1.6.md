@@ -19,7 +19,7 @@
 
 | شناسه | بسته کاری | مالک لازم | وابستگی | مدرک لازم برای بستن | وضعیت فعلی |
 |---|---|---|---|---|---|
-| GH-01 | Required checks برای main | Repo Admin | CI و نام Jobهای پایدار | API شاخه با protected=true، هر ۱۳ Required Context و enforcement شامل Adminها | PARTIAL / PENDING OWNER ACTION — حفاظت فعال است، اما API فعلی فقط ۱۲ مورد از ۱۳ مورد را نشان می‌دهد؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است. |
+| GH-01 | Required checks برای main | Repo Admin | CI و نام Jobهای پایدار | API شاخه با `protected=true`، تمام ۱۳ Required Context و enforcement شامل Adminها | PASS — ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶: `protected=true`، هر ۱۳ Check حاضر و enforcement برابر `everyone` است. |
 | GH-02 | GitHub Release رسمی v1.6 | Repo Owner/Release Manager | Workflow دستی و تأیید انتشار | Tag v1.6، صفحه Release، تمام Assets و تأیید Hash پس از دانلود | PENDING OWNER ACTION |
 | GH-03 | Dependabot alerts/security updates و dependency review | Repo Admin | فعال‌سازی Dependency Graph و تنظیمات Security مخزن | `.github/dependabot.yml` با برنامه هفتگی؛ SBOM/CycloneDX و `pip-audit` در `supply-chain.yml`؛ Workflow مستقل `dependency-review.yml` با Action ثابت‌شده و آستانه Moderate روی Pull Request؛ افزودن `dependency-review` به Required Checks script؛ اجرای موفق `dependency-review` روی PR #16 در Run `51728327328` | PARTIAL / PENDING OWNER ACTION — Dependency Review روی PR واقعی PASS شده است؛ وضعیت مستقل Dependabot alerts و security updates هنوز باید توسط مالک در Settings بررسی و ثبت شود |
 | GH-04 | رفع CVE-2026-137940 در Pillow ابزار ساخت | Release/Build Maintainer | انتشار رسمی نسخهٔ Pillow شامل اصلاح upstream | نسخهٔ منتشرشدهٔ اصلاح‌شده، Pinهای ابزار ساخت، Dependency Review و Build/CI موفق؛ سپس حذف/بستن VEX زمان‌دار | BLOCKED upstream — Advisory رسمی نسخه‌های `<=13.0.0` را متأثر و نسخهٔ اصلاح‌شده را فعلاً None اعلام می‌کند؛ اصلاح کد در Pillow PR #10641 ادغام شده اما هنوز Release نشده است. PR #17 برای 13.0.0 به‌دلیل عدم رفع CVE و شکست Dependency Review بسته شد. VEX برنامه فقط برای مسیر اجرای فعلی و تا ۵ ژانویهٔ ۲۰۲۷ معتبر است. |
@@ -49,7 +49,7 @@
 - PR #16 شامل راهنمای استفاده از GitHub Web UI بدون Terminal ادغام شد: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/16
 - Merge commit در `main`: `3f876dea2ec8308b510f080fa16df680b56fc296a6f2457a03c4f4dafe46c7c8`.
 - همه ۱۳ بررسی دائمی روی Commit نهایی PR موفق شدند: Python CI (۷ Job)، Clean OS (۴ Runner)، Gitleaks و Dependency Review.
-- Branch Protection روی `main` روشن است، اما فعلاً ۱۲ Required Context دارد و Adminها از enforcement مستثنا هستند. تا اضافه‌شدن `windows-latest / Python 3.11` و فعال‌شدن **Do not allow bypassing the above settings**، GH-01 بسته نیست.
+- Branch Protection روی `main` اکنون کامل است از نظر Required Checks و اعمال بر مدیران: API در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Context و enforcement برابر `everyone` را گزارش می‌کند؛ GH-01 از این معیار عبور کرده است.
 - در بررسی فعلی، هیچ GitHub Release در مخزن ثبت نشده است؛ GH-02 باز می‌ماند و انتشار عمومی همچنان به تأیید حقوق/Attribution نیاز دارد.
 - اجرای Push روی `main` پس از Merge شمارهٔ ۱۶ نیز موفق شد: Python CI Run `51729827598` (۷/۷ Job)، Clean OS Run `51729827698` (۴/۴ Runner) و Gitleaks Run `51729827596`. اجرای PR شمارهٔ ۱۸ نیز روی آخرین SHA با Python CI، Clean OS، Gitleaks و Dependency Review موفق شد و PR ادغام شد.
 - PR شمارهٔ ۱۷ وابستگی Pillow از 12.3.0 به 13.0.0 را به‌دلیل CVE-2026-137940 و نبود نسخهٔ اصلاح‌شده با موفقیت امنیتی نباید ادغام کرد؛ PR بسته و پیگیری به انتشار upstream وابسته شد.
