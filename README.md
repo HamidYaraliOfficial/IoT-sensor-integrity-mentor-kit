@@ -148,6 +148,15 @@
 
 واحد جداسازی داده باید با ادعای تعمیم سازگار باشد؛ پنجره‌های هم‌پوشان یک رخداد یا داده وابسته به یک دستگاه نباید به‌صورت تصادفی میان آموزش و آزمون پخش شوند. مقادیر Ground Truth نیز فقط برای آموزش/ارزیابی مجازند و نباید به‌عنوان ویژگی ورودی Detector استفاده شوند.
 
+### بنچمارک‌های عمومی پژوهشی
+
+برای جدا نگه‌داشتن انواع Ground Truth، دو ارزیابی مستقل در پوشه پژوهش تعریف شده‌اند:
+
+- **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و آزمون روی test1 دارای برچسب حمله؛ همراه با Point/Event Metrics و پیاده‌سازی رسمی eTaPR. [روش‌شناسی و محدودیت‌ها](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- **PIADE 1.0 (industrial operational impairment):** انتقال از مبدأ به مقصد میان پنج ماشین صنعتی برای برچسب‌های downtime و performance_loss؛ این داده Ground Truth حمله سایبری ندارد. [روش‌شناسی و محدودیت‌ها](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
+
+این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج نهایی هر اجرا در Artifact همان GitHub Actions، همراه با فایل‌های CSV، نمودارها و Manifest مبتنی بر SHA-256 نگهداری می‌شود.
+
 ## امنیت و دریافت داده
 
 لایه امنیتی، احراز هویت پیام دستگاه را از احراز هویت کاربران انسانی و اعتبار فیزیکی اندازه‌گیری جدا می‌کند.
@@ -346,6 +355,8 @@ alertmanager/      # قالب مسیریابی هشدار
 - [مدل و پایش Trust حسگر](docs/SENSOR_TRUST_CALIBRATION_FA.md)
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
 - [ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
+- [پروتکل بنچمارک HAI 21.03 برای حملات ICS](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 
