@@ -6,7 +6,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
-ONLY_WRITE_WORKFLOW = ".github/workflows/publish-release-v1.6.yml"
+RELEASE_WORKFLOW = ".github/workflows/publish-release-v1.6.yml"
+PROMOTION_WORKFLOW = ".github/workflows/promote-v1.6-artifact.yml"
+WRITE_WORKFLOWS = {RELEASE_WORKFLOW, PROMOTION_WORKFLOW}
 
 
 def _workflow_files() -> list[Path]:
@@ -14,29 +16,37 @@ def _workflow_files() -> list[Path]:
     return sorted({*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")})
 
 
-def test_workflows_do_not_mutate_repository_refs_or_contents_directly() -> None:
-    patterns = (
-        re.compile(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b"),
+def test_workflows_do_not_write_directly_to_main_or_use_unapproved_write_apis() -> None:
+    api_write_patterns = (
         re.compile(r"gh\s+api\s+--method\s+(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
         re.compile(r"curl\b[^\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
         re.compile(r"createCommitOnBranch|updateRef\(", re.IGNORECASE),
     )
+    direct_push = re.compile(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b")
+    push_to_main = re.compile(
+        r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b[^\n]*\bmain\b"
+    )
+
     offenders: list[str] = []
     for path in _workflow_files():
+        relative = str(path.relative_to(ROOT))
         content = path.read_text(encoding="utf-8")
-        if any(pattern.search(content) for pattern in patterns):
-            offenders.append(str(path.relative_to(ROOT)))
+        if any(pattern.search(content) for pattern in api_write_patterns):
+            offenders.append(f"{relative}: direct GitHub API write")
+        if direct_push.search(content) and relative != PROMOTION_WORKFLOW:
+            offenders.append(f"{relative}: unapproved git push")
+        if push_to_main.search(content):
+            offenders.append(f"{relative}: direct push to main")
+
     assert not offenders, (
-        "GitHub Actions workflows must not write directly to repository refs or "
-        "contents; use reviewable pull requests or workflow artifacts instead. "
+        "Only the artifact-promotion workflow may push to its dedicated "
+        "automation/v1.6-artifact-* branch; no workflow may write directly to main. "
         f"Offenders: {offenders}"
     )
 
 
-def test_only_official_release_workflow_has_repository_write_permission() -> None:
+def test_repository_write_permissions_are_limited_to_release_and_promotion_workflows() -> None:
     offenders: list[str] = []
-    release_workflow = ROOT / ONLY_WRITE_WORKFLOW
-
     for path in _workflow_files():
         content = path.read_text(encoding="utf-8")
         relative = str(path.relative_to(ROOT))
@@ -48,27 +58,26 @@ def test_only_official_release_workflow_has_repository_write_permission() -> Non
             r"(?im)^\s*contents\s*:\s*write\s*(?:#.*)?$",
             content,
         )
-
-        if has_write_all or (has_contents_write and relative != ONLY_WRITE_WORKFLOW):
-            offenders.append(relative)
+        has_pull_requests_write = re.search(
+            r"(?im)^\s*pull-requests\s*:\s*write\s*(?:#.*)?$",
+            content,
+        )
+        if has_write_all:
+            offenders.append(f"{relative}: write-all")
+        if has_contents_write and relative not in WRITE_WORKFLOWS:
+            offenders.append(f"{relative}: contents: write")
+        if has_pull_requests_write and relative != PROMOTION_WORKFLOW:
+            offenders.append(f"{relative}: pull-requests: write")
 
     assert not offenders, (
-        "Only the rights-gated official v1.6 release workflow may have narrowly "
-        f"scoped contents: write permission. Offenders: {offenders}"
+        "Repository write permissions must be limited to the rights-gated publisher "
+        "and the artifact-to-PR promotion workflow. "
+        f"Offenders: {offenders}"
     )
 
-    assert release_workflow.is_file(), "The official release workflow must exist."
-    release_content = release_workflow.read_text(encoding="utf-8")
-    assert re.search(r"(?im)^\s*contents\s*:\s*write\s*(?:#.*)?$", release_content), (
-        "The official release workflow needs contents: write to create its tag and release."
-    )
-    assert not re.search(
-        r"(?im)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$",
-        release_content,
-    ), "The official release workflow must not request write-all permissions."
 
 def test_write_enabled_release_is_rights_gated_and_uses_protected_environment() -> None:
-    release_path = ROOT / ONLY_WRITE_WORKFLOW
+    release_path = ROOT / RELEASE_WORKFLOW
     release_content = release_path.read_text(encoding="utf-8")
 
     required_controls = (
@@ -80,7 +89,7 @@ def test_write_enabled_release_is_rights_gated_and_uses_protected_environment() 
     )
     missing_controls = [control for control in required_controls if control not in release_content]
     assert not missing_controls, (
-        "The only write-enabled workflow must require explicit release confirmation, "
+        "The official publisher must require explicit release confirmation, "
         "rights-holder approval, main as its target, a protected Environment, and "
         f"the fail-closed rights validator. Missing: {missing_controls}"
     )
@@ -89,3 +98,33 @@ def test_write_enabled_release_is_rights_gated_and_uses_protected_environment() 
     assert legacy_script.is_file(), "The legacy publication path must remain visibly disabled."
     legacy_content = legacy_script.read_text(encoding="utf-8")
     assert "Direct PowerShell publication is disabled." in legacy_content
+
+
+def test_artifact_promotion_only_pushes_a_dedicated_branch_and_opens_a_reviewable_pr() -> None:
+    promotion_path = ROOT / PROMOTION_WORKFLOW
+    assert promotion_path.is_file(), "The v1.6 artifact-promotion workflow must exist."
+    content = promotion_path.read_text(encoding="utf-8")
+
+    required_controls = (
+        "workflow_run:",
+        '"Build and validate Persian IoT Sensor Integrity package v1.6"',
+        "github.event.workflow_run.conclusion == 'success'",
+        "github.event.workflow_run.head_branch == 'main'",
+        "github.event.workflow_run.head_repository.full_name == github.repository",
+        'name "v1.6-built-release-$SOURCE_SHA"',
+        'BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"',
+        'origin "HEAD:refs/heads/$BRANCH"',
+        "--base main",
+        '--head "$BRANCH"',
+        "python scripts/validate_v1_6_release.py",
+    )
+    missing = [item for item in required_controls if item not in content]
+    assert not missing, (
+        "Artifact promotion must accept only a successful same-repository main build, "
+        "validate the exact artifact, push only to an automation branch and open a PR. "
+        f"Missing: {missing}"
+    )
+    assert not re.search(
+        r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b[^\n]*\bmain\b",
+        content,
+    ), "Artifact promotion must never push directly to main."
