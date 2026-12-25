@@ -27,9 +27,10 @@ This paper investigates these issues using two distinct public ICS/SCADA dataset
 The paper asks four research questions:
 
 - **RQ1 — Calibration transfer:** How closely does a nominal FPR budget measured on normal source data match the FPR observed on labelled target data?
-- **RQ2 — Event reliability:** How do model rankings change when point-level scores are considered alongside event precision/recall/F1, eTaPR and false-alarm episodes?
+- **RQ2 — Event reliability:** How do model rankings change when point-level scores are considered alongside event precision/recall/F1, eTaPR, false-alarm episodes and alarm-budget constraints?
 - **RQ3 — Representation sensitivity:** Does increasing the number of process sensor features improve normal-only multivariate detection on HAI 21.03?
 - **RQ4 — Label availability:** How does supervised training on other labelled captures compare with normal-only novelty detection when a complete capture is withheld?
+- **RQ5 — Alarm-budget policy:** On hourly BATADAL data, how does source-normal point-FPR calibration compare with source-normal event-FAE calibration under a duty-cycle cap?
 
 The contributions are empirical and methodological:
 
@@ -38,6 +39,7 @@ The contributions are empirical and methodological:
 3. A five-budget BATADAL operating-point sweep with seven official attack intervals reconstructed from the published event table and checked against a pinned public mirror.
 4. A separate supervised HAI leave-one-capture-out evaluation that makes the distinction between normal-only and label-supervised evidence explicit.
 5. An analysis of the calibration-to-target FPR gap and the divergence between point-level and event-level conclusions.
+6. A BATADAL-specific comparison of point-FPR and event-FAE calibration, including the three conservative budgets (0.01/0.025/0.05 events per hour) and the published Heydari–Nyarko budgets (0.1/0.2/0.5 events per hour), all with a 25% A1 duty cap.
 
 This work does not introduce a new anomaly-detection algorithm. The evaluated models are established baselines. The contribution is a careful comparative evaluation and an explicit account of the conditions under which apparently favourable metrics fail to reflect event-level or operational quality.
 
@@ -130,6 +132,10 @@ After predictions are frozen, labels are reconstructed from the seven official a
 - S = 0.5 S_TTD + 0.5 S_CM.
 
 The official aggregate is reported alongside point and event metrics; it is not used as the sole model-selection criterion.
+
+A second source-normal calibration policy constrains the number of contiguous alarm episodes per hour (false-alarm emission, FAE) and a maximum 25% time-under-alarm duty cap. Six A1 FAE budgets are evaluated: 0.01, 0.025 and 0.05 events/hour as conservative hourly operating points, plus 0.1, 0.2 and 0.5 events/hour to match the budget values used by Heydari and Nyarko [13]. For hourly BATADAL, an alarm event is a contiguous run of positive hourly samples; no dilation, merge-gap, minimum-length filtering beyond one hour, or cooldown is applied. The lowest score threshold satisfying the A1 FAE budget and duty cap is selected using an inclusive score comparison (score ≥ threshold). The policy is calibrated without A2 labels.
+
+The A2 evaluation additionally reports off-window alarm workload: contiguous positive segments and duty outside the seven published attack windows. Because the original test release has no native row-level labels outside those windows, A2 off-window workload is not called confirmed false-alarm time. These hourly eventization rules are a resolution-specific adaptation, not a literal reproduction of the post-processing pipeline used on high-rate SWaT/WADI in [13].
 
 ### 4.4 HAI supervised leave-one-capture-out experiment
 
@@ -272,7 +278,7 @@ The supervised HAI experiment illustrates the difference between operating under
 3. **Label validity:** BATADAL point labels are reconstructed from published event intervals and cross-checked against a pinned mirror; they were not native row-level labels in the original test release.
 4. **Capture dependence:** HAI captures share the same testbed and source reference. Cross-capture standard deviations are descriptive, not confidence intervals.
 5. **Threshold validity:** fixed source-normal calibration budgets do not guarantee target FPR; thresholds were not selected using target labels.
-6. **Event definition:** event matching depends on event construction and merge-gap policy. We disclose these parameters and report eTaPR alongside the repository's one-to-one event metrics.
+6. **Event definition:** event matching depends on event construction and merge-gap policy. BATADAL's event-FAE arm uses one-hour contiguous runs with no dilation, zero merge gap and zero cooldown because the source data are hourly; this is not directly interchangeable with the second-level alarm post-processing used in the SWaT/WADI study [13]. We disclose these parameters and report eTaPR alongside the repository's one-to-one event metrics.
 7. **Metric validity:** no single event or point metric fully expresses operator workload or process safety. The paper therefore reports multiple complementary metrics.
 8. **Operational validity:** throughput, hardware latency, failover, alert triage and closed-loop mitigation were not evaluated in these benchmark runs. No real-time or production-readiness claim is made.
 9. **Supervised-label availability:** leave-one-capture-out results use labels from four captures for fitting; they cannot be interpreted as unsupervised or zero-day detection.
@@ -325,3 +331,5 @@ The evidence supports a reproducible comparative evaluation and a recommendation
 [11] D. Bhattacharya, S. Mukherjee, K. Chandramouli, V. E, A. Jati, and P. Dayama, “Towards Unbiased Evaluation of Time-series Anomaly Detector,” *NeurIPS 2024 Workshop Paper*, 2024.
 
 [12] K. Yang, J. Liu, Y. Song, S. Yang, and Y. Zhou, “A Problem-Oriented Taxonomy of Evaluation Metrics for Time Series Anomaly Detection,” *Neurocomputing*, vol. 701, article 134547, 2026, doi:10.1016/j.neucom.2026.134547.
+
+[13] V. Heydari and K. Nyarko, “Alarm-Budgeted Event-Level Evaluation of ICS Anomaly Detection: Lessons from SWaT and WADI,” *IEEE Access*, vol. 14, pp. 17585–17609, 2026, doi:10.1109/ACCESS.2026.3659034.
