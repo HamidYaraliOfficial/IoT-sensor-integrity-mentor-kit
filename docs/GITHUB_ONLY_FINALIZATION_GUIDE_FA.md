@@ -11,7 +11,7 @@
 - آخرین Commit شاخه `main` پس از ادغام PR #18: `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`.
 - PR #16 و PR #18 ادغام شده‌اند؛ PR #19 برای Scope وابستگی‌های ساخت اسناد، Dependabot، VEX و ثبت حقوق دارایی‌ها در حال بررسی است.
 - Python CI روی main بعد از PR #16 با ۷/۷ Job موفق بوده است؛ Clean OS با ۴/۴ Runner و Gitleaks نیز موفق بوده‌اند.
-- Branch Protection فعال است، اما در بررسی API فقط ۱۲ Required Check از ۱۳ مورد ثبت شده است. مورد جاافتاده `windows-latest / Python 3.11` است و enforcement برابر `non_admins` است؛ بنابراین Adminها هنوز می‌توانند از این حفاظت عبور کنند.
+- Branch Protection روی `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ تأیید شده است: `protected=true`، ۱۳/۱۳ Required Check و `enforcement=everyone`. قانون همچنین یک Approval از Reviewer دارای Write می‌خواهد و اسکریپت مرجع PR #19 نیز `required_approving_review_count = 1` را اعمال می‌کند؛ برای Merge، نویسنده به بازبین مستقل نیاز دارد.
 - Dependency Review روی PRهای اخیر موفق است. برای Pillow 13.0.0 در Scope توسعه هشدار Moderate ثبت می‌شود؛ این نسخه وصله‌شده نیست.
 - وضعیت مستقل Dependabot alerts و Dependabot security updates هنوز توسط مالک در Settings باید تأیید شود.
 - GitHub Release و Tag رسمی `v1.6` هنوز وجود ندارد. انتشار عمومی تا زمان تأیید حقوق/Attribution متوقف می‌ماند.
