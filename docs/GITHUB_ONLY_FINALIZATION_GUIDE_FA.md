@@ -131,17 +131,24 @@ dependency-review
 
 ۱. ابتدا PR #19 را فقط پس از Review مستقل و موفقیت تمام Required Checkها Merge کنید. این PR Workflowهای Artifact-only و مسیر Promotion را به `main` می‌آورد.
 
-۲. چون PR #19 فایل `.github/workflows/build-release-v1-6.yml` و Source ساخت را تغییر می‌دهد، Build کامل v1.6 پس از Merge روی `main` اجرا می‌شود. از تب **Actions** اجرای **Build and validate Persian IoT Sensor Integrity package v1.6** را باز و موفقیت Job را بررسی کنید.
+۲. بعد از Merge، Workflow **Build and validate Persian IoT Sensor Integrity package v1.6** روی `main` اجرا می‌شود. از تب **Actions** اجرای موفق را باز کنید و مطمئن شوید Artifact کامل `v1.6-built-release-<commit-sha>` بارگذاری شده است.
 
-۳. پس از موفقیت Build، Workflow **Open reviewed PR for validated v1.6 build** به‌صورت خودکار فعال می‌شود. این Workflow فقط Run موفقی را می‌پذیرد که `head_branch=main` و Repository مبدأ همان مخزن جاری باشد؛ Artifact را با Run ID و SHA دقیق دانلود و Validate می‌کند.
+۳. Workflow **Open reviewed PR for validated v1.6 build** پس از Build موفق همان مخزن به‌صورت خودکار اجرا می‌شود. این Workflow فقط Run موفقی را می‌پذیرد که `head_branch=main` و Repository مبدأ همان مخزن جاری باشد؛ Artifact را با Run ID و SHA دقیق دانلود و با Validator رسمی کنترل می‌کند.
 
-۴. اگر بسته با نسخهٔ موجود در `main/docs/releases/v1.6/files/` تفاوت داشته باشد، یک PR با شاخه‌ای شبیه `automation/v1.6-artifact-<run-id>` ساخته می‌شود. آن PR باید تمام ۱۳ Required Check را بگذراند و یک Reviewer مستقل دارای Write آن را Approve کند؛ سپس از طریق **Merge pull request** ادغام می‌شود. هیچ Workflowی مستقیماً به `main` Push نمی‌کند.
+۴. اگر بسته با نسخهٔ موجود در `main/docs/releases/v1.6/files/` تفاوت داشته باشد، یک PR با شاخه‌ای شبیه `automation/v1.6-artifact-<run-id>` ساخته می‌شود. اگر فایل‌ها بایت‌به‌بایت یکسان باشند، PR اضافه ساخته نمی‌شود. هیچ Workflowی مستقیماً به `main` Push نمی‌کند و این PR نیز خودکار Merge نمی‌شود.
 
-۵. اگر Promotion Workflow اعلام کند فایل‌های Build با `main` یکسان‌اند، PR جدیدی ساخته نمی‌شود. در هر دو حالت، در تب **Code** روی `main` وجود سه ZIP، Manifest، QA و Checksumها را کنترل کنید.
+۵. **تأیید اجرای CI برای PR خودکار:** چون PR با `GITHUB_TOKEN` ساخته می‌شود، GitHub ممکن است اجرای Workflowهای `pull_request` را در وضعیت Approval-required نگه دارد. یک کاربر دارای Write باید PR را باز کند و در بنر Checks گزینه **Approve and run workflows** را بزند. پس از شروع اجراها، هر ۱۳ Required Check باید موفق شوند و یک Reviewer مستقل دارای Write نیز باید PR را Approve کند؛ سپس **Merge pull request** را بزنید. GitHub این محدودیت را برای جلوگیری از اجرای ناخواسته Workflowهای توکنی اعمال می‌کند.
 
-۶. رکورد تأیید حقوق را فقط پس از تثبیت فایل‌های ادغام‌شده تکمیل کنید. صاحب حق باید Hash نهایی هر سه ZIP و هر هشت حوزه را روی همین نسخه بررسی کند. هر تغییر بعدی در ZIPها یا Manifest، تأیید قبلی را نامعتبر می‌کند و مستلزم بررسی و ثبت Hash جدید است.
+۶. پس از Merge، در تب **Code** روی `main` وجود سه ZIP، Manifest، QA و Checksumها را کنترل کنید.
+
+۷. رکورد تأیید حقوق را فقط پس از تثبیت فایل‌های ادغام‌شده تکمیل کنید. صاحب حق باید Hash نهایی هر سه ZIP و هر هشت حوزه را روی همین نسخه بررسی کند. هر تغییر بعدی در ZIPها یا Manifest، تأیید قبلی را نامعتبر می‌کند و مستلزم بررسی و ثبت Hash جدید است.
 
 **نکتهٔ عملی:** Artifact کامل ۱۴ روز نگهداری می‌شود. Artifact `v1.6-visual-qa` جایگزین آن نیست و نباید به‌عنوان بستهٔ کامل انتشار استفاده شود. Promotion Workflow مسئول دریافت و بازکردن PR برای فایل‌های کامل است؛ هیچ نیازی به Terminal یا Push دستی از رایانه نیست.
+
+### مجوز ساخت PR توسط GitHub Actions
+
+برای اینکه Workflow ارتقای Artifact بتواند PR بسازد، Repo Admin باید یک بار به مسیر **Settings → Actions → General → Workflow permissions** برود و گزینه **Allow GitHub Actions to create and approve pull requests** را فعال و Save کند. این مجوز فقط امکان ساخت PR را به Token می‌دهد؛ Workflow ارتقا هیچ دستور Approve یا Merge ندارد و PR همچنان به Checkها و Review مستقل نیاز دارد.  
+مستند رسمی: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
 
 ## ۴. انتشار رسمی نسخه v1.6 از GitHub Actions
 
