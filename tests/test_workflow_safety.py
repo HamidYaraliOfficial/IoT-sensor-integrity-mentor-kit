@@ -166,12 +166,16 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     assert "--force-with-lease" in content, (
         "Updating an existing automation branch must use a compare-and-swap lease."
     )
+    noop_diff_check = content.index("if git diff --cached --quiet; then")
+    path_scope_check = content.index("while IFS= read -r changed_file; do")
     secret_guard = content.index('if [ -z "$PROMOTION_TOKEN" ]')
     pr_list_call = content.index("gh pr list")
     pr_push_call = content.index("git push")
-    assert secret_guard < pr_list_call < pr_push_call, (
-        "The promotion secret must be checked before PR API calls or branch pushes."
+    assert noop_diff_check < path_scope_check < secret_guard < pr_list_call < pr_push_call, (
+        "The workflow must no-op before requiring a write token when artifacts are identical; "
+        "otherwise it must scope-check staged paths and check the token before PR or push writes."
     )
+    assert "No promotion PR or write token is required." in content
 
     workflow_lines = content.splitlines()
     heredoc_start = next(
