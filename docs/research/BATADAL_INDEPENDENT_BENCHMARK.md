@@ -1,35 +1,39 @@
 # BATADAL — Independent Normal-Only Water-SCADA Benchmark
 
-**Status:** final five-budget experiment completed and verified by GitHub Actions run [#51846912538](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538). [Result artifact](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538/artifacts/17872541446), artifact SHA-256 `820390a642766830faa792ec32aaf2b102963caf968bb535255ae0beaa782004`. All provenance, Ruff, event-reconstruction tests, 16-row execution, coverage checks, negative control and output SHA-256 manifest validation passed.
+**Status:** positive-control implementation and test suite completed successfully in GitHub Actions run [#51849177064](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849177064), with artifact [17873491733](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849177064/artifacts/17873491733), archive SHA-256 `7ead1c977438b9a9166bfe6891957e7b08eac90f378113b6fa3d8c7bb480740c`. The run validated 17 result rows, 119 event-delay rows, all seven output hashes, and the official Always-Attack score of 0.75. The per-hour false-positive burden field was then renamed for semantic clarity; its final field-name-validation workflow is in progress, while model predictions and metric values are unchanged.
 
 ## Official-score positive-control audit
 
-The final implementation includes a second, deliberately degenerate positive control that predicts an attack at every test hour. The published BATADAL rules describe this naive always-alarm strategy and its aggregate score: it obtains (S_{TTD}=1), (S_{CM}=0.5), and therefore (S=0.75), despite its specificity being zero. The always-normal control obtains (S=0.25). This result demonstrates that the official aggregate score is not a stand-alone measure of operational utility and must be accompanied by target FPR, event precision and false-alarm burden. The positive control is not a candidate detector; it is a sanity check on the scoring rule. See the [official BATADAL rules](https://www.batadal.net/images/rules.pdf).
+The final implementation includes an always-attack positive control that predicts an attack at every test hour. The official BATADAL rules describe this naive always-alarm strategy and assign it (S_{TTD}=1), (S_{CM}=0.5), and therefore (S=0.75), despite specificity being zero. The always-normal control receives (S=0.25). In the executed run, always-attack produced precision 0.1948, recall 1.0, point F1 0.3261, FPR 1.0, event F1 0.25, eTaPR F1 0.0, 1,000 false-positive hourly observations per 1,000 normal hours, and an official score of 0.75.
+
+This control is not a candidate detector; it is a sanity check on the scoring rule. It also exposes a limitation of the one-to-one event-episode metric: the all-period alert forms one continuous predicted interval, which overlaps one true event and is counted as one matched event (event recall 1/7, event F1 0.25) and zero false-alarm episodes. Yet it raises false alarms for all 1,682 normal hours and eTaPR is zero. Therefore, event-episode counts must be accompanied by point-level FPR, false-positive-hour burden and eTaPR. The official aggregate score is not a stand-alone measure of operational utility. See the [official BATADAL rules](https://www.batadal.net/images/rules.pdf).
 
 ## Measured results
 
-The final verified run generated 17 method rows (15 model/threshold pairs plus always-normal and always-attack controls), 15 source-calibration records and 112 attack/method delay rows. The final workflow checked complete coverage and verified every output file against its SHA-256 manifest. The same run used exact four-decimal operating-point identifiers, avoiding collisions in the low-budget threshold names.
+The final verified run generated 17 method rows (15 model/threshold pairs plus always-normal and always-attack controls), 15 source-calibration records and 119 attack/method delay rows. The final workflow checked complete coverage and verified every output file against its SHA-256 manifest. The same run used exact four-decimal operating-point identifiers, avoiding collisions in the low-budget threshold names.
 
 The nominal normal-only calibration budgets are 0.25%, 0.5%, 1%, 2% and 5%. The final 20% of the normal-only source series contains 1,753 observations. Empirical exceedance rates are respectively 0.228%, 0.456%, 0.970%, 1.997% and 4.963% (threshold quantiles are taken only from this source-normal segment).
 
-| Method | Calibration budget | Precision | Recall | Point F1 | Target FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | False-alarm events |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.222 | 0.286 | 0.250 | 0.132 | 0.361 | 7 |
-| Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.231 | 0.429 | 0.300 | 0.122 | 0.412 | 10 |
-| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.167 | 0.714 | 0.270 | 0.092 | 0.506 | 25 |
-| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.140 | 1.000 | 0.246 | 0.076 | 0.517 | 43 |
-| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.081 | 1.000 | 0.151 | 0.207 | 0.646 | 79 |
-| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.038 | 1.000 | 0.074 | 0.388 | 0.862 | 176 |
-| Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.041 | 1.000 | 0.080 | 0.345 | 0.842 | 162 |
-| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.049 | 1.000 | 0.093 | 0.334 | 0.834 | 137 |
-| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.058 | 1.000 | 0.110 | 0.329 | 0.820 | 113 |
-| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.064 | 1.000 | 0.120 | 0.309 | 0.812 | 103 |
-| PCA reconstruction | 0.25% | **0.868** | 0.290 | 0.435 | **0.0107** | **0.189** | 1.000 | **0.318** | 0.655 | 0.777 | **30** |
-| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.130 | 1.000 | 0.230 | **0.713** | 0.806 | 47 |
-| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.096 | 1.000 | 0.175 | 0.670 | 0.809 | 66 |
-| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.075 | 1.000 | 0.140 | 0.662 | 0.820 | 86 |
-| PCA reconstruction | 5% | 0.578 | 0.499 | **0.536** | 0.0880 | 0.061 | 1.000 | 0.115 | 0.607 | 0.836 | 108 |
-| Always normal | N/A | 0.000 | 0.000 | 0.000 | 0.0000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.250 | 0 |
+| Method | Calibration budget | Precision | Recall | Point F1 | Target FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | FP observations / 1000 normal hours | False-alarm events |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always normal | N/A | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.250 | 0.0 | 0 |
+| Always attack | N/A | 0.1948 | 1.0000 | 0.3261 | 1.0000 | 1.0000 | 0.1429 | 0.2500 | 0.0000 | **0.750** | **1000.0** | 0 |
+| Isolation Forest | 0.25% | 0.5000 | 0.0123 | 0.0240 | 0.0030 | 0.2222 | 0.2857 | 0.2500 | 0.1319 | 0.361 | 2.97 | 7 |
+| Isolation Forest | 0.5% | 0.4286 | 0.0147 | 0.0285 | 0.0048 | 0.2308 | 0.4286 | 0.3000 | 0.1225 | 0.412 | 4.76 | 10 |
+| Isolation Forest | 1% | 0.3429 | 0.0295 | 0.0543 | 0.0137 | 0.1667 | 0.7143 | 0.2703 | 0.0918 | 0.506 | 13.67 | 25 |
+| Isolation Forest | 2% | 0.3115 | 0.0467 | 0.0812 | 0.0250 | 0.1395 | 1.0000 | 0.2456 | 0.0761 | 0.517 | 24.97 | 43 |
+| Isolation Forest | 5% | 0.3276 | 0.0934 | 0.1453 | 0.0464 | 0.0810 | 1.0000 | 0.1505 | 0.2072 | 0.646 | 46.37 | 79 |
+| Mahalanobis | 0.25% | 0.3847 | 0.7666 | 0.5123 | 0.2967 | 0.0382 | 1.0000 | 0.0736 | 0.3881 | 0.862 | 296.67 | 176 |
+| Mahalanobis | 0.5% | 0.3122 | 0.8231 | 0.4527 | 0.4388 | 0.0411 | 1.0000 | 0.0790 | 0.3451 | 0.842 | 438.76 | 162 |
+| Mahalanobis | 1% | 0.2870 | 0.8624 | 0.4307 | 0.5184 | 0.0490 | 1.0000 | 0.0934 | 0.3339 | 0.834 | 518.43 | 137 |
+| Mahalanobis | 2% | 0.2654 | 0.8771 | 0.4075 | 0.5874 | 0.0575 | 1.0000 | 0.1087 | 0.3292 | 0.820 | 587.40 | 113 |
+| Mahalanobis | 5% | 0.2514 | 0.9140 | 0.3943 | 0.6587 | 0.0638 | 1.0000 | 0.1199 | 0.3094 | 0.812 | 658.74 | 103 |
+| PCA reconstruction | 0.25% | **0.8676** | 0.2899 | 0.4346 | **0.0107** | **0.1892** | 1.0000 | **0.3182** | 0.6547 | 0.777 | 10.70 | 30 |
+| PCA reconstruction | 0.5% | 0.8148 | 0.3243 | 0.4640 | 0.0178 | 0.1296 | 1.0000 | 0.2295 | **0.7133** | 0.806 | 17.84 | 47 |
+| PCA reconstruction | 1% | 0.7273 | 0.3538 | 0.4760 | 0.0321 | 0.0962 | 1.0000 | 0.1750 | 0.6699 | 0.809 | 32.10 | 66 |
+| PCA reconstruction | 2% | 0.6844 | 0.4103 | 0.5131 | 0.0458 | 0.0753 | 1.0000 | 0.1400 | 0.6617 | 0.820 | 45.78 | 86 |
+| PCA reconstruction | 5% | 0.5783 | 0.4988 | **0.5356** | 0.0880 | 0.0611 | 1.0000 | 0.1148 | 0.6074 | 0.836 | 87.99 | 108 |
+
 
 ### Attack-wise detection delay
 
@@ -82,7 +86,7 @@ The test mirror's ATT_FLAG was checked against these exact timestamps and durati
 2. Keep the final 20% of source observations, in chronological order, exclusively for normal-only threshold calibration. Fit median imputation and standardization on the first 80% only.
 3. Fit three independent unsupervised methods on the first 80%: Isolation Forest, Ledoit-Wolf Mahalanobis distance and PCA reconstruction error.
 4. For each score family, freeze the upper-tail calibration thresholds corresponding to nominal source-normal FPR targets of 0.25%, 0.5%, 1%, 2% and 5%.
-5. Apply the 15 frozen model/threshold combinations and an always-normal negative control to the complete test series.
+5. Apply the 15 frozen model/threshold combinations, an always-normal negative control and an always-attack positive control to the complete test series.
 6. Only after every prediction is frozen, reconstruct test labels from the official event table and compare them row-wise with the mirror ATT_FLAG for integrity.
 7. Report point, event and official competition metrics. No test label is used for model fitting, preprocessing, threshold selection or prediction.
 
@@ -101,7 +105,7 @@ This makes event-time detection and false-alarm control visible in addition to p
 
 ## Reproducible execution
 
-The dedicated Actions workflow downloads the two pinned CSV files, verifies sizes and Git blob SHA-1 values, installs a pinned eTaPR implementation, runs Ruff and focused tests, evaluates all methods, validates seven attack windows and 407 positive rows, checks the always-normal negative control, verifies every output SHA-256, and uploads the evidence archive.
+The dedicated Actions workflow downloads the two pinned CSV files, verifies sizes and Git blob SHA-1 values, installs a pinned eTaPR implementation, runs Ruff and focused tests, evaluates all 15 model/threshold pairs and both degenerate controls, validates seven attack windows and 407 positive rows, checks both controls and the Always-Attack score of 0.75, verifies every output SHA-256, and uploads the evidence archive.
 
 Local execution after obtaining the pinned data and scoring dependency:
 
