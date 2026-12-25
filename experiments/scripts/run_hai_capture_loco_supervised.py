@@ -829,7 +829,10 @@ def run_experiment(
             "method": method,
             "model": rows[0]["model"],
             "probability_threshold": rows[0]["probability_threshold"],
-            "probability_thresholds_by_process": rows[0]["probability_thresholds_by_process"],
+            "probability_thresholds_by_capture": json.dumps({
+                row["capture"]: json.loads(row["probability_thresholds_by_process"])
+                for row in rows
+            }, sort_keys=True),
             "inner_normal_fpr_budget": rows[0]["inner_normal_fpr_budget"],
             "threshold_policy": rows[0]["threshold_policy"],
             "capture_count": len(rows),
@@ -1098,6 +1101,12 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--feature-budget", type=int, default=DEFAULT_FEATURE_BUDGET)
     parser.add_argument("--thresholds", type=float, nargs="+", default=list(DEFAULT_THRESHOLDS))
+    parser.add_argument(
+        "--inner-fpr-budgets",
+        type=float,
+        nargs="+",
+        default=list(DEFAULT_INNER_FPR_BUDGETS),
+    )
     parser.add_argument("--rf-trees", type=int, default=120)
     parser.add_argument("--hgb-iterations", type=int, default=100)
     args = parser.parse_args()
@@ -1107,6 +1116,7 @@ def main() -> int:
         args.output_dir,
         feature_budget=args.feature_budget,
         thresholds=tuple(args.thresholds),
+        inner_fpr_budgets=tuple(args.inner_fpr_budgets),
         rf_trees=args.rf_trees,
         hgb_iterations=args.hgb_iterations,
     )
