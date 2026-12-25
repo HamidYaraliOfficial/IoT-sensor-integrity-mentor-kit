@@ -2,6 +2,7 @@ name: Open reviewed PR for validated v1.6 build
 
 on:
   # A harmless no-op run validates edits to this workflow on feature branches.
+  # The privileged artifact-promotion job is never eligible for a push event.
   push:
     paths:
       - ".github/workflows/promote-v1.6-artifact.yml"
