@@ -22,7 +22,7 @@ def _small_hai_captures() -> tuple[pd.DataFrame, pd.DataFrame]:
     train_start = pd.Timestamp("2020-07-11T00:00:00Z")
     for index in range(600):
         row = {
-            "time": (train_start + pd.Timedelta(seconds=index)).strftime("%Y%m%d %H:%M:%S"),
+            "time": (train_start + pd.Timedelta(int(index), unit="s")).strftime("%Y%m%d %H:%M:%S"),
             "attack": 0,
             "attack_P1": 0,
             "attack_P2": 0,
@@ -42,7 +42,7 @@ def _small_hai_captures() -> tuple[pd.DataFrame, pd.DataFrame]:
         p3 = int(40 <= index <= 44)
         global_attack = int(bool(p1 or p2 or p3))
         row = {
-            "time": (test_start + pd.Timedelta(seconds=index)).strftime("%Y%m%d %H:%M:%S"),
+            "time": (test_start + pd.Timedelta(int(index), unit="s")).strftime("%Y%m%d %H:%M:%S"),
             "attack": global_attack,
             "attack_P1": p1,
             "attack_P2": p2,
