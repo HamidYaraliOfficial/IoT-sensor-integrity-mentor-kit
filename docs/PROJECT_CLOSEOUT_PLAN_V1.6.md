@@ -1,6 +1,6 @@
 # برنامه بستن نهایی پروژه — نسخه ۱٫۶
 
-> **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
+> **وضعیت جاری در ۲۵ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
 > - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
 > - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ هر PR نیازمند بازبین مستقل است.
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
@@ -15,16 +15,20 @@
 
 این برنامه جایگزین ماتریس پوشش نیست؛ کارهای باقی‌مانده را به بسته‌های قابل تحویل و مدرک پذیرش تبدیل می‌کند. «در Git موجود است»، «CI موفق است» و «در محیط واقعی پذیرفته شده» سه وضعیت متفاوت‌اند.
 
-## شواهد آخرین اعتبارسنجی PR #19 — ۲۴ دسامبر ۲۰۲۶
+## شواهد آخرین اعتبارسنجی PR #19 — ۲۵ دسامبر ۲۰۲۶
 
-- Current PR #19 head: `d6464c01a1d61a112d6561eb413737b16f591195e19d912d1c941556eb0d95e6` (validation is in progress on this SHA).
-- Python CI #51735136053: 7/7 jobs successful.
-- Clean OS #51735136058: 4/4 runners successful.
-- Gitleaks #51735136157: successful.
-- Runtime + development Dependency Review #51735136065: both jobs successful; the development report keeps the Pillow advisory visible as a warning.
-- Software supply-chain audit #51735136137: CycloneDX 1.6, 72 components, 71 audited packages, one raw Pillow finding covered by the narrow VEX, zero unapproved findings. Artifact #17827788989.
-- v1.6 Build/Validate #51735136059: successful; 59 PDFs / 500 pages, 38 DOCX, 21 PPTX, 37 preview sheets and RTL/visual/checksum validation. QA artifact #17828971006 (SHA-256 `e9156f6f454a3d320adfe7550b1b8cd04f6b328b70769571a41afd7e2835fade`).
-- These checks do not constitute owner approval of third-party distribution rights, nor a Pillow security patch.
+آخرین SHA بررسی‌شده: `0df1fcadddee8bd88dfc2d2a6f5bad52580391bf9502f018fa97f38f8d965f97`.
+
+- [Python CI #51742527133](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527133): ۷/۷ Job موفق؛ تست‌های اصلی Python 3.11 و 3.12 هرکدام ۷۱۷ passed و ۱۸ skipped. API، Redis، PostgreSQL، TimescaleDB و MQTT نیز موفق.
+- [Clean OS #51742527094](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527094): ۴/۴ Runner موفق (Ubuntu/Windows × Python 3.11/3.12).
+- [Gitleaks #51742527120](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527120): اسکن کامل تاریخچه موفق.
+- [Dependency Review #51742527116](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527116): Job اجرایی و Development هر دو موفق؛ هشدار Pillow در Scope توسعه همچنان آشکار است.
+- [SBOM #51742527106](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527106): ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث، یک یافته خام Pillow تحت VEX محدود و صفر یافته تأییدنشده؛ License Audit یک Override دقیق pydeck، صفر missing و صفر stale دارد. Artifact #17831762631.
+- [Build/Validate v1.6 #51742527100](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527100): موفق؛ ۵۹ PDF / ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ بلوک کد LTR. Artifact QA [17831148975](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51742527100/artifacts/17831148975) با SHA-256 `22bc84bfe370bdb6b733f7abdfc1919d5313ed5adccde84f9335bf2ac63542aa`.
+- Branch Protection روی `main`: `protected=true`، ۱۳ Required Check و enforcement=`everyone`.
+- همهٔ ۱۶ Check روی همین SHA سبز هستند، اما PR هنوز یک Approval مستقل از Reviewer دارای Write لازم دارد. تلاش Merge با HTTP 405 رد شد و هیچ bypass انجام نشد.
+
+این شواهد وضعیت نرم‌افزار/بسته در CI را تأیید می‌کنند؛ به‌معنی وصله‌شدن Pillow، تأیید حقوق انتشار، پذیرش Production یا آزمایش میدانی نیستند.
 
 **راهنمای اجرای مالک بدون ترمینال:** [راهنمای تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md)؛ شامل Dependency Graph، Dependabot، Branch Protection، Required Checks و انتشار v1.6 از Actions.
 
