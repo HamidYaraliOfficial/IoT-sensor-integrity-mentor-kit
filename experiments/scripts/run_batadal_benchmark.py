@@ -230,7 +230,11 @@ def run_experiment(
 
     scores = _build_scores(fit, calibration, target)
     prediction_sets: dict[str, np.ndarray] = {
-        "always_normal": np.zeros(len(test), dtype=np.int8)
+        "always_normal": np.zeros(len(test), dtype=np.int8),
+        # Positive-control baseline: deliberately marks every target hour as anomalous.
+        # BATADAL's official aggregate score can reward this degenerate strategy;
+        # point/event precision and alarm burden expose that behaviour.
+        "always_attack": np.ones(len(test), dtype=np.int8),
     }
     calibration_rows: list[dict[str, Any]] = []
     thresholds_by_method: dict[str, float] = {}
@@ -289,9 +293,9 @@ def run_experiment(
         normal_hours = int(np.sum(labels == 0))
         result_rows.append({
             "method": method,
-            "model": method.split("_cal_", maxsplit=1)[0],
+            "model": method if method in {"always_normal", "always_attack"} else method.split("_cal_", maxsplit=1)[0],
             "nominal_normal_calibration_fpr": (
-                None if method == "always_normal" else float(method.rsplit("_", maxsplit=1)[1])
+                None if method in {"always_normal", "always_attack"} else float(method.rsplit("_", maxsplit=1)[1])
             ),
             "calibration_threshold": thresholds_by_method.get(method),
             "point_observations": int(len(labels)),
