@@ -2,7 +2,7 @@
 
 > **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
 > - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
-> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check (شامل `windows-latest / Python 3.11`) و enforcement برابر `everyone` دارد. بااین‌حال GitHub برای ادغام PR #20 حداقل یک Approval از Reviewer دارای Write مطالبه کرد؛ این با اسکریپت مرجع که `required_approving_review_count = 0` دارد ناسازگار است و به تصمیم مالک نیاز دارد.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check (شامل `windows-latest / Python 3.11`) و enforcement برابر `everyone` دارد. الزام یک Approval از Reviewer دارای Write نیز فعال است و با اسکریپت مرجع در PR #19 (`required_approving_review_count = 1`) هم‌راستا شده؛ برای Merge هر PR نویسنده به یک بازبین مستقل نیاز دارد.
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
 > - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
 > - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
@@ -3033,7 +3033,7 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - README، Acceptance و QA Report به بسته و شواهد جدید متصل شدند؛ تعداد صفحات اشتباه ۴۶۹ به ۵۰۰ اصلاح شد.
 
 ### مواردی که هنوز Done نیستند
-- Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. مانع Merge جاری، الزام یک Approval از Reviewer دارای Write است، درحالی‌که اسکریپت مرجع `required_approving_review_count = 0` تعریف می‌کند. برای مدل تک‌مالک، مقدار صفر با اسکریپت هم‌راستاست؛ در صورت حفظ الزام یک Approval، بازبین مستقل باید PR را تأیید کند.
+- Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ Merge هر PR از جمله PR #19 به تأیید یک بازبین مستقل دارای Write نیاز دارد.
 - GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
 - تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
 - داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
