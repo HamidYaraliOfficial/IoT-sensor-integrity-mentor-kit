@@ -10,6 +10,7 @@ import argparse
 import csv
 import hashlib
 import json
+import platform
 import statistics
 import sys
 import time
@@ -489,7 +490,7 @@ def run_experiment(
     train = pd.read_csv(train_path, compression="gzip", usecols=source_usecols)
     train["_timestamp"] = parse_times(train[source_time], "train1.time")
     train = train.sort_values("_timestamp", kind="stable").reset_index(drop=True)
-    for process, column in source_labels.items():
+    for column in source_labels.values():
         if binary_labels(train[column], f"train1.{column}").sum() != 0:
             raise ValueError(f"train1 must be normal-only; positive labels found in {column}")
 
@@ -549,7 +550,7 @@ def run_experiment(
             for method in catalog
         }
         # The target frame is sliced to sensor values only before any predictor call.
-        for (process, dimension, family), bundle in models.items():
+        for (process, dimension, _family), bundle in models.items():
             tags = selected[process][:dimension]
             features = target[tags].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
             if not np.isfinite(features).all():
