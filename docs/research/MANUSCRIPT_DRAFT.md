@@ -292,7 +292,7 @@ The evidence supports a reproducible comparative evaluation and a recommendation
 
 [3] N. Tatbul, T. J. Lee, S. Zdonik, M. Alam, and J. Gottschlich, “Precision and Recall for Time Series,” *Advances in Neural Information Processing Systems (NeurIPS)*, 2018, pp. 1920–1930.
 
-[4] W.-S. Hwang, J.-H. Yun, J. Kim, and B.-G. Min, “Do You Know Existing Accuracy Metrics Overrate Time-Series Anomaly Detections?” *Proceedings of the 37th ACM/SIGAPP Symposium on Applied Computing*, 2022, pp. 403–412, doi:10.1145/3477314.3507024.
+[4] W.-S. Hwang, J.-H. Yun, J. Kim, and B. G. Min, “Do You Know Existing Accuracy Metrics Overrate Time-Series Anomaly Detections?” *Proceedings of the 37th ACM/SIGAPP Symposium on Applied Computing*, 2022, pp. 403–412, doi:10.1145/3477314.3507024.
 
 [5] S. Kim, K. Choi, H.-S. Choi, B. Lee, and S. Yoon, “Towards a Rigorous Evaluation of Time-Series Anomaly Detection,” *Proceedings of the AAAI Conference on Artificial Intelligence*, vol. 36, no. 7, 2022, pp. 7194–7201, doi:10.1609/aaai.v36i7.20680.
 
