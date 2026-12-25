@@ -595,6 +595,7 @@ SHA-256 سه ZIP:
 - **Branch Protection:** PASS برای protected=true، ۱۳/۱۳ Required Checks و enforcement=everyone؛ وضعیت تأیید بازبین برای ادغام Pull Request به‌صورت جداگانه در GH-28 پیگیری می‌شود.
 - **REL-01 GitHub Release: BLOCKED تا اجرای مدیر/مالک.** فهرست Releases خالی و تگ `v1.6` ناموجود بود. ZIPها و فایل‌های انتشار در main commit شده‌اند، اما Release رسمی هنوز ایجاد نشده است. اسکریپت `scripts/publish_release_v1_6.ps1` پس از اعتبارسنجی Manifest/Hash/ZIP، Release را با GitHub CLI ایجاد می‌کند.
 - **License/Attribution:** GPL-3 در ریشه موجود است، اما حقوق انتشار تمام داده‌ها، تصاویر، فونت‌ها و مستندات ثالث هنوز توسط مالک تأیید نشده است.
+- **Release Rights Gate:** PR #19 یک Validator مستقل برای `RIGHTS_APPROVAL_FA_v1.6.json` اضافه می‌کند که status، صاحب حق، GitHub actor، هشت حوزه و شواهد هر حوزه را با SHA-256 آرشیو و سه منبع Checksum تطبیق می‌دهد. رکورد فعلی عمداً `pending` است. Workflow رسمی علاوه بر دو ورودی `confirm_release=yes` و `rights_approval=yes`، به Environment `v1.6-public-release` وابسته است؛ Required reviewer و Prevent self-review باید توسط مالک در Settings فعال شوند. انتشار تا آن زمان Fail-Closed باقی می‌ماند.
 - **پذیرش میدانی/Production:** داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant، Gateway/HIL، GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis HA و DR همچنان به محیط و شواهد بیرونی وابسته‌اند.
 
 تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.
