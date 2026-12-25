@@ -172,4 +172,23 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
         "The promotion secret must be checked before PR API calls or branch pushes."
     )
 
+    workflow_lines = content.splitlines()
+    heredoc_start = next(
+        i for i, line in enumerate(workflow_lines)
+        if 'cat > "$RUNNER_TEMP/promotion-pr-body.md" <<EOF' in line
+    )
+    heredoc_end = next(
+        i for i in range(heredoc_start + 1, len(workflow_lines))
+        if workflow_lines[i] == "          EOF"
+    )
+    unindented = [
+        (i + 1, line)
+        for i, line in enumerate(workflow_lines[heredoc_start:heredoc_end + 1], start=heredoc_start)
+        if line and not line.startswith("          ")
+    ]
+    assert not unindented, (
+        "All promotion PR body heredoc lines must remain inside the YAML run block. "
+        f"Unindented lines: {unindented}"
+    )
+
     assert "gh pr merge" not in content, "The promotion workflow must never merge automatically."
