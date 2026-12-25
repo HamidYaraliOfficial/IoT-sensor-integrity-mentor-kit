@@ -102,6 +102,14 @@ PIADE uses operational downtime and performance-loss labels. It is not a DDoS, c
 - Point-adjustment alternatives: D. Bhattacharya et al., “Towards Unbiased Evaluation of Time-series Anomaly Detector,” NeurIPS 2024 Workshop. The authors propose balanced point adjustment as an alternative to conventional point adjustment. Our study does not apply either post-hoc adjustment; frozen predictions are scored directly.
 - Metric robustness: K. Yang et al., “A Problem-Oriented Taxonomy of Evaluation Metrics for Time Series Anomaly Detection,” *Neurocomputing*, 701, 134547 (2026), doi:10.1016/j.neucom.2026.134547. Its objective-oriented metric taxonomy and random-score robustness analysis support the use of complementary point, event, eTaPR and alarm-burden measures.
 
+## Direct comparison with alarm-budgeted ICS evaluation (2026)
+
+Heydari and Nyarko (2026), *IEEE Access*, 14, 17585–17609, DOI 10.1109/ACCESS.2026.3659034, calibrate detectors to false-alarm-event-per-hour budgets with a duty-cycle guardrail and compare event-level Miss/TTD across SWaT and WADI. That work is directly related and must be cited; do not claim novelty for alarm-budgeted event-level evaluation in general.
+
+The BATADAL extension in this repository is a dataset/resolution-specific complementary experiment: it contrasts source-normal point-FPR quantile calibration with A1 event-FAE calibration at 0.01/0.025/0.05 events/hour and a 25% duty cap on hourly data. It evaluates seven A2 attack windows and reports off-window alarm workload separately from confirmed attack-window detection. Because BATADAL is hourly, its eventization uses contiguous positive hourly samples (minimum one hour, no dilation, zero cooldown); the numerical budgets and post-processing settings are not directly equated with the high-rate SWaT/WADI settings in the 2026 paper.
+
+The intended empirical distinction is the transfer relation between (i) nominal point-FPR budgets and observed event/alert workload, and (ii) A1 FAE/duty budgets and A2 off-window workload, Point/Event/eTaPR metrics and the official BATADAL score. This is a comparative replication/extension, not a new detector and not a claim to be the first event-budgeted ICS evaluation.
+
 ## Statistical and reporting requirements
 
 - Report exact counts, point metrics, event metrics, detection delays and false-alarm burden for each capture/dataset.
