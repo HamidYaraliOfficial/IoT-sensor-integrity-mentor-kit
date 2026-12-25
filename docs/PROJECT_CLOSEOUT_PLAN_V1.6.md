@@ -59,7 +59,7 @@
 - PR #16 شامل راهنمای استفاده از GitHub Web UI بدون Terminal ادغام شد: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/16
 - Merge commit در `main`: `3f876dea2ec8308b510f080fa16df680b56fc296a6f2457a03c4f4dafe46c7c8`.
 - همه ۱۳ بررسی دائمی روی Commit نهایی PR موفق شدند: Python CI (۷ Job)، Clean OS (۴ Runner)، Gitleaks و Dependency Review.
-- Branch Protection روی `main` روشن است، اما فعلاً ۱۲ Required Context دارد و Adminها از enforcement مستثنا هستند. تا اضافه‌شدن `windows-latest / Python 3.11` و فعال‌شدن **Do not allow bypassing the above settings**، GH-01 بسته نیست.
+- Branch Protection روی `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ `protected=true`، ۱۳/۱۳ Required Context و `enforcement=everyone` دارد؛ GH-01 بسته است. یک Approval از Reviewer مستقل دارای Write برای ادغام PRها لازم است و در اسکریپت مرجع `required_approving_review_count = 1` تعریف شده است.
 - در بررسی فعلی، هیچ GitHub Release در مخزن ثبت نشده است؛ GH-02 باز می‌ماند و انتشار عمومی همچنان به تأیید حقوق/Attribution نیاز دارد.
 - اجرای CI روی Commit بعد از Merge باید از Actions با نتیجه نهایی بررسی شود؛ نتیجهٔ PR جایگزین اجرای Push روی `main` نیست.
 
