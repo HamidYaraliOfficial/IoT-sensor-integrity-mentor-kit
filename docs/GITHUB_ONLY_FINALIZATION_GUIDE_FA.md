@@ -22,6 +22,19 @@
 - [Clean OS آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335090)
 - [Gitleaks آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335170)
 
+## اجرای تست‌ها و دریافت نتیجه در GitHub Actions
+
+بله؛ اجرای تست و دریافت گزارش در همین GitHub امکان‌پذیر است و اکنون هم در این مخزن فعال است:
+
+۱. برای تغییر کد، یک Branch بسازید، تغییر را Commit/Push کنید و Pull Request به main باز کنید. Workflowهای Python CI، Clean OS، Gitleaks و Dependency Review به‌صورت خودکار اجرا می‌شوند. نتیجه هر Job در تب Checks همان Pull Request و گزارش کامل در Actions قابل مشاهده است.
+۲. برای اجرای مجدد فقط Jobهای ناموفق، در Actions اجرای مربوطه را باز کنید و Re-run failed jobs را انتخاب کنید. برای اجرای کامل مجدد، Re-run all jobs را انتخاب کنید.
+۳. برای بنچمارک تکرارپذیر، از Actions → Reproducible synthetic detector benchmark → Run workflow استفاده کنید؛ این Workflow ورودی دستی دارد و جدول‌ها، گزارش Markdown، Manifest و Hashها را به‌صورت Artifact ذخیره می‌کند. Artifact از صفحه همان Run قابل دانلود است.
+۴. برای آزمون بسته آموزشی، Workflow اعتبارسنجی v1.6 تعداد PDF/صفحه/DOCX/PPTX، RTL، Manifest و ZIPها را کنترل می‌کند. اجرای اخیر PR #19 موفق بوده و Artifact گزارش QA در صفحه Actions موجود است.
+۵. Workflow انتشار عمومی v1.6 را صرفاً برای تست اجرا نکنید؛ این مسیر فقط پس از تأیید حقوقی واقعی، ثبت مجوزهای لازم و تأیید Environment محافظت‌شده مجاز است. Workflow ساخت بسته نیز می‌تواند خروجی را به main Commit کند؛ فقط هنگام نیاز واقعی و با آگاهی از این اثر اجرا شود.
+
+GitHub-hosted runners برای تست Python، Windows/Linux، PostgreSQL، Redis، TimescaleDB، MQTT، SBOM، نشت Secret و بنچمارک مصنوعی مناسب‌اند. اما تست Gateway/Sensor واقعی، HIL، PLC/شبکه صنعتی، GPU/CUDA و رفتار Production به سخت‌افزار یا محیط واقعی متصل نیاز دارد؛ این بخش‌ها با Runner عمومی GitHub به‌تنهایی اثبات نمی‌شوند.
+
+---
 ## ۱. فعال‌کردن Dependency Graph و Dependabot
 
 این مرحله را قبل از فعال‌کردن Required Check مربوط به Dependency Review انجام دهید؛ Workflow موجود بدون Dependency Graph نمی‌تواند بررسی تغییرات وابستگی را کامل کند.
