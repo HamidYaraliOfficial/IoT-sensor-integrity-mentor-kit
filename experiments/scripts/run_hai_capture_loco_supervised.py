@@ -516,6 +516,7 @@ def run_experiment(
                 "training_capture_count": len(training_captures),
                 "training_capture_names": json.dumps(training_captures),
                 "probability_threshold": threshold,
+                "predicted_positive_rows": int(all_pred.sum()),
                 "threshold_policy": (
                     "not_applicable_negative_control"
                     if threshold is None else "fixed_predeclared_probability_threshold"
