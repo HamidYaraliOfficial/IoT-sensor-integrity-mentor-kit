@@ -66,16 +66,17 @@ def main() -> int:
             fail(f"README link missing or broken: {rel}")
 
     cite_keys = re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", bib)
-    if len(cite_keys) < 6:
-        fail(f"expected at least six BibTeX entries, found {len(cite_keys)}")
+    if len(cite_keys) < 12:
+        fail(f"expected at least twelve BibTeX entries, found {len(cite_keys)}")
     if len(cite_keys) != len(set(cite_keys)):
         fail("duplicate BibTeX citation keys")
     dois = re.findall(r"\bdoi\s*=\s*\{([^}]+)\}", bib, flags=re.IGNORECASE)
-    if len(dois) < 5:
-        fail(f"expected at least five DOI records, found {len(dois)}")
+    if len(dois) < 10:
+        fail(f"expected at least ten DOI records, found {len(dois)}")
 
     for required in ("HAI", "BATADAL", "Always-Attack", "Always normal", "PIADE",
-                     "production readiness", "independent physical"):
+                     "TimeSeriesBench", "ICS-ADD", "cross-domain representation",
+                     "Problem-Oriented Taxonomy", "production readiness", "independent physical"):
         if required.casefold() not in draft.casefold():
             fail(f"manuscript draft must disclose: {required}")
     for required in ("target FPR", "FP observations / 1,000 normal hours", "cross-plant",
