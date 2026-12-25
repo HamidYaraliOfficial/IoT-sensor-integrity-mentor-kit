@@ -94,7 +94,7 @@ def apply_sensor_perturbation(
     output = frame.copy(deep=True).reset_index(drop=True)
     if not pd.api.types.is_numeric_dtype(output["sample_index"]):
         raise ValueError("sample_index must be numeric")
-    values = pd.to_numeric(output["value"], errors="coerce").to_numpy(dtype=float)
+    values = pd.to_numeric(output["value"], errors="coerce").to_numpy(dtype=float, copy=True)
     sample_indices = output["sample_index"].to_numpy(dtype=int)
     if not np.isfinite(values).all():
         raise ValueError("input values must be finite before perturbation")

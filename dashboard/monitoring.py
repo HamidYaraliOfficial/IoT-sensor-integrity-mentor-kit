@@ -107,6 +107,11 @@ def monitoring_history_frame(
             }
         )
     frame = pd.DataFrame(rows, columns=MONITORING_HISTORY_COLUMNS)
+    if rows:
+        # Preserve SQL NULL semantics under pandas 3 string inference.
+        frame["model_artifact_sha256"] = pd.Series(
+            [row.get("model_artifact_sha256") for row in rows], dtype=object
+        )
     if not frame.empty:
         frame = frame.sort_values(
             ["observed_at", "model_name", "model_version"],
