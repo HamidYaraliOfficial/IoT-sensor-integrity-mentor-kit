@@ -19,9 +19,9 @@
 
 | شناسه | بسته کاری | مالک لازم | وابستگی | مدرک لازم برای بستن | وضعیت فعلی |
 |---|---|---|---|---|---|
-| GH-01 | Required checks برای main | Repo Admin | CI و نام Jobهای پایدار | API شاخه با protected=true و تمام Required Contextها | PENDING OWNER ACTION |
+| GH-01 | Required checks برای main | Repo Admin | CI و نام Jobهای پایدار | API شاخه با protected=true، هر ۱۳ Required Context و enforcement شامل Adminها | PARTIAL / PENDING OWNER ACTION — حفاظت فعال است، اما API فعلی فقط ۱۲ مورد از ۱۳ مورد را نشان می‌دهد؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است. |
 | GH-02 | GitHub Release رسمی v1.6 | Repo Owner/Release Manager | Workflow دستی و تأیید انتشار | Tag v1.6، صفحه Release، تمام Assets و تأیید Hash پس از دانلود | PENDING OWNER ACTION |
-| GH-03 | Dependabot alerts/security updates و dependency review | Repo Admin | فعال‌سازی Dependency Graph و تنظیمات Security مخزن | `.github/dependabot.yml` با برنامه هفتگی؛ SBOM/CycloneDX و `pip-audit` در `supply-chain.yml`؛ Workflow مستقل `dependency-review.yml` با Action ثابت‌شده و آستانه Moderate روی Pull Request؛ افزودن `dependency-review` به Required Checks script؛ اجرای `51371699445` شکست خورد و صریحاً گزارش کرد Dependency Graph مخزن فعال نیست | PARTIAL / PENDING OWNER ACTION — مدیر مخزن باید Dependency Graph، Dependabot alerts و security updates را فعال کند؛ سپس Workflow روی PR واقعی باید PASS شود |
+| GH-03 | Dependabot alerts/security updates و dependency review | Repo Admin | فعال‌سازی Dependency Graph و تنظیمات Security مخزن | `.github/dependabot.yml` با برنامه هفتگی؛ SBOM/CycloneDX و `pip-audit` در `supply-chain.yml`؛ Workflow مستقل `dependency-review.yml` با Action ثابت‌شده و آستانه Moderate روی Pull Request؛ افزودن `dependency-review` به Required Checks script؛ اجرای موفق `dependency-review` روی PR #16 در Run `51728327328` | PARTIAL / PENDING OWNER ACTION — Dependency Review روی PR واقعی PASS شده است؛ وضعیت مستقل Dependabot alerts و security updates هنوز باید توسط مالک در Settings بررسی و ثبت شود |
 | LIC-01 | حقوق انتشار فونت، تصویر، نمودار، متن و داده ثالث | Rights Holder / Repo Owner | موجودی کامل دارایی‌ها و منابع | جدول License/Attribution برای هر دارایی و تأیید کتبی موارد ابهام‌دار | BLOCKED |
 | DATA-01 | دریافت Dataset واقعی دارای مجوز | Dataset Custodian | دسترسی ناشر/سازمان و قرارداد استفاده | فایل/نسخه، DOI یا منبع، مجوز، Hash، Dataset Card و ممیزی ساختاری | BLOCKED |
 | DATA-02 | Ground Truth مستقل و قابل ممیزی | Domain Expert + Evaluator | DATA-01 و پروتکل Labeling | دستورالعمل Labeling، دو بازبین/داوری اختلاف، inter-rater agreement و نسخه برچسب | BLOCKED |
@@ -41,10 +41,21 @@
 | GPU-01 | CUDA و Edge profiling | Hardware/ML Owner | GPU واقعی و Driver/Wheel سازگار | CUDA tests و throughput/latency/RAM/VRAM/Power روی سخت‌افزار هدف | BLOCKED |
 | FINAL-01 | ممیزی یکپارچه و امضای تحویل | Repo Owner + Independent Reviewer | بسته‌شدن GH/LIC/DATA/RES/EDU/PROD/HIL طبق دامنه | Checklist کامل، Manifest نهایی، Release URL، Branch Protection، شواهد و امضای پذیرش | BLOCKED |
 
+## آخرین ممیزی GitHub پس از ادغام PR #16
+
+**تاریخ ممیزی:** ۲۵ دسامبر ۲۰۲۶
+
+- PR #16 شامل راهنمای استفاده از GitHub Web UI بدون Terminal ادغام شد: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/16
+- Merge commit در `main`: `3f876dea2ec8308b510f080fa16df680b56fc296a6f2457a03c4f4dafe46c7c8`.
+- همه ۱۳ بررسی دائمی روی Commit نهایی PR موفق شدند: Python CI (۷ Job)، Clean OS (۴ Runner)، Gitleaks و Dependency Review.
+- Branch Protection روی `main` روشن است، اما فعلاً ۱۲ Required Context دارد و Adminها از enforcement مستثنا هستند. تا اضافه‌شدن `windows-latest / Python 3.11` و فعال‌شدن **Do not allow bypassing the above settings**، GH-01 بسته نیست.
+- در بررسی فعلی، هیچ GitHub Release در مخزن ثبت نشده است؛ GH-02 باز می‌ماند و انتشار عمومی همچنان به تأیید حقوق/Attribution نیاز دارد.
+- اجرای CI روی Commit بعد از Merge باید از Actions با نتیجه نهایی بررسی شود؛ نتیجهٔ PR جایگزین اجرای Push روی `main` نیست.
+
 ## کارهایی که اکنون در مخزن آماده‌اند
 
 1. روی SHA کد `cf6ca8979759f4a460d4669648f0037a2c69fbe5b8eab9da8758441b475c1e08`، Python CI #51418904166 با ۷/۷ Job (هر نسخه Python: ۷۰۰ passed و ۱۸ skipped)، Clean OS #51418904344 با ۴/۴ Runner، Gitleaks #51418904214 و SBOM/`pip-audit` #51418904267 موفق‌اند.
-2. Dependency Review فقط برای Pull Requestهای مقصد `main` فعال است. اجرای آزمایشی روی Push برای تشخیص وضعیت تنظیمات در Run `51371699445` با پیام صریح `Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled` شکست خورد؛ بنابراین Workflow به trigger استاندارد Pull Request محدود شد. تا فعال‌سازی Dependency Graph توسط Repo Admin و اجرای موفق روی PR، این کنترل PASS نیست.
+2. Dependency Review فقط برای Pull Requestهای مقصد `main` فعال است. اجرای تشخیصی قدیمی روی Push در Run `51371699445` به‌دلیل تنظیم نبودن Dependency Graph شکست خورد؛ پس از اصلاح تنظیمات، اجرای `dependency-review` روی PR #16 در Run `51728327328` موفق شد. وضعیت Dependabot alerts/security updates هنوز جداگانه از طریق تنظیمات مخزن تأیید نشده است.
 3. Production API در Startup، Redis را به rediss:// دارای ACL username/password و PostgreSQL را به sslmode=verify-full محدود می‌کند.
 4. اسکریپت Branch Protection در 'scripts/configure_main_branch_protection.ps1' آماده است؛ اجرای آن نیازمند مجوز Administration است.
 5. اسکریپت محلی انتشار 'scripts/publish_release_v1_6.ps1' و Workflow دستی '.github/workflows/publish-release-v1.6.yml' آماده‌اند؛ هیچ‌کدام هنوز Release رسمی ایجاد نکرده‌اند.
