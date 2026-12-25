@@ -333,6 +333,12 @@ def prepare_hai_frames(
         "target_measurement_rows": int(len(target)),
         "target_attack_rows": int(truth["label"].sum()),
         "target_attack_prevalence": float(truth["label"].mean()),
+        "target_attack_event_count_per_tag_stream": int(
+            sum(
+                item["attack_event_count"] * len(item["selected_tags"])
+                for item in process_info.values()
+            )
+        ),
         "continuous_segment_count": int(target["scenario_id"].nunique()),
         "processes": process_info,
         "label_semantics": (
@@ -406,8 +412,8 @@ def evaluate_hai(
             target_dataset_id="hai-21.03-test1",
             source_domain="HIL-based industrial control system",
             target_domain="HIL-based industrial control system",
-            source_device_id="HAI-testbed-train1",
-            target_device_id="HAI-testbed-test1",
+            source_device_id="HAI-testbed",
+            target_device_id="HAI-testbed",
             source_license=DATASET_LICENSE,
             target_license=DATASET_LICENSE,
             source_citation=DATASET_CITATION,
