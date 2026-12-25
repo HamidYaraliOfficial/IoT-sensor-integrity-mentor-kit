@@ -530,15 +530,13 @@ class OnlineSensorIntegrityMonitor:
         sensor_id: str,
         values: Sequence[float | int | None] | np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Score an ordered block while preserving the scalar update() state.
+        """Score an ordered block without allocating one result object per sample.
 
-        This prediction-only path avoids allocating one OnlineDetectionResult
-        object per sample. It returns (anomaly_flags, scored_mask), both aligned
-        to input order, and leaves the monitor in the same terminal state as
-        calling update() for every input value.
-
-        Target labels are not accepted by this method. Missing/non-finite values
-        are unscored and do not advance EWMA, CUSUM or scored-observation time.
+        The scalar EWMA and CUSUM recurrences retain the exact update() operation
+        order, so anomaly flags and terminal state are identical to repeated
+        update() calls. The returned arrays are aligned to the original input:
+        (anomaly_flags, scored_mask). Missing/non-finite observations are not
+        votes and do not advance the scored-observation counter.
         """
         state = self._state(sensor_id)
         if isinstance(values, np.ndarray):
@@ -576,65 +574,59 @@ class OnlineSensorIntegrityMonitor:
 
         scored_mask = np.isfinite(numeric)
         predictions = np.zeros(numeric.size, dtype=bool)
-        scored_count = int(np.count_nonzero(scored_mask))
-        state.observations_seen += int(numeric.size)
-        if scored_count == 0:
+        scored_positions = np.flatnonzero(scored_mask)
+        if scored_positions.size == 0:
+            state.observations_seen += int(numeric.size)
             return predictions, scored_mask
 
         samples = numeric[scored_mask]
         z_values = (samples - state.baseline_location) / state.baseline_scale
-        robust_alarm = np.abs(z_values) >= self.config.zscore_threshold
+        robust_alarms = np.abs(z_values) >= self.config.zscore_threshold
 
         alpha = self.config.ewma_alpha
-        ewma_previous = np.empty(scored_count, dtype=float)
-        ewma_previous[0] = state.ewma_state
-        for index in range(1, scored_count):
-            ewma_previous[index] = (
-                alpha * samples[index - 1] + (1.0 - alpha) * ewma_previous[index - 1]
+        drift = self.config.cusum_drift
+        for offset, (position, sample, z_value, robust_alarm) in enumerate(
+            zip(scored_positions, samples, z_values, robust_alarms, strict=True),
+            start=1,
+        ):
+            state.observations_seen += 1
+            state.observations_scored += 1
+            time_index = state.observations_scored
+            variance_factor = (alpha / (2.0 - alpha)) * (
+                1.0 - (1.0 - alpha) ** (2 * time_index)
             )
-        time_indices = state.observations_scored + np.arange(1, scored_count + 1)
-        variance_factors = (alpha / (2.0 - alpha)) * (
-            1.0 - np.power(1.0 - alpha, 2 * time_indices)
-        )
-        denominators = np.maximum(
-            state.baseline_scale * np.sqrt(np.maximum(variance_factors, 1e-12)),
-            self.config.scale_floor,
-        )
-        ewma_scores = np.abs(samples - ewma_previous) / denominators
-        ewma_alarm = ewma_scores >= self.config.ewma_threshold
+            denominator = max(
+                state.baseline_scale * np.sqrt(max(variance_factor, 1e-12)),
+                self.config.scale_floor,
+            )
+            ewma_score = abs(float(sample) - state.ewma_state) / denominator
+            ewma_alarm = ewma_score >= self.config.ewma_threshold
+            state.ewma_state = (
+                alpha * float(sample) + (1.0 - alpha) * state.ewma_state
+            )
 
-        positive_cumulative = state.cusum_positive + np.cumsum(
-            z_values - self.config.cusum_drift
-        )
-        positive_floor = np.minimum.accumulate(
-            np.minimum(positive_cumulative, 0.0)
-        )
-        positive_values = positive_cumulative - positive_floor
-        negative_cumulative = state.cusum_negative + np.cumsum(
-            -z_values - self.config.cusum_drift
-        )
-        negative_floor = np.minimum.accumulate(
-            np.minimum(negative_cumulative, 0.0)
-        )
-        negative_values = negative_cumulative - negative_floor
-        cusum_alarm = (
-            (positive_values >= self.config.cusum_threshold)
-            | (negative_values >= self.config.cusum_threshold)
-        )
+            state.cusum_positive = max(
+                0.0,
+                state.cusum_positive + float(z_value) - drift,
+            )
+            state.cusum_negative = max(
+                0.0,
+                state.cusum_negative - float(z_value) - drift,
+            )
+            cusum_alarm = (
+                state.cusum_positive >= self.config.cusum_threshold
+                or state.cusum_negative >= self.config.cusum_threshold
+            )
+            votes = (
+                int(bool(robust_alarm))
+                + int(bool(ewma_alarm))
+                + int(bool(cusum_alarm))
+            )
+            predictions[position] = votes >= self.config.min_votes
 
-        vote_counts = (
-            robust_alarm.astype(np.int8)
-            + ewma_alarm.astype(np.int8)
-            + cusum_alarm.astype(np.int8)
-        )
-        predictions[scored_mask] = vote_counts >= self.config.min_votes
-
-        state.ewma_state = float(
-            alpha * samples[-1] + (1.0 - alpha) * ewma_previous[-1]
-        )
-        state.cusum_positive = float(positive_values[-1])
-        state.cusum_negative = float(negative_values[-1])
-        state.observations_scored += scored_count
+        # Missing values count as seen arrivals but do not advance any detector
+        # state. Scored values were counted exactly once in the loop above.
+        state.observations_seen += int(numeric.size - scored_positions.size)
         return predictions, scored_mask
 
     @staticmethod
