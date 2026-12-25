@@ -101,7 +101,6 @@ jobs:
 
           python - <<'PY'
           import hashlib
-          import gzip
           from pathlib import Path
 
           expected = {
@@ -118,11 +117,9 @@ jobs:
               payload = path.read_bytes()
               if len(payload) != expected_size:
                   raise AssertionError((filename, "size", len(payload), expected_size))
-              git_blob = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+              git_blob = hashlib.sha1(f"blob {len(payload)}".encode("ascii") + bytes([0]) + payload).hexdigest()
               if git_blob != expected_sha1:
                   raise AssertionError((filename, git_blob, expected_sha1))
-              with gzip.open(path, "rb") as stream:
-                  stream.read(1)
               print(
                   filename,
                   "git_blob_sha1=", git_blob,
@@ -130,6 +127,7 @@ jobs:
                   "size=", len(payload),
               )
           PY
+          gzip -t data/external/hai-21.03/*.csv.gz
 
       - name: Download and verify official eTaPR wheel
         shell: bash
@@ -146,7 +144,7 @@ jobs:
 
           path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
           payload = path.read_bytes()
-          blob_sha1 = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+          blob_sha1 = hashlib.sha1(f"blob {len(payload)}".encode("ascii") + bytes([0]) + payload).hexdigest()
           expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
           assert blob_sha1 == expected, (blob_sha1, expected)
           print("eTaPR wheel Git blob SHA-1:", blob_sha1)
