@@ -131,6 +131,7 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
         "PROMOTION_AUTH_HEADER",
         'if [ -z "$PROMOTION_TOKEN" ]',
         "gh pr create",
+        '--body-file "$RUNNER_TEMP/promotion-pr-body.md"',
         'cat > "$RUNNER_TEMP/promotion-pr-body.md" <<EOF',
         "## Automated v1.6 artifact promotion",
         "EOF",
@@ -164,4 +165,11 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     assert "--force-with-lease" in content, (
         "Updating an existing automation branch must use a compare-and-swap lease."
     )
+    secret_guard = content.index('if [ -z "$PROMOTION_TOKEN" ]')
+    pr_list_call = content.index("gh pr list")
+    pr_push_call = content.index("git push")
+    assert secret_guard < pr_list_call < pr_push_call, (
+        "The promotion secret must be checked before PR API calls or branch pushes."
+    )
+
     assert "gh pr merge" not in content, "The promotion workflow must never merge automatically."
