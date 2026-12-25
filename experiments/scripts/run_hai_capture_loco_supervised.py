@@ -460,7 +460,7 @@ def run_experiment(
                     "model": "always_normal" if method == "always_normal" else method.rsplit("_p", maxsplit=1)[0],
                     "probability_threshold": None if method == "always_normal" else float(method.rsplit("_p", maxsplit=1)[1]) / 100.0,
                     "process": process,
-                    "feature_dimension": len(feature_columns),
+                    "feature_dimension": len(selected[process]),
                     "selected_features": json.dumps(selected[process], ensure_ascii=False),
                     "attack_rows": int(y_true.sum()),
                     "predicted_positive_rows": int(y_pred.sum()),
