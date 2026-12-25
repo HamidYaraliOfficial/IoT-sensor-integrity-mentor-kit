@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from iot_sensor_integrity.evaluation.piade import prepare_piade_cross_device_frames
+
 from experiments.scripts.run_piade_public_benchmark import (
     DISABLED_THRESHOLD,
     evaluate_pair,
@@ -20,7 +22,7 @@ def _small_raw_piade_fixture() -> pd.DataFrame:
             if device == "machine-a":
                 state, alarm = "production", ""
             elif 10 <= index < 14:
-                state, alarm = "downtime", "STOP-01"
+                state, alarm = "downtime", ("STOP-01" if index % 2 == 0 else "STOP-02")
             elif 14 <= index < 17:
                 state, alarm = "performance_loss", "SLOW-02"
             elif index == 17:
@@ -83,6 +85,31 @@ def test_predeclared_methods_include_single_method_and_negative_controls() -> No
     assert configs["ewma_only"].ewma_threshold == 3.0
     assert configs["cusum_only"].cusum_threshold == 5.0
     assert configs["ensemble_2_of_3"].min_votes == 2
+
+
+def test_alarm_code_change_does_not_split_contiguous_operational_event() -> None:
+    _, _, truth, _, metadata = prepare_piade_cross_device_frames(
+        _small_raw_piade_fixture(),
+        source_device_id="machine-a",
+        target_device_id="machine-b",
+        channels=("pi",),
+        healthy_states=("production",),
+        impairment_states=("downtime", "performance_loss"),
+    )
+    downtime_ids = truth.loc[
+        truth["attack_type"] == "downtime", "attack_event_id"
+    ].dropna().unique()
+    performance_ids = truth.loc[
+        truth["attack_type"] == "performance_loss", "attack_event_id"
+    ].dropna().unique()
+
+    # Four consecutive downtime rows alternate alarm codes but represent one
+    # uninterrupted downtime episode. The following performance-loss block
+    # is a separate operational state and therefore a separate event.
+    assert len(downtime_ids) == 1
+    assert len(performance_ids) == 1
+    assert downtime_ids[0] != performance_ids[0]
+    assert metadata["target_event_count"] == 2
 
 
 def test_tiny_public_dataset_fixture_runs_all_methods_without_label_leakage() -> None:
