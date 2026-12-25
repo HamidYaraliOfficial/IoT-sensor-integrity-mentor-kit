@@ -1,12 +1,7 @@
 name: Open reviewed PR for validated v1.6 build
 
 on:
-  # A harmless no-op run validates edits to this workflow on feature branches.
-  # The privileged artifact-promotion job is never eligible for a push event.
-  push:
-    paths:
-      - ".github/workflows/promote-v1.6-artifact.yml"
-  # This privileged path becomes active only after the workflow is on the default branch.
+  # This privileged path becomes active only after the workflow is merged into the default branch.
   workflow_run:
     workflows:
       - "Build and validate Persian IoT Sensor Integrity package v1.6"
@@ -24,20 +19,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate_event:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Confirm that a workflow-definition change does not promote artifacts
-        run: echo "Event received; privileged promotion is gated to successful main workflow_run events."
-
   promote:
     if: >-
-      ${{
-        github.event_name == 'workflow_run' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.head_repository.full_name == github.repository
-      }}
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
