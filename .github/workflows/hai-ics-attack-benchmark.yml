@@ -73,11 +73,32 @@ jobs:
             --output data/external/hai-21.03/test1.csv.gz
           test "$(stat -c %s data/external/hai-21.03/train1.csv.gz)" = "30651421"
           test "$(stat -c %s data/external/hai-21.03/test1.csv.gz)" = "6149549"
-          test "$(git hash-object data/external/hai-21.03/train1.csv.gz)" = "2940eeeb2018c68fc01586da77986a5771b12585"
-          test "$(git hash-object data/external/hai-21.03/test1.csv.gz)" = "7dee74e72e440cbf2d18fd61fc8de3a7066dda29"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          expected = {
+              "train1.csv.gz": "2940eeeb2018c68fc01586da77986a5771b12585",
+              "test1.csv.gz": "7dee74e72e440cbf2d18fd61fc8de3a7066dda29",
+          }
+          root = Path("data/external/hai-21.03")
+          for filename, expected_blob_sha1 in expected.items():
+              path = root / filename
+              payload = path.read_bytes()
+              git_header = f"blob {len(payload)}\\0".encode("ascii")
+              actual_blob_sha1 = hashlib.sha1(git_header + payload).hexdigest()
+              assert actual_blob_sha1 == expected_blob_sha1, (
+                  filename, actual_blob_sha1, expected_blob_sha1
+              )
+              print(
+                  filename,
+                  "git_blob_sha1=", actual_blob_sha1,
+                  "sha256=", hashlib.sha256(payload).hexdigest(),
+                  "size=", len(payload),
+              )
+          PY
           gzip -t data/external/hai-21.03/train1.csv.gz
           gzip -t data/external/hai-21.03/test1.csv.gz
-          sha256sum data/external/hai-21.03/*.csv.gz
 
       - name: Download and verify official eTaPR wheel
         shell: bash
