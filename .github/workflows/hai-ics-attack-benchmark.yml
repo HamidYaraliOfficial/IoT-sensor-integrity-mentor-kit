@@ -7,6 +7,7 @@ on:
       - "**"
     paths:
       - "experiments/scripts/run_hai_ics_attack_benchmark.py"
+      - "experiments/scripts/run_hai_multivariate_calibration.py"
       - "src/iot_sensor_integrity/detection/online.py"
       - "src/iot_sensor_integrity/evaluation/cross_domain.py"
       - "tests/test_hai_ics_attack_benchmark.py"
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - "experiments/scripts/run_hai_ics_attack_benchmark.py"
+      - "experiments/scripts/run_hai_multivariate_calibration.py"
       - "src/iot_sensor_integrity/detection/online.py"
       - "src/iot_sensor_integrity/evaluation/cross_domain.py"
       - "tests/test_hai_ics_attack_benchmark.py"
@@ -132,13 +134,17 @@ jobs:
           print("Batch online detector:", OnlineSensorIntegrityMonitor.__name__)
           PY
 
-      - name: Compile HAI benchmark runner
-        run: python -m compileall -q experiments/scripts/run_hai_ics_attack_benchmark.py
+      - name: Compile HAI benchmark runners
+        run: |
+          python -m compileall -q \
+            experiments/scripts/run_hai_ics_attack_benchmark.py \
+            experiments/scripts/run_hai_multivariate_calibration.py
 
       - name: Test HAI label isolation, event creation, controls and eTaPR
         run: |
           pytest -q \
             tests/test_hai_ics_attack_benchmark.py \
+            tests/test_hai_multivariate_calibration.py \
             tests/test_online_batch_predictions.py \
             tests/test_cross_domain_evaluation.py
 
@@ -151,6 +157,15 @@ jobs:
             --test-csv-gz data/external/hai-21.03/test1.csv.gz \
             --output-dir artifacts/hai-ics-attack-benchmark \
             --max-tags-per-process 2
+
+      - name: Run normal-only calibrated multivariate HAI benchmark
+        run: |
+          python experiments/scripts/run_hai_multivariate_calibration.py \
+            --train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --output-dir artifacts/hai-multivariate-calibration \
+            --fit-fraction 0.80 \
+            --n-estimators 200
 
       - name: Validate full HAI coverage, eTaPR and artifact hashes
         shell: bash
@@ -252,11 +267,61 @@ jobs:
               handle.write("\nThis is a single HAI 21.03 testbed file split, not cross-site validation.\n")
           PY
 
+      - name: Validate calibrated multivariate HAI coverage and artifact hashes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/hai-multivariate-calibration")
+          summary = json.loads((root / "hai_multivariate_calibration_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_multivariate_calibration_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert summary["dataset"]["selected_tag_count"] == 8
+          assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
+          assert summary["protocol"]["target_fprs"] == [0.005, 0.01]
+          assert len(summary["method_summary"]) == 7
+          assert len(summary["process_metrics"]) == 28
+          control = next(row for row in summary["method_summary"] if row["method"] == "always_normal")
+          assert control["predicted_positive_rows"] == 0
+          for method in ("isolation_forest_fpr_0.5pct", "isolation_forest_fpr_1pct"):
+              row = next(item for item in summary["method_summary"] if item["method"] == method)
+              assert row["ground_truth_used_for_fit_or_prediction"] is False
+          for name, metadata in manifest["artifacts"].items():
+              artifact_path = root / name
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
+
+          print("HAI multivariate methods:", len(summary["method_summary"]))
+          print("Process/method rows:", len(summary["process_metrics"]))
+          print("Fit fraction:", summary["protocol"]["fit_fraction"])
+          print("Target FPRs:", summary["protocol"]["target_fprs"])
+          for row in summary["method_summary"]:
+              print(
+                  row["method"], "F1=", row["f1"], "FPR=", row["false_positive_rate"],
+                  "eTaPR macro F1=", row["eTaPR_macro_f1"],
+                  "false alarms/sensor-hour=", row["false_alarms_per_sensor_hour"],
+              )
+          PY
+
       - name: Upload HAI benchmark report and results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hai-ics-attack-benchmark
           path: artifacts/hai-ics-attack-benchmark/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload calibrated multivariate HAI benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-multivariate-calibration
+          path: artifacts/hai-multivariate-calibration/
           if-no-files-found: warn
           retention-days: 90
