@@ -147,7 +147,36 @@ dependency-review
 
 ### مجوز ساخت PR توسط GitHub Actions
 
-برای ساخت PR انتقال Artifact، Repo Admin باید Secret مخزن را بسازد: **Settings → Secrets and variables → Actions → New repository secret**. نام Secret دقیقاً `V1_6_PROMOTION_TOKEN` باشد. مقدار آن یک Fine-grained Personal Access Token باشد که فقط به همین Repository محدود است و فقط دو مجوز `Contents: Read and write` و `Pull requests: Read and write` دارد. این Token برای Push به شاخهٔ `automation/v1.6-artifact-*` و ساخت PR استفاده می‌شود تا رویدادهای عادی CI اجرا شوند؛ هیچ مجوز Admin، Workflows یا دورزدن Branch Protection لازم نیست. `GITHUB_TOKEN` خود Workflow فقط `Actions: read` و `Contents: read` دارد و برای دانلود Artifact و Checkout به‌کار می‌رود. اگر Secret وجود نداشته باشد، Workflow قبل از Push/ساخت PR با خطای روشن متوقف می‌شود. نیازی به دادن `contents: write` به `GITHUB_TOKEN` یا فعال‌کردن **Allow GitHub Actions to create and approve pull requests** برای این مسیر نیست.  
+برای ساخت PR انتقال Artifact، Repo Admin باید یک Fine-grained Personal Access Token بسازد و آن را فقط به‌صورت Repository Secret ذخیره کند. این توکن به نام حساب سازنده متصل است؛ بنابراین سازندهٔ توکن باید روی مخزن دسترسی Write داشته باشد.
+
+#### ساخت Fine-grained Token
+۱. از تصویر پروفایل GitHub وارد **Settings → Developer settings → Personal access tokens → Fine-grained tokens** شوید و **Generate new token** را بزنید.
+
+۲. نامی مانند `v1.6-artifact-promotion`، توضیحی روشن و Expiration مطابق سیاست سازمان انتخاب کنید. از Token بدون انقضا استفاده نکنید مگر سیاست امنیتی سازمان صریحاً آن را مجاز بداند.
+
+۳. در **Resource owner** حساب مالک مخزن، یعنی `HamidYaraliOfficial`، و در **Repository access** گزینهٔ **Only select repositories** را انتخاب کنید؛ سپس فقط `IoT-sensor-integrity-mentor-kit` را علامت بزنید.
+
+۴. در بخش **Repository permissions** فقط این دو مجوز را تنظیم کنید:
+   - **Contents — Read and write**
+   - **Pull requests — Read and write**
+
+   سایر Repository permissions و تمام Organization/Account permissions را روی **No access** نگه دارید. برای این مسیر هیچ مجوز Admin، Actions write، Workflows، Secrets یا Bypass لازم نیست. اگر GitHub یا سیاست سازمان تأیید توکن را لازم بداند، ابتدا باید آن تأیید انجام شود.
+
+۵. **Generate token** را بزنید و مقدار را فقط همان لحظه در محل امن کپی کنید؛ GitHub مقدار کامل را دوباره نمایش نمی‌دهد. Token را در متن، Issue، PR، فایل، Terminal history یا Chat قرار ندهید.
+
+#### ذخیره Token در Repository Secret
+۱. به مخزن برگردید و وارد **Settings → Secrets and variables → Actions → Secrets** شوید.
+
+۲. **New repository secret** را انتخاب کنید؛ نام را دقیقاً `V1_6_PROMOTION_TOKEN` و مقدار را همان Fine-grained Token قرار دهید و **Add secret** را بزنید.
+
+۳. وجود نام Secret را در فهرست بررسی کنید؛ GitHub مقدار آن را نمایش نمی‌دهد. اگر این نام اشتباه باشد یا Token منقضی/لغو شود، Promotion workflow قبل از عملیات Push یا ساخت PR متوقف می‌شود.
+
+این Token فقط برای Push به شاخهٔ `automation/v1.6-artifact-*` و ایجاد PR لازم است تا رویدادهای عادی CI روی PR اجرا شوند. `GITHUB_TOKEN` خود Workflow فقط `Actions: read` و `Contents: read` دارد و برای دانلود Artifact و Checkout به‌کار می‌رود. نیازی به دادن `contents: write` به `GITHUB_TOKEN` یا فعال‌کردن **Allow GitHub Actions to create and approve pull requests** برای این مسیر نیست.
+
+مستندات رسمی GitHub:
+- [ساخت Fine-grained Personal Access Token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+- [ساخت Repository Secret برای Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-a-repository)
+
 مستند رسمی: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
 
 ## ۴. انتشار رسمی نسخه v1.6 از GitHub Actions
