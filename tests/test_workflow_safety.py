@@ -147,9 +147,27 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     assert "actions/checkout@" not in content, (
         "The promotion workflow must preserve the repository's SHA-256 object format."
     )
-    assert not re.search(r"(?m)^  push:", content), (
-        "Artifact promotion must not run as a push workflow on feature branches."
+    push_trigger = re.search(
+        r"(?ms)^  push:\s*\n(?P<body>.*?)(?=^  workflow_run:|^permissions:)",
+        content,
     )
+    assert push_trigger is not None, "A harmless workflow-definition push trigger is required."
+    push_body = push_trigger.group("body")
+    assert re.search(r"(?m)^\s+paths:\s*$", push_body), (
+        "The push trigger must be path-filtered."
+    )
+    assert '- ".github/workflows/promote-v1.6-artifact.yml"' in push_body, (
+        "The push trigger must be limited to this workflow file."
+    )
+    noop_job = re.search(
+        r"(?ms)^  report_non_workflow_run:\s*\n(?P<body>.*?)(?=^  promote:)",
+        content,
+    )
+    assert noop_job is not None, "Push events must resolve to a harmless no-op job."
+    noop_body = noop_job.group("body")
+    assert "github.event_name != 'workflow_run'" in noop_body
+    assert "No artifact promotion is performed for push events." in noop_body
+    assert "contents: write" not in noop_body and "pull-requests: write" not in noop_body
     assert "contents: write" not in content and "pull-requests: write" not in content, (
         "The promotion workflow's GITHUB_TOKEN must remain read-only."
     )
