@@ -137,7 +137,7 @@ dependency-review
 
 ۴. اگر بسته با نسخهٔ موجود در `main/docs/releases/v1.6/files/` تفاوت داشته باشد، یک PR با شاخه‌ای شبیه `automation/v1.6-artifact-<run-id>` ساخته می‌شود. اگر فایل‌ها بایت‌به‌بایت یکسان باشند، PR اضافه ساخته نمی‌شود. هیچ Workflowی مستقیماً به `main` Push نمی‌کند و این PR نیز خودکار Merge نمی‌شود.
 
-۵. **تأیید اجرای CI برای PR خودکار:** چون PR با `GITHUB_TOKEN` ساخته می‌شود، GitHub ممکن است اجرای Workflowهای `pull_request` را در وضعیت Approval-required نگه دارد. یک کاربر دارای Write باید PR را باز کند و در بنر Checks گزینه **Approve and run workflows** را بزند. پس از شروع اجراها، هر ۱۳ Required Check باید موفق شوند و یک Reviewer مستقل دارای Write نیز باید PR را Approve کند؛ سپس **Merge pull request** را بزنید. GitHub این محدودیت را برای جلوگیری از اجرای ناخواسته Workflowهای توکنی اعمال می‌کند.
+۵. **بررسی CI و بازبینی مستقل:** PR با Secret محدود `V1_6_PROMOTION_TOKEN` ساخته می‌شود، نه با `GITHUB_TOKEN`؛ بنابراین رویداد استاندارد `pull_request` باید Checkها را اجرا کند. منتظر بمانید تمام ۱۳ Required Check همان PR موفق شوند. سپس یک Reviewer مستقل، غیر از حساب سازندهٔ PR و دارای دسترسی Write، باید آن را Approve کند و فقط پس از آن **Merge pull request** را بزنید. اگر Checkها شروع نشدند یا شکست خوردند، هیچ شرطی را Bypass نکنید؛ ابتدا تنظیم Secret و گزارش Actions را بررسی کنید.
 
 ۶. پس از Merge، در تب **Code** روی `main` وجود سه ZIP، Manifest، QA و Checksumها را کنترل کنید.
 
@@ -147,7 +147,7 @@ dependency-review
 
 ### مجوز ساخت PR توسط GitHub Actions
 
-برای اینکه Workflow ارتقای Artifact بتواند PR بسازد، Repo Admin باید یک بار به مسیر **Settings → Actions → General → Workflow permissions** برود و گزینه **Allow GitHub Actions to create and approve pull requests** را فعال و Save کند. این مجوز فقط امکان ساخت PR را به Token می‌دهد؛ Workflow ارتقا هیچ دستور Approve یا Merge ندارد و PR همچنان به Checkها و Review مستقل نیاز دارد.  
+برای ساخت PR انتقال Artifact، Repo Admin باید Secret مخزن را بسازد: **Settings → Secrets and variables → Actions → New repository secret**. نام Secret دقیقاً `V1_6_PROMOTION_TOKEN` باشد. مقدار آن یک Fine-grained Personal Access Token باشد که فقط به همین Repository محدود است و فقط دو مجوز `Contents: Read and write` و `Pull requests: Read and write` دارد. این Token برای Push به شاخهٔ `automation/v1.6-artifact-*` و ساخت PR استفاده می‌شود تا رویدادهای عادی CI اجرا شوند؛ هیچ مجوز Admin، Workflows یا دورزدن Branch Protection لازم نیست. `GITHUB_TOKEN` خود Workflow فقط `Actions: read` و `Contents: read` دارد و برای دانلود Artifact و Checkout به‌کار می‌رود. اگر Secret وجود نداشته باشد، Workflow قبل از Push/ساخت PR با خطای روشن متوقف می‌شود. نیازی به دادن `contents: write` به `GITHUB_TOKEN` یا فعال‌کردن **Allow GitHub Actions to create and approve pull requests** برای این مسیر نیست.  
 مستند رسمی: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
 
 ## ۴. انتشار رسمی نسخه v1.6 از GitHub Actions
