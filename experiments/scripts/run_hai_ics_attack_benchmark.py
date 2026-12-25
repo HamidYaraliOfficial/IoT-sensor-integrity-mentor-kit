@@ -401,8 +401,8 @@ def etapr_sensor_scores(
     mapping: dict[str, str],
     config: OnlineDetectorConfig,
     expected_prediction_sha256: str,
-) -> dict[str, dict[str, float | int]]:
-    """Replay the same frozen monitor path and compute the publisher-recommended eTaPR."""
+) -> dict[str, dict[str, float | int | bool | None]]:
+    """Replay the frozen monitor and compute upstream eTaPR where GT attacks exist."""
     from eTaPR_pkg import etapr
     from iot_sensor_integrity.detection.online import OnlineSensorIntegrityMonitor
 
@@ -445,21 +445,30 @@ def etapr_sensor_scores(
                 theta_r=0.1,
                 delta=0.0,
             )
-            e_tap = float(result["eTaP"])
-            e_tar = float(result["eTaR"])
-            e_f1 = float(result["f1"])
-            false_alarm = int(result["N False Alarm"])
-            false_alarm_points = int(result["False Alarm"])
+            e_tap: float | None = float(result["eTaP"])
+            e_tar: float | None = float(result["eTaR"])
+            e_f1: float | None = float(result["f1"])
+            false_alarm: int | None = int(result["N False Alarm"])
+            false_alarm_points: int | None = int(result["False Alarm"])
+            applicable = True
+        elif labels.any():
+            # A positive test stream with no predicted alarm has zero detection
+            # credit; do not pass an empty prediction list to older eTaPR builds.
+            e_tap = e_tar = e_f1 = 0.0
+            false_alarm = false_alarm_points = 0
+            applicable = True
         else:
-            e_tap = 0.0
-            e_tar = 0.0
-            e_f1 = 0.0
-            false_alarm = int(predicted.any() and not labels.any())
-            false_alarm_points = int(predicted.sum()) if not labels.any() else 0
+            # With no ground-truth attack in this tag stream, eTaPR recall/F1
+            # is not defined. Keep the stream visible but exclude it from macro
+            # attack-score aggregation rather than silently treating it as 0.
+            e_tap = e_tar = e_f1 = None
+            false_alarm = false_alarm_points = None
+            applicable = False
         output[target_sensor] = {
             "eTaP": e_tap,
             "eTaR": e_tar,
             "eTaPR_f1": e_f1,
+            "eTaPR_applicable": applicable,
             "eTaPR_false_alarm_events": false_alarm,
             "eTaPR_false_alarm_points": false_alarm_points,
             "attack_rows": int(labels.sum()),
@@ -522,7 +531,12 @@ def evaluate_hai(
             config,
             report["prediction_sha256"],
         )
-        etapr_values = list(etapr_scores.values())
+        etapr_values = [
+            item for item in etapr_scores.values()
+            if item["eTaPR_applicable"] and item["eTaPR_f1"] is not None
+        ]
+        if not etapr_values:
+            raise ValueError("no selected HAI tag stream contains an attack event for eTaPR scoring")
         macro_etap = float(np.mean([item["eTaP"] for item in etapr_values]))
         macro_etar = float(np.mean([item["eTaR"] for item in etapr_values]))
         macro_etapr_f1 = float(np.mean([item["eTaPR_f1"] for item in etapr_values]))
@@ -589,9 +603,13 @@ def evaluate_hai(
                 "false_positive_rate": float(metrics["false_positive_rate"]),
                 "eTaP": float(etapr_scores[sensor_id]["eTaP"]),
                 "eTaR": float(etapr_scores[sensor_id]["eTaR"]),
-                "eTaPR_f1": float(etapr_scores[sensor_id]["eTaPR_f1"]),
-                "eTaPR_false_alarm_events": int(etapr_scores[sensor_id]["eTaPR_false_alarm_events"]),
-                "eTaPR_false_alarm_points": int(etapr_scores[sensor_id]["eTaPR_false_alarm_points"]),
+                "eTaPR_f1": (
+                    float(etapr_scores[sensor_id]["eTaPR_f1"])
+                    if etapr_scores[sensor_id]["eTaPR_f1"] is not None else None
+                ),
+                "eTaPR_applicable": bool(etapr_scores[sensor_id]["eTaPR_applicable"]),
+                "eTaPR_false_alarm_events": etapr_scores[sensor_id]["eTaPR_false_alarm_events"],
+                "eTaPR_false_alarm_points": etapr_scores[sensor_id]["eTaPR_false_alarm_points"],
             })
         for match in event["event_matches"]:
             event_rows.append({"method": method, **match})
