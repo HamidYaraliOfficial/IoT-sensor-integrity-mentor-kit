@@ -1,10 +1,10 @@
 # BATADAL — Independent Normal-Only Water-SCADA Benchmark
 
-**Status:** completed and verified by GitHub Actions run [#51845715212](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51845715212). Artifact: [batadal-independent-benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51845715212/artifacts/17872160628). The workflow passed provenance, unit-test, execution, event-window, negative-control and SHA-256 manifest validation.
+**Status:** final five-budget experiment completed and verified by GitHub Actions run [#51846912538](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538). [Result artifact](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538/artifacts/17872541446), artifact SHA-256 `820390a642766830faa792ec32aaf2b102963caf968bb535255ae0beaa782004`. All provenance, Ruff, event-reconstruction tests, 16-row execution, coverage checks, negative control and output SHA-256 manifest validation passed.
 
 ## Measured results
 
-The five-budget expanded run generated 16 method rows (15 model/threshold pairs plus the always-normal control), 15 source-calibration records and 112 attack/method delay rows. The benchmark itself completed; a validator initially had a stale expected CSV row count (7 rather than 16). The validator has been corrected, and a final run with four-decimal threshold identifiers is in progress. Values below are measured from the expanded-run artifact; the final workflow will re-verify the same output structure and hashes.
+The final verified run generated 16 method rows (15 model/threshold pairs plus the always-normal control), 15 source-calibration records and 112 attack/method delay rows. The final workflow checked complete coverage and verified every output file against its SHA-256 manifest. The same run used exact four-decimal operating-point identifiers, avoiding collisions in the low-budget threshold names.
 
 The nominal normal-only calibration budgets are 0.25%, 0.5%, 1%, 2% and 5%. The final 20% of the normal-only source series contains 1,753 observations. Empirical exceedance rates are respectively 0.228%, 0.456%, 0.970%, 1.997% and 4.963% (threshold quantiles are taken only from this source-normal segment).
 
@@ -77,8 +77,8 @@ The test mirror's ATT_FLAG was checked against these exact timestamps and durati
 1. Use only Training Dataset 1 for model development. Confirm every source ATT_FLAG value is zero.
 2. Keep the final 20% of source observations, in chronological order, exclusively for normal-only threshold calibration. Fit median imputation and standardization on the first 80% only.
 3. Fit three independent unsupervised methods on the first 80%: Isolation Forest, Ledoit-Wolf Mahalanobis distance and PCA reconstruction error.
-4. For each score family, freeze the upper-tail calibration thresholds corresponding to nominal source normal FPR targets of 0.5% and 1%.
-5. Apply the six frozen model/threshold combinations and an always-normal negative control to the complete test series.
+4. For each score family, freeze the upper-tail calibration thresholds corresponding to nominal source-normal FPR targets of 0.25%, 0.5%, 1%, 2% and 5%.
+5. Apply the 15 frozen model/threshold combinations and an always-normal negative control to the complete test series.
 6. Only after every prediction is frozen, reconstruct test labels from the official event table and compare them row-wise with the mirror ATT_FLAG for integrity.
 7. Report point, event and official competition metrics. No test label is used for model fitting, preprocessing, threshold selection or prediction.
 
@@ -102,7 +102,7 @@ The dedicated Actions workflow downloads the two pinned CSV files, verifies size
 Local execution after obtaining the pinned data and scoring dependency:
 
 ~~~bash
-python -m experiments.scripts.run_batadal_benchmark --train-csv data/external/batadal/dataset03.csv --test-csv data/external/batadal/test_dataset.csv --output-dir artifacts/batadal --calibration-fprs 0.005 0.01
+python -m experiments.scripts.run_batadal_benchmark --train-csv data/external/batadal/dataset03.csv --test-csv data/external/batadal/test_dataset.csv --output-dir artifacts/batadal --calibration-fprs 0.0025 0.005 0.01 0.02 0.05
 ~~~
 
 ## Limitations
