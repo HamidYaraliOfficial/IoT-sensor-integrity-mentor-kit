@@ -19,7 +19,7 @@ def _small_hai_fixture() -> tuple[pd.DataFrame, pd.DataFrame]:
     }
     train_rows = []
     for index in range(50):
-        timestamp = start + pd.Timedelta(index, unit="s")
+        timestamp = start + pd.Timedelta(int(index), unit="s")
         row = {
             "time": timestamp.strftime("%Y%m%d %H:%M:%S"),
             "attack": 0,
@@ -34,7 +34,7 @@ def _small_hai_fixture() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     test_rows = []
     for index in range(30):
-        timestamp = start + pd.Timedelta(hours=2) + pd.Timedelta(index, unit="s")
+        timestamp = start + pd.Timedelta(hours=2) + pd.Timedelta(int(index), unit="s")
         p1 = int(3 <= index <= 6)
         p2 = int(12 <= index <= 15)
         p3 = int(22 <= index <= 24)
