@@ -215,6 +215,11 @@ def write_benchmark_bundle(
             "repeat_count",
             "recommended_repeats_for_stronger_inference",
             "pairwise_comparison_count",
+            "hypothesis_test",
+            "multiple_testing_method",
+            "multiple_testing_family_size",
+            "significance_alpha",
+            "significant_comparisons_after_holm",
             "interpretation",
         ):
             if key in analysis:
