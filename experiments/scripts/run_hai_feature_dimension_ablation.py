@@ -379,6 +379,10 @@ def _evaluate_capture(
             "method": method,
             **catalog[method],
             "process_count": len(PROCESSES),
+            "predicted_positive_rows": int(sum(
+                np.asarray(by_process[process], dtype=np.int8).sum()
+                for process in PROCESSES
+            )),
             "target_timestamps": int(len(target)),
             "evaluated_process_observations": int(len(target) * len(PROCESSES)),
             "attack_positive_process_observations": int(sum(
