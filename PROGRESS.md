@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> **وضعیت جاری — ۲۵ دسامبر ۲۰۲۶ | SHA آخرین نسخهٔ کد/بستهٔ آزموده‌شده برای PR #19: `311e374a5afccc4c83938808b0a100e3622084a2fcb39df175c8d387cac6afc8`**
+> **وضعیت جاری — ۲۵ دسامبر ۲۰۲۶ | SHA آخرین کد/Workflow/تست پذیرفته‌شده برای PR #19: `66ec02d5ffe30dc057a32043d4c18d31f7ad05453e19506837b0a6aee25b7f82`**
 > - PR #19 باز و Mergeable است؛ هنوز هیچ Review یا Approval مستقلی ثبت نشده است. نویسندهٔ PR نمی‌تواند خودش را Approve کند و Branch Protection دور زده نشده است.
 > - هر هفت Workflow مربوط به همین SHA موفق‌اند: Python CI ۷/۷ Job، Clean OS چهار از چهار Runner، Dependency Review دو از دو Job، Gitleaks، SBOM/Supply-chain سیزده از سیزده Step، اعتبارسنجی بستهٔ فارسی یازده از یازده Step و Synthetic Benchmark دوازده از دوازده Step.
 > - Branch `main` در API شاخه `protected=true` گزارش می‌شود؛ جزئیات کامل Rule از اتصال فعلی قابل‌خواندن نیست. ممیزی قبلی ثبت‌شده در راهنما ۱۳ Required Check و enforcement برابر everyone را نشان می‌دهد.
@@ -8,7 +8,7 @@
 > - بستهٔ v1.6: ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ ۶۰ پاراگراف کد LTR. QA گزارش می‌کند هر ۵۹ PDF بدون Issue، RTL پاراگراف/Run/جدول و PPTX برابر ۱٫۰، صفر تخلف فونت/Branding و بدون عکس شخصی.
 > - SBOM CycloneDX 1.6 شامل ۷۱ مؤلفه و ۷۰ بسته ثالث است؛ یک یافتهٔ Pillow تحت VEX محدود و صفر یافتهٔ تأییدنشده وجود دارد. Pillow 13.0.0 هنوز upstream-unpatched است؛ VEX فقط مسیرهای بررسی‌شده را پوشش می‌دهد و در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود.
 > - Artifact QA: `17837292559`؛ SBOM: `17837931950`؛ Synthetic benchmark: `17838480105`. Release/Tag رسمی v1.6 وجود ندارد.
-> - Repo Admin باید Secret `V1_6_PROMOTION_TOKEN` را طبق راهنمای GitHub UI با Fine-grained scope محدود به همین مخزن بسازد؛ Environment `v1.6-public-release` نیز به Required Reviewer مستقل، Prevent self-review و منع Admin Bypass نیاز دارد.
+> - Repo Admin باید اطمینان حاصل کند Secret `V1_6_PROMOTION_TOKEN` با Fine-grained scope محدود به همین مخزن در دسترس است؛ این Secret فقط وقتی لازم می‌شود که Artifact تولیدشده با فایل‌های انتشار موجود در `main` تفاوت داشته باشد. Environment `v1.6-public-release` نیز به Required Reviewer مستقل، Prevent self-review و منع Admin Bypass نیاز دارد.
 > - رکورد حقوق `RIGHTS_APPROVAL_FA_v1.6.json` عمداً `pending` است؛ هر هشت حوزه و Hash هر سه ZIP باید با مدرک واقعی توسط صاحب حق تأیید شوند. Dependabot alerts/security updates نیز باید در Settings توسط مالک تأیید شوند.
 > - Dataset واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره و پذیرش Office/چاپ، IdP/MFA، KMS/Vault/HSM، Broker PKI/ACL، HA/TLS، SIEM/WORM، DR، HIL و GPU/CUDA به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
 
@@ -3204,3 +3204,31 @@ Pillow 13.0.0 همچنان upstream-unpatched است؛ حقوق انتشار، A
 
 ### مانع‌های نهایی
 PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد. Secret Promotion، Environment محافظت‌شده، تأیید حقوق هشت حوزه و فعال‌بودن Dependabot alerts/security updates به مالک/Admin نیاز دارند. GitHub Release/Tag رسمی v1.6 ساخته نشده است. داده واقعی، Ground Truth، Office/چاپ، Production، HIL/GPU و پذیرش میدانی نیز شواهد مستقل بیرونی می‌خواهند. هیچ‌یک به‌صورت صوری Done علامت‌گذاری نمی‌شوند.
+
+ 
+---
+
+## بازتأیید نهایی Workflow انتقال ו CI — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** 66ec02d5ffe30dc057a32043d4c18d31f7ad05453e19506837b0a6aee25b7f82.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [#51759814737](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814737) | PASS؛ ۷/۷ Job؛ Python 3.11 و 3.12 هرکدام ۷۲۲ passed و ۱۸ skipped؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT موفق |
+| Clean OS acceptance | [#51759814658](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814658) | PASS؛ ۴/۴ Runner؛ Ubuntu/Windows × Python 3.11/3.12 |
+| Dependency Review | [#51759814776](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814776) | PASS؛ هر دو Job Runtime و Development |
+| Gitleaks | [#51759814683](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814683) | PASS؛ ۶/۶ Step، اسکن تاریخچه |
+| SBOM / Supply-chain | [#51759814685](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814685) | PASS؛ ۱۳/۱۳ Step؛ ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Validate Persian v1.6 | [#51759814732](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814732) | PASS؛ ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف کد LTR |
+| Synthetic detector benchmark | [#51759814697](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814697) | PASS؛ ۱۲/۱۲ Step؛ ۱۰ Seed، ۳۰ مجموعه سناریو، ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع |
+
+### Artifactهای همین SHA
+- QA: [#17839045354](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814732/artifacts/17839045354)؛ ۴۲ فایل، ۳۷ Preview Sheet؛ تا ۱ ژانویهٔ ۲۰۲۷.
+- SBOM: [#17838637408](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/IoT-sensor-integrity-mentor-kit/actions/runs/51759814685/artifacts/17838637408)؛ تا ۲۴ ژانویهٔ ۲۰۲۷.
+- Synthetic benchmark: [#17837564008](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/IoT-sensor-integrity-mentor-kit/actions/runs/51759814697/artifacts/17837564008)؛ تا ۲۵ مارس ۲۰۲۷.
+
+### اصلاح منطق Promotion
+Workflow ابتدا Artifact را Validate و با فایل‌های انتشار موجود در main مقایسه می‌کند. در حالت بدون تفاوت، پیش از بررسی Token با پیام موفق No-op خارج می‌شود؛ در صورت تفاوت، مسیر فایل‌ها را محدود می‌کند و سپس Token را مطالبه می‌کند. Regression Test همین ترتیب را کنترل می‌کند.
+
+### وضعیت خارج از CI
+PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد. رکورد حقوق انتشار pending است و هر هشت حوزه باید توسط صاحب حق با مدرک واقعی تأیید شوند. Environment محافظت‌شده و وضعیت Dependabot alerts/security updates نیز نیازمند بررسی مالک/Admin است. GitHub Release/Tag رسمی v1.6 وجود ندارد. Pillow 13.0.0 همچنان upstream-unpatched است و VEX در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود. Dataset واقعی، Ground Truth، Office/چاپ، Production، HIL/GPU و پذیرش میدانی به شواهد بیرونی نیاز دارند.

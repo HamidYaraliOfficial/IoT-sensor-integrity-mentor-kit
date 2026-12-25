@@ -169,9 +169,9 @@ dependency-review
 
 ۲. **New repository secret** را انتخاب کنید؛ نام را دقیقاً `V1_6_PROMOTION_TOKEN` و مقدار را همان Fine-grained Token قرار دهید و **Add secret** را بزنید.
 
-۳. وجود نام Secret را در فهرست بررسی کنید؛ GitHub مقدار آن را نمایش نمی‌دهد. اگر این نام اشتباه باشد یا Token منقضی/لغو شود، Promotion workflow قبل از عملیات Push یا ساخت PR متوقف می‌شود.
+۳. وجود نام Secret را در فهرست بررسی کنید؛ GitHub مقدار آن را نمایش نمی‌دهد. اگر این نام اشتباه باشد یا Token منقضی/لغو شود، Promotion workflow فقط زمانی که Artifact واقعاً با فایل‌های موجود در main تفاوت داشته باشد، پیش از Push/ساخت PR با خطای روشن متوقف می‌شود.
 
-این Token فقط برای Push به شاخهٔ `automation/v1.6-artifact-*` و ایجاد PR لازم است تا رویدادهای عادی CI روی PR اجرا شوند. `GITHUB_TOKEN` خود Workflow فقط `Actions: read` و `Contents: read` دارد و برای دانلود Artifact و Checkout به‌کار می‌رود. نیازی به دادن `contents: write` به `GITHUB_TOKEN` یا فعال‌کردن **Allow GitHub Actions to create and approve pull requests** برای این مسیر نیست.
+Workflow ابتدا Artifact دقیق را دانلود و Validate می‌کند، سپس فقط فایل‌های docs/releases/v1.6/files/ را Stage و با محتوای main مقایسه می‌کند. اگر خروجی بایت‌به‌بایت یکسان باشد، با پیام No-op موفق خارج می‌شود و نه Secret، نه Push و نه PR لازم نیست. فقط در صورت وجود تفاوت، V1_6_PROMOTION_TOKEN برای Push شاخهٔ automation/v1.6-artifact-* و ایجاد PR لازم است تا رویدادهای عادی CI روی PR اجرا شوند. GITHUB_TOKEN خود Workflow فقط Actions: read و Contents: read دارد و برای دانلود Artifact و Checkout به‌کار می‌رود. نیازی به دادن contents: write به GITHUB_TOKEN یا فعال‌کردن Allow GitHub Actions to create and approve pull requests برای این مسیر نیست.
 
 مستندات رسمی GitHub:
 - [ساخت Fine-grained Personal Access Token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
