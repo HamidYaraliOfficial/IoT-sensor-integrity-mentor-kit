@@ -249,6 +249,8 @@ def run_experiment(
     output_dir: Path,
     *,
     calibration_fprs: tuple[float, ...] = CALIBRATION_FPRS,
+    event_fae_budgets: tuple[float, ...] = EVENT_FAE_BUDGETS,
+    duty_cap: float = EVENT_DUTY_CAP,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     train_path = train_path.expanduser().resolve()
@@ -259,6 +261,12 @@ def run_experiment(
         not 0.0 < value < 0.2 for value in calibration_fprs
     ):
         raise ValueError("calibration FPRs must be unique, ascending values in (0, 0.2)")
+    if tuple(sorted(set(event_fae_budgets))) != event_fae_budgets or any(
+        not 0.0 < value < 1.0 for value in event_fae_budgets
+    ):
+        raise ValueError("event FAE budgets must be unique, ascending values in (0, 1)")
+    if not np.isfinite(duty_cap) or not 0.0 < duty_cap <= 1.0:
+        raise ValueError("duty_cap must be finite and in (0, 1]")
 
     train = pd.read_csv(train_path)
     test = pd.read_csv(test_path)
@@ -308,20 +316,79 @@ def run_experiment(
     }
     calibration_rows: list[dict[str, Any]] = []
     thresholds_by_method: dict[str, float] = {}
+    method_metadata: dict[str, dict[str, Any]] = {
+        "always_normal": {"model": "always_normal", "calibration_type": "negative_control"},
+        "always_attack": {"model": "always_attack", "calibration_type": "positive_control"},
+    }
+
+    calibration_hours = float(len(calibration))
     for model_name, (cal_scores, test_scores) in scores.items():
+        # Pointwise nominal-FPR calibration (existing protocol).
         for target_fpr in calibration_fprs:
             threshold = float(np.quantile(cal_scores, 1.0 - target_fpr, method="higher"))
             method = f"{model_name}_cal_{target_fpr:.4f}"
+            calibration_alarms = (cal_scores > threshold).astype(np.int8)
             prediction_sets[method] = (test_scores > threshold).astype(np.int8)
             thresholds_by_method[method] = threshold
-            calibration_rows.append({
+            calibration_alarm_events = _alarm_event_count(calibration_alarms)
+            calibration_fae = calibration_alarm_events / calibration_hours
+            calibration_duty = float(calibration_alarms.mean())
+            method_metadata[method] = {
                 "model": model_name,
-                "nominal_normal_calibration_fpr": target_fpr,
+                "calibration_type": "point_fpr",
+                "nominal_normal_calibration_fpr": float(target_fpr),
+                "nominal_fae_budget_per_hour": None,
+                "calibration_fae_per_hour": float(calibration_fae),
+                "calibration_duty_fraction": calibration_duty,
+                "calibration_alarm_events": calibration_alarm_events,
+                "calibration_exposure_hours": int(calibration_hours),
+                "duty_cap": None,
+                "threshold_policy": "final_20_percent_chronological_normal_only_point_fpr_quantile",
+            }
+            calibration_rows.append({
+                **method_metadata[method],
+                "calibration_threshold": threshold,
+                "calibration_rows": int(len(cal_scores)),
+                "calibration_alerts": int(calibration_alarms.sum()),
+                "observed_normal_calibration_fpr": float(calibration_alarms.mean()),
+                "target_fae_budget_per_hour": None,
+                "threshold_comparison_operator": ">",
+                "eventization": "contiguous_positive_hourly_samples",
+            })
+
+        # Event-rate calibration (A1-only) with a 25% duty-cycle guardrail.
+        for target_fae in event_fae_budgets:
+            calibration = _calibrate_event_fae_threshold(
+                cal_scores,
+                target_fae_per_hour=target_fae,
+                duty_cap=duty_cap,
+            )
+            threshold = float(calibration["threshold"])
+            method = f"{model_name}_fae_{target_fae:.4f}"
+            prediction_sets[method] = (test_scores > threshold).astype(np.int8)
+            thresholds_by_method[method] = threshold
+            metadata = {
+                "model": model_name,
+                "calibration_type": "event_fae",
+                "nominal_normal_calibration_fpr": None,
+                "nominal_fae_budget_per_hour": float(target_fae),
+                "calibration_fae_per_hour": float(calibration["calibration_fae_per_hour"]),
+                "calibration_duty_fraction": float(calibration["calibration_duty_fraction"]),
+                "calibration_alarm_events": int(calibration["calibration_alarm_events"]),
+                "calibration_exposure_hours": int(calibration["calibration_exposure_hours"]),
+                "duty_cap": float(duty_cap),
+                "threshold_policy": str(calibration["threshold_policy"]),
+            }
+            method_metadata[method] = metadata
+            calibration_rows.append({
+                **metadata,
                 "calibration_threshold": threshold,
                 "calibration_rows": int(len(cal_scores)),
                 "calibration_alerts": int(np.sum(cal_scores > threshold)),
                 "observed_normal_calibration_fpr": float(np.mean(cal_scores > threshold)),
-                "threshold_policy": "final_20_percent_chronological_normal_only_calibration",
+                "target_fae_budget_per_hour": float(target_fae),
+                "threshold_comparison_operator": str(calibration["threshold_comparison_operator"]),
+                "eventization": str(calibration["eventization"]),
             })
 
     # Freeze all predictions before reconstructing or checking target labels.
