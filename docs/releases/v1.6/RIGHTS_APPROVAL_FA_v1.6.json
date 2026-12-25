@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "release_version": "1.6",
+  "status": "pending",
+  "package": {
+    "filename": "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip",
+    "sha256": "b77420efe80bb3b3fe02b83e33514ee608cce6742c7ad7b9be15a35696cd2cf5"
+  },
+  "approved_by": {
+    "name": "",
+    "role": "",
+    "github_username": ""
+  },
+  "approved_at": null,
+  "approval_statement": "",
+  "review_scope": {
+    "project_owned_code_and_generated_assets": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "third_party_text_quotes_tables_and_standards": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "official_scoring_and_competition_material": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "fonts_images_icons_logos_and_trademarks": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "datasets_sample_data_and_reproducibility_artifacts": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "font_embedding_subsetting_and_distribution_terms": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "license_notices_and_attributions": {
+      "confirmed": false,
+      "evidence": []
+    },
+    "redistributable_contents_of_all_three_archives": {
+      "confirmed": false,
+      "evidence": []
+    }
+  },
+  "notes": [
+    "This file is an unsigned template. status must remain pending until the rights holder has completed every review scope item.",
+    "Each review_scope item requires confirmed=true and at least one evidence reference (official license, written permission, source URL, or review record).",
+    "The approver's GitHub username must match the account that manually dispatches the public-release workflow.",
+    "The approved package SHA-256 must match the committed ZIP_SHA256.txt, ROLE_PACKAGE_SHA256.txt, ROLE_PACKAGE_MANIFEST_FA_v1.6.json and the actual ZIP bytes."
+  ]
+}
