@@ -48,6 +48,15 @@ def test_batadal_official_score_matches_perfect_and_always_normal_controls() -> 
     assert no_alerts["batadal_score"] == 0.25
     assert all(not item["detected"] for item in no_alerts["attack_time_to_detection"])
 
+    always_attack = batadal_official_scores(
+        timestamps, labels, np.ones(len(labels), dtype=np.int8)
+    )
+    assert always_attack["s_ttd"] == 1.0
+    assert always_attack["specificity"] == 0.0
+    assert always_attack["s_cm"] == 0.5
+    assert always_attack["batadal_score"] == 0.75
+    assert all(item["time_to_detection_hours"] == 0 for item in always_attack["attack_time_to_detection"])
+
 
 def test_normal_only_calibration_grid_is_predeclared() -> None:
     assert CALIBRATION_FPRS == (0.0025, 0.005, 0.01, 0.02, 0.05)
