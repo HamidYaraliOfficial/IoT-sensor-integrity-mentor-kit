@@ -813,6 +813,20 @@ def run_experiment(
         "sensor_metrics": sensor_rows,
         "event_match_count": len(event_rows),
         "elapsed_seconds": elapsed,
+        "metric_implementation": {
+            "name": "eTaPR",
+            "version": "22.6.1",
+            "repository": "https://github.com/wshw4ng/eTaPR",
+            "repository_commit": "af9e7aed35cfd160cbe0d04c8ec4c102502cb677",
+            "wheel_git_blob_sha1": os.environ.get(
+                "ETAPR_WHEEL_GIT_BLOB_SHA1",
+                "bcb2ac6719f4c61a11d241dbca4491978899fc0f",
+            ),
+            "theta_p": 0.5,
+            "theta_r": 0.1,
+            "delta": 0.0,
+            "aggregation": "macro mean of per-selected-tag eTaPR F1 scores",
+        },
         "environment": {
             "python": sys.version.split()[0],
             "platform": platform.platform(),
@@ -858,6 +872,7 @@ def run_experiment(
             "doi": DATASET_DOI,
             "files": metadata["dataset_files"],
         },
+        "metric_implementation": summary["metric_implementation"],
         "run_environment": summary["environment"],
         "artifacts": {
             path.name: {
