@@ -2,7 +2,7 @@
 
 > **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
 > - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
-> - Branch Protection فعال است، اما API فقط ۱۲ مورد از ۱۳ Required Check را گزارش می‌کند؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است. مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check (شامل `windows-latest / Python 3.11`) و enforcement برابر `everyone` دارد. بااین‌حال GitHub برای ادغام PR #20 حداقل یک Approval از Reviewer دارای Write مطالبه کرد؛ این با اسکریپت مرجع که `required_approving_review_count = 0` دارد ناسازگار است و به تصمیم مالک نیاز دارد.
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
 > - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
 > - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
@@ -155,7 +155,7 @@
 | Classifier عملیاتی نوع حمله/حسگر/زمان | Partial | جداسازی Ground Truth و آزمون بدون Leakage |
 | Backup/Restore و Load Test عملیاتی | Partial / signed Trust archive implementation added; CI pending | PostgreSQL Backup/Verify/Restore قبلاً در CI موفق بود؛ آرشیو Trust اکنون Export/Verify/Restore افزایشی با SHA-256 Manifest، امضای اختیاری Ed25519، الزام Public Key مستقل برای Restore امضاشده، تست tamper/key-id/wrong-key و Integration PostgreSQL 16 → SQLite، نمونهٔ systemd timer/service و تست shell برای اجرای ترتیبی Export/Verify و کنترل Permission/Symlink دارد | Backup encryption، Off-site، KMS/HSM private-key custody/rotation، PITR/WAL، RPO/RTO، retention approval، DR drill، HA/failover و Load/Scale عملیاتی باز است |
 | پذیرش سخت‌افزاری/HIL | Pending | Gateway و حسگر واقعی در محیط مجاز |
-| Branch protection و Required status checks | PARTIAL / اقدام مدیریتی GitHub | API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. |
+| Branch protection و Required status checks | PASS / API verified | API زندهٔ `main` در ۲۴ دسامبر ۲۰۲۶ `protected=true`، هر ۱۳ Required Check و enforcement برابر `everyone` را گزارش می‌کند؛ `windows-latest / Python 3.11` نیز ثبت شده است. |
 
 ## ۵. سیاست وضعیت
 
@@ -651,7 +651,7 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 - Participant ZIP SHA-256: `5dfa0864a0f6d6696717a2b27c74f05bd690d8677214fff7d02b7c77027a8f0e`.
 
 ### پذیرش باقی‌مانده
-- main اکنون `protected=true` است، اما ۱۲/۱۳ Required Checks دارد و enforcement برابر `non_admins` است؛ API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود.
+- Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. مانع Merge جاری، الزام یک Approval از Reviewer دارای Write است، درحالی‌که اسکریپت مرجع `required_approving_review_count = 0` تعریف می‌کند.
 - GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ `scripts/publish_release_v1_6.ps1` برای ایجاد Release آماده است اما اجرا نشده.
 - License/Attribution دارایی‌های ثالث، داده واقعی دارای مجوز، Ground Truth مستقل، HIL/Gateway، GPU/CUDA و سرویس‌های Production نیازمند مالک و محیط بیرونی‌اند.
 
