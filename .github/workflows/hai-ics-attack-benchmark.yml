@@ -1,18 +1,46 @@
-name: Public HAI 21.03 labelled ICS attack benchmark
+name: Public HAI 21.03 multi-capture ICS attack benchmark
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "experiments/scripts/run_hai_ics_attack_benchmark.py"
+      - "experiments/scripts/run_hai_multivariate_calibration.py"
+      - "experiments/scripts/run_hai_multi_capture_benchmark.py"
+      - "tests/test_hai_ics_attack_benchmark.py"
+      - "tests/test_hai_multivariate_calibration.py"
+      - "tests/test_hai_multi_capture_benchmark.py"
+      - "tests/test_online_batch_predictions.py"
+      - "src/iot_sensor_integrity/detection/online.py"
+      - "src/iot_sensor_integrity/evaluation/cross_domain.py"
+      - ".github/workflows/hai-ics-attack-benchmark.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "experiments/scripts/run_hai_ics_attack_benchmark.py"
+      - "experiments/scripts/run_hai_multivariate_calibration.py"
+      - "experiments/scripts/run_hai_multi_capture_benchmark.py"
+      - "tests/test_hai_ics_attack_benchmark.py"
+      - "tests/test_hai_multivariate_calibration.py"
+      - "tests/test_hai_multi_capture_benchmark.py"
+      - "tests/test_online_batch_predictions.py"
+      - "src/iot_sensor_integrity/detection/online.py"
+      - "src/iot_sensor_integrity/evaluation/cross_domain.py"
+      - ".github/workflows/hai-ics-attack-benchmark.yml"
+      - "pyproject.toml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: hai-21-03-benchmark-${{ github.ref }}
+  group: hai-21-03-multi-capture-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  hai-ics-attack-benchmark:
-    name: HAI 21.03 normal-train to labelled-attack-test benchmark
+  hai-multi-capture-benchmark:
+    name: HAI 21.03 train1 against all five labelled test captures
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -32,13 +60,13 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - name: Install project and test dependencies
+      - name: Install project and research dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,ml]"
           python -m pip install opencv-python-headless==4.11.0.86
 
-      - name: Download pinned HAI 21.03 captures
+      - name: Download and verify official HAI 21.03 captures
         shell: bash
         run: |
           set -euo pipefail
@@ -46,37 +74,62 @@ jobs:
           curl --fail --location --retry 5 --retry-all-errors \
             "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/train1.csv.gz" \
             --output data/external/hai-21.03/train1.csv.gz
-          curl --fail --location --retry 5 --retry-all-errors \
-            "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/test1.csv.gz" \
-            --output data/external/hai-21.03/test1.csv.gz
-          test "$(stat -c %s data/external/hai-21.03/train1.csv.gz)" = "30651421"
-          test "$(stat -c %s data/external/hai-21.03/test1.csv.gz)" = "6149549"
+
+          declare -A expected_sizes=(
+            [test1.csv.gz]=6149549
+            [test2.csv.gz]=16765328
+            [test3.csv.gz]=15477098
+            [test4.csv.gz]=5602841
+            [test5.csv.gz]=13199829
+          )
+          declare -A expected_git_blob_sha1=(
+            [train1.csv.gz]=2940eeeb2018c68fc01586da77986a5771b12585
+            [test1.csv.gz]=7dee74e72e440cbf2d18fd61fc8de3a7066dda29
+            [test2.csv.gz]=bef13733742259bbd54912cde2ee6ec5fcb2fe54
+            [test3.csv.gz]=12d16f3c2d59250be667bb6a942a85137ccf35b6
+            [test4.csv.gz]=9c9c5ae3a6a0586dc8398006cc31d1023fbbbce2
+            [test5.csv.gz]=a63954461979734ca056e2f6aee3abf0397e36b4
+          )
+
+          for capture in test1.csv.gz test2.csv.gz test3.csv.gz test4.csv.gz test5.csv.gz; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/$capture" \
+              --output "data/external/hai-21.03/$capture"
+            actual_size="$(stat -c %s "data/external/hai-21.03/$capture")"
+            test "$actual_size" = "${expected_sizes[$capture]}"
+          done
+
           python - <<'PY'
           import hashlib
+          import gzip
           from pathlib import Path
 
           expected = {
-              "train1.csv.gz": "2940eeeb2018c68fc01586da77986a5771b12585",
-              "test1.csv.gz": "7dee74e72e440cbf2d18fd61fc8de3a7066dda29",
+              "train1.csv.gz": ("2940eeeb2018c68fc01586da77986a5771b12585", 30651421),
+              "test1.csv.gz": ("7dee74e72e440cbf2d18fd61fc8de3a7066dda29", 6149549),
+              "test2.csv.gz": ("bef13733742259bbd54912cde2ee6ec5fcb2fe54", 16765328),
+              "test3.csv.gz": ("12d16f3c2d59250be667bb6a942a85137ccf35b6", 15477098),
+              "test4.csv.gz": ("9c9c5ae3a6a0586dc8398006cc31d1023fbbbce2", 5602841),
+              "test5.csv.gz": ("a63954461979734ca056e2f6aee3abf0397e36b4", 13199829),
           }
           root = Path("data/external/hai-21.03")
-          for filename, expected_blob_sha1 in expected.items():
+          for filename, (expected_sha1, expected_size) in expected.items():
               path = root / filename
               payload = path.read_bytes()
-              git_header = f"blob {len(payload)}\0".encode("ascii")
-              actual_blob_sha1 = hashlib.sha1(git_header + payload).hexdigest()
-              assert actual_blob_sha1 == expected_blob_sha1, (
-                  filename, actual_blob_sha1, expected_blob_sha1
-              )
+              if len(payload) != expected_size:
+                  raise AssertionError((filename, "size", len(payload), expected_size))
+              git_blob = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
+              if git_blob != expected_sha1:
+                  raise AssertionError((filename, git_blob, expected_sha1))
+              with gzip.open(path, "rb") as stream:
+                  stream.read(1)
               print(
                   filename,
-                  "git_blob_sha1=", actual_blob_sha1,
+                  "git_blob_sha1=", git_blob,
                   "sha256=", hashlib.sha256(payload).hexdigest(),
                   "size=", len(payload),
               )
           PY
-          gzip -t data/external/hai-21.03/train1.csv.gz
-          gzip -t data/external/hai-21.03/test1.csv.gz
 
       - name: Download and verify official eTaPR wheel
         shell: bash
@@ -93,11 +146,10 @@ jobs:
 
           path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
           payload = path.read_bytes()
-          blob_header = f"blob {len(payload)}\0".encode("ascii")
-          actual = hashlib.sha1(blob_header + payload).hexdigest()
+          blob_sha1 = hashlib.sha1(f"blob {len(payload)}\\0".encode("ascii") + payload).hexdigest()
           expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
-          assert actual == expected, (actual, expected)
-          print("eTaPR wheel Git blob SHA-1:", actual)
+          assert blob_sha1 == expected, (blob_sha1, expected)
+          print("eTaPR wheel Git blob SHA-1:", blob_sha1)
           print("eTaPR wheel SHA-256:", hashlib.sha256(payload).hexdigest())
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
@@ -114,143 +166,45 @@ jobs:
         run: |
           python -m compileall -q \
             experiments/scripts/run_hai_ics_attack_benchmark.py \
-            experiments/scripts/run_hai_multivariate_calibration.py
+            experiments/scripts/run_hai_multivariate_calibration.py \
+            experiments/scripts/run_hai_multi_capture_benchmark.py
 
       - name: Ruff static checks for HAI research code
         run: |
           python -m ruff check \
+            experiments/scripts/run_hai_ics_attack_benchmark.py \
             experiments/scripts/run_hai_multivariate_calibration.py \
+            experiments/scripts/run_hai_multi_capture_benchmark.py \
+            tests/test_hai_ics_attack_benchmark.py \
             tests/test_hai_multivariate_calibration.py \
-            tests/test_hai_ics_attack_benchmark.py
+            tests/test_hai_multi_capture_benchmark.py
 
-      - name: Test HAI label isolation, event creation, controls and eTaPR
+      - name: Test HAI capture validation, leakage controls and metric aggregation
         run: |
           pytest -q \
             tests/test_hai_ics_attack_benchmark.py \
             tests/test_hai_multivariate_calibration.py \
+            tests/test_hai_multi_capture_benchmark.py \
             tests/test_online_batch_predictions.py \
             tests/test_cross_domain_evaluation.py
 
-      - name: Run full HAI train1 to test1 attack benchmark
+      - name: Run all five HAI labelled test captures
         env:
           ETAPR_WHEEL_GIT_BLOB_SHA1: bcb2ac6719f4c61a11d241dbca4491978899fc0f
         run: |
-          python experiments/scripts/run_hai_ics_attack_benchmark.py \
+          python -m experiments.scripts.run_hai_multi_capture_benchmark \
             --train-csv-gz data/external/hai-21.03/train1.csv.gz \
             --test-csv-gz data/external/hai-21.03/test1.csv.gz \
-            --output-dir artifacts/hai-ics-attack-benchmark \
+            --test-csv-gz data/external/hai-21.03/test2.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test3.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test4.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test5.csv.gz \
+            --output-dir artifacts/hai-multi-capture \
+            --fit-fraction 0.80 \
+            --n-estimators 200 \
             --max-tags-per-process 2
 
-      - name: Run normal-only calibrated multivariate HAI benchmark
-        run: |
-          python -m experiments.scripts.run_hai_multivariate_calibration \
-            --train-csv-gz data/external/hai-21.03/train1.csv.gz \
-            --test-csv-gz data/external/hai-21.03/test1.csv.gz \
-            --output-dir artifacts/hai-multivariate-calibration \
-            --fit-fraction 0.80 \
-            --n-estimators 200
-
-      - name: Validate full HAI coverage, eTaPR and artifact hashes
-        shell: bash
-        run: |
-          python - <<'PY'
-          import csv
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          root = Path("artifacts/hai-ics-attack-benchmark")
-          summary = json.loads((root / "hai_benchmark_summary.json").read_text(encoding="utf-8"))
-          manifest = json.loads((root / "hai_benchmark_manifest.json").read_text(encoding="utf-8"))
-          assert summary["status"] == "completed"
-          assert summary["dataset"]["dataset_commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
-          assert summary["dataset"]["license"] == "CC-BY-SA-4.0"
-          assert summary["dataset"]["target_attack_rows"] > 0
-          assert summary["dataset"]["selected_tag_count"] >= 4
-          assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
-          assert summary["metric_implementation"]["name"] == "eTaPR"
-          assert summary["metric_implementation"]["wheel_git_blob_sha1"] == "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
-          assert summary["metric_implementation"]["theta_p"] == 0.5
-          assert summary["metric_implementation"]["theta_r"] == 0.1
-          assert summary["metric_implementation"]["delta"] == 0.0
-          assert len(summary["method_summary"]) == 5
-          assert len(summary["sensor_metrics"]) == 5 * summary["dataset"]["selected_tag_count"]
-          assert len(summary["dataset"]["processes"]) == 4
-          assert all(
-              all(0.0 <= float(row[key]) <= 1.0 for key in ("eTaP_macro", "eTaR_macro", "eTaPR_f1_macro"))
-              for row in summary["method_summary"]
-          )
-          control = next(row for row in summary["method_summary"] if row["method"] == "always_normal")
-          assert control["predicted_positive_rows"] == 0
-          assert control["tp"] == 0 and control["fp"] == 0
-
-          with (root / "hai_etapr_sensor_metrics.csv").open(newline="", encoding="utf-8") as handle:
-              etapr_rows = list(csv.DictReader(handle))
-          assert len(etapr_rows) == 5 * summary["dataset"]["selected_tag_count"]
-          applicable_etapr_rows = [
-              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "true"
-          ]
-          assert applicable_etapr_rows
-          assert all(
-              row["eTaP"] != "" and row["eTaR"] != "" and row["eTaPR_f1"] != ""
-              for row in applicable_etapr_rows
-          )
-          assert all(
-              0.0 <= float(row[key]) <= 1.0
-              for row in applicable_etapr_rows
-              for key in ("eTaP", "eTaR", "eTaPR_f1")
-          )
-          not_applicable_rows = [
-              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "false"
-          ]
-          assert all(
-              row["eTaP"] == "" and row["eTaR"] == "" and row["eTaPR_f1"] == ""
-              for row in not_applicable_rows
-          )
-
-          for name, metadata in manifest["artifacts"].items():
-              artifact_path = root / metadata["path"]
-              assert artifact_path.is_file(), artifact_path
-              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
-              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
-
-          print("HAI version:", summary["dataset"]["dataset_version"])
-          print("Train rows:", summary["dataset"]["source_rows"])
-          print("Test rows:", summary["dataset"]["target_rows"])
-          print("Attack rows:", summary["dataset"]["target_attack_rows"])
-          print("Selected tags:", summary["dataset"]["selected_tags"])
-          print("Methods:", len(summary["method_summary"]))
-          print("eTaPR wheel SHA1:", summary["metric_implementation"]["wheel_git_blob_sha1"])
-          print("Runtime seconds:", round(summary["elapsed_seconds"], 2))
-          print("Method summary:")
-          for row in summary["method_summary"]:
-              print(
-                  row["method"],
-                  "point F1=", row["f1"],
-                  "internal event F1=", row["event_f1"],
-                  "eTaPR F1=", row["eTaPR_f1_macro"],
-                  "FPR=", row["false_positive_rate"],
-              )
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-              handle.write("## HAI 21.03 labelled ICS attack benchmark\n\n")
-              handle.write(f"- Train rows: {summary['dataset']['source_rows']}\n")
-              handle.write(f"- Test rows: {summary['dataset']['target_rows']}\n")
-              handle.write(f"- Attack rows: {summary['dataset']['target_attack_rows']}\n")
-              handle.write(f"- Selected scalar tags: {summary['dataset']['selected_tag_count']}\n")
-              handle.write(f"- eTaPR implementation: 22.6.1 (SHA1 {summary['metric_implementation']['wheel_git_blob_sha1']})\n")
-              handle.write("- Target attack labels were not used for fit/prediction.\n\n")
-              handle.write("| Method | Point F1 | Internal event F1 | eTaPR F1 | FPR |\n")
-              handle.write("|---|---:|---:|---:|---:|\n")
-              for row in summary["method_summary"]:
-                  handle.write(
-                      f"| {row['method']} | {row['f1']:.4f} | {row['event_f1']:.4f} "
-                      f"| {row['eTaPR_f1_macro']:.4f} | {row['false_positive_rate']:.4f} |\n"
-                  )
-              handle.write("\nThis is a single HAI 21.03 testbed file split, not cross-site validation.\n")
-          PY
-
-      - name: Validate calibrated multivariate HAI coverage and artifact hashes
+      - name: Validate five-capture coverage and output hashes
         shell: bash
         run: |
           python - <<'PY'
@@ -258,53 +212,53 @@ jobs:
           import json
           from pathlib import Path
 
-          root = Path("artifacts/hai-multivariate-calibration")
-          summary = json.loads((root / "hai_multivariate_calibration_summary.json").read_text(encoding="utf-8"))
-          manifest = json.loads((root / "hai_multivariate_calibration_manifest.json").read_text(encoding="utf-8"))
+          root = Path("artifacts/hai-multi-capture")
+          summary = json.loads((root / "hai_multi_capture_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_multi_capture_manifest.json").read_text(encoding="utf-8"))
+          expected = {"test1.csv.gz", "test2.csv.gz", "test3.csv.gz", "test4.csv.gz", "test5.csv.gz"}
+          actual = {item["capture"] for item in summary["dataset"]["target_captures"]}
           assert summary["status"] == "completed"
           assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
-          assert summary["dataset"]["selected_tag_count"] == 8
+          assert actual == expected
+          assert summary["dataset"]["target_capture_count"] == 5
           assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
-          assert summary["protocol"]["target_fprs"] == [0.005, 0.01]
-          assert len(summary["method_summary"]) == 7
-          assert len(summary["process_metrics"]) == 28
-          control = next(row for row in summary["method_summary"] if row["method"] == "always_normal")
-          assert control["predicted_positive_rows"] == 0
-          for method in ("isolation_forest_fpr_0.5pct", "isolation_forest_fpr_1pct"):
-              row = next(item for item in summary["method_summary"] if item["method"] == method)
-              assert row["ground_truth_used_for_fit_or_prediction"] is False
+          assert summary["protocol"]["sensor_and_process_metrics_kept_separate"] is True
+          assert len(summary["results"]) == 60
+          assert len(summary["cross_capture_summary"]) == 12
+          assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in summary["results"])
+          for capture in expected:
+              rows = [row for row in summary["results"] if row["capture"] == capture]
+              assert len(rows) == 12, (capture, len(rows))
+              assert {row["evaluation_family"] for row in rows} == {"scalar_tag_stream", "process_multivariate"}
+              for family in {row["evaluation_family"] for row in rows}:
+                  control = next(row for row in rows if row["evaluation_family"] == family and row["method"] == "always_normal")
+                  assert control["f1"] == 0.0
+                  assert control["false_positive_rate"] == 0.0
           for name, metadata in manifest["artifacts"].items():
-              artifact_path = root / name
-              assert artifact_path.is_file(), artifact_path
-              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
-              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
-
-          print("HAI multivariate methods:", len(summary["method_summary"]))
-          print("Process/method rows:", len(summary["process_metrics"]))
-          print("Fit fraction:", summary["protocol"]["fit_fraction"])
-          print("Target FPRs:", summary["protocol"]["target_fprs"])
-          for row in summary["method_summary"]:
+              path = root / name
+              assert path.is_file(), path
+              assert path.stat().st_size == metadata["size_bytes"], path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"], path
+          print("HAI captures:", sorted(actual))
+          print("Result rows:", len(summary["results"]))
+          print("Cross-capture summary rows:", len(summary["cross_capture_summary"]))
+          print("Forward-time status by capture:")
+          for item in summary["dataset"]["target_captures"]:
+              print(item["capture"], item["is_forward_temporal_holdout"], item["target_start"], item["target_end"])
+          print("Manifest SHA-256:", summary["manifest_sha256"])
+          for row in summary["cross_capture_summary"]:
               print(
-                  row["method"], "F1=", row["f1"], "FPR=", row["false_positive_rate"],
-                  "eTaPR macro F1=", row["eTaPR_macro_f1"],
-                  "false alarms/process-hour=", row["false_alarms_per_process_hour"],
+                  row["evaluation_family"], row["method"],
+                  "F1 mean=", row["f1_mean"], "FPR mean=", row["false_positive_rate_mean"],
+                  "event F1 mean=", row["event_f1_mean"], "eTaPR F1 mean=", row["eTaPR_f1_mean"],
               )
           PY
 
-      - name: Upload HAI benchmark report and results
+      - name: Upload HAI five-capture benchmark and paper tables
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hai-ics-attack-benchmark
-          path: artifacts/hai-ics-attack-benchmark/
-          if-no-files-found: warn
-          retention-days: 90
-
-      - name: Upload calibrated multivariate HAI benchmark results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hai-multivariate-calibration
-          path: artifacts/hai-multivariate-calibration/
+          name: hai-21-03-five-capture-benchmark
+          path: artifacts/hai-multi-capture/
           if-no-files-found: warn
           retention-days: 90
