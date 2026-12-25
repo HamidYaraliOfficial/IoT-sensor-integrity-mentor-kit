@@ -109,7 +109,7 @@
 | pycparser 3.12 | BSD-3-Clause | ثبت اولیه |
 | pydantic 2.14.4 | MIT | ثبت اولیه |
 | pydantic_core 2.50.5 | MIT | ثبت اولیه |
-| pydeck 0.9.4 | در SBOM ثبت نشده است | نیازمند بررسی دستی: metadata/متن LICENSE upstream باید بررسی و سپس SBOM تکمیل شود |
+| pydeck 0.9.4 | SBOM فیلد License ندارد؛ PyPI رسمی برای نسخه 0.9.4 مجوز Apache License 2.0 اعلام می‌کند: https://pypi.org/project/pydeck/0.9.4/ | مجوز از PyPI cross-check شد؛ SBOM باید در چرخه بعدی اصلاح/تکمیل شود. Wheel منتشرشده Provenance ندارد؛ قبل از توزیع باینری، hash و منبع upstream دوباره کنترل شود. SHA-256 Wheel ثبت‌شده در PyPI: `d9d5501e8aa82616751ff0649b2041dec774a2630c28d3655305f365de9e2895`. |
 | PyJWT 2.15.1 | MIT | ثبت اولیه |
 | pyparsing 3.3.4 | MIT | ثبت اولیه |
 | python-dateutil 4.0.0 | BSD-3-Clause | ثبت اولیه |
@@ -137,7 +137,7 @@
 | watchfiles 1.3.0 | MIT | ثبت اولیه |
 | websockets 17.4 | BSD-3-Clause | ثبت اولیه |
 
-**نتیجهٔ این ثبت:** یک مورد (`pydeck 0.9.4`) در SBOM هیچ شناسه یا نام مجوزی نداشت. موارد با classifier قدیمی نیز به شناسه SPDX مشخص تبدیل نشده‌اند. برای انتشار عمومی باید متن مجوز/Notice توزیع هر بسته در نسخهٔ دقیق مورد استفاده کنترل شود؛ این جدول یک ممیزی Metadata است، نه تأیید حقوقی نهایی.
+**نتیجهٔ این ثبت:** یک مورد (`pydeck 0.9.4`) در SBOM هیچ شناسه یا نام مجوزی نداشت؛ PyPI رسمی برای همان نسخه Apache License 2.0 اعلام می‌کند، اما این برچسب در CycloneDX درج نشده و Wheel نیز Provenance ندارد. موارد با classifier قدیمی نیز به شناسه SPDX مشخص تبدیل نشده‌اند. برای انتشار عمومی باید متن مجوز/Notice توزیع هر بسته در نسخهٔ دقیق مورد استفاده کنترل شود؛ برای `pydeck` علاوه بر Cross-check صفحه PyPI، بهبود استخراج Metadata در SBOM و کنترل منشأ Wheel باقی است. این جدول یک ممیزی Metadata است، نه تأیید حقوقی نهایی.
 
 ## ۵. متن، داده، استاندارد و محتوای اقتباسی
 
