@@ -88,7 +88,7 @@ dependency-review
 
 ۸. گزینه **Require conversation resolution before merging** را فعال کنید.
 
-۹. گزینه **Include administrators** یا گزینه‌ای با مفهوم اعمال محدودیت بر Adminها را فعال کنید تا مدیر مخزن نیز نتواند این کنترل‌ها را دور بزند.
+۹. گزینه **Do not allow bypassing the above settings** را فعال کنید تا محدودیت‌ها برای مدیر مخزن و نقش‌هایی که امکان دورزدن Branch Protection دارند نیز اعمال شود. در رابط قدیمی‌تر ممکن است همین مفهوم با عنوان **Include administrators** نمایش داده شود.
 
 ۱۰. گزینه‌های **Allow force pushes** و **Allow deletions** را فعال نکنید؛ هر دو باید خاموش بمانند.
 
