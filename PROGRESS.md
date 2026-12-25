@@ -3062,3 +3062,44 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - آخرین تغییرات پس از این SHA فقط ثبت همین شواهد در مستندات تحویل هستند؛ Runtime code و بسته باینری تغییر نکرده‌اند.
 
 
+
+
+---
+
+## سخت‌سازی Workflowهای انتشار و تکمیل ممیزی Artifact — ۲۵ دسامبر ۲۰۲۶
+
+### اصلاحات ثبت‌شده
+- [x] ۱۷ Workflow موجود در `.github/workflows/` ممیزی شدند؛ Workflowهای Build/ML به `contents: read` و خروجی Artifact-only منتقل شده‌اند و Push مستقیم به `main` ندارند.
+- [x] تنها `.github/workflows/publish-release-v1.6.yml` دارای `contents: write` است؛ این Workflow به دو ورودی تأیید انتشار، Branch برابر `main`، Environment محافظت‌شده و Validator حقوقی وابسته است.
+- [x] Regression Testهای `tests/test_workflow_safety.py` ممنوعیت Push/API mutation مستقیم، محدودهٔ مجوز Write، Gate حقوقی و غیرفعال‌بودن مسیر PowerShell را کنترل می‌کنند.
+- [x] راهنمای GitHub UI، وضعیت Release و Closeout تفاوت دو Artifact را ثبت می‌کنند: `v1.6-visual-qa` فقط پیش‌نمایش QA با ماندگاری ۷ روز است؛ `v1.6-built-release-<sha>` بستهٔ کامل است و فقط از Workflow سازنده روی `main` با ماندگاری ۱۴ روز تولید می‌شود.
+- [x] مسیر انتقال Artifact متفاوت با بستهٔ موجود در `main` به‌صورت Branch و PR بازبینی‌شده مستند شد؛ Push مستقیم به `main` ممنوع است.
+
+### اعتبارسنجی نهایی روی HEAD شاخه PR #19
+SHA: `5cb6e2e63bfb27f9f414bf3ca047fd2c138072f03dbcffe66b0c5375def86437`.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51746058868](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058868) | PASS؛ ۷/۷ Job |
+| Clean OS acceptance | [51746058851](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058851) | PASS؛ ۴/۴ Runner |
+| Dependency Review | [51746058921](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058921) | PASS؛ Runtime و Development هر دو |
+| Gitleaks | [51746058855](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058855) | PASS |
+| SBOM / Supply-chain audit | [51746058867](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867) | PASS |
+| Validate Persian v1.6 | [51746058896](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896) | PASS؛ ۱۱/۱۱ مرحله |
+
+### جزئیات QA و زنجیره تأمین
+- Python CI شامل Unit Testهای Python 3.11/3.12 و Integrationهای API/OIDC، Redis، PostgreSQL 16، TimescaleDB و MQTT است؛ تمام ۷ Job موفق شدند.
+- اعتبارسنجی بسته: ۵۹ PDF / ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ Deck ماژولی و ۶۰ پاراگراف کد LTR؛ کنترل RTL، فونت، Manifest، SHA-256 و CRC موفق.
+- SBOM با CycloneDX 1.6: تعداد ۷۲ مؤلفه و ۷۱ بستهٔ ثالث؛ یک یافتهٔ خام Pillow تحت VEX محدود ارزیابی شده و تعداد یافته‌های تأییدنشده صفر است. Pillow 13.0.0 همچنان وصله‌شده اعلام نمی‌شود.
+- Artifact پیش‌نمایش QA: [v1.6-visual-qa / #17833158099](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896/artifacts/17833158099)، مهلت نگهداری تا ۱ ژانویهٔ ۲۰۲۷.
+- Artifact ممیزی SBOM: [#17833410396](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867/artifacts/17833410396)، مهلت نگهداری تا ۲۴ ژانویهٔ ۲۰۲۷.
+- Workflow اعتبارسنجی PR Artifact کامل سه ZIP را منتشر نمی‌کند. Workflow `Build and validate Persian IoT Sensor Integrity package v1.6` پس از Merge تغییرات Workflow/Source به `main` به‌طور خودکار اجرا می‌شود و Artifact کامل را می‌سازد؛ این خروجی هنوز روی `main` اجرا نشده است.
+
+### مواردی که همچنان به مالک/بازبین/محیط بیرونی وابسته‌اند
+- PR #19 هنوز یک Approval مستقل از Collaborator دارای Write می‌خواهد؛ هیچ Review ثبت نشده و Bypass انجام نشده است.
+- Environment `v1.6-public-release`، Required Reviewer مستقل و تنظیم Prevent self-review باید در Settings توسط Repo Admin ایجاد/تأیید شوند.
+- رکورد حقوق انتشار هنوز `pending` است و هشت حوزهٔ آن تأیید نشده‌اند؛ Release رسمی و Tag `v1.6` ساخته نشده‌اند.
+- Dependabot alerts/security updates باید توسط مالک در Settings تأیید شوند؛ Pillow تا انتشار وصلهٔ رسمی همچنان یافته Moderate دارد.
+- Dataset واقعی مجاز، Ground Truth مستقل، پذیرش Office/چاپ/آموزشی، IdP/MFA، KMS/Vault/HSM، Broker PKI/ACL، Redis/PostgreSQL HA/TLS، SIEM/WORM، DR، Gateway/HIL و GPU/CUDA به دسترسی و شواهد واقعی نیاز دارند.
+
+موفقیت این CI پذیرش نرم‌افزار و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR، استقرار Production یا پذیرش میدانی را جایگزین نمی‌کند.
