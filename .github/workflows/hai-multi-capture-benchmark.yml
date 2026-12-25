@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - "**"
+      - main
     paths:
       - "experiments/scripts/run_hai_ics_attack_benchmark.py"
       - "experiments/scripts/run_hai_multivariate_calibration.py"
