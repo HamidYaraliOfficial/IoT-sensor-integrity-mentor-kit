@@ -106,6 +106,9 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     content = promotion_path.read_text(encoding="utf-8")
 
     required_controls = (
+        "push:",
+        "report_non_workflow_run:",
+        "github.event_name != 'workflow_run'",
         "workflow_run:",
         "branches: [main]",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
