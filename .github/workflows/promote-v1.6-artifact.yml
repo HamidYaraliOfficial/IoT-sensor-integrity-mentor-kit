@@ -90,8 +90,29 @@ jobs:
           set -euo pipefail
           BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"
 
+          rm -rf docs/releases/v1.6/files
+          mkdir -p docs/releases/v1.6/files
+          cp -a "$RUNNER_TEMP/v1.6-built-release/." docs/releases/v1.6/files/
+          git add docs/releases/v1.6/files
+
+          if git diff --cached --quiet; then
+            echo "The validated build is byte-for-byte identical to the files already on main."
+            echo "No promotion PR or write token is required."
+            exit 0
+          fi
+
+          while IFS= read -r changed_file; do
+            case "$changed_file" in
+              docs/releases/v1.6/files/*) ;;
+              *)
+                echo "::error::Unexpected staged path outside the v1.6 release payload: $changed_file"
+                exit 1
+                ;;
+            esac
+          done < <(git diff --cached --name-only)
+
           if [ -z "$PROMOTION_TOKEN" ]; then
-            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required to create the reviewed promotion PR."
+            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required because the validated artifact differs from main."
             exit 1
           fi
 
@@ -105,26 +126,6 @@ jobs:
             echo "Promotion PR #$existing_pr already exists for build run $SOURCE_RUN_ID."
             exit 0
           fi
-
-          rm -rf docs/releases/v1.6/files
-          mkdir -p docs/releases/v1.6/files
-          cp -a "$RUNNER_TEMP/v1.6-built-release/." docs/releases/v1.6/files/
-          git add docs/releases/v1.6/files
-
-          if git diff --cached --quiet; then
-            echo "The validated build is byte-for-byte identical to the files already on main."
-            exit 0
-          fi
-
-          while IFS= read -r changed_file; do
-            case "$changed_file" in
-              docs/releases/v1.6/files/*) ;;
-              *)
-                echo "::error::Unexpected staged path outside the v1.6 release payload: $changed_file"
-                exit 1
-                ;;
-            esac
-          done < <(git diff --cached --name-only)
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
