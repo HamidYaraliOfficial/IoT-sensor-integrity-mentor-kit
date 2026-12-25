@@ -3032,7 +3032,7 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - VEX موجود فقط مسیر اجرای فعلی `src/` و `dashboard/` را پوشش می‌دهد، وصلهٔ Pillow محسوب نمی‌شود و در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود.
 
 ### مواردی که هنوز Done نیستند
-- Branch Protection در `main` فعال است اما کامل نیست: API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. اسکریپت `scripts/configure_main_branch_protection.ps1` الگوی ۱۳ Check و enforcement مدیران را آماده دارد؛ اتصال فعلی ابزار اجازه تغییر مستقیم تنظیمات Admin را نمی‌دهد.
+- Branch Protection در `main` از نظر کنترل‌های اجباری تکمیل شد: API زنده در ۲۴ دسامبر ۲۰۲۶ `protected=true`، هر ۱۳ Required Check (شامل `windows-latest / Python 3.11`) و enforcement برابر `everyone` را گزارش می‌کند. کنترل‌های PRهای بعدی باید همین وضعیت را حفظ کنند.
 - GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
 - تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
 - داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
