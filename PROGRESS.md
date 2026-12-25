@@ -6,6 +6,7 @@
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
 > - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
 > - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
+> - قفل انتشار در PR #19 اضافه شده است: رکورد `RIGHTS_APPROVAL_FA_v1.6.json` با وضعیت `pending`، Hash دقیق بسته، هشت حوزه حقوقی و مدرک هر حوزه؛ Workflow به `confirm_release=yes`، `rights_approval=yes` و Environment `v1.6-public-release` با Required reviewer/Prevent self-review نیاز دارد. اسکریپت PowerShell قدیمی عمداً غیرفعال است.
 > - داده واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره، پذیرش Office، زیرساخت Production و آزمون سخت‌افزار/GPU به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
 
 
@@ -3045,7 +3046,7 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 
 ### مواردی که هنوز Done نیستند
 - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ Merge هر PR از جمله PR #19 به تأیید یک بازبین مستقل دارای Write نیاز دارد.
-- GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
+- GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ رکورد حقوق هنوز `pending` است. فقط Workflow `.github/workflows/publish-release-v1.6.yml` پس از تکمیل رکورد، تأیید Environment مستقل و تطبیق Hash مجاز به انتشار است؛ اسکریپت PowerShell قدیمی غیرفعال شده است.
 - تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
 - داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
 
