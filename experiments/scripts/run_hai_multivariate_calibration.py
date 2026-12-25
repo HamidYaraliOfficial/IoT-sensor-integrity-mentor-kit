@@ -248,12 +248,15 @@ def run_experiment(
                 event_frame, np.asarray(flags, dtype=np.int8),
                 tolerance_seconds=0.0, merge_gap_seconds=max_gap,
             )
-            if labels.sum() > 0:
+            if labels.sum() > 0 and np.asarray(flags, dtype=bool).any():
                 etapr_result = etapr.evaluate_w_streams(
                     labels.tolist(), np.asarray(flags, dtype=np.int8).tolist(),
                     theta_p=0.5, theta_r=0.1, delta=0.0,
                 )
                 process_etapr = float(etapr_result["f1"])
+                etapr_values.append(process_etapr)
+            elif labels.sum() > 0:
+                process_etapr = 0.0
                 etapr_values.append(process_etapr)
             else:
                 process_etapr = None
