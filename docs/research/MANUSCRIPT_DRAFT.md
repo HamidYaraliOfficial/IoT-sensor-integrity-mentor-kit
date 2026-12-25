@@ -178,27 +178,27 @@ Mahalanobis obtains the highest official BATADAL aggregate score (0.8620 at 0.25
 
 Table 2 reports all operating points and both degenerate controls. Thresholds are calibrated using only the final 20% of the normal-only source series. “False-positive observations / 1,000 normal hours” counts incorrectly flagged hourly observations, not distinct alert episodes.
 
-| Method | Source calibration | Precision | Recall | Point F1 | Target FPR | Event F1 | eTaPR F1 | Official S | FP observations / 1,000 normal hours | False-alarm episodes |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Always normal | N/A | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.250 | 0.0 | 0 |
-| Always attack | N/A | 0.1948 | 1.0000 | 0.3261 | 1.0000 | 0.2500 | 0.0000 | **0.750** | **1000.0** | 0 |
-| Isolation Forest | 0.25% | 0.5000 | 0.0123 | 0.0240 | 0.0030 | 0.2500 | 0.1319 | 0.361 | 2.97 | 7 |
-| Isolation Forest | 0.5% | 0.4286 | 0.0147 | 0.0285 | 0.0048 | 0.3000 | 0.1225 | 0.412 | 4.76 | 10 |
-| Isolation Forest | 1% | 0.3429 | 0.0295 | 0.0543 | 0.0137 | 0.2703 | 0.0918 | 0.506 | 13.67 | 25 |
-| Isolation Forest | 2% | 0.3115 | 0.0467 | 0.0812 | 0.0250 | 0.2456 | 0.0761 | 0.517 | 24.97 | 43 |
-| Isolation Forest | 5% | 0.3276 | 0.0934 | 0.1453 | 0.0464 | 0.1505 | 0.2072 | 0.646 | 46.37 | 79 |
-| Mahalanobis | 0.25% | 0.3847 | 0.7666 | 0.5123 | 0.2967 | 0.0737 | 0.3881 | 0.862 | 296.67 | 176 |
-| Mahalanobis | 0.5% | 0.3122 | 0.8231 | 0.4527 | 0.4388 | 0.0795 | 0.3451 | 0.842 | 438.76 | 162 |
-| Mahalanobis | 1% | 0.2870 | 0.8624 | 0.4307 | 0.5184 | 0.0927 | 0.3339 | 0.834 | 518.43 | 137 |
-| Mahalanobis | 2% | 0.2654 | 0.8771 | 0.4075 | 0.5874 | 0.1102 | 0.3292 | 0.820 | 587.40 | 113 |
-| Mahalanobis | 5% | 0.2514 | 0.9140 | 0.3943 | 0.6587 | 0.1197 | 0.3094 | 0.812 | 658.74 | 103 |
-| PCA reconstruction | 0.25% | **0.8676** | 0.2899 | 0.4346 | **0.0107** | **0.3182** | 0.6547 | 0.777 | 10.70 | 30 |
-| PCA reconstruction | 0.5% | 0.8148 | 0.3243 | 0.4640 | 0.0178 | 0.2295 | **0.7133** | 0.806 | 17.84 | 47 |
-| PCA reconstruction | 1% | 0.7273 | 0.3538 | 0.4760 | 0.0321 | 0.1750 | 0.6699 | 0.809 | 32.10 | 66 |
-| PCA reconstruction | 2% | 0.6844 | 0.4103 | 0.5131 | 0.0458 | 0.1400 | 0.6617 | 0.820 | 45.78 | 86 |
-| PCA reconstruction | 5% | 0.5783 | 0.4988 | **0.5356** | 0.0880 | 0.1148 | 0.6074 | 0.836 | 87.99 | 108 |
+| Method | Source calibration | Precision | Recall | Point F1 | Target FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | FP observations / 1,000 normal hours | False-alarm episodes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always normal | N/A | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.250 | 0.0 | 0 |
+| Always attack | N/A | 0.1948 | 1.0000 | 0.3261 | 1.0000 | 1.0000 | 0.1429 | 0.2500 | 0.0000 | **0.750** | **1000.0** | 0 |
+| Isolation Forest | 0.25% | 0.5000 | 0.0123 | 0.0240 | 0.0030 | 0.2222 | 0.2857 | 0.2500 | 0.1319 | 0.361 | 2.97 | 7 |
+| Isolation Forest | 0.5% | 0.4286 | 0.0147 | 0.0285 | 0.0048 | 0.2308 | 0.4286 | 0.3000 | 0.1225 | 0.412 | 4.76 | 10 |
+| Isolation Forest | 1% | 0.3429 | 0.0295 | 0.0543 | 0.0137 | 0.1667 | 0.7143 | 0.2703 | 0.0918 | 0.506 | 13.67 | 25 |
+| Isolation Forest | 2% | 0.3115 | 0.0467 | 0.0812 | 0.0250 | 0.1395 | 1.0000 | 0.2456 | 0.0761 | 0.517 | 24.97 | 43 |
+| Isolation Forest | 5% | 0.3276 | 0.0934 | 0.1453 | 0.0464 | 0.0810 | 1.0000 | 0.1505 | 0.2072 | 0.646 | 46.37 | 79 |
+| Mahalanobis | 0.25% | 0.3847 | 0.7666 | 0.5123 | 0.2967 | 0.0382 | 1.0000 | 0.0736 | 0.3881 | 0.862 | 296.67 | 176 |
+| Mahalanobis | 0.5% | 0.3122 | 0.8231 | 0.4527 | 0.4388 | 0.0411 | 1.0000 | 0.0790 | 0.3451 | 0.842 | 438.76 | 162 |
+| Mahalanobis | 1% | 0.2870 | 0.8624 | 0.4307 | 0.5184 | 0.0490 | 1.0000 | 0.0934 | 0.3339 | 0.834 | 518.43 | 137 |
+| Mahalanobis | 2% | 0.2654 | 0.8771 | 0.4075 | 0.5874 | 0.0575 | 1.0000 | 0.1087 | 0.3292 | 0.820 | 587.40 | 113 |
+| Mahalanobis | 5% | 0.2514 | 0.9140 | 0.3943 | 0.6587 | 0.0638 | 1.0000 | 0.1199 | 0.3094 | 0.812 | 658.74 | 103 |
+| PCA reconstruction | 0.25% | **0.8676** | 0.2899 | 0.4346 | **0.0107** | **0.1892** | 1.0000 | **0.3182** | 0.6547 | 0.777 | 10.70 | 30 |
+| PCA reconstruction | 0.5% | 0.8148 | 0.3243 | 0.4640 | 0.0178 | 0.1296 | 1.0000 | 0.2295 | **0.7133** | 0.806 | 17.84 | 47 |
+| PCA reconstruction | 1% | 0.7273 | 0.3538 | 0.4760 | 0.0321 | 0.0962 | 1.0000 | 0.1750 | 0.6699 | 0.809 | 32.10 | 66 |
+| PCA reconstruction | 2% | 0.6844 | 0.4103 | 0.5131 | 0.0458 | 0.0753 | 1.0000 | 0.1400 | 0.6617 | 0.820 | 45.78 | 86 |
+| PCA reconstruction | 5% | 0.5783 | 0.4988 | **0.5356** | 0.0880 | 0.0611 | 1.0000 | 0.1148 | 0.6074 | 0.836 | 87.99 | 108 |
 
-The official BATADAL rules explicitly document the naive always-alarm control: it receives (S_{TTD}=1), (S_{CM}=0.5), and therefore (S=0.75), even though its specificity is zero. In our 2,089-hour test sequence, the always-attack control has precision 0.1948, recall 1.0, point F1 0.3261, FPR 1.0, event F1 0.25 and eTaPR F1 0.0. It produces 1,682 false-positive hourly observations, or 1,000 per 1,000 normal hours. Because it creates one uninterrupted predicted alert interval that overlaps one ground-truth event, the one-to-one event matcher counts one matched event (event recall 1/7, event F1 0.25) and zero false-alarm episodes. This is precisely why event-episode counts must be accompanied by false-positive-hour burden and eTaPR; neither the official aggregate score nor event precision alone is sufficient.
+The official BATADAL rules explicitly document the naive always-alarm edge case: it receives \(S_{TTD}=1\), \(S_{CM}=0.5\), and therefore \(S=0.75\), even though specificity is zero. In our 2,089-hour test sequence, the always-attack control has precision 0.1948, recall 1.0, point F1 0.3261, FPR 1.0, event F1 0.25 and eTaPR F1 0.0. It produces 1,682 false-positive hourly observations, or 1,000 per 1,000 normal hours. Because it creates one uninterrupted predicted alert interval that overlaps one ground-truth event, the one-to-one event matcher counts one matched event (event recall 1/7, event F1 0.25) and zero false-alarm episodes. This is precisely why event-episode counts must be accompanied by false-positive-hour burden and eTaPR; neither the official aggregate score nor event precision alone is sufficient.
 
 The target-to-source FPR ratio is model dependent: 0.93–1.37 for Isolation Forest, 1.76–4.28 for PCA and 13.17–118.67 for Mahalanobis. Thus, a nominal source-normal FPR budget is not a guarantee of target alarm rate. The effect depends on model score geometry and dataset shift. The main interpretation remains a trade-off: PCA at 0.25% offers the strongest event-F1/precision balance in this suite; PCA at 0.5% gives the largest eTaPR; Mahalanobis has the largest official S but an unacceptable false-positive burden.
 
