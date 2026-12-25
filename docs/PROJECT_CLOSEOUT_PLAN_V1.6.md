@@ -42,6 +42,7 @@
 - اسکریپت PowerShell قدیمی انتشار عمداً غیرفعال شده تا مسیر جایگزین از Environment عبور نکند.
 - Workflowهای ساخت v1.3 تا v1.6 و Workflow آزمایش طبقه‌بندی حمله اکنون فقط Artifact تولید می‌کنند؛ هیچ‌کدام به `main` Push نمی‌کنند. از میان ۱۷ Workflow، فقط `publish-release-v1.6.yml` مجوز `contents: write` دارد. تست‌های `tests/test_workflow_safety.py` این سیاست را برای `git push`، نوشتن مستقیم Ref/Contents و مجوز Write بررسی می‌کنند.
 - **انتقال خروجی Build به شاخهٔ اصلی:** Artifact ساخت v1.6 به مدت ۱۴ روز در Actions می‌ماند و خودکار وارد `main` نمی‌شود؛ Workflow انتشار نیز Artifact را مصرف نمی‌کند و فایل‌های Commit‌شدهٔ `docs/releases/v1.6/files/` در `main` را می‌خواند. اگر Artifact با نسخهٔ موجود متفاوت است، انتقال فقط با Branch و PR بازبینی‌شده انجام شود؛ پس از Merge، صاحب حق باید Hash نسخهٔ نهایی را دوباره بررسی کند.
+- Artifact با نام `v1.6-visual-qa` که از Workflow اعتبارسنجی Pull Request می‌آید فقط پیش‌نمایش/QA منتخب با Retention هفت‌روزه است؛ بستهٔ کامل سه ZIP فقط از Workflow سازندهٔ `build-release-v1-6.yml` روی `main` با Artifact `v1.6-built-release-<commit-sha>` و Retention چهارده‌روزه تولید می‌شود.
 - برای مجوز Third-party، ۷۲ مؤلفه SBOM فهرست شده و pydeck 0.9.4 با منبع PyPI به‌صورت Override دقیق Apache-2.0 ثبت شده؛ نبود Provenance برای Wheel و هشدار امنیتی Pillow همچنان بازند.
 
 ## قواعد وضعیت
