@@ -10,14 +10,15 @@ ONLY_WRITE_WORKFLOW = ".github/workflows/publish-release-v1.6.yml"
 
 
 def _workflow_files() -> list[Path]:
-    return sorted(WORKFLOW_DIR.glob("*.yml"))
+    """Include both workflow extensions accepted by GitHub Actions."""
+    return sorted({*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")})
 
 
 def test_workflows_do_not_push_directly_to_protected_branches() -> None:
     offenders: list[str] = []
     for path in _workflow_files():
         content = path.read_text(encoding="utf-8")
-        if re.search(r"(?im)^\s*git\s+push\b", content):
+        if re.search(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b", content):
             offenders.append(str(path.relative_to(ROOT)))
     assert not offenders, (
         "GitHub Actions workflows must not push commits directly; use pull requests "
@@ -27,13 +28,34 @@ def test_workflows_do_not_push_directly_to_protected_branches() -> None:
 
 def test_only_official_release_workflow_has_repository_write_permission() -> None:
     offenders: list[str] = []
+    release_workflow = ROOT / ONLY_WRITE_WORKFLOW
+
     for path in _workflow_files():
         content = path.read_text(encoding="utf-8")
-        if re.search(r"(?m)^\s{2}contents:\s*write\s*$", content):
-            relative = str(path.relative_to(ROOT))
-            if relative != ONLY_WRITE_WORKFLOW:
-                offenders.append(relative)
+        relative = str(path.relative_to(ROOT))
+        has_write_all = re.search(
+            r"(?im)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$",
+            content,
+        )
+        has_contents_write = re.search(
+            r"(?im)^\s*contents\s*:\s*write\s*(?:#.*)?$",
+            content,
+        )
+
+        if has_write_all or (has_contents_write and relative != ONLY_WRITE_WORKFLOW):
+            offenders.append(relative)
+
     assert not offenders, (
-        "Only the rights-gated official v1.6 release workflow may have "
-        f"contents: write permission. Offenders: {offenders}"
+        "Only the rights-gated official v1.6 release workflow may have narrowly "
+        f"scoped contents: write permission. Offenders: {offenders}"
     )
+
+    assert release_workflow.is_file(), "The official release workflow must exist."
+    release_content = release_workflow.read_text(encoding="utf-8")
+    assert re.search(r"(?im)^\s*contents\s*:\s*write\s*(?:#.*)?$", release_content), (
+        "The official release workflow needs contents: write to create its tag and release."
+    )
+    assert not re.search(
+        r"(?im)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$",
+        release_content,
+    ), "The official release workflow must not request write-all permissions."
