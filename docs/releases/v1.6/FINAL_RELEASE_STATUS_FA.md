@@ -42,6 +42,7 @@ Workflow انتشار قبل از Push نهایی موارد زیر را کنت�
 ## حقوق و انتساب دارایی‌ها
 
 - ثبت اولیه منابع و مجوزهای شناسایی‌شده در [ASSET_RIGHTS_REGISTER_FA.md](ASSET_RIGHTS_REGISTER_FA.md) قرار دارد.
+- فهرست مجوز ۷۲ مؤلفه SBOM ثبت شده است. `pydeck 0.9.4` در CycloneDX بدون License field بود؛ PyPI رسمی Apache-2.0 را برای همان نسخه اعلام می‌کند و Override دقیق آن در `docs/security/sbom_license_overrides.json` ثبت و با تست واحد اعتبارسنجی می‌شود. Provenance فایل Wheel موجود نیست.
 - ۱۳ خانواده نمودار/تصویر از کد ترسیمی داخلی مخزن تولید شده‌اند؛ Noto Sans Arabic (OFL 1.1) و DejaVu Sans (Bitstream Vera-based) به‌عنوان فونت‌های ساخت شناسایی شده‌اند.
 - این بررسی اولیه، حق بازنشر کامل متن‌ها، بارم‌بندی رسمی، داده‌ها، علائم تجاری یا محتوای اقتباسی را تأیید نمی‌کند. تأیید صاحب حق و کنترل Font embedding قبل از انتشار عمومی لازم است.
 - تا ثبت این تأییدها، GitHub Release رسمی نباید ایجاد شود.
