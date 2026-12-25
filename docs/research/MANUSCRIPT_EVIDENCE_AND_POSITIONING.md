@@ -21,7 +21,7 @@ The manuscript should not claim methodological novelty for Isolation Forest, Mah
 |---|---|---|---|---|
 | HAI 21.03 five-capture baseline | Normal-only calibration | ICS testbed; five labelled captures | Baseline comparison of point and event metrics under frozen normal reference | Fully chronological forward validation across all targets; independent-plant validation |
 | HAI feature-dimension ablation | Normal-only novelty detection | Same HAI source and five target captures; K=2,4,8 | Feature-budget/model sensitivity and calibration trade-offs | Generalization to another plant or high-performing detection |
-| HAI supervised leave-one-capture-out | Supervised; 5-fold run passed, metadata-corrected rerun pending | Five outer folds; four labelled captures train, one capture held out | Within-testbed capture transfer and label-availability trade-off | Normal-only learning; cross-plant generalization |
+| HAI supervised leave-one-capture-out | Supervised; corrected 5-fold run passed and manifest verified | Five outer folds; four labelled captures train, one capture held out | Within-testbed capture transfer and label-availability trade-off | Normal-only learning; cross-plant generalization |
 | BATADAL normal-only benchmark | Normal-only calibration | Simulated C-Town water SCADA; separate domain | Replication of calibration/point/event trade-offs on a second dataset | Physical field-site validation or transfer of HAI-fitted weights |
 | PIADE operational-impairment benchmark | Cross-device operational anomaly detection | Five industrial machines; downtime/performance-loss labels | Evidence about operational impairment detection and cross-device alarm burden | Cyberattack detection; PIADE labels are not attack labels |
 
@@ -37,56 +37,48 @@ The original five HAI target captures come from one HIL-based testbed. Moreover,
 
 A strict forward-time sensitivity analysis was computed by filtering the frozen multivariate-ablation outputs to test4 and test5 only, the only target files after train1. Across those two captures, Ledoit–Wolf Mahalanobis at K=4 and nominal source FPR 0.5% gives the largest point F1 among the 18 learned configurations (precision 0.215, recall 0.137, F1 0.167, target FPR 0.0077, event F1 0.0305, eTaPR 0.085 and 17.59 false alarms/process-hour). PCA reconstruction at K=4 and nominal source FPR 0.5% gives the largest event F1 in this subset (point F1 0.070, FPR 0.0053, event F1 0.047, eTaPR 0.067 and 10.09 false alarms/process-hour). Restricting the experiment to chronologically future captures does not change the main conclusion: event-level detection remains weak. These are descriptive means over only two captures from the same testbed, not independent-site evidence.
 
-The supervised HAI leave-one-capture-out runner is a separate protocol: for each fold, four labelled target captures train the models and the remaining complete capture is held out. The held-out labels are accessed only after predictions are frozen. In the first complete run, Random Forest at fixed threshold 0.75 obtained descriptive mean point precision 0.716, recall 0.080, F1 0.143 (sample SD 0.043), FPR 0.0003, event precision 0.223, event recall 0.314, event F1 0.256 and eTaPR F1 0.273. This setting detects only about 31% of attack events. An audit identified only a process-feature-dimension metadata mismatch for P3 (seven selected tags, field reported eight); predictions and metrics are unchanged. The runner and regression test are corrected, and a final manifest-corrected rerun is in progress. Keep this table distinct from normal-only HAI results.
+The supervised HAI leave-one-capture-out runner is a separate protocol: for each fold, four labelled target captures train the models and the remaining complete capture is held out. The held-out labels are accessed only after predictions are frozen. The corrected final run succeeded in [Actions run #51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495), with final [artifact 17873060660](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495/artifacts/17873060660); all five folds, 50 capture/method rows, 200 process rows, held-out-label checks and all seven SHA-256 manifest checks passed. Actual feature dimensions were independently confirmed as P1=8, P2=8, P3=7 and P4=8. Random Forest at fixed threshold 0.75 obtained descriptive mean point precision 0.716, recall 0.080, F1 0.143 (sample SD 0.043), FPR 0.00035, event precision 0.223, event recall 0.314, event F1 0.256 and eTaPR F1 0.273. This setting detects only about 31% of attack events. Keep this table distinct from normal-only HAI results.
 
 ## BATADAL measured evidence
 
-The official challenge describes the first dataset as a one-year normal-only C-Town simulation and the original competition test set as unlabeled when distributed; labels were released later. The official challenge defines an aggregate score from detection delay and confusion-matrix quality with equal weighting (gamma = 0.5). https://www.batadal.net/images/rules.pdf
+The official challenge describes the first dataset as a one-year normal-only C-Town simulation and the original competition test set as unlabeled when distributed; labels were released later. The official aggregate score is \(S=0.5S_{TTD}+0.5S_{CM}\). Crucially, the official rules also describe the naive always-alarm edge case: always detecting attacks receives \(S=0.75\), whereas an always-normal detector receives \(S=0.25\). This makes a positive-control audit necessary when interpreting the score. https://www.batadal.net/images/rules.pdf
 
 The pinned public mirror contains 8,761 hourly source rows and 2,089 hourly test rows with 43 numerical telemetry channels. The published test attack schedule reconstructs 407 positive hourly observations across seven non-overlapping events. The reconstructed row labels were compared against the mirror's ATT_FLAG after all predictions had been frozen; the workflow fails if any row differs.
 
-| Method | Calibration target | Precision | Recall | Point F1 | Target FPR | Event F1 | eTaPR F1 | Official S | False-alarm events |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.250 | 0.132 | 0.361 | 7 |
-| Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.300 | 0.122 | 0.412 | 10 |
-| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.270 | 0.092 | 0.506 | 25 |
-| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.246 | 0.076 | 0.517 | 43 |
-| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.151 | 0.207 | 0.646 | 79 |
-| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.074 | 0.388 | 0.862 | 176 |
-| Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.080 | 0.345 | 0.842 | 162 |
-| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.093 | 0.334 | 0.834 | 137 |
-| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.110 | 0.329 | 0.820 | 113 |
-| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.120 | 0.309 | 0.812 | 103 |
-| PCA reconstruction | 0.25% | **0.868** | 0.290 | 0.435 | **0.0107** | **0.318** | 0.655 | 0.777 | **30** |
-| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.230 | **0.713** | 0.806 | 47 |
-| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.175 | 0.670 | 0.809 | 66 |
-| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.140 | 0.662 | 0.820 | 86 |
-| PCA reconstruction | 5% | 0.578 | 0.499 | **0.536** | 0.0880 | 0.115 | 0.607 | 0.836 | 108 |
+| Method | Calibration target | Precision | Recall | Point F1 | Target FPR | Event F1 | eTaPR F1 | Official S | FP observations / 1,000 normal hours | False-alarm episodes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always normal | N/A | 0.000 | 0.000 | 0.000 | 0.0000 | 0.000 | 0.000 | 0.250 | 0.0 | 0 |
+| Always attack | N/A | 0.195 | 1.000 | 0.326 | 1.0000 | 0.250 | 0.000 | **0.750** | **1000.0** | 0 |
+| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.250 | 0.132 | 0.361 | 2.97 | 7 |
+| Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.300 | 0.122 | 0.412 | 4.76 | 10 |
+| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.270 | 0.092 | 0.506 | 13.67 | 25 |
+| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.246 | 0.076 | 0.517 | 24.97 | 43 |
+| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.151 | 0.207 | 0.646 | 46.37 | 79 |
+| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.074 | 0.388 | 0.862 | 296.67 | 176 |
+| Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.080 | 0.345 | 0.842 | 438.76 | 162 |
+| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.093 | 0.334 | 0.834 | 518.43 | 137 |
+| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.110 | 0.329 | 0.820 | 587.40 | 113 |
+| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.120 | 0.309 | 0.812 | 658.74 | 103 |
+| PCA reconstruction | 0.25% | **0.868** | 0.290 | 0.435 | **0.0107** | **0.318** | 0.655 | 0.777 | 10.70 | 30 |
+| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.230 | **0.713** | 0.806 | 17.84 | 47 |
+| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.175 | 0.670 | 0.809 | 32.10 | 66 |
+| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.140 | 0.662 | 0.820 | 45.78 | 86 |
+| PCA reconstruction | 5% | 0.578 | 0.499 | **0.536** | 0.0880 | 0.115 | 0.607 | 0.836 | 87.99 | 108 |
 
+The five-budget normal-only experiment is defined by source-only fit and calibration: the first 80% of the source series trains the models and the final 20% estimates thresholds. Target labels are read only after predictions are frozen. Empirical source-calibration exceedance rates are 0.228%, 0.456%, 0.970%, 1.997% and 4.963% for the requested 0.25%, 0.5%, 1%, 2% and 5% budgets.
 
-The nominal 0.5% and 1% operating points are calibrated only from the final 20% of the normal-only source series. Empirical calibration exceedance rates are 0.456% and 0.970%, respectively. They are not fitted to the test set.
+### Positive-control interpretation and event-metric caveat
 
-### Attack-wise detection delay
+The always-attack control predicts all 2,089 test hours as anomalous. It has point precision 0.1948, recall 1.0, point F1 0.3261, FPR 1.0, event F1 0.25, eTaPR F1 0.0, 1,000 false-positive hourly observations per 1,000 normal hours and official \(S=0.75\). It creates one uninterrupted predicted interval. The one-to-one event matcher associates that single interval with one true attack window (event recall 1/7, event F1 0.25) and records zero separate false-alarm episodes, despite 1,682 normal hours being flagged. This is a concrete example of why episode counts alone are insufficient; hourly false-positive burden and eTaPR are required alongside event matching and official S.
 
-| Method | Attack 8 | 9 | 10 | 11 | 12 | 13 | 14 | Detected |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Isolation Forest, 0.5% | 20h | 23h | missed | 4h | missed | missed | missed | 3/7 |
-| Isolation Forest, 1% | 19h | 23h | 10h | 4h | missed | missed | 12h | 5/7 |
-| Mahalanobis, 0.5% | 2h | 0h | 0h | 0h | 0h | 0h | 1h | 7/7 |
-| Mahalanobis, 1% | 2h | 0h | 0h | 0h | 0h | 0h | 0h | 7/7 |
-| PCA reconstruction, both thresholds | 2h | 1h | 0h | 0h | 5h | 0h | 6h | 7/7 |
+PCA reconstruction at a 0.25% normal-calibration budget gives the strongest event-F1/precision balance among the tested learned baselines: all seven attack windows are detected, precision is 0.868, point F1 is 0.435, event F1 is 0.318 and target FPR is 1.07%, with 30 false-alarm episodes. PCA at 0.5% gives the largest eTaPR (0.713), while at 5% it gives the largest point F1 (0.536) but target FPR rises to 8.80%, event F1 falls to 0.115 and false alarms rise to 108.
 
-### Interpretation
+Mahalanobis obtains the largest official S (0.862 at 0.25%) and detects all seven attack windows, but target FPR is 29.7%, event precision is 0.038 and it produces 176 false-alarm episodes. The official S value is only 0.112 above the always-attack control (0.75), despite the large operational burden. Thus, the official score by itself is not a suitable detector-selection rule. Isolation Forest stays closer to nominal source-calibration FPR (target/nominal ratio 0.93–1.37), but point recall remains at or below 0.093 and multiple events are missed at stricter calibration budgets.
 
-PCA reconstruction at the 0.5% normal-calibration operating point is the most balanced of the tested methods: it detects all seven attack intervals, reaches point precision 0.815, point F1 0.464, event F1 0.230 and eTaPR F1 0.713, with target FPR 1.78%. It emits 47 false-alarm events, so the operational burden is still material and should not be hidden. The 1% PCA point increases point recall slightly and raises point F1 to 0.476, but FPR rises to 3.21%, event F1 falls to 0.175 and false-alarm events increase to 66. The 0.5% operating point is therefore the more conservative event-level choice, not a post-hoc maximum-F1 selection.
-
-A calibration-transfer diagnostic is the target FPR divided by the nominal source calibration budget. Across the five budgets, this ratio is 0.93–1.37 for Isolation Forest, 1.76–4.28 for PCA reconstruction and 13.17–118.67 for Mahalanobis. For Mahalanobis at the strictest budget, target FPR is nearly 119 times the nominal calibration budget. This is a descriptive target-shift indicator, not a confidence interval. In the HAI K=4 ablation at nominal 0.5%, target FPR is approximately 1.18 times the budget for Mahalanobis and 0.86 times for PCA; calibration transfer is therefore both model- and dataset-dependent.
-
-Mahalanobis obtains the largest official BATADAL aggregate score (0.842 at 0.5%) and detects all events almost immediately. However, it flags 43.9% of normal hours, produces 162 false-alarm events and has event precision 0.041. Its high official score does not make it the operationally preferred method. The official score weights time-to-detection and the balanced confusion-matrix score equally; pointwise false-alarm burden and event fragmentation remain important supplementary measurements.
-
-Isolation Forest is conservative, but misses two to four of the seven attacks and has very low point recall. The main empirical finding is therefore a trade-off, not a uniformly superior detector: PCA gives the strongest balance in this baseline suite, Mahalanobis favors rapid detection at an unacceptable alarm rate, and Isolation Forest suppresses alarms at the cost of missed attacks. These results are useful as a reproducible comparative baseline; they do not prove production readiness.
+A calibration-transfer diagnostic is target FPR divided by nominal source calibration FPR. Across budgets, this ratio is 0.93–1.37 for Isolation Forest, 1.76–4.28 for PCA and 13.17–118.67 for Mahalanobis. For Mahalanobis at the strictest budget, target FPR is nearly 119 times the nominal calibration budget. The ratio is descriptive, not a confidence interval. In the HAI K=4 ablation at nominal 0.5%, target FPR is approximately 1.18 times the budget for Mahalanobis and 0.86 times for PCA; calibration transfer is model- and dataset-dependent.
 
 The original official test data were not row-labelled at release. The manuscript must state that point labels are reconstructed from the later-published attack intervals and checked against a pinned public mirror; do not describe the original distributed test file as having native pointwise ground truth. The official attack schedule's time zone is unspecified. Report timestamps in native dataset time and do not attach UTC without independent evidence.
+
 
 ## PIADE evidence and boundary
 
