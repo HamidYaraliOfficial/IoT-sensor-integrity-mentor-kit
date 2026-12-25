@@ -77,6 +77,9 @@ def test_ablation_runs_three_feature_dimensions_without_target_label_fit(tmp_pat
     pytest.importorskip("eTaPR_pkg")
     pytest.importorskip("sklearn")
     train, test = _small_hai_captures()
+    # P3's eighth tag is incomplete in the target; the runner must keep P3
+    # and report an actual K=7 for the requested K=8 feature budget.
+    test.loc[0, "P3_TAG08"] = np.nan
     train_path = tmp_path / "train1.csv.gz"
     test_path = tmp_path / "test1.csv.gz"
     train.to_csv(train_path, index=False, compression="gzip")
@@ -107,11 +110,16 @@ def test_ablation_runs_three_feature_dimensions_without_target_label_fit(tmp_pat
 
     control = next(row for row in result["results"] if row["method"] == "always_normal")
     assert control["predicted_positive_rows"] == 0
-    for process in ("P1", "P2", "P3", "P4"):
-        assert len(result["selected_features"][process]) == 8
+    assert len(result["selected_features"]["P1"]) == 8
+    assert len(result["selected_features"]["P2"]) == 8
+    assert len(result["selected_features"]["P3"]) == 7
+    assert len(result["selected_features"]["P4"]) == 8
 
     dimensions = {row["feature_dimension"] for row in result["calibration"]}
     assert dimensions == {2, 4, 8}
+    assert all(2 <= row["actual_feature_dimension"] <= row["feature_dimension"] for row in result["calibration"])
+    p3_k8 = [row for row in result["calibration"] if row["process"] == "P3" and row["feature_dimension"] == 8]
+    assert p3_k8 and all(row["actual_feature_dimension"] == 7 for row in p3_k8)
     assert all(0.0 <= row["empirical_calibration_fpr"] <= 1.0 for row in result["calibration"])
     for row in result["results"]:
         if row["method"] == "always_normal":
