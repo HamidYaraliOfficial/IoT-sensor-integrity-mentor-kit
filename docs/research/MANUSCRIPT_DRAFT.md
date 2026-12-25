@@ -135,6 +135,8 @@ The classifiers are class-weighted Logistic Regression, Random Forest and Histog
 
 For each frozen binary prediction sequence, we report point-level precision, recall, F1 and FPR. Accuracy is secondary because the target labels are highly imbalanced. Event-level matching is one-to-one, with the capture's estimated sampling gap used as the event merge interval for HAI and one hour for BATADAL. We report event precision, event recall, event F1, missed/detected event counts and mean detection delay. Upstream eTaPR is computed with fixed parameters theta_p=0.5, theta_r=0.1, and delta=0.0. Operational alarm burden is measured as false-alarm events per process-hour for HAI and false-alarm events per 1,000 normal hours for BATADAL.
 
+For the supervised HAI LOCO experiment, average precision and ROC-AUC are computed on the concatenated process observations within each held-out capture and then averaged equally over the five captures. These are capture-level pooled-process summaries, not process-macro averages.
+
 For normal-only calibration transfer, we additionally examine the ratio:
 
 R_FPR = target FPR / nominal source calibration FPR.
