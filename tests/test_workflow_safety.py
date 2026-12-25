@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+
+import yaml
 from pathlib import Path
 
 
@@ -191,3 +193,21 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     )
 
     assert "gh pr merge" not in content, "The promotion workflow must never merge automatically."
+def test_all_github_action_workflows_are_valid_yaml() -> None:
+    for path in _workflow_files():
+        parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
+        relative = str(path.relative_to(ROOT))
+        assert isinstance(parsed, dict), f"Workflow root must be a mapping: {relative}"
+        assert isinstance(parsed.get("jobs"), dict), f"Workflow jobs must be a mapping: {relative}"
+
+        if relative == PROMOTION_WORKFLOW:
+            # PyYAML follows YAML 1.1 and interprets the unquoted key "on" as True.
+            triggers = parsed.get("on", parsed.get(True))
+            assert isinstance(triggers, dict), "Promotion workflow triggers must be a mapping."
+            assert "workflow_run" in triggers, (
+                "Artifact promotion must only react to the completed main build workflow."
+            )
+            assert "push" not in triggers, (
+                "Artifact promotion must not be push-triggered."
+            )
+
