@@ -15,6 +15,8 @@ $RequiredChecks = @(
   "windows-latest / Python 3.11",
   "windows-latest / Python 3.12",
   "Scan complete Git history for secrets",
+  "Generate CycloneDX SBOM and audit third-party runtime dependencies",
+  "10 seeds × 3 levels × 6 detectors plus robustness scenarios",
   "dependency-review"
 )
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "GitHub CLI (gh) is required." }
