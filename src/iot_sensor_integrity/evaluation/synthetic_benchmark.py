@@ -1165,7 +1165,7 @@ def run_synthetic_benchmark(
         ),
         "protocol": "leave_one_synthetic_sensor_type_out",
         "held_out_unit": "synthetic sensor stream/type (not a physical device or plant)",
-        "source_sensor_count": 4,
+        "source_sensor_count": max(0, int(metadata["sensor_count"]) - 1),
         "held_out_sensor_count_per_seed": int(metadata["sensor_count"]),
         "score_normalization": "source-sensor empirical CDF fitted without labels",
         "calibration": (
