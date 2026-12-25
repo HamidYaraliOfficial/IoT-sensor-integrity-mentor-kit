@@ -123,7 +123,6 @@ def prepare_piade_cross_device_frames(
 
     target_is_impaired = target_rows["state_normalized"].isin(impaired).to_numpy(dtype=bool)
     target_states = target_rows["state_normalized"].to_numpy(dtype=str)
-    target_alarms = target_rows["alarm"].fillna("").astype(str).str.strip().to_numpy()
     event_ids: list[str | None] = []
     event_number = 0
     active_event: str | None = None
@@ -134,10 +133,9 @@ def prepare_piade_cross_device_frames(
     target_starts = target_rows["start"].tolist()
     target_ends = target_rows["end"].tolist()
 
-    for is_positive, state, alarm, interval_start, interval_end in zip(
+    for is_positive, state, interval_start, interval_end in zip(
         target_is_impaired,
         target_states,
-        target_alarms,
         target_starts,
         target_ends,
         strict=True,
