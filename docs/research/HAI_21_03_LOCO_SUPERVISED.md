@@ -1,6 +1,28 @@
 # HAI 21.03 — Supervised Leave-One-Capture-Out Evaluation
 
-**Status:** protocol, runner, regression tests and a checksum-pinned Actions workflow are committed. Empirical results are not considered validated until the workflow completes its final coverage and SHA-256 checks and uploads its result artifact.
+**Status:** the five-fold experiment completed successfully in Actions run [#51844702151](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51844702151), with all five folds, 50 capture/method rows, 200 process rows, held-out-label flags and artifact SHA-256 checks validated. A subsequent audit found that the P3 process-row feature-dimension metadata was reporting the final process's eight-feature count instead of P3's actual seven selected tags. Model predictions and reported metrics are unaffected; the runner and a regression test have been corrected, and a final artifact rerun is in progress. Use the corrected rerun's artifact as the manuscript supplement.
+
+## Measured cross-capture results (initial successful run; numerical metrics unchanged by the metadata correction)
+
+All values below are unweighted descriptive means across five held-out captures; ± values are sample standard deviations, **not confidence intervals**.
+
+| Method / fixed threshold | Precision | Recall | Point F1 | FPR | Event precision | Event recall | Event F1 | eTaPR F1 | False alarms / process-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Logistic Regression 0.25 | 0.0158 | 0.9846 | 0.0310 ± 0.0112 | 0.7362 | 0.0467 | 0.2983 | 0.0776 | 0.0559 | 3.78 |
+| Logistic Regression 0.50 | 0.0236 | 0.6138 | 0.0454 ± 0.0116 | 0.2988 | 0.0037 | 0.6881 | 0.0073 | 0.1375 | 87.66 |
+| Logistic Regression 0.75 | 0.1871 | 0.1023 | 0.1263 ± 0.0479 | 0.0057 | 0.0786 | 0.1268 | 0.0861 | 0.1947 | 1.41 |
+| Random Forest 0.25 | 0.0300 | 0.4642 | 0.0560 ± 0.0140 | 0.1770 | 0.0040 | 0.6670 | 0.0079 | 0.1629 | 75.55 |
+| Random Forest 0.50 | 0.0899 | 0.1479 | 0.1108 ± 0.0255 | 0.0174 | 0.0090 | 0.5192 | 0.0177 | 0.2559 | 21.23 |
+| Random Forest 0.75 | **0.7160** | 0.0796 | **0.1426 ± 0.0428** | **0.0003** | **0.2232** | 0.3138 | **0.2562** | **0.2728** | **0.39** |
+| HistGradientBoosting 0.25 | 0.0236 | 0.6520 | 0.0452 ± 0.0146 | 0.3295 | 0.0032 | 0.6813 | 0.0063 | 0.1605 | 92.03 |
+| HistGradientBoosting 0.50 | 0.0339 | 0.3952 | 0.0621 ± 0.0121 | 0.1356 | 0.0033 | 0.6362 | 0.0065 | 0.1780 | 76.87 |
+| HistGradientBoosting 0.75 | 0.2084 | 0.1185 | 0.1378 ± 0.0245 | 0.0082 | 0.0274 | 0.3741 | 0.0496 | 0.2229 | 10.65 |
+
+The best current point/event trade-off is Random Forest at the predeclared 0.75 probability threshold: point precision 0.716, point F1 0.143, FPR 0.0003, event precision 0.223, event recall 0.314, event F1 0.256 and 0.39 false-alarm events per process-hour. The low false-alarm burden comes at the cost of very low point recall (0.080) and detection of only about 31% of attack events. This is not a high-recall detector.
+
+At lower thresholds the classifiers move toward high point recall but very high false-positive rates and severe event fragmentation. For example, Logistic Regression at 0.25 reaches recall 0.985 but FPR 0.736 and point F1 only 0.031. The continuous-score macro PR-AUC is 0.119 for Logistic Regression, 0.110 for Random Forest and 0.131 for HistGradientBoosting; macro ROC-AUC is 0.726, 0.690 and 0.728 respectively. These values show only moderate ranking quality.
+
+The supervised result is not a direct improvement over the normal-only HAI experiment: it answers a different question by using four labelled captures in each fold. All captures originate from one HIL testbed, so this is within-testbed capture transfer, not external-site generalization. The experiment provides useful evidence about the trade-off under label availability, but does not support a production-readiness claim.
 
 ## Research question
 
