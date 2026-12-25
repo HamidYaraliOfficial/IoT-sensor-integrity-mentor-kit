@@ -104,7 +104,20 @@ print(result["threshold"])
 
 Balanced Accuracy انتخاب‌شده، معیار Calibration است و برآورد عملکرد Test نیست. برای ادعای علمی لازم است خروجی روی Holdout مستقل با CI، Effect Size، چند Seed و چند Dataset گزارش شود.
 
-## ۷. محدودیت‌های فعلی
+## ۷. ارزیابی Leave-One-Synthetic-Sensor-Type-Out
+
+در Benchmark چندSeedی، یک مسیر ارزیابی جداگانه اضافه شده است که مدل Weighted Ensemble را روی انواع حسگر مصنوعی ارزیابی می‌کند:
+
+- در هر Fold، یک نوع/جریان حسگر به‌عنوان Holdout کنار گذاشته می‌شود و چهار حسگر دیگر نقش Source را دارند.
+- Scoreهای Detectorهای پایه از ورودی Value-only و یک پیشوند سالم بدون برچسب برای هر حسگر ساخته می‌شوند.
+- نگاشت ECDF هر Detector فقط از Scoreهای چهار حسگر Source برآورد می‌شود.
+- برچسب‌های Calibration به‌صورت طبقه‌بندی‌شده فقط از Source Sensors انتخاب می‌شوند؛ وزن‌های Youden-J و آستانهٔ Ensemble فقط از همین بخش یاد گرفته می‌شوند.
+- Labelهای حسگر Holdout در هیچ Fit یا انتخاب آستانه استفاده نمی‌شوند؛ پس از تولید Prediction فقط برای Point/Event Metrics مصرف می‌شوند.
+- خروجی Full Weighted Ensemble با Majority Vote مقایسه می‌شود. در Ablation، هر بار یک Detector از وزن‌ها حذف و وزن‌های باقی‌مانده نرمال می‌شوند؛ آستانهٔ مدل کامل ثابت می‌ماند تا از استفادهٔ دوباره از Holdout برای تنظیم آستانه جلوگیری شود.
+
+فایل‌های `cross_sensor_ensemble_*.csv` Fold، وزن/آستانهٔ Calibration، Metrics، CI و آزمون‌های زوجی/Holm را ذخیره می‌کنند. این آزمایش روی پنج Sensor Stream مصنوعی همین Generator انجام می‌شود؛ جایگزین Dataset مستقل Cross-Device/Cross-Plant یا پذیرش میدانی نیست.
+
+## ۸. محدودیت‌های فعلی
 
 - Score Calibration باید از قبل به \`[0,1]\` نگاشت شود؛ خود این ماژول نرمال‌ساز آموزش‌دیده ندارد.
 - وزن Youden J با جست‌وجوی آستانه روی Calibration محاسبه می‌شود؛ با این حال کالیبراسیون مجزا، کلاس نامتوازن، اندازهٔ کافی نمونه‌ها و پایداری بین دستگاه‌ها همچنان باید در پروتکل ارزیابی گزارش شوند.
