@@ -308,7 +308,7 @@ jobs:
               print(
                   row["method"], "F1=", row["f1"], "FPR=", row["false_positive_rate"],
                   "eTaPR macro F1=", row["eTaPR_macro_f1"],
-                  "false alarms/sensor-hour=", row["false_alarms_per_sensor_hour"],
+                  "false alarms/process-hour=", row["false_alarms_per_process_hour"],
               )
           PY
 
