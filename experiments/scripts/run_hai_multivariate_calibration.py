@@ -387,7 +387,7 @@ def run_experiment(
         "",
         "## Protocol",
         "",
-        f"- Dataset: {DATASET_NAME}, version 21.03.",
+        f"- Dataset: {DATASET_NAME}, version {DATASET_VERSION}.",
         f"- Pinned HAI commit: {DATASET_COMMIT}.",
         "- Feature selection: first two numeric tags per process in CSV column order, before label inspection.",
         f"- Fit/calibration split: {fit_fraction:.0%}/{1-fit_fraction:.0%} chronological split of train1.",
