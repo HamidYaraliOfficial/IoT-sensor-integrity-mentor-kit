@@ -360,6 +360,7 @@ alertmanager/      # قالب مسیریابی هشدار
 - [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 - [نتایج تجربی پنج Capture دیتاست HAI 21.03](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md)
 - [نتایج تجربی بنچمارک Cross-Device دیتاست PIADE 1.0](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md)
+- [طرح نگارش مقاله و الزامات تکمیل پژوهش](docs/research/MANUSCRIPT_POSITIONING_AND_PLAN.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 
