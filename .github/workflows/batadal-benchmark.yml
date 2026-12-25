@@ -130,20 +130,20 @@ jobs:
           assert summary["protocol"]["target_labels_used_for_fit_or_calibration"] is False
           assert summary["protocol"]["target_labels_used_for_prediction"] is False
           assert summary["protocol"]["target_labels_used_for_scoring_only"] is True
-          assert len(summary["results"]) == 26
-          assert len(summary["calibration"]) == 24
-          assert len(summary["event_delays"]) == 182
+          assert len(summary["results"]) == 35
+          assert len(summary["calibration"]) == 33
+          assert len(summary["event_delays"]) == 245
           assert all(row["predicted_positive_observations"] == 0
                      for row in summary["results"] if row["method"] == "always_normal")
           assert all(row["predicted_positive_observations"] == 2089
                      for row in summary["results"] if row["method"] == "always_attack")
           assert all("false_positive_observations_per_1000_normal_hours" in row
                      for row in summary["results"])
-          assert summary["protocol"]["event_fae_budgets_per_hour"] == [0.01, 0.025, 0.05]
+          assert summary["protocol"]["event_fae_budgets_per_hour"] == [0.01, 0.025, 0.05, 0.1, 0.2, 0.5]
           assert summary["protocol"]["duty_cap"] == 0.25
           event_rows = [row for row in summary["results"] if row["calibration_type"] == "event_fae"]
           point_rows = [row for row in summary["results"] if row["calibration_type"] == "point_fpr"]
-          assert len(event_rows) == 9
+          assert len(event_rows) == 18
           assert len(point_rows) == 15
           assert all(row["calibration_fae_per_hour"] <= row["nominal_fae_budget_per_hour"] + 1e-12 for row in event_rows)
           assert all(row["calibration_duty_fraction"] <= 0.25 + 1e-12 for row in event_rows)
@@ -154,7 +154,7 @@ jobs:
           assert positive_control["batadal_score"] == 0.75
           with (root / "batadal_results.csv").open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
-          assert len(rows) == 26
+          assert len(rows) == 35
           assert len(manifest["artifacts"]) == 7
           for name, metadata in manifest["artifacts"].items():
               payload = (root / name).read_bytes()
