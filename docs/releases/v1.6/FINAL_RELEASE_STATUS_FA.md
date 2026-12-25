@@ -53,6 +53,8 @@ Workflow انتشار قبل از Push نهایی موارد زیر را کنت�
 
 Workflowهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ و آزمایش ML اکنون Artifact-only هستند و Push مستقیم به `main` ندارند؛ فقط Workflow انتشار رسمی v1.6 مجوز `contents: write` دارد. تست ایستای `tests/test_workflow_safety.py` این مرز را کنترل می‌کند.
 
+**مسیر انتقال خروجی Build:** Artifact با نامی شبیه `v1.6-built-release-<commit-sha>` تا ۱۴ روز در Actions می‌ماند و خودکار وارد `main` نمی‌شود. Workflow انتشار رسمی نیز Artifact را مصرف نمی‌کند؛ فایل‌های Commit‌شده در `main/docs/releases/v1.6/files/` را می‌خواند. اگر خروجی Build با نسخهٔ موجود در `main` یکسان نیست، باید از Artifact یک Branch ایجاد و از طریق PR بازبینی‌شده به `main` منتقل شود؛ Push مستقیم به `main` مجاز نیست. راهنمای مرحله‌به‌مرحله در [راهنمای تکمیل فقط با رابط GitHub](../../GITHUB_ONLY_FINALIZATION_GUIDE_FA.md)، بخش «گام صفر: ساخت، دریافت و انتقال کنترل‌شدهٔ بسته v1.6» آمده است.
+
 ## دریافت
 
 پس از سبزشدن Workflow، فایل‌های ZIP و Manifest از پوشه زیر در شاخه main دریافت می‌شوند:
