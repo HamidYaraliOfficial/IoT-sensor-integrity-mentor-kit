@@ -29,7 +29,6 @@ from experiments.scripts.run_hai_ics_attack_benchmark import (
     detector_configs,
     estimate_sampling_period,
     parse_times,
-    prepare_hai_frames,
     resolve_columns,
     select_process_sensors,
 )
@@ -169,7 +168,6 @@ def run_experiment(
 
     train_raw = pd.read_csv(train_path, compression="gzip")
     test_raw = pd.read_csv(test_path, compression="gzip")
-    _, _, _, _, base_metadata = prepare_hai_frames(train_raw, test_raw, max_tags_per_process=2)
     train_time, train_attack_col, train_label_columns = resolve_columns(train_raw)
     test_time, test_attack_col, test_label_columns = resolve_columns(test_raw)
     train, test = train_raw.copy(), test_raw.copy()
