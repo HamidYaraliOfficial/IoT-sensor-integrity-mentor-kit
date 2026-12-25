@@ -74,7 +74,7 @@ The upstream eTaPR implementation is used with fixed parameters theta_p=0.5, the
 The HAI GitHub Actions workflow downloads the checksum-pinned train1.csv.gz and test1.csv.gz captures and the pinned eTaPR wheel. After the original scalar benchmark, it executes:
 
 ~~~bash
-python experiments/scripts/run_hai_multivariate_calibration.py \
+python -m experiments.scripts.run_hai_multivariate_calibration \
   --train-csv-gz data/external/hai-21.03/train1.csv.gz \
   --test-csv-gz data/external/hai-21.03/test1.csv.gz \
   --output-dir artifacts/hai-multivariate-calibration \
