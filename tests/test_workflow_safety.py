@@ -18,13 +18,13 @@ def _workflow_files() -> list[Path]:
 
 def test_workflows_do_not_write_directly_to_main_or_use_unapproved_write_apis() -> None:
     api_write_patterns = (
-        re.compile(r"gh\s+api\s+--method\s+(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
-        re.compile(r"curl\b[^\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
-        re.compile(r"createCommitOnBranch|updateRef\(", re.IGNORECASE),
+        re.compile(r"gh\\s+api\\s+--method\\s+(?:POST|PUT|PATCH|DELETE)\\b", re.IGNORECASE),
+        re.compile(r"curl\\b[^\\n]*(?:-X|--request)\\s*(?:POST|PUT|PATCH|DELETE)\\b", re.IGNORECASE),
+        re.compile(r"createCommitOnBranch|updateRef\\(", re.IGNORECASE),
     )
-    direct_push = re.compile(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b")
+    direct_push = re.compile(r"(?im)^\\s*git(?:\\s+-C\\s+\\S+)?\\s+push\\b")
     push_to_main = re.compile(
-        r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b[^\n]*\bmain\b"
+        r"(?im)^\\s*git(?:\\s+-C\\s+\\S+)?\\s+push\\b[^\\n]*\\bmain\\b"
     )
 
     offenders: list[str] = []
@@ -51,15 +51,15 @@ def test_repository_write_permissions_are_limited_to_release_and_reviewed_promot
         content = path.read_text(encoding="utf-8")
         relative = str(path.relative_to(ROOT))
         has_write_all = re.search(
-            r"(?im)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$",
+            r"(?im)^\\s*permissions\\s*:\\s*write-all\\s*(?:#.*)?$",
             content,
         )
         has_contents_write = re.search(
-            r"(?im)^\s*contents\s*:\s*write\s*(?:#.*)?$",
+            r"(?im)^\\s*contents\\s*:\\s*write\\s*(?:#.*)?$",
             content,
         )
         has_pull_requests_write = re.search(
-            r"(?im)^\s*pull-requests\s*:\s*write\s*(?:#.*)?$",
+            r"(?im)^\\s*pull-requests\\s*:\\s*write\\s*(?:#.*)?$",
             content,
         )
         if has_write_all:
@@ -106,26 +106,40 @@ def test_artifact_promotion_only_pushes_a_dedicated_branch_and_opens_a_reviewabl
     content = promotion_path.read_text(encoding="utf-8")
 
     required_controls = (
+        "push:",
+        "branches: [main]",
         "workflow_run:",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
+        "github.event_name == 'workflow_run'",
         "github.event.workflow_run.conclusion == 'success'",
         "github.event.workflow_run.head_branch == 'main'",
         "github.event.workflow_run.head_repository.full_name == github.repository",
+        "git init --object-format=sha256",
+        "git fetch --no-tags --depth=1 origin main",
+        'CURRENT_MAIN_SHA="$(git rev-parse HEAD)"',
+        '[ "$CURRENT_MAIN_SHA" != "$SOURCE_SHA" ]',
         'name "v1.6-built-release-$SOURCE_SHA"',
         'BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"',
         'origin "HEAD:refs/heads/$BRANCH"',
         "--base main",
         '--head "$BRANCH"',
-        "python scripts/validate_v1_6_release.py",
+        "python3 scripts/validate_v1_6_release.py",
+        "git diff --cached --name-only",
+        "docs/releases/v1.6/files/*",
     )
     missing = [item for item in required_controls if item not in content]
     assert not missing, (
         "Artifact promotion must accept only a successful same-repository main build, "
-        "validate the exact artifact, push only to an automation branch and open a PR. "
+        "use SHA-256 Git, reject stale source commits, validate the exact artifact, "
+        "stage only release files, push only to an automation branch and open a PR. "
         f"Missing: {missing}"
     )
+
+    assert "actions/checkout@" not in content, (
+        "The promotion workflow must preserve the repository's SHA-256 object format."
+    )
     assert not re.search(
-        r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b[^\n]*\bmain\b",
+        r"(?im)^\\s*git(?:\\s+-C\\s+\\S+)?\\s+push\\b[^\\n]*\\bmain\\b",
         content,
     ), "Artifact promotion must never push directly to main."
 
