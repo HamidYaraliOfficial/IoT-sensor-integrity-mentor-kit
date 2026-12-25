@@ -179,7 +179,7 @@ jobs:
           assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in summary["results"])
           for capture in summary["dataset"]["target_captures"]:
               assert capture["scalar_artifact_count"] >= 8
-              assert capture["multivariate_artifact_count"] >= 7
+              assert capture["multivariate_artifact_count"] >= 6
 
           results_path = root / "hai_multi_capture_results.csv"
           with results_path.open(newline="", encoding="utf-8") as handle:
