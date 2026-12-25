@@ -507,6 +507,9 @@ def run_experiment(
         "- Labels reconstructed from the official seven published attack windows and cross-checked against the pinned mirror ATT_FLAG after predictions are frozen.",
         "- Models: Isolation Forest, Ledoit-Wolf Mahalanobis distance and PCA reconstruction error.",
         f"- Nominal normal-only calibration FPRs: {', '.join(f'{v:.3%}' for v in calibration_fprs)}.",
+        f"- Event-based calibration budgets: {', '.join(f'{v:.3f} events/hour' for v in event_fae_budgets)}; A1 duty cap={duty_cap:.0%}.",
+        "- Eventization on the hourly BATADAL grid: contiguous positive runs, no dilation, minimum length 1 hour, cooldown 0 hours.",
+        "- A2 alarm workload outside published attack windows is reported as off-window workload; it is not treated as verified false alarms.",
         "- All 43 telemetry channels are used; imputation and standardization are fitted on the source training partition only.",
         "",
         "| Method | Precision | Recall | Point F1 | FPR | Event F1 | eTaPR F1 | S_TTD | S_CM | Official S | False alarms / 1000 normal hours |",
@@ -521,6 +524,48 @@ def run_experiment(
                 "N/A" if value is None else f"{value:.4f}" for value in values
             ) + " |"
         )
+    event_budget_rows = [
+        row for row in result_rows if row["calibration_type"] == "event_fae"
+    ]
+    report.extend([
+        "",
+        "## Event-budget calibration comparison",
+        "",
+        (
+            "In addition to point-FPR quantiles, event-rate thresholds are calibrated on the "
+            "normal-only A1 calibration segment. BATADAL is hourly, so one contiguous run of "
+            "positive hourly samples is one alarm event; no second-level dilation is applied, "
+            "minimum event duration is one hour, and cooldown is zero. For each model, the "
+            "lowest threshold satisfying both the target A1 false-alarm emission rate (FAE) "
+            "and the 25% duty cap is selected. This follows the event-budget principle in "
+            "Heydari and Nyarko (2026), adapted to hourly BATADAL resolution; it is not a "
+            "literal reproduction of their 1-Hz SWaT/WADI post-processing settings."
+        ),
+        "",
+        "| Method | A1 FAE budget/h | A1 achieved FAE/h | A1 duty | A2 off-window alarm segments/h | A2 off-window duty | Event F1 | Miss rate | Mean TTD (h) | Official S |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ])
+    for row in event_budget_rows:
+        miss_rate = row["missed_events"] / row["event_count"] if row["event_count"] else 0.0
+        values = [
+            row["nominal_fae_budget_per_hour"],
+            row["calibration_fae_per_hour"],
+            row["calibration_duty_fraction"],
+            row["off_attack_alarm_segments_per_hour"],
+            row["off_attack_duty_fraction"],
+            row["event_f1"],
+            miss_rate,
+            row["mean_detection_delay_hours"],
+            row["batadal_score"],
+        ]
+        report.append("| " + row["method"] + " | " + " | ".join(
+            "N/A" if value is None else f"{value:.4f}" for value in values
+        ) + " |")
+    report.extend([
+        "",
+        "Off-window A2 alarm segments and duty quantify operator workload outside the seven published attack windows; they are not asserted to be confirmed false alarms because the original test stream has no native row-level labels outside those windows. The separate point FPR and positive-hour burden remain available for the reconstructed binary labels.",
+        "",
+    ])
     report.extend([
         "",
         "## Protocol and label provenance",
@@ -600,6 +645,10 @@ def run_experiment(
             "preprocessing": "median imputation and scaling fit on source training partition only",
             "models": ["isolation_forest", "mahalanobis", "pca_reconstruction"],
             "calibration_fprs": list(calibration_fprs),
+            "event_fae_budgets_per_hour": list(event_fae_budgets),
+            "duty_cap": float(duty_cap),
+            "eventization": "hourly contiguous positive runs; no dilation; minimum length 1h; cooldown 0h",
+            "a2_off_window_workload_interpretation": "operational workload outside published attack windows, not confirmed false alarms",
             "target_labels_used_for_fit_or_calibration": False,
             "target_labels_used_for_prediction": False,
             "target_labels_used_for_scoring_only": True,
@@ -616,6 +665,8 @@ def run_experiment(
         "limitations": [
             "Simulated C-Town benchmark, not an operational field site.",
             "One source/test pair from one benchmark scenario.",
+            "Event budgets are adapted to hourly BATADAL sampling and are not directly numerically comparable to 1-Hz SWaT/WADI budgets.",
+            "A2 off-window workload is not labelled ground-truth false alarm time in the original release.",
             "Attack point labels are reconstructed from published event windows.",
             "No fitted weights transfer between HAI and BATADAL.",
         ],
