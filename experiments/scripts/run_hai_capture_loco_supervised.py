@@ -469,6 +469,11 @@ def run_experiment(
         score_by_model: dict[str, dict[str, np.ndarray]] = {
             model: {} for model in learned_names
         }
+        nested_thresholds_by_method: dict[str, dict[str, float]] = {
+            method: {} for method in nested_method_info
+        }
+        nested_calibration_diagnostics: dict[str, dict[str, Any]] = {}
+
         for process_index, process in enumerate(PROCESSES):
             feature_columns = selected[process]
             train_features: list[np.ndarray] = []
@@ -498,6 +503,25 @@ def run_experiment(
                 max_gap_seconds=max_gap,
             )
 
+            # Inner OOF calibration uses only normal-labelled validation rows.
+            # The outer held-out capture is not passed to this calibration routine.
+            nested_calibration_diagnostics[process] = {}
+            thresholds_by_model: dict[str, dict[float, float]] = {}
+            for model_index, model_name in enumerate(learned_names):
+                selected_thresholds, diagnostics = _inner_oof_normal_thresholds(
+                    model_name,
+                    process,
+                    training_captures,
+                    loaded,
+                    feature_columns,
+                    rf_trees=rf_trees,
+                    hgb_iterations=hgb_iterations,
+                    seed=RANDOM_STATE + process_index * 1000 + model_index * 100,
+                    fpr_budgets=inner_fpr_budgets,
+                )
+                thresholds_by_model[model_name] = selected_thresholds
+                nested_calibration_diagnostics[process][model_name] = diagnostics
+
             imputer = SimpleImputer(
                 strategy="median",
                 add_indicator=True,
@@ -524,11 +548,15 @@ def run_experiment(
                 probabilities = estimator.predict_proba(model_x_test)[:, 1]
                 score_by_model[model_name][process] = probabilities
                 for threshold in thresholds:
-                    method = (
-                        f"{model_name}_p{int(round(threshold * 100)):02d}"
-                    )
+                    method = f"{model_name}_p{int(round(threshold * 100)):02d}"
                     prediction_by_method[method][process] = (
                         probabilities >= threshold
+                    ).astype(np.int8)
+                for budget, threshold in thresholds_by_model[model_name].items():
+                    method = _inner_method_name(model_name, budget)
+                    nested_thresholds_by_method[method][process] = threshold
+                    prediction_by_method[method][process] = (
+                        probabilities > threshold
                     ).astype(np.int8)
 
         prediction_by_method["always_normal"] = {
@@ -547,6 +575,8 @@ def run_experiment(
             "held_out_capture": held_out,
             "training_captures": training_captures,
             "training_capture_count": len(training_captures),
+            "inner_normal_calibration": nested_calibration_diagnostics,
+            "inner_validation_anomaly_labels_used_for_threshold": False,
             "held_out_labels_used_for_fit_or_threshold": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
