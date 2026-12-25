@@ -393,6 +393,89 @@ def detector_configs() -> dict[str, OnlineDetectorConfig]:
     }
 
 
+def etapr_sensor_scores(
+    source: pd.DataFrame,
+    target: pd.DataFrame,
+    truth: pd.DataFrame,
+    mapping: dict[str, str],
+    config: OnlineDetectorConfig,
+    expected_prediction_sha256: str,
+) -> dict[str, dict[str, float | int]]:
+    """Replay the same frozen monitor path and compute the publisher-recommended eTaPR."""
+    from eTaPR_pkg import etapr
+    from iot_sensor_integrity.detection.online import OnlineSensorIntegrityMonitor
+
+    predictions = np.zeros(len(target), dtype=np.int8)
+    scored_mask = np.zeros(len(target), dtype=bool)
+    truth_by_record = truth.set_index("record_id")["label"]
+    output: dict[str, dict[str, float | int]] = {}
+
+    for target_sensor in sorted(target["sensor_id"].unique()):
+        source_sensor = mapping[target_sensor]
+        reference = source.loc[
+            source["sensor_id"] == source_sensor, "value"
+        ].to_numpy(dtype=float)
+        stream = target.loc[target["sensor_id"] == target_sensor].copy()
+        stream["_original_position"] = stream.index.to_numpy(dtype=int)
+        stream = stream.sort_values(
+            ["event_time", "_original_position"], kind="stable"
+        )
+        monitor = OnlineSensorIntegrityMonitor(config).fit({target_sensor: reference})
+        batch_predictions, batch_scored = monitor.predict_many(
+            target_sensor,
+            stream["value"].to_numpy(),
+        )
+        original_positions = stream["_original_position"].to_numpy(dtype=int)
+        predictions[original_positions] = batch_predictions.astype(np.int8)
+        scored_mask[original_positions] = batch_scored
+
+        labels = truth_by_record.loc[stream["record_id"]].to_numpy(dtype=np.int8)
+        if not batch_scored.all():
+            raise ValueError(
+                "eTaPR evaluation requires complete selected HAI tag streams; "
+                f"{target_sensor} has {int((~batch_scored).sum())} missing/non-finite values"
+            )
+        predicted = batch_predictions.astype(np.int8)
+        if labels.any() and predicted.any():
+            result = etapr.evaluate_w_streams(
+                labels.tolist(),
+                predicted.tolist(),
+                theta_p=0.5,
+                theta_r=0.1,
+                delta=0.0,
+            )
+            e_tap = float(result["eTaP"])
+            e_tar = float(result["eTaR"])
+            e_f1 = float(result["f1"])
+            false_alarm = int(result["N False Alarm"])
+            false_alarm_points = int(result["False Alarm"])
+        else:
+            e_tap = 0.0
+            e_tar = 0.0
+            e_f1 = 0.0
+            false_alarm = int(predicted.any() and not labels.any())
+            false_alarm_points = int(predicted.sum()) if not labels.any() else 0
+        output[target_sensor] = {
+            "eTaP": e_tap,
+            "eTaR": e_tar,
+            "eTaPR_f1": e_f1,
+            "eTaPR_false_alarm_events": false_alarm,
+            "eTaPR_false_alarm_points": false_alarm_points,
+            "attack_rows": int(labels.sum()),
+            "predicted_rows": int(predicted.sum()),
+        }
+
+    payload = np.column_stack(
+        [predictions.astype(np.int8), scored_mask.astype(np.int8)]
+    ).tobytes()
+    actual_hash = hashlib.sha256(payload).hexdigest()
+    if actual_hash != expected_prediction_sha256:
+        raise AssertionError(
+            "eTaPR prediction replay differs from the validated cross-domain prediction hash"
+        )
+    return output
+
+
 def evaluate_hai(
     source: pd.DataFrame,
     target: pd.DataFrame,
@@ -430,6 +513,18 @@ def evaluate_hai(
 
         point = report["point_metrics"]
         event = report["event_metrics"]
+        etapr_scores = etapr_sensor_scores(
+            source,
+            target,
+            truth,
+            mapping,
+            config,
+            report["prediction_sha256"],
+        )
+        etapr_values = list(etapr_scores.values())
+        macro_etap = float(np.mean([item["eTaP"] for item in etapr_values]))
+        macro_etar = float(np.mean([item["eTaR"] for item in etapr_values]))
+        macro_etapr_f1 = float(np.mean([item["eTaPR_f1"] for item in etapr_values]))
         method_rows.append({
             "method": method,
             "sensor_count": int(report["target"]["sensor_count"]),
@@ -455,6 +550,10 @@ def evaluate_hai(
             "event_precision": float(event["event_precision"]),
             "event_recall": float(event["event_recall"]),
             "event_f1": float(event["event_f1"]),
+            "eTaP_macro": macro_etap,
+            "eTaR_macro": macro_etar,
+            "eTaPR_f1_macro": macro_etapr_f1,
+            "eTaPR_sensor_count": len(etapr_values),
             "false_alarms_per_sensor_hour": float(event["false_alarms_per_sensor_hour"]),
             "false_alarm_rate_per_normal_point": float(event["false_alarm_rate_per_normal_point"]),
             "mean_detection_delay_seconds": float(event["mean_detection_delay_seconds"]),
@@ -487,6 +586,11 @@ def evaluate_hai(
                 "recall": float(metrics["recall"]),
                 "f1": float(metrics["f1"]),
                 "false_positive_rate": float(metrics["false_positive_rate"]),
+                "eTaP": float(etapr_scores[sensor_id]["eTaP"]),
+                "eTaR": float(etapr_scores[sensor_id]["eTaR"]),
+                "eTaPR_f1": float(etapr_scores[sensor_id]["eTaPR_f1"]),
+                "eTaPR_false_alarm_events": int(etapr_scores[sensor_id]["eTaPR_false_alarm_events"]),
+                "eTaPR_false_alarm_points": int(etapr_scores[sensor_id]["eTaPR_false_alarm_points"]),
             })
         for match in event["event_matches"]:
             event_rows.append({"method": method, **match})
