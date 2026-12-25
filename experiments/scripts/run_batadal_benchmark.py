@@ -428,7 +428,11 @@ def run_experiment(
         else:
             etapr_f1 = None
         normal_hours = int(np.sum(labels == 0))
-        off_attack_alarms = np.asarray(predictions, dtype=np.int8)[labels == 0]
+        # Keep the complete A2 timeline and set attack-window positions to zero.
+        # Filtering rows first would join alarm segments across removed attack hours.
+        off_attack_alarms = (
+            np.asarray(predictions, dtype=np.int8) * (labels == 0).astype(np.int8)
+        )
         off_attack_alarm_hours = int(off_attack_alarms.sum())
         off_attack_alarm_segments = _alarm_event_count(off_attack_alarms)
         metadata = method_metadata[method]
