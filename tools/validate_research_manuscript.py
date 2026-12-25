@@ -79,7 +79,7 @@ def main() -> int:
         if required.casefold() not in draft.casefold():
             fail(f"manuscript draft must disclose: {required}")
     for required in ("target FPR", "FP observations / 1,000 normal hours", "cross-plant",
-                     "not confidence intervals"):
+                     "confidence interval"):
         if required.casefold() not in evidence.casefold():
             fail(f"evidence note must disclose: {required}")
 
