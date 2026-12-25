@@ -141,6 +141,7 @@ def continuous_segments(
     timestamps: pd.Series,
     *,
     max_gap_seconds: float,
+    capture_id: str = "target",
 ) -> list[str]:
     result: list[str] = []
     segment = 1
@@ -150,7 +151,7 @@ def continuous_segments(
             current - previous
         ).total_seconds() > max_gap_seconds:
             segment += 1
-        result.append(f"HAI21.03-test1-segment-{segment:04d}")
+        result.append(f"HAI21.03-{capture_id}-segment-{segment:04d}")
         previous = current
     return result
 
@@ -196,6 +197,8 @@ def prepare_hai_frames(
     test_frame: pd.DataFrame,
     *,
     max_tags_per_process: int = 2,
+    source_capture: str = "train1.csv.gz",
+    target_capture: str = "test1.csv.gz",
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, str], dict[str, Any]]:
     """Create normal references and separate target measurement/truth tables."""
     if not isinstance(train_frame, pd.DataFrame) or not isinstance(test_frame, pd.DataFrame):
@@ -205,20 +208,22 @@ def prepare_hai_frames(
     train_time, train_attack_col, train_process_label_cols = resolve_columns(train_frame)
     test_time, test_attack_col, test_process_label_cols = resolve_columns(test_frame)
 
+    source_id = Path(source_capture).name.removesuffix(".csv.gz")
+    target_id = Path(target_capture).name.removesuffix(".csv.gz")
     train = train_frame.copy(deep=True).reset_index(drop=True)
     test = test_frame.copy(deep=True).reset_index(drop=True)
-    train["_timestamp"] = parse_times(train[train_time], "train1.time")
-    test["_timestamp"] = parse_times(test[test_time], "test1.time")
+    train["_timestamp"] = parse_times(train[train_time], f"{source_id}.time")
+    test["_timestamp"] = parse_times(test[test_time], f"{target_id}.time")
     train = train.sort_values("_timestamp", kind="stable").reset_index(drop=True)
     test = test.sort_values("_timestamp", kind="stable").reset_index(drop=True)
 
-    train_global = binary_labels(train[train_attack_col], f"train1.{train_attack_col}")
+    train_global = binary_labels(train[train_attack_col], f"{source_id}.{train_attack_col}")
     if int(train_global.sum()) != 0:
         raise ValueError(
-            "train1 must be normal-only; found "
+            f"{source_id} must be normal-only; found "
             f"{int(train_global.sum())} global attack-labelled rows"
         )
-    global_test = binary_labels(test[test_attack_col], f"test1.{test_attack_col}")
+    global_test = binary_labels(test[test_attack_col], f"{target_id}.{test_attack_col}")
 
     selected = select_process_sensors(
         test,
@@ -229,6 +234,7 @@ def prepare_hai_frames(
     segments = continuous_segments(
         test["_timestamp"],
         max_gap_seconds=max_gap_seconds,
+        capture_id=target_id,
     )
 
     source_rows: list[dict[str, Any]] = []
@@ -242,9 +248,9 @@ def prepare_hai_frames(
             continue
         train_label_col = train_process_label_cols[process]
         test_label_col = test_process_label_cols[process]
-        train_labels = binary_labels(train[train_label_col], f"train1.{train_label_col}")
+        train_labels = binary_labels(train[train_label_col], f"{source_id}.{train_label_col}")
         healthy_mask = train_labels == 0
-        test_labels = binary_labels(test[test_label_col], f"test1.{test_label_col}")
+        test_labels = binary_labels(test[test_label_col], f"{target_id}.{test_label_col}")
         event_ids = contiguous_event_ids(
             test_labels,
             test["_timestamp"].tolist(),
@@ -318,8 +324,11 @@ def prepare_hai_frames(
         "doi": DATASET_DOI,
         "citation": DATASET_CITATION,
         "domain": "HIL-based industrial control system",
-        "source_capture": "hai-21.03/train1.csv.gz",
-        "target_capture": "hai-21.03/test1.csv.gz",
+        "source_capture": f"hai-21.03/{Path(source_capture).name}",
+        "target_capture": f"hai-21.03/{Path(target_capture).name}",
+        "source_capture_id": source_id,
+        "target_capture_id": target_id,
+        "is_forward_temporal_holdout": bool(train["_timestamp"].max() < test["_timestamp"].min()),
         "source_rows": int(len(train)),
         "target_rows": int(len(test)),
         "source_start": train["_timestamp"].min().isoformat(),
@@ -502,8 +511,8 @@ def evaluate_hai(
             source,
             target,
             truth,
-            source_dataset_id="hai-21.03-train1",
-            target_dataset_id="hai-21.03-test1",
+            source_dataset_id=f"hai-21.03-{metadata['source_capture_id']}",
+            target_dataset_id=f"hai-21.03-{metadata['target_capture_id']}",
             source_domain="HIL-based industrial control system",
             target_domain="HIL-based industrial control system",
             source_device_id="HAI-testbed",
@@ -645,8 +654,9 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         f"- Official repository commit: {DATASET_COMMIT}.",
         f"- Repository: {DATASET_REPOSITORY}.",
         f"- License: {DATASET_LICENSE}; attribution and ShareAlike obligations apply.",
-        f"- Source capture: hai-21.03/train1.csv.gz; {metadata['source_rows']:,} rows.",
-        f"- Target capture: hai-21.03/test1.csv.gz; {metadata['target_rows']:,} rows.",
+        f"- Source capture: {metadata['source_capture']}; {metadata['source_rows']:,} rows.",
+        f"- Target capture: {metadata['target_capture']}; {metadata['target_rows']:,} rows.",
+        f"- Forward chronological holdout: {metadata['is_forward_temporal_holdout']}.",
         f"- Selected numeric tags: {metadata['selected_tag_count']} (first two numeric tags per process by CSV column order, before labels are inspected).",
         f"- Target attack-labelled sensor-stream observations: {metadata['target_attack_rows']:,} of {metadata['target_measurement_rows']:,} ({metadata['target_attack_prevalence']:.3%}); this is not a count of unique timestamps or physical incidents.",
         f"- Eight selected tag streams contribute {metadata['target_measurement_rows']:,} sensor-records across {metadata['target_rows']:,} test timestamps.",
@@ -655,8 +665,9 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "",
         "## Label and split policy",
         "",
-        "- train1 is the normal-only source calibration capture; the experiment stops if it contains global attack-positive rows.",
-        "- test1 is a separate labelled test capture. P1/P2/P3 use their process-specific attack labels where available; P4 uses the global attack label.",
+        f"- {metadata['source_capture_id']} is the normal-only source calibration capture; the experiment stops if it contains global attack-positive rows.",
+        f"- {metadata['target_capture_id']} is a separate labelled file/capture holdout. P1/P2/P3 use their process-specific attack labels where available; P4 uses the global attack label.",
+        "- This protocol does not assume that the target timestamps occur after the source timestamps; see the timestamp ranges above.",
         "- Target attack labels and event IDs are held separately and are not passed into detector fitting or prediction.",
         "- Each selected tag is treated as an independent scalar stream. Cross-tag multivariate dependencies are not evaluated.",
         "- Event IDs are contiguous runs of process-specific positive labels; time gaps greater than twice the median sampling interval start a new event.",
@@ -701,7 +712,7 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "",
         "## Interpretation limits",
         "",
-        "- This is one HAI 21.03 file-level split (train1 to test1), not multi-version or cross-site validation.",
+        "- This is one HAI 21.03 file-level capture split, not a forward-time, multi-version or cross-site validation.",
         "- HAI testbed attacks are scripted HIL-based ICS scenarios; they do not represent every field attack or all physical sensor failure modes.",
         "- Only two numeric tags per process are evaluated; remaining tags are outside this run.",
         "- Process labels identify attack presence, not the precise attack family. No attack-type classification claim is made.",
@@ -792,7 +803,8 @@ def run_experiment(
     train = pd.read_csv(train_path, compression="gzip")
     test = pd.read_csv(test_path, compression="gzip")
     source, target, truth, mapping, metadata = prepare_hai_frames(
-        train, test, max_tags_per_process=max_tags_per_process
+        train, test, max_tags_per_process=max_tags_per_process,
+        source_capture=train_path.name, target_capture=test_path.name,
     )
     metadata["dataset_files"] = {
         train_path.name: {
@@ -831,11 +843,11 @@ def run_experiment(
 
     elapsed = time.perf_counter() - started
     summary = {
-        "experiment_id": "hai-21.03-train1-to-test1-attack-benchmark-v1",
+        "experiment_id": f"hai-21.03-{metadata['source_capture_id']}-to-{metadata['target_capture_id']}-attack-benchmark-v1",
         "status": "completed",
         "dataset": metadata,
         "protocol": {
-            "split": "normal-only train1 calibration -> labelled test1 evaluation",
+            "split": "normal-only source-capture calibration -> separate labelled target-capture evaluation; not assumed forward chronological",
             "method_count": len(method_rows),
             "methods": METHOD_NAMES,
             "target_labels_used_for_fit_or_prediction": False,
@@ -871,7 +883,7 @@ def run_experiment(
             "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         },
         "limitations": [
-            "Single HAI 21.03 file-level split; not cross-site or multi-version validation.",
+            "Single HAI 21.03 file-level capture split; not forward-time, cross-site or multi-version validation.",
             "Only two predeclared numeric tags per process are evaluated.",
             "Labels indicate attack presence by process, not attack family classification.",
             "The internal event metric is repository-specific; official eTaPR is reported separately for each selected tag stream.",
