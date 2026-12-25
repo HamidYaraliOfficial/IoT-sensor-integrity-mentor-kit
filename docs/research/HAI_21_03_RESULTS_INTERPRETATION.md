@@ -99,3 +99,35 @@ The following paragraph can be adapted for the Results section:
 ### Dataset citation
 
 Shin, H.-K., Lee, W., Yun, J.-H., & Min, B.-G. (2021). Two ICS Security Datasets and Anomaly Detection Contest on the HIL-Based Augmented ICS Testbed. *Cyber Security Experimentation and Test Workshop (CSET '21)*, 36–40. https://doi.org/10.1145/3474718.3474719
+
+## 8. Normal-only calibrated multivariate process-level comparison
+
+**Additional experiment status:** completed on the same pinned HAI 21.03 train1/test1 captures. The final workflow run is [51822652177](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51822652177), which completed successfully after the dedicated Ruff checks, the 27-test HAI research suite, the original scalar benchmark, the multivariate experiment, and both artifact validation steps. The final artifacts are `hai-ics-attack-benchmark` (ID `17862124498`) and `hai-multivariate-calibration` (ID `17862774345`). All 8 baseline files and all 6 multivariate files were independently checked against their manifest byte sizes and SHA-256 values.
+
+### Process-level results
+
+This experiment uses four process streams (P1–P4), each represented by two numeric tags aggregated with logical OR for the scalar baselines. It therefore has 172,804 process-time rows (4 × 43,201) and 1,258 positive process labels. It is not the same evaluation unit as Section 2's eight scalar tag streams.
+
+| Method | Point F1 | Precision | Recall | FPR | Internal event F1 | eTaPR macro F1 (P1/P2/P4) | False alarms / process-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| always_normal | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.000 |
+| robust_zscore_only OR | 0.0140 | 0.0074 | 0.1502 | 0.1485 | 0.0068 | 0.0108 | 24.217 |
+| ewma_only OR | 0.0130 | 0.0067 | 0.2107 | 0.2289 | 0.0013 | **0.0134** | 198.013 |
+| cusum_only OR | **0.0169** | 0.0085 | **0.8816** | 0.7527 | **0.0351** | 0.0000 | 2.140 |
+| ensemble_2_of_3 OR | 0.0159 | 0.0083 | 0.2297 | 0.2023 | 0.0034 | 0.0098 | 49.545 |
+| Isolation Forest, 0.5% train calibration FPR | 0.0054 | 0.0084 | 0.0040 | **0.0035** | 0.0180 | 0.0000 | 11.332 |
+| Isolation Forest, 1.0% train calibration FPR | 0.0085 | 0.0083 | 0.0087 | 0.0077 | 0.0099 | 0.0000 | 20.880 |
+
+Isolation Forest is fitted separately per process using two numeric tags, 200 trees, `max_samples=256`, and `random_state=20261225`. The first 80% of chronologically sorted normal-only `train1` rows are used for fitting; the final 20% calibrate the lower-tail score thresholds. The nominal calibration budgets are 0.5% and 1.0%. The measured train1 holdout FPRs are approximately 0.502–0.542% and 1.002–1.197%, respectively, depending on process. All test1 predictions are generated before test1 label arrays are read; target labels are used only for the subsequent metrics.
+
+**Interpretation:** Isolation Forest controls test1 FPR to 0.35% and 0.77%, respectively, but detects only 5 and 11 of the 1,258 process-positive rows. The corresponding process-level Recall is 0.40% and 0.87%. Normal-only threshold calibration therefore constrains false alarms but does not restore attack sensitivity under this train1-to-test1 distribution shift. This is a conservative operating point, not evidence that the multivariate detector is superior.
+
+The scalar and process-level result tables must remain separate. The first pools eight sensor streams; the second pools four process streams. In addition, the process-level baseline methods use frozen thresholds and OR aggregation, whereas Isolation Forest uses a train-only normal-FPR calibration protocol. This asymmetry must be disclosed.
+
+### Updated execution provenance
+
+- Final successful HAI workflow run: `51822652177`.
+- Final baseline artifact ID: `17862124498`; final multivariate artifact ID: `17862774345`.
+- HAI test capture SHA-256: `532de41bed372206941609d05b763958f59abecfd63c8c123649f823452e445e`.
+- Normal training capture SHA-256: `fdd0162315b32817ba665e2cc8990eb09c47c4edc29683a86b11dc9df062b3a9`.
+- The multivariate workflow validates seven methods × four processes = 28 process/method result rows, verifies the always-normal negative control, asserts no target-label leakage, and verifies all output SHA-256 values.
