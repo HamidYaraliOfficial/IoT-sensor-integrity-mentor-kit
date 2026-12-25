@@ -1,8 +1,11 @@
 name: Open reviewed PR for validated v1.6 build
 
 on:
-  # workflow_run is only available after this file is merged into the default branch.
-  # Restrict the source workflow to successful builds produced from main.
+  # A harmless no-op run validates edits to this workflow on feature branches.
+  push:
+    paths:
+      - ".github/workflows/promote-v1.6-artifact.yml"
+  # This privileged path becomes active only after the workflow is on the default branch.
   workflow_run:
     workflows:
       - "Build and validate Persian IoT Sensor Integrity package v1.6"
@@ -20,6 +23,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  report_non_workflow_run:
+    if: ${{ github.event_name != 'workflow_run' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm that a workflow-definition change does not promote artifacts
+        run: echo "No artifact promotion is performed for push events."
+
   promote:
     if: >-
       ${{
