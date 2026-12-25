@@ -779,6 +779,9 @@ def run_synthetic_benchmark(
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     run_rows: list[dict[str, Any]] = []
+    cross_sensor_run_rows: list[dict[str, Any]] = []
+    cross_sensor_fold_rows: list[dict[str, Any]] = []
+    cross_sensor_ablation_rows: list[dict[str, Any]] = []
     dataset_hashes: dict[str, str] = {}
 
     for level in level_values:
@@ -794,10 +797,33 @@ def run_synthetic_benchmark(
             run_key = f"level-{level}-seed-{seed}"
             dataset_hashes[run_key] = dataset_hash
 
+            detector_inputs = data[["sensor_id", "sample_index", "value"]]
             predictions, elapsed_by_detector = predict_detectors_without_ground_truth(
-                data,
+                detector_inputs,
                 calibration_samples=calibration_samples,
             )
+            raw_scores = score_detectors_without_ground_truth(
+                detector_inputs,
+                calibration_samples=calibration_samples,
+            )
+            cross_sensor_run, cross_sensor_folds, cross_sensor_ablations = (
+                _cross_sensor_weighted_ensemble_run(
+                    data,
+                    raw_scores,
+                    predictions["majority_vote"],
+                    seed=seed,
+                    level=level,
+                )
+            )
+            cross_sensor_run["dataset_sha256"] = dataset_hash
+            cross_sensor_run_rows.append(cross_sensor_run)
+            for record in cross_sensor_folds:
+                record["dataset_sha256"] = dataset_hash
+                cross_sensor_fold_rows.append(record)
+            for record in cross_sensor_ablations:
+                record["dataset_sha256"] = dataset_hash
+                cross_sensor_ablation_rows.append(record)
+
             # No labels, attack types, event IDs, or original values are passed
             # into _predict_without_ground_truth. They are read only below.
             y_true = data["label"].to_numpy(dtype=int)
@@ -830,14 +856,53 @@ def run_synthetic_benchmark(
                 run_rows.append(row)
 
     aggregates = _aggregate_runs(run_rows)
+    cross_sensor_aggregates = _cross_sensor_ensemble_aggregates(cross_sensor_run_rows)
+    cross_sensor_comparisons = _cross_sensor_ensemble_comparisons(
+        cross_sensor_run_rows,
+        seed_count=len(seed_values),
+    )
+    cross_sensor_ablation_aggregates = _cross_sensor_ablation_aggregates(
+        cross_sensor_ablation_rows
+    )
+    cross_sensor_ablation_comparisons = _cross_sensor_ablation_comparisons(
+        cross_sensor_run_rows,
+        cross_sensor_ablation_rows,
+        seed_count=len(seed_values),
+    )
     run_table = pd.DataFrame(run_rows)
     aggregate_table = pd.DataFrame(aggregates)
+    cross_sensor_run_table = pd.DataFrame(cross_sensor_run_rows)
+    cross_sensor_fold_table = pd.DataFrame(cross_sensor_fold_rows)
+    cross_sensor_ablation_table = pd.DataFrame(cross_sensor_ablation_rows)
+    cross_sensor_aggregate_table = pd.DataFrame(cross_sensor_aggregates)
+    cross_sensor_comparison_table = pd.DataFrame(cross_sensor_comparisons)
+    cross_sensor_ablation_aggregate_table = pd.DataFrame(cross_sensor_ablation_aggregates)
+    cross_sensor_ablation_comparison_table = pd.DataFrame(cross_sensor_ablation_comparisons)
+
     run_path = output / "benchmark_runs.csv"
     aggregate_path = output / "benchmark_aggregates.csv"
     summary_path = output / "benchmark_summary.json"
     comparisons_path = output / "benchmark_pairwise_comparisons.csv"
+    cross_sensor_runs_path = output / "cross_sensor_ensemble_runs.csv"
+    cross_sensor_folds_path = output / "cross_sensor_ensemble_folds.csv"
+    cross_sensor_ablations_path = output / "cross_sensor_ensemble_ablations.csv"
+    cross_sensor_aggregates_path = output / "cross_sensor_ensemble_aggregates.csv"
+    cross_sensor_comparisons_path = output / "cross_sensor_ensemble_comparisons.csv"
+    cross_sensor_ablation_aggregates_path = output / "cross_sensor_ensemble_ablation_aggregates.csv"
+    cross_sensor_ablation_comparisons_path = output / "cross_sensor_ensemble_ablation_comparisons.csv"
     run_table.to_csv(run_path, index=False)
     aggregate_table.to_csv(aggregate_path, index=False)
+    cross_sensor_run_table.to_csv(cross_sensor_runs_path, index=False)
+    cross_sensor_fold_table.to_csv(cross_sensor_folds_path, index=False)
+    cross_sensor_ablation_table.to_csv(cross_sensor_ablations_path, index=False)
+    cross_sensor_aggregate_table.to_csv(cross_sensor_aggregates_path, index=False)
+    cross_sensor_comparison_table.to_csv(cross_sensor_comparisons_path, index=False)
+    cross_sensor_ablation_aggregate_table.to_csv(
+        cross_sensor_ablation_aggregates_path, index=False
+    )
+    cross_sensor_ablation_comparison_table.to_csv(
+        cross_sensor_ablation_comparisons_path, index=False
+    )
 
     comparison_rows: list[dict[str, Any]] = []
     baseline_detector = "majority_vote"
