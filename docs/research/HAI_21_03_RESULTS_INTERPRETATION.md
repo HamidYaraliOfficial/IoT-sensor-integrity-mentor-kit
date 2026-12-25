@@ -31,7 +31,7 @@ P3 has no positive labels in this particular test1 capture. Its two tags remain 
 
 | Method | Point F1 | Precision | Recall | FPR | Internal event F1 | eTaP macro | eTaR macro | eTaPR F1 macro | False alarms / sensor-hour | Mean delay (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| always_normal | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.00 | 0.00 |
+| always_normal | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.00 | — |
 | robust_zscore_only | 0.0108 | 0.0058 | 0.0751 | 0.0937 | 0.0060 | 0.0028 | 0.0870 | 0.0054 | 13.81 | 30.50 |
 | ewma_only | 0.0126 | 0.0067 | 0.1053 | 0.1145 | 0.0013 | 0.0034 | 0.1945 | 0.0067 | 99.03 | 11.00 |
 | cusum_only | **0.0172** | 0.0087 | **0.8605** | **0.7205** | **0.0507** | 0.0022 | 0.0892 | 0.0042 | **4.63** | **3.25** |
