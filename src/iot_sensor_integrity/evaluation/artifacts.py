@@ -225,6 +225,105 @@ def write_benchmark_bundle(
             if key in analysis:
                 lines.append(f"| {key.replace('_', ' ')} | {_display(analysis[key])} |")
 
+    cross_sensor = summary.get("cross_sensor_ensemble")
+    if cross_sensor:
+        lines.extend([
+            "",
+            "## Leave-one-synthetic-sensor-type-out weighted ensemble",
+            "",
+            f"- Status: {_display(cross_sensor.get('status'))}",
+            f"- Protocol: {_display(cross_sensor.get('protocol'))}",
+            f"- Held-out unit: {_display(cross_sensor.get('held_out_unit'))}",
+            f"- Score normalization: {_display(cross_sensor.get('score_normalization'))}",
+            f"- Calibration: {_display(cross_sensor.get('calibration'))}",
+            f"- Ablation: {_display(cross_sensor.get('ablation_policy'))}",
+            f"- Completed folds: {_display(cross_sensor.get('completed_fold_count'))} / {_display(cross_sensor.get('fold_count'))}",
+            f"- Comparison count vs Majority Vote: {_display(cross_sensor.get('comparison_count_vs_majority_vote'))}",
+            f"- Comparison count vs ablations: {_display(cross_sensor.get('comparison_count_vs_ablations'))}",
+            "",
+            "### Cross-sensor aggregate metrics",
+            "",
+        ])
+        cross_rows = cross_sensor.get("aggregates", [])
+        cross_columns = [
+            "level",
+            "seed_count",
+            "mean_valid_sensor_folds",
+            "weighted_f1_mean",
+            "majority_vote_f1_mean",
+            "f1_mean_difference",
+            "weighted_event_f1_mean",
+            "majority_vote_event_f1_mean",
+            "event_f1_mean_difference",
+        ]
+        cross_columns = [
+            key for key in cross_columns
+            if cross_rows and all(key in row for row in cross_rows)
+        ]
+        if cross_columns:
+            lines.append("| " + " | ".join(cross_columns) + " |")
+            lines.append("| " + " | ".join("---" for _ in cross_columns) + " |")
+            for row in cross_rows:
+                lines.append("| " + " | ".join(_display(row.get(key)) for key in cross_columns) + " |")
+        else:
+            lines.append("No completed cross-sensor aggregate rows were produced.")
+        lines.extend(["", "### Fixed-threshold detector ablation", ""])
+        ablation_rows = cross_sensor.get("ablation_aggregates", [])
+        ablation_columns = [
+            "level",
+            "dropped_detector",
+            "seed_count",
+            "f1_mean",
+            "event_f1_mean",
+            "false_alarms_per_sensor_hour_mean",
+            "mean_detection_delay_seconds_mean",
+        ]
+        ablation_columns = [
+            key for key in ablation_columns
+            if ablation_rows and all(key in row for row in ablation_rows)
+        ]
+        if ablation_columns:
+            lines.append("| " + " | ".join(ablation_columns) + " |")
+            lines.append("| " + " | ".join("---" for _ in ablation_columns) + " |")
+            for row in ablation_rows:
+                lines.append("| " + " | ".join(_display(row.get(key)) for key in ablation_columns) + " |")
+        else:
+            lines.append("No completed ablation aggregates were produced.")
+        for section_name, key in (
+            ("Comparisons vs Majority Vote", "comparisons_vs_majority_vote"),
+            ("Comparisons vs Fixed-threshold Ablations", "ablation_comparisons"),
+        ):
+            comparisons = cross_sensor.get(key, [])
+            lines.extend(["", f"### {section_name}", ""])
+            lines.append(
+                f"- Comparisons: {len(comparisons)}; significant after Holm: "
+                f"{sum(bool(row.get('significant_after_holm')) for row in comparisons)}."
+            )
+            if comparisons:
+                lines.append(
+                    "| Level | Metric | Candidate | Reference | Mean delta | Raw p | Holm p | Significant |"
+                )
+                lines.append("|---|---|---|---|---:|---:|---:|---|")
+                for row in comparisons:
+                    lines.append(
+                        "| " + " | ".join(
+                            _display(row.get(key))
+                            for key in (
+                                "level",
+                                "metric",
+                                "candidate_detector",
+                                "reference_detector",
+                                "mean_difference_candidate_minus_reference",
+                                "p_value_raw",
+                                "p_value_holm",
+                                "significant_after_holm",
+                            )
+                        ) + " |"
+                    )
+        lines.extend(["", "### Cross-sensor protocol limitations", ""])
+        for limitation in cross_sensor.get("limitations", []):
+            lines.append(f"- {limitation}")
+
     lines.extend(["", "## Aggregate results", ""])
     available_columns: list[str] = []
     for column in group_columns:
@@ -295,6 +394,7 @@ def write_benchmark_bundle(
                 "aggregate_count",
                 "ground_truth_policy",
                 "statistical_analysis",
+                "cross_sensor_ensemble",
             )
             if key in summary
         },
