@@ -572,7 +572,10 @@ def evaluate_hai(
             "eTaPR_sensor_count": len(etapr_values),
             "false_alarms_per_sensor_hour": float(event["false_alarms_per_sensor_hour"]),
             "false_alarm_rate_per_normal_point": float(event["false_alarm_rate_per_normal_point"]),
-            "mean_detection_delay_seconds": float(event["mean_detection_delay_seconds"]),
+            "mean_detection_delay_seconds": (
+                float(event["mean_detection_delay_seconds"])
+                if int(event["detected_events"]) > 0 else None
+            ),
             "prediction_sha256": report["prediction_sha256"],
             "ground_truth_used_for_fit_or_prediction": False,
             "config_json": json.dumps({
