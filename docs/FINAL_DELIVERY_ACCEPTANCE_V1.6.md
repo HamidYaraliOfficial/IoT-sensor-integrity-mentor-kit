@@ -585,6 +585,7 @@ SHA-256 سه ZIP:
 - **GH-09 Branch Protection: PARTIAL / اقدام مالک.** API شاخه `main` مقدار `protected=true` را گزارش می‌کند، اما فقط ۱۲/۱۳ Required Checks ذخیره شده‌اند (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است. مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند.
 - **REL-01 GitHub Release: BLOCKED تا اجرای مدیر/مالک.** فهرست Releases خالی و تگ `v1.6` ناموجود بود. ZIPها و فایل‌های انتشار در main commit شده‌اند، اما Release رسمی هنوز ایجاد نشده است. اسکریپت `scripts/publish_release_v1_6.ps1` پس از اعتبارسنجی Manifest/Hash/ZIP، Release را با GitHub CLI ایجاد می‌کند.
 - **License/Attribution:** GPL-3 در ریشه موجود است، اما حقوق انتشار تمام داده‌ها، تصاویر، فونت‌ها و مستندات ثالث هنوز توسط مالک تأیید نشده است.
+- **Pillow / CVE-2026-137940: BLOCKED upstream.** GitHub Advisory نسخه‌های `<= 13.0.0` را متأثر و نسخهٔ اصلاح‌شده را None اعلام می‌کند. اصلاح upstream در Pillow PR #10641 ادغام شده اما هنوز Release نشده است. Dependabot PR #17 برای ارتقای 12.3.0 به 13.0.0 به‌دلیل باقی‌ماندن CVE و شکست Dependency Review بسته شد؛ پس از انتشار نسخهٔ اصلاح‌شده باید Pinها و CI به‌روزرسانی شوند. VEX فعلی محدود به مسیر اجرای برنامه و دارای انقضای ۵ ژانویهٔ ۲۰۲۷ است.
 - **پذیرش میدانی/Production:** داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant، Gateway/HIL، GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis HA و DR همچنان به محیط و شواهد بیرونی وابسته‌اند.
 
 تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.
