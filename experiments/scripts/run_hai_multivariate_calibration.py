@@ -169,7 +169,7 @@ def run_experiment(
     train_raw = pd.read_csv(train_path, compression="gzip")
     test_raw = pd.read_csv(test_path, compression="gzip")
     train_time, train_attack_col, train_label_columns = resolve_columns(train_raw)
-    test_time, test_attack_col, test_label_columns = resolve_columns(test_raw)
+    test_time, _, test_label_columns = resolve_columns(test_raw)
     train, test = train_raw.copy(), test_raw.copy()
     train["_timestamp"] = parse_times(train[train_time], "train1.time")
     test["_timestamp"] = parse_times(test[test_time], "test1.time")
@@ -446,6 +446,7 @@ def run_experiment(
             "train1_rows": len(train),
             "test1_rows": len(test),
             "selected_tags": selected,
+            "selected_tag_count": sum(len(tags) for tags in selected.values()),
             "train1_sha256": sha256_file(train_path),
             "test1_sha256": sha256_file(test_path),
         },
