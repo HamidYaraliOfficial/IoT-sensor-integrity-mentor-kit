@@ -525,6 +525,118 @@ class OnlineSensorIntegrityMonitor:
             baseline_scale=state.baseline_scale,
         )
 
+    def predict_many(
+        self,
+        sensor_id: str,
+        values: Sequence[float | int | None] | np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Score an ordered block while preserving the scalar update() state.
+
+        This prediction-only path avoids allocating one OnlineDetectionResult
+        object per sample. It returns (anomaly_flags, scored_mask), both aligned
+        to input order, and leaves the monitor in the same terminal state as
+        calling update() for every input value.
+
+        Target labels are not accepted by this method. Missing/non-finite values
+        are unscored and do not advance EWMA, CUSUM or scored-observation time.
+        """
+        state = self._state(sensor_id)
+        if isinstance(values, np.ndarray):
+            raw = values
+            if raw.ndim != 1:
+                raise ValueError("values must be one-dimensional")
+            if raw.dtype.kind == "b":
+                raise ValueError("value must be numeric, None or a non-finite missing marker")
+            if raw.dtype.kind == "O" and any(
+                isinstance(value, (bool, np.bool_)) for value in raw
+            ):
+                raise ValueError("value must be numeric, None or a non-finite missing marker")
+            try:
+                numeric = raw.astype(float, copy=False)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(
+                    "value must be numeric, None or a non-finite missing marker"
+                ) from exc
+        else:
+            try:
+                raw_values = list(values)
+            except TypeError as exc:
+                raise ValueError("values must be a one-dimensional sequence") from exc
+            if any(isinstance(value, (bool, np.bool_)) for value in raw_values):
+                raise ValueError("value must be numeric, None or a non-finite missing marker")
+            try:
+                numeric = np.asarray(
+                    [np.nan if value is None else float(value) for value in raw_values],
+                    dtype=float,
+                )
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(
+                    "value must be numeric, None or a non-finite missing marker"
+                ) from exc
+
+        scored_mask = np.isfinite(numeric)
+        predictions = np.zeros(numeric.size, dtype=bool)
+        scored_count = int(np.count_nonzero(scored_mask))
+        state.observations_seen += int(numeric.size)
+        if scored_count == 0:
+            return predictions, scored_mask
+
+        samples = numeric[scored_mask]
+        z_values = (samples - state.baseline_location) / state.baseline_scale
+        robust_alarm = np.abs(z_values) >= self.config.zscore_threshold
+
+        alpha = self.config.ewma_alpha
+        ewma_previous = np.empty(scored_count, dtype=float)
+        ewma_previous[0] = state.ewma_state
+        for index in range(1, scored_count):
+            ewma_previous[index] = (
+                alpha * samples[index - 1] + (1.0 - alpha) * ewma_previous[index - 1]
+            )
+        time_indices = state.observations_scored + np.arange(1, scored_count + 1)
+        variance_factors = (alpha / (2.0 - alpha)) * (
+            1.0 - np.power(1.0 - alpha, 2 * time_indices)
+        )
+        denominators = np.maximum(
+            state.baseline_scale * np.sqrt(np.maximum(variance_factors, 1e-12)),
+            self.config.scale_floor,
+        )
+        ewma_scores = np.abs(samples - ewma_previous) / denominators
+        ewma_alarm = ewma_scores >= self.config.ewma_threshold
+
+        positive_cumulative = state.cusum_positive + np.cumsum(
+            z_values - self.config.cusum_drift
+        )
+        positive_floor = np.minimum.accumulate(
+            np.minimum(positive_cumulative, 0.0)
+        )
+        positive_values = positive_cumulative - positive_floor
+        negative_cumulative = state.cusum_negative + np.cumsum(
+            -z_values - self.config.cusum_drift
+        )
+        negative_floor = np.minimum.accumulate(
+            np.minimum(negative_cumulative, 0.0)
+        )
+        negative_values = negative_cumulative - negative_floor
+        cusum_alarm = (
+            (positive_values >= self.config.cusum_threshold)
+            | (negative_values >= self.config.cusum_threshold)
+        )
+
+        vote_counts = (
+            robust_alarm.astype(np.int8)
+            + ewma_alarm.astype(np.int8)
+            + cusum_alarm.astype(np.int8)
+        )
+        predictions[scored_mask] = vote_counts >= self.config.min_votes
+
+        state.ewma_state = float(
+            alpha * samples[-1] + (1.0 - alpha) * ewma_previous[-1]
+        )
+        state.cusum_positive = float(positive_values[-1])
+        state.cusum_negative = float(negative_values[-1])
+        state.observations_scored += scored_count
+        return predictions, scored_mask
+
     @staticmethod
     def _missing_result(
         sensor_id: str,
