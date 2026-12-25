@@ -162,7 +162,7 @@ def run_experiment(
     test_path = test_csv_gz.expanduser().resolve()
     out = output_dir.expanduser().resolve()
     if not train_path.is_file() or not test_path.is_file():
-        raise FileNotFoundError("HAI train1.csv.gz and test1.csv.gz are required")
+        raise FileNotFoundError("HAI source and target capture files are required")
     if not 0.5 <= fit_fraction <= 0.95 or n_estimators < 20:
         raise ValueError("fit_fraction must be [0.5, 0.95] and n_estimators >= 20")
     out.mkdir(parents=True, exist_ok=True)
@@ -171,28 +171,30 @@ def run_experiment(
     test_raw = pd.read_csv(test_path, compression="gzip")
     train_time, train_attack_col, train_label_columns = resolve_columns(train_raw)
     test_time, _, test_label_columns = resolve_columns(test_raw)
+    source_id = train_path.name.removesuffix(".csv.gz")
+    target_id = test_path.name.removesuffix(".csv.gz")
     train, test = train_raw.copy(), test_raw.copy()
-    train["_timestamp"] = parse_times(train[train_time], "train1.time")
-    test["_timestamp"] = parse_times(test[test_time], "test1.time")
+    train["_timestamp"] = parse_times(train[train_time], f"{source_id}.time")
+    test["_timestamp"] = parse_times(test[test_time], f"{target_id}.time")
     train = train.sort_values("_timestamp", kind="stable").reset_index(drop=True)
     test = test.sort_values("_timestamp", kind="stable").reset_index(drop=True)
 
-    if binary_labels(train[train_attack_col], "train1.attack").sum() != 0:
-        raise ValueError("train1 must be normal-only")
+    if binary_labels(train[train_attack_col], f"{source_id}.attack").sum() != 0:
+        raise ValueError(f"{source_id} must be normal-only")
     for _process, column in train_label_columns.items():
-        if binary_labels(train[column], f"train1.{column}").sum() != 0:
-            raise ValueError(f"train1 process label {column} contains positives")
+        if binary_labels(train[column], f"{source_id}.{column}").sum() != 0:
+            raise ValueError(f"{source_id} process label {column} contains positives")
 
     selected = select_process_sensors(test, time_column=test_time, max_tags_per_process=2)
     if any(len(tags) != 2 for tags in selected.values()):
         raise ValueError(f"each process must have two selected numeric tags: {selected}")
     for process, tags in selected.items():
-        for frame_name, frame in (("train1", train), ("test1", test)):
+        for frame_name, frame in ((source_id, train), (target_id, test)):
             values = frame[tags].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
             if not np.isfinite(values).all():
                 raise ValueError(f"{frame_name} selected features are not finite for {process}")
 
-    # Fit/calibrate and produce every prediction before loading test1 label arrays.
+    # Fit/calibrate and produce every prediction before loading target label arrays.
     models, fit_metadata = _fit_models(
         train, selected, fit_fraction=fit_fraction,
         n_estimators=n_estimators, random_state=random_state,
@@ -209,7 +211,7 @@ def run_experiment(
             predictions[method][process] = scores <= float(settings["threshold"])
 
     period_seconds, max_gap = estimate_sampling_period(test["_timestamp"])
-    segments = continuous_segments(test["_timestamp"], max_gap_seconds=max_gap)
+    segments = continuous_segments(test["_timestamp"], max_gap_seconds=max_gap, capture_id=target_id)
     process_rows: list[dict[str, Any]] = []
     event_matches: list[dict[str, Any]] = []
     prediction_hashes: dict[str, str] = {}
@@ -225,7 +227,7 @@ def run_experiment(
         method_hash_payload = bytearray()
 
         for process, flags in by_process.items():
-            labels = binary_labels(test[test_label_columns[process]], f"test1.{test_label_columns[process]}")
+            labels = binary_labels(test[test_label_columns[process]], f"{target_id}.{test_label_columns[process]}")
             method_hash_payload.extend(np.asarray(flags, dtype=np.uint8).tobytes())
             event_ids_fn = __import__(
                 "experiments.scripts.run_hai_ics_attack_benchmark",
@@ -451,12 +453,17 @@ def run_experiment(
         )
     report_lines.extend([
         "",
+        f"- Source capture: {source_id}; target capture: {target_id}.",
+        f"- Source timestamp range: {train['_timestamp'].min().isoformat()} to {train['_timestamp'].max().isoformat()}.",
+        f"- Target timestamp range: {test['_timestamp'].min().isoformat()} to {test['_timestamp'].max().isoformat()}.",
+        f"- Forward chronological holdout: {bool(train['_timestamp'].max() < test['_timestamp'].min())}.",
+        "",
         "## Limitations",
         "",
-        "- This is one HAI 21.03 train1-to-test1 split, not cross-version or cross-site validation.",
+        "- This is one HAI 21.03 source-to-target file/capture split, not a forward-time, cross-version or cross-site validation.",
         "- Only two selected numeric tags per process are used. The multivariate method is two-dimensional, not a full-process model.",
-        "- Calibration FPR on normal train1 holdout does not guarantee test1 FPR under distribution shift.",
-        "- P3 has no positive labels in test1 and is not included in eTaPR macro averaging.",
+        "- Calibration FPR on the normal source-capture holdout does not guarantee target-capture FPR under distribution shift.",
+        "- A process without positive target labels is excluded from eTaPR macro averaging for that capture.",
         "- P4 uses the publisher's global attack label, which can overlap P1/P2 labels; process-stream counts are not unique incidents.",
         "- These results do not establish production readiness or coverage of all ICS attack families.",
         "",
@@ -466,18 +473,25 @@ def run_experiment(
     (out / "hai_multivariate_calibration_report.md").write_text("\n".join(report_lines), encoding="utf-8")
 
     summary = {
-        "experiment_id": "hai-21.03-normal-only-multivariate-calibration-v1",
+        "experiment_id": f"hai-21.03-{source_id}-to-{target_id}-normal-only-multivariate-calibration-v1",
         "status": "completed",
         "dataset": {
             "version": "21.03",
             "commit": DATASET_COMMIT,
             "license": DATASET_LICENSE,
-            "train1_rows": len(train),
-            "test1_rows": len(test),
+            "source_capture": source_id,
+            "target_capture": target_id,
+            "source_rows": len(train),
+            "target_rows": len(test),
+            "source_start": train["_timestamp"].min().isoformat(),
+            "source_end": train["_timestamp"].max().isoformat(),
+            "target_start": test["_timestamp"].min().isoformat(),
+            "target_end": test["_timestamp"].max().isoformat(),
+            "is_forward_temporal_holdout": bool(train["_timestamp"].max() < test["_timestamp"].min()),
             "selected_tags": selected,
             "selected_tag_count": sum(len(tags) for tags in selected.values()),
-            "train1_sha256": sha256_file(train_path),
-            "test1_sha256": sha256_file(test_path),
+            "source_sha256": sha256_file(train_path),
+            "target_sha256": sha256_file(test_path),
             "median_sampling_period_seconds": period_seconds,
         },
         "protocol": {
@@ -485,7 +499,7 @@ def run_experiment(
             "fit_fraction": fit_fraction,
             "calibration_fraction": 1.0 - fit_fraction,
             "target_fprs": list(TARGET_FPRS),
-            "threshold_calibration_data": "normal-only train1 final chronological segment",
+            "threshold_calibration_data": f"normal-only {source_id} final chronological segment",
             "target_labels_used_for_fit_or_prediction": False,
             "baseline_aggregation": "OR of per-tag detector predictions within each process",
             "etapr": {"theta_p": 0.5, "theta_r": 0.1, "delta": 0.0},
@@ -509,9 +523,9 @@ def run_experiment(
             "scikit_learn": __import__("sklearn").__version__,
         },
         "limitations": [
-            "Single HAI 21.03 split; not cross-site or cross-version validation.",
+            "Single HAI 21.03 file/capture split; not forward-time, cross-site or cross-version validation.",
             "Only two tags per process; no full process-graph modelling.",
-            "Calibration target FPR is estimated on normal training holdout and can shift on test1.",
+            "Calibration target FPR is estimated on a normal source-capture holdout and can shift on target captures.",
             "P3 has no attack-positive labels in test1; eTaPR macro averages P1, P2, and P4.",
         ],
         "outputs": [
@@ -528,8 +542,8 @@ def run_experiment(
     manifest = {
         "manifest_version": 1,
         "experiment_id": summary["experiment_id"],
-        "train1_sha256": summary["dataset"]["train1_sha256"],
-        "test1_sha256": summary["dataset"]["test1_sha256"],
+        "source_sha256": summary["dataset"]["source_sha256"],
+        "target_sha256": summary["dataset"]["target_sha256"],
         "artifacts": {
             item.name: {"size_bytes": item.stat().st_size, "sha256": sha256_file(item)}
             for item in outputs
