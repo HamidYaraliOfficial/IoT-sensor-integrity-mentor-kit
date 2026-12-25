@@ -85,7 +85,7 @@ jobs:
           for filename, expected_blob_sha1 in expected.items():
               path = root / filename
               payload = path.read_bytes()
-              git_header = f"blob {len(payload)}\\0".encode("ascii")
+              git_header = f"blob {len(payload)}\0".encode("ascii")
               actual_blob_sha1 = hashlib.sha1(git_header + payload).hexdigest()
               assert actual_blob_sha1 == expected_blob_sha1, (
                   filename, actual_blob_sha1, expected_blob_sha1
