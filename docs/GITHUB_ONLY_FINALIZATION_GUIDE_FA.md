@@ -119,6 +119,24 @@ dependency-review
 
 اگر Dependency Review به‌دلیل فعال نبودن Dependency Graph شکست خورده است، آن را نادیده نگیرید؛ مرحله ۱ را انجام دهید و Check را دوباره اجرا کنید.
 
+### گام صفر: ساخت، دریافت و انتقال کنترل‌شدهٔ بسته v1.6
+
+**تفاوت مهم Build Artifact و فایل قابل انتشار:** Workflow با نام **Build and validate Persian IoT Sensor Integrity package v1.6** خروجی را در Artifact مربوط به همان اجرای GitHub Actions ذخیره می‌کند؛ فایل‌ها را به `main` Commit نمی‌کند. Artifact با نامی شبیه `v1.6-built-release-<commit-sha>` و با ماندگاری ۱۴ روز در دسترس است. در مقابل، Workflow انتشار رسمی `publish-release-v1.6.yml` فقط فایل‌های Commit‌شده در `main` و مسیر `docs/releases/v1.6/files/` را اعتبارسنجی و منتشر می‌کند؛ Artifact ساخت را مستقیماً دریافت یا مصرف نمی‌کند.
+
+۱. از تب **Actions**، اجرای موفق **Build and validate Persian IoT Sensor Integrity package v1.6** را باز کنید. اگر تغییرات منبع روی `main` ادغام نشده‌اند، ابتدا PR آن تغییرات را طبق بخش قبل Merge کنید؛ Build شاخهٔ اصلی باید برای همان منبع اجرا شود.
+
+۲. در صفحهٔ Summary اجرای موفق، از بخش **Artifacts**، فایل `v1.6-built-release-<commit-sha>` را دانلود و در رایانه Extract کنید. ساختار پوشه‌ها را حفظ کنید؛ Artifact پس از ۱۴ روز منقضی می‌شود.
+
+۳. گزارش `QA_REPORT_FA_v1.6.json`، Manifestها، فایل‌های Checksum و هر سه ZIP را بررسی کنید. موفقیت Build/Validate به معنی انتشار یا جایگزینی خودکار فایل‌های `main` نیست.
+
+۴. پوشهٔ Extract‌شده را با نسخهٔ Commit‌شده در `main/docs/releases/v1.6/files/` مقایسه کنید. فقط وقتی همهٔ فایل‌های خروجی و Checksumها یکسان‌اند، نسخهٔ موجود در `main` همان بستهٔ اعتبارسنجی‌شده محسوب می‌شود و می‌توان مرحلهٔ انتشار را ادامه داد. نام Artifact یا سبزشدن Build به‌تنهایی برابری محتوا را اثبات نمی‌کند.
+
+۵. اگر حتی یک فایل یا Hash متفاوت است، خروجی را مستقیم روی `main` بارگذاری نکنید. با GitHub Desktop از `main` یک Branch تازه بسازید، محتوای پوشهٔ `docs/releases/v1.6/files/` را با خروجی Extract‌شده جایگزین کنید، تغییرات را روی همان Branch Commit و Push کنید و یک Pull Request به `main` باز کنید. تغییرات باید Review مستقل و تمام Required Checkهای همان PR را بگذرانند و فقط از طریق **Merge pull request** وارد `main` شوند.
+
+۶. پس از Merge، از تب Code روی `main` وجود فایل‌ها و Checksumهای نهایی را دوباره بررسی کنید. فقط همین نسخهٔ ادغام‌شده مبنای Workflow انتشار رسمی است.
+
+۷. **تأیید حقوقی را آخرین مرحله انجام دهید.** صاحب حق باید Hashهای نهایی هر سه ZIP و تمام هشت حوزهٔ حقوقی را روی همین نسخهٔ ادغام‌شده بررسی کند. هر تغییر بعدی در ZIPها، Manifest یا محتوای بسته تأیید قبلی را نامعتبر می‌کند و مستلزم بررسی و ثبت Hash جدید است. تا آن زمان فایل `RIGHTS_APPROVAL_FA_v1.6.json` باید `pending` بماند.
+
 ## ۴. انتشار رسمی نسخه v1.6 از GitHub Actions
 
 **پیش‌شرط حقوقی:** این عملیات یک انتشار عمومی ایجاد می‌کند. پیش از اجرا باید صاحب حق/مسئول حقوقی همه حوزه‌های ثبت‌شده در `docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json` را بررسی کرده و فقط در صورت تأیید واقعی، همان فایل را از `pending` به `approved` تغییر دهد. برای هر حوزه، مدرک، نام/سمت، حساب GitHub، زمان دارای Timezone و بیانیه تأیید لازم است. Hash بسته باید دقیقاً با `ZIP_SHA256.txt`، `ROLE_PACKAGE_SHA256.txt`، Role Manifest و ZIP واقعی یکسان باشد. این فایل یک Template است و اکنون عمداً `pending` باقی مانده است؛ هیچ تأییدی از طرف دستیار ثبت نشده است.
