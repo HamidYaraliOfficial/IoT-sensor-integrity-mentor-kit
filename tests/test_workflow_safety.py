@@ -14,15 +14,22 @@ def _workflow_files() -> list[Path]:
     return sorted({*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")})
 
 
-def test_workflows_do_not_push_directly_to_protected_branches() -> None:
+def test_workflows_do_not_mutate_repository_refs_or_contents_directly() -> None:
+    patterns = (
+        re.compile(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b"),
+        re.compile(r"gh\s+api\s+--method\s+(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
+        re.compile(r"curl\b[^\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)\b", re.IGNORECASE),
+        re.compile(r"createCommitOnBranch|updateRef\(", re.IGNORECASE),
+    )
     offenders: list[str] = []
     for path in _workflow_files():
         content = path.read_text(encoding="utf-8")
-        if re.search(r"(?im)^\s*git(?:\s+-C\s+\S+)?\s+push\b", content):
+        if any(pattern.search(content) for pattern in patterns):
             offenders.append(str(path.relative_to(ROOT)))
     assert not offenders, (
-        "GitHub Actions workflows must not push commits directly; use pull requests "
-        f"or workflow artifacts instead. Offenders: {offenders}"
+        "GitHub Actions workflows must not write directly to repository refs or "
+        "contents; use reviewable pull requests or workflow artifacts instead. "
+        f"Offenders: {offenders}"
     )
 
 
