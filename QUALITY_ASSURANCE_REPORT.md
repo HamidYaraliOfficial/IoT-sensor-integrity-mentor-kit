@@ -748,3 +748,26 @@ Validator مشترک `scripts/validate_v1_6_release.py`:
 
 ### وضعیت نهایی قابل ادغام/انتشار
 PR #19 باز و Mergeable است اما هیچ Review مستقلی ثبت نشده است. Branch `main` محافظت‌شده است. Secret Promotion، Environment محافظت‌شده، تأیید حقوق ۸ حوزه و بررسی Dependabot هنوز Owner/Admin action هستند. Release/Tag رسمی v1.6 وجود ندارد. Pillow 13.0.0 همچنان وصله‌شده اعلام نمی‌شود. آزمون واقعی Office/چاپ، داده و Ground Truth، HIL/GPU و زیرساخت Production خارج از شواهد CI هستند.
+
+
+---
+
+## پذیرش Pandas 3.1.2 و NumPy 2 پس از رفع Regressionها — ۲۵ دسامبر ۲۰۲۶
+
+**SHA:** `d2a025cf15e23b20d8fb66b539eb50976caa35a512cf55848b8dc766310ddb3b`.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51755465706](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465706) | ۷/۷ Job؛ هر نسخه Python برابر ۷۲۲ passed و ۱۸ skipped |
+| Clean OS | [51755465672](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465672) | ۴/۴ Runner موفق |
+| SBOM/Supply-chain | [51755465731](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731) | ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Release v1.6 validation | [51755465717](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717) | ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف LTR |
+| Synthetic benchmark | [51755465648](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648) | ۱۲/۱۲ Step؛ ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع |
+| Gitleaks | [51755465645](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465645) | موفق |
+| Dependency Review | [51755465709](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465709) | Runtime و Development موفق |
+
+Python 3.11 با pandas 3.1.2/NumPy 2.4.6 و Python 3.12 با pandas 3.1.2/NumPy 2.5.5 آزموده شدند. Regressionهای read-only array و null-preservation اصلاح شدند؛ هشدارهای قبلی generic timedelta در لاگ Unit Test جدید مشاهده نشدند.
+
+Artifactها: [QA #17837106665](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717/artifacts/17837106665)، [SBOM #17836054171](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731/artifacts/17836054171)، [Benchmark #17835289763](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648/artifacts/17835289763).
+
+این پذیرش سازگاری Runtime و بسته در Runnerهای CI را اثبات می‌کند؛ مجوز انتشار، ادغام PR یا پذیرش Production/میدانی را جایگزین نمی‌کند. Pillow 13.0.0 همچنان upstream-unpatched است.

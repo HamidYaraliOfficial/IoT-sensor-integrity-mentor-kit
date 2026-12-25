@@ -47,7 +47,7 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 |---|---|---|
 | [#11](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/11) | actions/checkout از v7.0.0 به v7.0.1 | Merge؛ Python CI، پذیرش Windows/Ubuntu، Benchmark، Gitleaks و SBOM موفق |
 | [#12](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/12) | actions/setup-python از v5 به v7 | Merge؛ CI کامل و اجرای واقعی انتشار v1.3، v1.4 و v1.5 با v7 موفق |
-| [#13](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/13) | بازه pandas از کمتر از ۳ به کمتر از ۴ | ابتدا Merge، سپس Rollback؛ ممیزی فقط pandas 2.3.3 را نصب کرد و pandas 3.x را آزمایش نکرد، پس قید محافظه‌کارانه pandas>=2.1,<3 حفظ شد |
+| [#13](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/13) | بازه pandas از کمتر از ۳ به کمتر از ۴ | در ۲۱ دسامبر به‌علت نبود آزمون کافی Rollback شد؛ در ۲۵ دسامبر با pandas 3.1.2 و NumPy 2.4.6/2.5.5 دوباره ارزیابی و با CI کامل تأیید شد؛ بازه فعلی `pandas>=3.1,<4` و `numpy>=2.0.2,<3` است |
 | [#14](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/14) | بازه Redis از کمتر از ۷ به کمتر از ۹ | Merge؛ Redis 8.2.1 در SBOM نصب شد و Redis/API integration، CI، پذیرش سیستم‌عامل و pip-audit موفق بودند |
 
 در ممیزی وابستگی پس از ارتقای Redis، ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث و صفر رکورد آسیب‌پذیری شناخته‌شده ثبت شد. هیچ‌یک از PRها به‌صورت خودکار Merge نشدند. پس از پایان این چرخه، PR باز Dependabot باقی نماند.
@@ -57,3 +57,19 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 - شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ `protected=true`، ۱۳/۱۳ Required Check و enforcement=`everyone` دارد. هر PR نیازمند یک Approval از Reviewer مستقل دارای Write است؛ اسکریپت مرجع نیز `required_approving_review_count = 1` را اعمال می‌کند.
 - فعال‌بودن Dependabot alerts و Dependabot security updates از طریق تنظیمات امنیتی مخزن تأیید نشده است؛ وجود .github/dependabot.yml به‌تنهایی این قابلیت‌ها را روشن نمی‌کند.
 - ادغام خودکار PRها پیکربندی نشده است.
+
+
+## بازآزمایی سازگاری pandas 3.1.2 و NumPy 2 — ۲۵ دسامبر ۲۰۲۶
+
+Rollback مربوط به PR #13 یک تصمیم تاریخی و محافظه‌کارانه بود، زیرا آن زمان pandas 3.x در CI آزمایش نشده بود. این کمبود شواهد اکنون با اجرای کامل روی دو نسخه Python برطرف شده است:
+
+- Constraintهای Runtime در `pyproject.toml` و `requirements.txt`: `pandas>=3.1,<4` و `numpy>=2.0.2,<3`.
+- Python 3.11: pandas 3.1.2 و NumPy 2.4.6؛ **۷۲۲ passed و ۱۸ skipped**.
+- Python 3.12: pandas 3.1.2 و NumPy 2.5.5؛ **۷۲۲ passed و ۱۸ skipped**.
+- Python CI: ۷/۷ Job؛ Clean OS: ۴/۴ Runner؛ SBOM: ۱۳/۱۳ Step؛ Release validation: ۱۱/۱۱ Step؛ Synthetic benchmark: ۱۲/۱۲ Step.
+- تست‌های جدید سازگاری، آرایهٔ Robustness را writable نگه می‌دارند و مقدار SQL NULL/None را در Dashboard و Explainability به NaN ناخواسته تبدیل نمی‌کنند.
+- هشدارهای قبلی NumPy درباره generic timedelta در اجرای جدید مشاهده نشدند.
+
+شواهد: [Python CI #51755465706](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465706)، [Clean OS #51755465672](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465672)، [SBOM #51755465731](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731)، [Benchmark #51755465648](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648)، [v1.6 validation #51755465717](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717).
+
+هیچ PR وابستگی خودکار Merge نشده است؛ تغییر Constraintها در PR #19 قرار دارد و به Approval مستقل نیاز دارد.

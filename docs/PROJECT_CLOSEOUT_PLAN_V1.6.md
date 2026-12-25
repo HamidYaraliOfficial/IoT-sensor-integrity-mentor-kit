@@ -139,3 +139,17 @@ flowchart TD
 
 در SHA کد `cf6ca8979759f4a460d4669648f0037a2c69fbe5b8eab9da8758441b475c1e08`، Python CI #51418904166 برابر ۷/۷ Job موفق است؛ Unit Tests در Python 3.11 و 3.12 هرکدام ۷۰۰ passed و ۱۸ skipped دارند. Clean OS #51418904344 برابر ۴/۴ Runner، Gitleaks #51418904214، SBOM/`pip-audit` #51418904267 و Synthetic Detector Benchmark #51418904283 نیز موفق‌اند. Benchmark Validatorها را کامل گذراند و Artifact #17699891280 آپلود شد. قابلیت `--reference-csv` و Event-Level نیز در همین CI پذیرفته شدند. این شواهد کارهای داخل مخزن را می‌بندند؛ Branch Protection واقعی، انتشار GitHub Release، فعال‌سازی Dependency Graph، مجوزهای ثالث و پذیرش میدانی/Production همچنان نیازمند مالک و محیط واقعی‌اند.
 
+
+
+## بازتأیید Pandas 3.1.2 / NumPy 2 — ۲۵ دسامبر ۲۰۲۶
+
+- Constraintهای Runtime: `pandas>=3.1,<4` و `numpy>=2.0.2,<3`.
+- Python 3.11: pandas 3.1.2/NumPy 2.4.6؛ Python 3.12: pandas 3.1.2/NumPy 2.5.5.
+- Python CI: ۷/۷ Job؛ هر Unit Suite برابر ۷۲۲ passed و ۱۸ skipped.
+- Clean OS: ۴/۴ Runner؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT موفق.
+- SBOM: ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده.
+- Validate بسته: ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف کد LTR.
+- Synthetic Benchmark: ۱۲/۱۲ Step؛ ۱٬۲۶۰ اجرای Robustness، ۴۲ تجمیع Scenario/Detector و ۱۰ Seed.
+- Regressionهای Pandas 3 در Robustness، Dashboard null handling و Explainability null preservation اصلاح و آزموده شدند.
+
+شواهد: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465706)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465672)، [SBOM](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731)، [Validate v1.6](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717)، [Benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648).

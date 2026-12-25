@@ -3146,3 +3146,34 @@ SHA: `5cb6e2e63bfb27f9f414bf3ca047fd2c138072f03dbcffe66b0c5375def86437`.
 - داده واقعی دارای مجوز، Ground Truth مستقل، بازبینی Office/چاپ، IdP/MFA، KMS/Vault/HSM، MQTT PKI/ACL، HA/TLS، SIEM/WORM، DR، HIL و GPU/CUDA همچنان به شواهد بیرونی نیاز دارند.
 
 موفقیت این CI پذیرش کد و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR یا پذیرش Production/میدانی را جایگزین نمی‌کند.
+
+
+---
+
+## بازتأیید Pandas 3.1.2، NumPy 2 و اصلاحات سازگاری — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** `d2a025cf15e23b20d8fb66b539eb50976caa35a512cf55848b8dc766310ddb3b`.
+
+### تغییرات
+- [x] Runtime dependency در `pyproject.toml` و `requirements.txt` به `pandas>=3.1,<4` و `numpy>=2.0.2,<3` ارتقا یافت.
+- [x] `robustness_benchmark.py` مقدار NumPy را با `to_numpy(dtype=float, copy=True)` می‌گیرد تا Pandas 3 آرایهٔ read-only تحویل ندهد.
+- [x] Dashboard monitoring مقدار SQL NULL را در `model_artifact_sha256` به‌صورت `None` در ستون object حفظ می‌کند.
+- [x] Explanation fidelity مقدار اولیهٔ `feature_removed` را به‌صورت `None` نگه می‌دارد.
+- [x] تست‌های موجود هر سه رفتار را کنترل می‌کنند؛ تغییر Runtime تنها پس از موفقیت CI پذیرفته شد.
+
+### اعتبارسنجی
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51755465706](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465706) | ۷/۷ Job؛ هر نسخه Python برابر ۷۲۲ passed و ۱۸ skipped |
+| Clean OS acceptance | [51755465672](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465672) | ۴/۴ Runner؛ Windows/Ubuntu × Python 3.11/3.12 |
+| SBOM / pip-audit | [51755465731](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731) | ۱۳/۱۳ Step؛ ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Validate Persian v1.6 | [51755465717](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717) | ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف کد LTR |
+| Synthetic robustness benchmark | [51755465648](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648) | ۱۲/۱۲ Step؛ ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع Scenario/Detector |
+| Gitleaks | [51755465645](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465645) | اسکن کامل تاریخچه موفق |
+| Dependency Review | [51755465709](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465709) | Runtime و Development هر دو موفق |
+
+نسخه‌های نصب‌شده: Python 3.11 با pandas 3.1.2/NumPy 2.4.6 و Python 3.12 با pandas 3.1.2/NumPy 2.5.5. هشدارهای قبلی generic timedelta در لاگ جدید دیده نشدند.
+
+Artifactها: [QA #17837106665](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717/artifacts/17837106665)، [SBOM #17836054171](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731/artifacts/17836054171)، [Benchmark #17835289763](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648/artifacts/17835289763).
+
+Pillow 13.0.0 همچنان upstream-unpatched است؛ حقوق انتشار، Approval مستقل PR، Secret Promotion و پذیرش Production/میدانی به مالک یا محیط بیرونی نیاز دارند.
