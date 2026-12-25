@@ -40,6 +40,7 @@
 - `docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json` فعلاً `pending` است؛ این مدرک نباید توسط دستیار یا بدون اختیار حقوقی پر شود.
 - Environment باید توسط Repo Admin ساخته/تنظیم شود: Required Reviewer مستقل، Prevent self-review و جلوگیری از Bypass مدیران. صرف تعریف Environment در YAML این تنظیمات را اعمال نمی‌کند.
 - اسکریپت PowerShell قدیمی انتشار عمداً غیرفعال شده تا مسیر جایگزین از Environment عبور نکند.
+- Workflowهای ساخت v1.3 تا v1.6 و Workflow آزمایش طبقه‌بندی حمله اکنون فقط Artifact تولید می‌کنند؛ هیچ‌کدام به `main` Push نمی‌کنند. از میان ۱۷ Workflow، فقط `publish-release-v1.6.yml` مجوز `contents: write` دارد. تست‌های `tests/test_workflow_safety.py` این سیاست را برای `git push`، نوشتن مستقیم Ref/Contents و مجوز Write بررسی می‌کنند.
 - برای مجوز Third-party، ۷۲ مؤلفه SBOM فهرست شده و pydeck 0.9.4 با منبع PyPI به‌صورت Override دقیق Apache-2.0 ثبت شده؛ نبود Provenance برای Wheel و هشدار امنیتی Pillow همچنان بازند.
 
 ## قواعد وضعیت
