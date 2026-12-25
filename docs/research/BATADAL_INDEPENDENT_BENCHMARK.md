@@ -19,9 +19,9 @@ The official event table is treated as the authority for target labels. The mirr
 
 ## Dataset inspection
 
-The pinned mirror has 8,761 hourly normal-only source rows and 2,089 hourly test rows, with 43 numerical telemetry channels. The test data cover 4 January 2017 through 1 April 2017. The seven official event durations sum to 407 attack-hour observations:
+The pinned mirror has 8,761 hourly normal-only source rows and 2,089 hourly test rows, with 43 numerical telemetry channels. The test data cover 4 January 2017 through 1 April 2017. The public dataset does not identify a time zone; all event matching therefore uses its native timestamp labels without assigning UTC. The seven official event durations sum to 407 attack-hour observations:
 
-| Attack ID | Start (UTC) | End (UTC) | Duration (h) |
+| Attack ID | Start (dataset time; zone unspecified) | End (dataset time; zone unspecified) | Duration (h) |
 |---:|---|---|---:|
 | 8 | 16 Jan 2017 09:00 | 19 Jan 2017 06:00 | 70 |
 | 9 | 30 Jan 2017 08:00 | 2 Feb 2017 00:00 | 65 |
