@@ -55,6 +55,7 @@
 این فهرست از Artifact واقعی SBOM زیر استخراج شده است، نه از حدس درباره فایل‌های requirements:
 
 - Run: [Software supply-chain audit #51737151525](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51737151525)
+- Override کنترل‌شدهٔ مجوز: `docs/security/sbom_license_overrides.json`. اسکریپت `scripts/validate_supply_chain.py` آن را فقط با PURL، نام و نسخهٔ دقیق تطبیق می‌دهد و `license-audit.json` را داخل Artifact می‌نویسد؛ فایل خام CycloneDX بدون تغییر باقی می‌ماند.
 - PR head بررسی‌شده: `ec6bc38748de332d28c865044ed249d950ee38d8a66a2f8a50c3f5d6f0ff6469`
 - Artifact: `software-supply-chain-7cb44a2488f9d50051ed6cdb4835c955acebd414fc3dccfae1bc5c3c7aad48dc` (ID `17829314455`)
 - محیط نصب برای ممیزی شامل Extraهای `api,database,auth-user,auth-distributed,ml,dashboard` بوده است؛ بنابراین این فهرست مؤلفه‌های وابستگی این ترکیب اجرایی/اختیاری را پوشش می‌دهد، نه فقط نصب Core.
@@ -137,7 +138,7 @@
 | watchfiles 1.3.0 | MIT | ثبت اولیه |
 | websockets 17.4 | BSD-3-Clause | ثبت اولیه |
 
-**نتیجهٔ این ثبت:** یک مورد (`pydeck 0.9.4`) در SBOM هیچ شناسه یا نام مجوزی نداشت؛ PyPI رسمی برای همان نسخه Apache License 2.0 اعلام می‌کند، اما این برچسب در CycloneDX درج نشده و Wheel نیز Provenance ندارد. موارد با classifier قدیمی نیز به شناسه SPDX مشخص تبدیل نشده‌اند. برای انتشار عمومی باید متن مجوز/Notice توزیع هر بسته در نسخهٔ دقیق مورد استفاده کنترل شود؛ برای `pydeck` علاوه بر Cross-check صفحه PyPI، بهبود استخراج Metadata در SBOM و کنترل منشأ Wheel باقی است. این جدول یک ممیزی Metadata است، نه تأیید حقوقی نهایی.
+**نتیجهٔ این ثبت:** یک مورد (`pydeck 0.9.4`) در SBOM هیچ شناسه یا نام مجوزی نداشت؛ PyPI رسمی برای همان نسخه Apache License 2.0 اعلام می‌کند، اما این برچسب در CycloneDX درج نشده و Wheel نیز Provenance ندارد. موارد با classifier قدیمی نیز به شناسه SPDX مشخص تبدیل نشده‌اند. برای انتشار عمومی باید متن مجوز/Notice توزیع هر بسته در نسخهٔ دقیق مورد استفاده کنترل شود؛ برای `pydeck` مجوز Apache-2.0 با منبع PyPI به‌صورت Override دقیق ثبت و با تست واحد محافظت می‌شود، اما Provenance فایل انتشار همچنان موجود نیست و باید در تصمیم انتشار لحاظ شود. این جدول یک ممیزی Metadata است، نه تأیید حقوقی نهایی.
 
 ## ۵. متن، داده، استاندارد و محتوای اقتباسی
 
