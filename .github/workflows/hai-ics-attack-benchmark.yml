@@ -157,7 +157,15 @@ jobs:
           with (root / "hai_etapr_sensor_metrics.csv").open(newline="", encoding="utf-8") as handle:
               etapr_rows = list(csv.DictReader(handle))
           assert len(etapr_rows) == 5 * summary["dataset"]["selected_tag_count"]
-          assert all(row["eTaPR_f1"] != "" for row in etapr_rows)
+          applicable_etapr_rows = [
+              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "true"
+          ]
+          assert applicable_etapr_rows
+          assert all(row["eTaPR_f1"] != "" for row in applicable_etapr_rows)
+          assert all(
+              0.0 <= float(row["eTaPR_f1"]) <= 1.0
+              for row in applicable_etapr_rows
+          )
 
           for name, metadata in manifest["artifacts"].items():
               artifact_path = root / metadata["path"]
