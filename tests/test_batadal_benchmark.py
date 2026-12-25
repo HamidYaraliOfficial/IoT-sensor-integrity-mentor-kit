@@ -12,7 +12,7 @@ from experiments.scripts.run_batadal_benchmark import (
 
 def test_official_batadal_attack_windows_reconstruct_407_hourly_rows() -> None:
     timestamps = pd.Series(
-        pd.date_range("2017-01-04 00:00:00", "2017-04-01 00:00:00", freq="h", tz="UTC")
+        pd.date_range("2017-01-04 00:00:00", "2017-04-01 00:00:00", freq="h")
     )
     labels, event_ids = reconstruct_official_attack_labels(timestamps)
     assert len(labels) == 2089
@@ -28,7 +28,7 @@ def test_official_batadal_attack_windows_reconstruct_407_hourly_rows() -> None:
 
 def test_batadal_official_score_matches_perfect_and_always_normal_controls() -> None:
     timestamps = pd.Series(
-        pd.date_range("2017-01-04 00:00:00", "2017-04-01 00:00:00", freq="h", tz="UTC")
+        pd.date_range("2017-01-04 00:00:00", "2017-04-01 00:00:00", freq="h")
     )
     labels, _ = reconstruct_official_attack_labels(timestamps)
 
