@@ -645,7 +645,8 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         f"- Source capture: hai-21.03/train1.csv.gz; {metadata['source_rows']:,} rows.",
         f"- Target capture: hai-21.03/test1.csv.gz; {metadata['target_rows']:,} rows.",
         f"- Selected numeric tags: {metadata['selected_tag_count']} (first two numeric tags per process by CSV column order, before labels are inspected).",
-        f"- Target attack-labelled rows: {metadata['target_attack_rows']:,} ({metadata['target_attack_prevalence']:.3%}).",
+        f"- Target attack-labelled sensor-stream observations: {metadata['target_attack_rows']:,} of {metadata['target_measurement_rows']:,} ({metadata['target_attack_prevalence']:.3%}); this is not a count of unique timestamps or physical incidents.",
+        f"- Eight selected tag streams contribute {metadata['target_measurement_rows']:,} sensor-records across {metadata['target_rows']:,} test timestamps.",
         f"- Median sampling period: {metadata['median_sampling_period_seconds']:.6g} seconds.",
         f"- Event/segment gap threshold: {metadata['maximum_event_gap_seconds']:.6g} seconds.",
         "",
@@ -669,14 +670,15 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "",
         "## Aggregate results",
         "",
-        "| Method | Point F1 | Precision | Recall | FPR | Internal event F1 | eTaPR F1 (macro/tag) | False alarms / sensor-hour |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | Point F1 | Precision | Recall | FPR | Internal event F1 | eTaP macro | eTaR macro | eTaPR F1 macro (n=6) | False alarms / sensor-hour |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in method_rows:
         lines.append(
             f"| {row['method']} | {row['f1']:.4f} | {row['precision']:.4f} | "
             f"{row['recall']:.4f} | {row['false_positive_rate']:.4f} | "
-            f"{row['event_f1']:.4f} | {row['eTaPR_f1_macro']:.4f} | "
+            f"{row['event_f1']:.4f} | {row['eTaP_macro']:.4f} | "
+            f"{row['eTaR_macro']:.4f} | {row['eTaPR_f1_macro']:.4f} | "
             f"{row['false_alarms_per_sensor_hour']:.4f} |"
         )
     lines.extend([
@@ -700,7 +702,10 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "- HAI testbed attacks are scripted HIL-based ICS scenarios; they do not represent every field attack or all physical sensor failure modes.",
         "- Only two numeric tags per process are evaluated; remaining tags are outside this run.",
         "- Process labels identify attack presence, not the precise attack family. No attack-type classification claim is made.",
-        "- Internal event F1 uses the repository's one-to-one interval matching. eTaPR is separately calculated using the official eTaPR wheel on each selected tag stream, then macro-averaged across tags.",
+        "- Point metrics aggregate all eight selected tag streams. Internal event F1 uses the repository's one-to-one interval matching across those streams.",
+        "- P3 has no positive process-specific attack labels in this test capture; its two tag streams remain in point/internal-event metrics but are eTaPR-not-applicable and excluded from eTaPR macro aggregation. eTaPR macro values therefore average six tag streams (two each for P1, P2 and P4).",
+        "- The process-level event counts in the Tag selection table are counts on the corresponding process label streams. P4 uses the global attack label and can overlap P1/P2 attack windows; do not sum these process counts and describe them as unique physical incidents.",
+        "- The 2,516 positives are sensor-stream observations across eight tags, not unique test timestamps. The corresponding attack prevalence is 0.728% of the 345,608 sensor-record observations.",
         "- eTaPR parameters are fixed at theta_p=0.5, theta_r=0.1, delta=0.0; the official package version and hash are recorded in the run manifest.",
         "- Selected tags must have complete finite coverage in test1 so eTaPR is computed on the full published stream without silently dropping time points.",
         "- Detector thresholds are fixed and not tuned on the target capture.",
