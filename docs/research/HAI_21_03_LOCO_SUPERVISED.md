@@ -1,8 +1,8 @@
 # HAI 21.03 — Supervised Leave-One-Capture-Out Evaluation
 
-**Status:** the five-fold experiment completed successfully in Actions run [#51844702151](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51844702151), with all five folds, 50 capture/method rows, 200 process rows, held-out-label flags and artifact SHA-256 checks validated. A subsequent audit found that the P3 process-row feature-dimension metadata was reporting the final process's eight-feature count instead of P3's actual seven selected tags. Model predictions and reported metrics are unaffected; the runner and a regression test have been corrected, and a final artifact rerun is in progress. Use the corrected rerun's artifact as the manuscript supplement.
+**Status:** the corrected five-fold experiment completed successfully in GitHub Actions run [#51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495). The run passed all 5 folds, 50 capture/method rows, 200 process rows, held-out-label checks and all seven SHA-256 artifact checks. Final result artifact: [hai-21-03-loco-supervised](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495/artifacts/17873060660), archive SHA-256 `2acd332309ec9fae229c06d494e2c39ef63b44105ec3b74a2ec8ca606b5595d4`. The process-specific feature metadata was independently checked: P1=8, P2=8, P3=7, P4=8 selected features; each CSV dimension matches its selected-feature list.
 
-## Measured cross-capture results (initial successful run; numerical metrics unchanged by the metadata correction)
+## Measured cross-capture results (corrected final run)
 
 All values below are unweighted descriptive means across five held-out captures; ± values are sample standard deviations, **not confidence intervals**.
 
