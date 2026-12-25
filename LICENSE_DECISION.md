@@ -1,6 +1,6 @@
 # تصمیم مجوز و مرز حقوق انتشار
 
-**تاریخ بررسی:** ۲۰ دسامبر ۲۰۲۶
+**تاریخ بررسی:** ۲۴ دسامبر ۲۰۲۶
 
 ## وضعیت فعلی مشاهده‌شده
 
@@ -16,6 +16,24 @@
 4. اسناد، تصاویر، نمودارها و فونت‌های شخص ثالث بدون بررسی License به‌عنوان اثر آزاد پروژه معرفی نشوند.
 5. فایل‌های تولیدشده از کد پروژه را از محتوای خارجی داخل آن‌ها تفکیک و مجوز هر جزء را ثبت کنید.
 6. فایل LICENSE فعلی بدون تصمیم صریح صاحب حق تغییر یا جایگزین نشود.
+
+## ثبت شواهد دارایی‌های نسخه ۱٫۶
+
+موجودی اولیه و وضعیت انتساب در سند [ثبت حقوق و انتساب دارایی‌های v1.6](docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md) نگهداری می‌شود.
+
+یافته‌های فنی فعلی:
+- ۱۳ خانواده نمودار/تصویر نسخه ۱٫۶ از اسکریپت ترسیمی داخلی مخزن تولید می‌شوند؛ در اسکریپت بررسی‌شده منبع تصویر شبکه‌ای یا فایل عکس خارجی مشاهده نشد. تأیید مالکیت کد و محتوای مفهومی/اقتباسی نمودارها همچنان لازم است.
+- فونت Noto Sans Arabic تحت SIL OFL 1.1 و DejaVu Sans تحت مجوز مبتنی بر Bitstream Vera شناسایی شدند؛ ثبت نسخه دقیق و بررسی Embed شدن در خروجی‌های Office/PDF باقی است.
+- این ثبت اولیه جایگزین ممیزی کامل متن، جداول، استانداردها، داده‌ها، علائم تجاری و اجازه انتشار عمومی نیست.
+- ممیزی SBOM از محیط واقعی نصب‌شده ۷۲ مؤلفه را گزارش کرد؛ برای `pydeck 0.9.4` فیلد مجوز در CycloneDX خالی است، اما PyPI رسمی مجوز Apache License 2.0 را برای همان نسخه اعلام می‌کند. Wheel این نسخه Provenance ندارد؛ بنابراین اصلاح Metadata SBOM و کنترل منبع/Hash آن باقی است. چند وابستگی دیگر نیز فقط classifier قدیمی PyPI دارند. فهرست کامل در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` درج شده است. Override دقیق در `docs/security/sbom_license_overrides.json` ثبت و از طریق `scripts/validate_supply_chain.py` با PURL/نام/نسخه و hash upstream کنترل می‌شود؛ `license-audit.json` در Artifact تولید می‌شود و تست‌های آن در `tests/test_supply_chain_license_audit.py` قرار دارند. Provenance فایل انتشار pydeck همچنان موجود نیست.
+
+## Gate انتشار عمومی
+
+- فایل تأیید صاحب حق: `docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json`؛ وضعیت فعلی `pending` است.
+- Workflow رسمی `.github/workflows/publish-release-v1.6.yml` باید در Branch `main` با هر دو ورودی `confirm_release=yes` و `rights_approval=yes` اجرا شود.
+- Environment محافظت‌شده `v1.6-public-release` باید در Settings با Required reviewer مستقل، Prevent self-review و منع Bypass مدیران پیکربندی شود.
+- اسکریپت `scripts/validate_release_rights.py` هشت حوزه حقوقی، Evidence هر حوزه، هویت حساب GitHub تأییدکننده و تطبیق Hash آرشیو با هر سه مرجع Checksum را بررسی می‌کند.
+- مسیر قدیمی انتشار PowerShell عمداً غیرفعال شده است تا نتواند تأیید Environment را دور بزند.
 
 ## موارد نیازمند تصمیم صاحب پروژه
 

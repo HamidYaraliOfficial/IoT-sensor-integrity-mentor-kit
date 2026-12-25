@@ -1,85 +1,121 @@
-# وضعیت انتشار رسمی و حفاظت شاخه GitHub
+# وضعیت حفاظت شاخه و انتشار رسمی GitHub — نسخه ۱٫۶
 
-**مخزن:** `HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit`  
-**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶
+**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶  
+**روش اجرای مالک:** فقط از رابط وب GitHub؛ بدون Terminal، Git CLI، PowerShell یا GitHub CLI.
 
-> **روش بدون ترمینال:** برای فعال‌کردن Dependency Graph، Dependabot، حفاظت شاخه `main` و اجرای انتشار رسمی، راهنمای مرحله‌به‌مرحله [تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md) را دنبال کنید. این راهنما به Git، GitHub CLI یا PowerShell روی رایانه نیاز ندارد.
+> راهنمای قدم‌به‌قدم و تصویری‌تر: [تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md).
 
-## وضعیت مشاهده‌شده
+## ۱. وضعیت زنده مخزن
 
-- بسته v1.6 در `docs/releases/v1.6/files/` در main Commit شده است: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX و سه ZIP.
-- Build و Validate نسخه ۱٫۶ در Runهای #51295923520 و #51295923439 موفق بوده‌اند.
-- فهرست GitHub Releases خالی بود و Ref تگ `v1.6` وجود نداشت؛ بنابراین انتشار رسمی هنوز انجام نشده است.
-- API شاخه `main` مقدار `protected=false` و Required Status Checks خاموش را نشان داد.
-- Python CI و Clean OS باید برای همه Push/PRهای main اجرا شوند؛ Path Filter نباید اجازه Skip شدن Required Checkها در PR مستنداتی را بدهد.
+- شاخه `main` در API GitHub برابر `protected=true` است.
+- تعداد Required Status Checkها: **۱۳ از ۱۳**.
+- Enforcement: **everyone**؛ مدیران نیز از حفاظت مستثنا نیستند.
+- Required Checks: `test (3.11)`, `test (3.12)`, `redis-integration`, `postgres-integration`, `timescale-integration`, `api-integration`, `mqtt-bridge`, چهار Runner ویندوز/اوبونتو، `Scan complete Git history for secrets` و `dependency-review`.
+- Merge هر Pull Request حداقل یک **Approving review مستقل از کاربر دارای Write access** می‌خواهد. نویسندهٔ PR نمی‌تواند PR خودش را Approve کند.
+- PR #16 و PR #18 ادغام شده‌اند. PR #19 تغییرات تفکیک Scope وابستگی‌های ساخت، SBOM/License Audit و قفل حقوق انتشار را ارائه می‌کند و تا دریافت تأیید مستقل باز می‌ماند.
+- Dependency Review روی PRهای واقعی موفق است. Pillow 13.0.0 هنوز یک یافته Moderate در Scope توسعه دارد؛ هشدار آن عمداً قابل مشاهده است و نسخه وصله‌شده محسوب نمی‌شود.
+- GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد.
 
-## پیش‌نیاز Dependency Review و Dependabot
+## ۲. Required Checks شاخه main
 
-Workflow فایل `.github/workflows/dependency-review.yml` با Action ثابت‌شده `actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294` برای Pull Requestهای مقصد `main` اجرا می‌شود و آسیب‌پذیری‌های Dependencyهای Runtime با شدت Moderate یا بالاتر را مسدود می‌کند. این کنترل به فعال‌بودن **Dependency Graph** در تنظیمات مخزن نیاز دارد.
+وضعیت فعلی از API GitHub تأیید شده است؛ بنابراین Rule جدید نسازید و تنظیمات را بی‌دلیل دوباره تغییر ندهید. اگر در آینده نیاز به بازبینی داشتید:
 
-اجرای تشخیصی `51371699445` با پیام `Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled` شکست خورد؛ پس هنوز نمی‌توان این گیت را PASS دانست. مدیر مخزن باید در Settings بخش Security/Code security، قابلیت Dependency Graph را فعال کند؛ سپس Dependabot alerts و Dependabot security updates را نیز فعال کرده و یک Pull Request آزمایشی برای تأیید موفقیت Job با نام `dependency-review` باز کند.
+1. مخزن را باز کنید و به **Settings → Branches** بروید.
+2. Rule موجود با الگوی `main` را انتخاب و **Edit** کنید؛ Rule تکراری نسازید.
+3. اطمینان حاصل کنید گزینه **Require a pull request before merging** روشن است.
+4. حداقل **۱ Approving review** لازم باشد و گزینه **Dismiss stale approvals when new commits are pushed** روشن باشد.
+5. گزینه **Require status checks to pass before merging** روشن باشد و ۱۳ نام ثبت‌شده در بخش وضعیت زنده حضور داشته باشند.
+6. گزینه **Require branches to be up to date before merging** روشن باشد.
+7. گزینه **Require conversation resolution before merging** روشن باشد.
+8. گزینه **Do not allow bypassing the above settings** روشن باشد تا مدیران نیز نتوانند حفاظت را دور بزنند.
+9. Force Push و Branch Deletion مجاز نباشند.
+10. تنظیمات را Save کنید و دوباره API شاخه یا صفحه Branches را بررسی کنید.
 
-اسکریپت حفاظت شاخه اکنون `dependency-review` را نیز Required Check می‌کند. **تا قبل از فعال‌سازی Dependency Graph و اجرای موفق این Check، اسکریپت حفاظت شاخه را با `-Apply` اجرا نکنید**؛ در غیر این صورت PRها به‌درستی به علت Check ناموفق مسدود خواهند شد.
+Helper اسکریپت `scripts/configure_main_branch_protection.ps1` برای ممیزی/بازسازی سیاست باقی مانده است؛ اجرای محلی آن برای وضعیت فعلی لازم نیست.
 
-## ۱. فعال‌کردن Branch Protection
+## ۳. وضعیت Dependency Graph و Dependabot
 
-فایل `scripts/configure_main_branch_protection.ps1` تنظیمات زیر را اعمال می‌کند:
+- Dependency Graph فعال است؛ شاهد عملی آن اجرای موفق `dependency-review` روی Pull Requestهای واقعی است.
+- Dependabot pip monitoring در PR #19 برای مسیر ریشه و `/docs/releases/*/source` گسترش یافته است.
+- روشن بودن مستقل **Dependabot alerts** و **Dependabot security updates** هنوز از Settings مالک باید تأیید شود:
+  **Settings → Security → Code security and analysis**.
+- آسیب‌پذیری Pillow 13.0.0 با GHSA-rr9w-vmjp-9cg9 در Scope توسعه به‌صورت هشدار ثبت می‌شود. هیچ‌یک از Workflowها آن را وصله‌شده اعلام نمی‌کنند.
 
-- Required status checks با Strict mode برای ماتریس Python و Integrationهای Redis/PostgreSQL/TimescaleDB/API/MQTT؛
-- چهار Runner Windows/Ubuntu × Python 3.11/3.12؛
-- اسکن کامل تاریخچه Gitleaks؛
-- گیت `dependency-review` برای Pull Requestها (پس از فعال‌سازی Dependency Graph)؛
-- الزام Pull Request بدون تحمیل حداقل یک Approval؛
-- بستن Force Push و حذف شاخه؛
-- فعال‌کردن Conversation Resolution و Enforce برای Adminها.
+## ۴. قفل حقوقی قبل از انتشار عمومی v1.6
 
-**نیاز دسترسی:** GitHub CLI با حساب دارای مجوز Administration روی Repository. اتصال GitHub این گفتگو اجازه تغییر تنظیمات Branch Protection را نداشت.
+سه ZIP، Manifest، QA و Checksum در مخزن موجودند، اما وجود فایل‌ها به معنی مجوز بازتوزیع یا ساخته‌شدن Release رسمی نیست.
 
-```powershell
-gh auth login
-gh repo clone HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit
-cd IoT-sensor-integrity-mentor-kit
-pwsh -File scripts/configure_main_branch_protection.ps1
-pwsh -File scripts/configure_main_branch_protection.ps1 -Apply
-```
+### رکورد حقوق و مجوز
 
-اجرای بدون `-Apply` فقط Dry Run است. اجرای `-Apply` تنظیمات را اعمال و سپس `protected=true` و Required Checks را دوباره Verify می‌کند. حساب فاقد Admin با خطای GitHub متوقف می‌شود.
+فایل زیر در PR #19 اضافه شده است:
 
-## ۲. ساخت GitHub Release رسمی v1.6
+`docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json`
 
-### روش مستقیم از GitHub Actions (بدون نصب GitHub CLI روی رایانه)
+وضعیت فعلی آن **pending** است. صاحب حق باید فقط پس از بررسی واقعی:
 
-Workflow دستی `.github/workflows/publish-release-v1.6.yml` اضافه شده است:
+- `status` را به `approved` تغییر دهد؛
+- نام، سمت، GitHub username و زمان ISO-8601 دارای Timezone را تکمیل کند؛
+- هشت حوزه `review_scope` را فقط در صورت تأیید واقعی `confirmed=true` کند؛
+- برای هر حوزه حداقل یک URL یا مسیر مدرک ثبت کند؛
+- بیانیهٔ روشن تأیید حقوق انتشار را تکمیل کند؛
+- SHA-256 آرشیو را بدون تغییر باقی بگذارد، مگر آنکه بسته عوض شده باشد و تأیید جدید لازم شود.
 
-1. مخزن را در GitHub باز کنید و وارد تب **Actions** شوید.
+هشت حوزه شامل مالکیت کد و تصاویر تولیدی، متن و نقل‌قول/استاندارد ثالث، مواد رسمی مسابقه و بارم‌بندی، فونت/تصویر/آیکون/علامت تجاری، Dataset و داده نمونه، شرایط Embed فونت، Notice/Attribution و محتویات قابل بازتوزیع هر سه ZIP هستند.
+
+Validator `scripts/validate_release_rights.py` موارد زیر را کنترل می‌کند:
+- وضعیت approved و هویت صاحب حق؛
+- یکسان بودن GitHub username ثبت‌شده با حسابی که Workflow را Dispatch می‌کند؛
+- وجود شواهد برای هر هشت حوزه؛
+- Timezone زمان تأیید؛
+- SHA-256 آرشیو در فایل تأیید، `ZIP_SHA256.txt`، `ROLE_PACKAGE_SHA256.txt`، Role Manifest و بایت‌های ZIP واقعی.
+
+### Environment محافظت‌شده
+
+مالک مخزن باید در **Settings → Environments** یک Environment با نام دقیق `v1.6-public-release` بسازد:
+
+1. Deployment branch را به `main` محدود کند.
+2. در **Required reviewers** حداقل یک بازبین مستقل تعیین کند.
+3. گزینه **Prevent self-review** را روشن کند تا اجراکنندهٔ Workflow نتواند خودش همان Deployment را تأیید کند.
+4. در صورت نمایش گزینه منع Bypass مدیران، آن را فعال کند.
+5. تغییرات را Save کند و وجود Protection rule را در صفحه Environment بررسی کند.
+
+Required reviewers و Prevent self-review بر اساس قابلیت‌های GitHub Environments هستند؛ در طرح‌های Free/Pro/Team این قابلیت برای Repositoryهای عمومی در دسترس است. [مستند رسمی GitHub درباره Environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+
+## ۵. اجرای انتشار فقط از GitHub Actions
+
+پس از تکمیل رکورد حقوق و پیکربندی Environment:
+
+1. تب **Actions** را باز کنید.
 2. Workflow با نام **Publish v1.6 GitHub Release** را انتخاب کنید.
-3. **Run workflow** را بزنید؛ Branch را روی `main` بگذارید.
-4. در ورودی `confirm_release` مقدار `yes` را انتخاب کنید و اجرا را تأیید کنید.
+3. **Run workflow** را بزنید و Branch را روی `main` قرار دهید.
+4. هر دو ورودی `confirm_release` و `rights_approval` را فقط پس از تأیید واقعی روی `yes` بگذارید.
+5. حساب Dispatch‌کننده باید با `approved_by.github_username` ثبت‌شده یکسان باشد.
+6. Job به Environment محافظت‌شده می‌رود و تا تأیید بازبین مستقل در حالت Waiting می‌ماند.
+7. پس از Approve شدن Environment، Validator نسخه و Validator حقوق اجرا می‌شوند. اگر حتی یک بخش ناقص یا Hash ناسازگار باشد، Release ساخته نمی‌شود.
+8. بعد از موفقیت، صفحه Releases را باز کنید و Tag، URL و همه Assets را بررسی کنید.
+9. لینک Release و Screenshot صفحه Assets را در Issue شماره ۱۵ ثبت کنید؛ Hash فایل دانلودشده را نیز جداگانه Verify کنید.
 
-Workflow فقط روی `main` و پس از تأیید صریح اجرا می‌شود. پیش از ایجاد Tag/Release، Manifest، تعداد ۵۹ PDF/۵۰۰ صفحه/۳۸ DOCX/۲۱ PPTX، QA، Checksum تمام فایل‌ها، CRC هر سه ZIP و نبود Tag/Release تکراری را بررسی می‌کند. سپس سه آرشیو و فایل‌های QA/Manifest/Checksum را در GitHub Release بارگذاری و URL/Assetها را دوباره Verify می‌کند. برای این روش Secret جداگانه لازم نیست؛ از `GITHUB_TOKEN` موقت با مجوز `contents: write` استفاده می‌شود.
+**مهم:** ورودی‌های yes به‌تنهایی کافی نیستند. فایل حقوقی pending، حساب تأییدکنندهٔ متفاوت، Environment بدون تأیید یا اختلاف Hash باید مانع انتشار شود.
 
+### مسیرهای انتشار قدیمی
 
-پیش‌نیاز: GitHub CLI با حساب دارای مجوز Push/Release و Clone به‌روز از main.
+`scripts/publish_release_v1_6.ps1` عمداً غیرفعال است تا نتواند Environment و بازبینی مستقل را دور بزند. انتشار عمومی فقط از Workflow محافظت‌شدهٔ GitHub Actions مجاز است.
 
-```powershell
-gh auth login
-gh repo clone HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit
-cd IoT-sensor-integrity-mentor-kit
-git pull --ff-only origin main
-pwsh -File scripts/publish_release_v1_6.ps1
-```
+## ۶. مواردی که کد/Workflow به‌تنهایی نمی‌تواند تأیید کند
 
-اسکریپت پیش از انتشار main/Working Tree، Manifest، تعداد فایل‌ها، SHA-256 فایل‌ها و سه ZIP، CRC ZIP، QA نشت پاسخ و مسیرهای منتور را بررسی می‌کند. سپس در صورت نبود Tag/Release تکراری، سه ZIP اصلی، QA، Manifest و Checksumها را به Release رسمی `v1.6` بارگذاری می‌کند.
+- مجوز بازنشر متن‌های اقتباسی، مواد رسمی مسابقه، Datasetها و علائم تجاری؛
+- امضای صاحب حق برای هر هشت حوزه؛
+- فعال بودن مستقل Dependabot alerts و security updates در Settings؛
+- Dataset واقعی دارای مجوز، Ground Truth مستقل و ارزیابی Cross-Device/Cross-Time/Cross-Plant؛
+- پذیرش Desktop/Office/چاپ؛
+- IdP/MFA، KMS/Vault/HSM، Broker PKI/mTLS/ACL، SIEM/WORM، HA و Backup/DR واقعی؛
+- Gateway/Sensor/HIL و GPU/CUDA روی سخت‌افزار هدف.
 
-هیچ Token یا Secret داخل مخزن ذخیره نمی‌شود.
+تا ثبت مدرک این موارد، نباید وضعیت آنها PASS اعلام شود.
 
-## ۳. موارد خارج از اختیار اسکریپت‌ها
+## ۷. شواهد و منابع
 
-این دو اسکریپت فقط مدیریت انتشار و شاخه را تکمیل می‌کنند. تصمیم حقوقی مالک درباره License/Attribution دارایی‌های ثالث، دیتاست واقعی مجاز و Ground Truth مستقل، Gateway/HIL و GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis/PostgreSQL HA و DR همچنان به مالک، مجوز و محیط بیرونی نیاز دارند. این موارد تا دریافت شواهد واقعی Partial یا Blocked می‌مانند.
-
-## Validator مشترک و شواهد آزمون
-
-منطق کنترل انتشار در `scripts/validate_v1_6_release.py` متمرکز شده است. این ابزار از کتابخانه استاندارد Python استفاده می‌کند و در Python CI، Workflow دستی انتشار و اسکریپت PowerShell محلی فراخوانی می‌شود. تست‌های منفی و مثبت در `tests/test_release_validator.py` قرار دارند.
-
-آخرین اجرای تأییدشده کد روی SHA `cf6ca8979759f4a460d4669648f0037a2c69fbe5b8eab9da8758441b475c1e08`: Python CI #51418904166 (۷/۷ Job؛ ۷۰۰ passed و ۱۸ skipped در هر Python)، Clean OS #51418904344 (۴/۴ Runner)، Gitleaks #51418904214، SBOM/`pip-audit` #51418904267 و Synthetic Detector Benchmark #51418904283. Benchmark Artifact #17699891280 را آپلود کرد. لینک‌ها: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904166)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904344)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904214)، [SBOM](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904267)، [Benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904283).
-
+- [Issue نهایی‌سازی شماره ۱۵](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/issues/15)
+- [PR #19 — قفل مجوز و وابستگی‌ها](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/19)
+- [راهنمای مرورگری کامل](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md)
+- [ثبت حقوق و Attribution نسخه ۱٫۶](releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md)

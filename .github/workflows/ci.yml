@@ -88,7 +88,7 @@ jobs:
           --confidence-level medium
           src/iot_sensor_integrity
       - name: Lint
-        run: ruff check src tests scripts/validate_v1_6_release.py
+        run: ruff check src tests scripts/validate_v1_6_release.py scripts/validate_release_rights.py
 
   redis-integration:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reviewed_on": "2026-12-22",
+  "reviewed_on": "2026-12-24",
   "exceptions": [
     {
       "id": "CVE-2026-137940",
@@ -8,13 +8,13 @@
       "version": "13.0.0",
       "status": "not_affected",
       "justification": "vulnerable_code_not_in_execute_path",
-      "scope": "Current repository application code in src/ and dashboard/ only",
-      "rationale": "The advisory concerns a process crash when Pillow ImageMath integer division or modulo is executed on a crafted mode-I TIFF image containing INT32_MIN with a -1 operand. The repository does not import or invoke PIL.ImageMath, and its Streamlit dashboard accepts CSV uploads only. Pillow 13.0.0 remains an affected third-party distribution; this assessment is limited to the current application execution path and does not claim that the package is patched or safe for arbitrary downstream use.",
+      "scope": "Repository-managed execution paths in src/, dashboard/, and docs/releases/*/source/",
+      "rationale": "The advisory affects ImageMath integer division and modulo when executed on a crafted mode-I TIFF containing INT32_MIN with a -1 operand. Application code under src/ and dashboard/ does not import or call PIL.ImageMath, and the dashboard accepts CSV files rather than image/TIFF uploads. Release-builder code under docs/releases/*/source/ uses Pillow only for QA contact-sheet construction with Image, ImageDraw, and ImageFont after rendering repository-owned PDF pages; it does not call ImageMath or process arbitrary TIFF uploads. CI statically scans src/, dashboard/, and docs/releases/ Python sources for ImageMath imports and calls. Pillow 13.0.0 remains an affected upstream distribution; this VEX applies only to these inspected repository execution paths and does not claim that the package is patched or safe for arbitrary downstream use.",
       "mitigations": [
-        "Do not add TIFF/image upload or ImageMath processing to the application while this exception is active.",
+        "Do not add arbitrary TIFF/image upload or ImageMath processing to application or release-builder paths while this assessment is active.",
         "Do not call PIL.ImageMath evaluation functions on untrusted images.",
-        "CI scans src/ and dashboard/ for ImageMath imports and calls; the workflow fails if the execution path changes.",
-        "Reassess immediately when an upstream fixed Pillow release becomes available."
+        "CI scans Python files under src/, dashboard/, and docs/releases/ for ImageMath imports and calls; the workflow fails if this execution scope changes.",
+        "Reassess immediately when an upstream fixed Pillow release becomes available and before the recorded expiry."
       ],
       "expires_on": "2027-01-05",
       "references": [

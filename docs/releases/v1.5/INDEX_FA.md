@@ -56,7 +56,7 @@
 - [خلاصه نهایی QA](FINAL_QA_SUMMARY_FA.md)
 - [منبع سازنده Word/PDF/PPTX](source/build_release.py)
 - [مولد تصاویر برداری](source/visuals/generate_visuals.py)
-- [Workflow خودکار ساخت و push](../../.github/workflows/build-release-v1-5.yml)
+- [Workflow ساخت و اعتبارسنجی v1.5](../../.github/workflows/build-release-v1-5.yml) — خروجی را به‌صورت Artifact در Actions بارگذاری می‌کند و مستقیماً به `main` Push نمی‌کند.
 
 ## نتیجه کنترل کیفیت
 

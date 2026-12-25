@@ -275,6 +275,10 @@ def explanation_fidelity_benchmark(
             }
         )
     curve = pd.DataFrame.from_records(curve_rows)
+    # Keep the initial feature_removed value as Python None, not pandas 3 NaN.
+    curve["feature_removed"] = pd.Series(
+        [row["feature_removed"] for row in curve_rows], dtype=object
+    )
 
     return {
         "summary": {
