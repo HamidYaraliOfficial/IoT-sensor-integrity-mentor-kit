@@ -54,6 +54,6 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 
 ## وضعیت تنظیمات مدیریتی GitHub
 
-- شاخه `main` اکنون `protected=true` است، اما Branch Protection هنوز کامل نیست: ۱۲ Required Check از ۱۳ مورد ثبت شده و `windows-latest / Python 3.11` جا افتاده است؛ مقدار enforcement برابر `non_admins` است و مالک باید **Do not allow bypassing the above settings** را فعال کند.
+- شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ `protected=true`، ۱۳/۱۳ Required Check و enforcement=`everyone` دارد. هر PR نیازمند یک Approval از Reviewer مستقل دارای Write است؛ اسکریپت مرجع نیز `required_approving_review_count = 1` را اعمال می‌کند.
 - فعال‌بودن Dependabot alerts و Dependabot security updates از طریق تنظیمات امنیتی مخزن تأیید نشده است؛ وجود .github/dependabot.yml به‌تنهایی این قابلیت‌ها را روشن نمی‌کند.
 - ادغام خودکار PRها پیکربندی نشده است.
