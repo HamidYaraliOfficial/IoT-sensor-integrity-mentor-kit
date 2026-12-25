@@ -141,18 +141,22 @@ jobs:
             git push origin "HEAD:refs/heads/$BRANCH"
           fi
 
+          cat > "$RUNNER_TEMP/promotion-pr-body.md" <<EOF
+          ## Automated v1.6 artifact promotion
+
+          This PR was opened after a successful main-branch build.
+
+          - Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}
+          - Source main SHA: ${SOURCE_SHA}
+          - The downloaded artifact was revalidated with scripts/validate_v1_6_release.py before staging.
+          - Only generated files under docs/releases/v1.6/files/ are included.
+
+          This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. The repository-scoped promotion token is used only for the branch push and PR creation so normal pull_request workflows can run. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication.
+          EOF
+
           gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --base main \
             --head "$BRANCH" \
             --title "build(release): promote validated v1.6 package from run $SOURCE_RUN_ID" \
-            --body "## Automated v1.6 artifact promotion
-
-This PR was opened after a successful main-branch build.
-
-- Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}
-- Source main SHA: ${SOURCE_SHA}
-- The downloaded artifact was revalidated with scripts/validate_v1_6_release.py before staging.
-- Only generated files under docs/releases/v1.6/files/ are included.
-
-This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. The repository-scoped promotion token is used only for the branch push and PR creation so normal pull_request workflows can run. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication."
+            --body-file "$RUNNER_TEMP/promotion-pr-body.md"
