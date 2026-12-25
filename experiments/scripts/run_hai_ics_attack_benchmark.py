@@ -1,7 +1,7 @@
 """Reproducible labelled-attack benchmark on HAI 21.03 HIL-based ICS data.
 
-The normal-only train1 capture calibrates the online detectors. The distinct,
-labelled test1 capture is used only for evaluation. Attack labels and event IDs
+A normal-only source capture calibrates the online detectors. A distinct,
+labelled target capture is used only for evaluation. Attack labels and event IDs
 are kept outside all fitting and prediction inputs.
 """
 from __future__ import annotations
@@ -204,7 +204,7 @@ def prepare_hai_frames(
     if not isinstance(train_frame, pd.DataFrame) or not isinstance(test_frame, pd.DataFrame):
         raise TypeError("train_frame and test_frame must be pandas DataFrames")
     if train_frame.empty or test_frame.empty:
-        raise ValueError("HAI train1/test1 captures must not be empty")
+        raise ValueError("HAI source/target captures must not be empty")
     train_time, train_attack_col, train_process_label_cols = resolve_columns(train_frame)
     test_time, test_attack_col, test_process_label_cols = resolve_columns(test_frame)
 
@@ -721,7 +721,7 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "- The process-level event counts in the Tag selection table are counts on the corresponding process label streams. P4 uses the global attack label and can overlap P1/P2 attack windows; do not sum these process counts and describe them as unique physical incidents.",
         "- The 2,516 positives are sensor-stream observations across eight tags, not unique test timestamps. The corresponding attack prevalence is 0.728% of the 345,608 sensor-record observations.",
         "- eTaPR parameters are fixed at theta_p=0.5, theta_r=0.1, delta=0.0; the official package version and hash are recorded in the run manifest.",
-        "- Selected tags must have complete finite coverage in test1 so eTaPR is computed on the full published stream without silently dropping time points.",
+        "- Selected tags must have complete finite coverage in the target capture so eTaPR is computed on the full published stream without silently dropping time points.",
         "- Detector thresholds are fixed and not tuned on the target capture.",
         "",
         "## Dataset citation",
@@ -797,7 +797,7 @@ def run_experiment(
     test_path = test_path.expanduser().resolve()
     destination = output_dir.expanduser().resolve()
     if not train_path.is_file() or not test_path.is_file():
-        raise FileNotFoundError("provide official HAI 21.03 train1.csv.gz and test1.csv.gz")
+        raise FileNotFoundError("provide official HAI 21.03 normal-only source and labelled target captures")
     destination.mkdir(parents=True, exist_ok=True)
 
     train = pd.read_csv(train_path, compression="gzip")
