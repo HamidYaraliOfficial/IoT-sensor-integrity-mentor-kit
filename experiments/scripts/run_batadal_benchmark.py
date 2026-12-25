@@ -238,7 +238,7 @@ def _calibrate_event_fae_threshold(
         "target_fae_budget_per_hour": float(target_fae_per_hour),
         "duty_cap": float(duty_cap),
         "threshold_policy": "zero_alarm_fallback_if_no_candidate_meets_A1_budgets",
-        "threshold_comparison_operator": ">",
+        "threshold_comparison_operator": ">=",
         "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
     }
 
@@ -393,7 +393,7 @@ def run_experiment(
                 "calibration_threshold": threshold,
                 "calibration_rows": int(len(cal_scores)),
                 "calibration_alerts": int(np.sum(cal_scores >= threshold)) if metadata.get("calibration_type") == "event_fae" else int(np.sum(cal_scores > threshold)),
-                "observed_normal_calibration_fpr": float(np.mean(cal_scores > threshold)),
+                "observed_normal_calibration_fpr": float(np.mean(cal_scores >= threshold)),
                 "target_fae_budget_per_hour": float(target_fae),
                 "threshold_comparison_operator": str(calibration["threshold_comparison_operator"]),
                 "eventization": str(calibration["eventization"]),
@@ -629,7 +629,7 @@ def run_experiment(
 
     elapsed = time.perf_counter() - started
     summary = {
-        "experiment_id": "batadal-ctown-normal-only-unsupervised-v1",
+        "experiment_id": "batadal-ctown-point-fpr-event-fae-hourly-v2",
         "status": "completed",
         "dataset": {
             "official_source": "https://www.batadal.net/data.html",
