@@ -179,7 +179,7 @@ def run_experiment(
 
     if binary_labels(train[train_attack_col], "train1.attack").sum() != 0:
         raise ValueError("train1 must be normal-only")
-    for process, column in train_label_columns.items():
+    for _process, column in train_label_columns.items():
         if binary_labels(train[column], f"train1.{column}").sum() != 0:
             raise ValueError(f"train1 process label {column} contains positives")
 
