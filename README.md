@@ -170,6 +170,13 @@
 
 صدور Token، صفحه Login، MFA و چرخه عمر حساب کاربری وظیفه Identity Provider خارجی است. mTLS در اتصال Bridge، هویت خود Bridge را برای Broker کنترل می‌کند و جایگزین احراز هویت مستقل هر دستگاه نیست.
 
+راهنمای کدبه‌کد، معماری و مدیریت Credentialها:
+- [گردش‌کار احراز هویت با ارجاع به کد](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [معماری احراز هویت دستگاه و کاربر](docs/AUTHENTICATION_ARCHITECTURE.md)
+- [ماتریس Credential، Secret و Token](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
+- [ممیزی امنیت و احراز هویت نسخه ۱٫۶](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- [آمادگی Production و پیش‌نیازهای استقرار](docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md)
+
 ## ذخیره‌سازی، پایش و رابط کاربری
 
 <p align="center">
