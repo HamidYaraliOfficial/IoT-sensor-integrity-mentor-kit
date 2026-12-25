@@ -106,9 +106,6 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     content = promotion_path.read_text(encoding="utf-8")
 
     required_controls = (
-        "push:",
-        "validate_event:",
-        "github.run_id",
         "workflow_run:",
         "branches: [main]",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
@@ -147,27 +144,12 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     assert "actions/checkout@" not in content, (
         "The promotion workflow must preserve the repository's SHA-256 object format."
     )
-    push_trigger = re.search(
-        r"(?ms)^  push:\s*\n(?P<body>.*?)(?=^  workflow_run:|^permissions:)",
-        content,
+    assert not re.search(r"(?m)^  push:", content), (
+        "Artifact promotion must be triggered only by a workflow_run from main."
     )
-    assert push_trigger is not None, "A harmless workflow-definition push trigger is required."
-    push_body = push_trigger.group("body")
-    assert re.search(r"(?m)^\s+paths:\s*$", push_body), (
-        "The push trigger must be path-filtered."
+    assert "validate_event:" not in content, (
+        "No auxiliary push-triggered job is needed for artifact promotion."
     )
-    assert '- ".github/workflows/promote-v1.6-artifact.yml"' in push_body, (
-        "The push trigger must be limited to this workflow file."
-    )
-    noop_job = re.search(
-        r"(?ms)^  validate_event:\s*\n(?P<body>.*?)(?=^  promote:)",
-        content,
-    )
-    assert noop_job is not None, "Every event must resolve to a harmless guard job."
-    noop_body = noop_job.group("body")
-    assert "if:" not in noop_body, "The harmless guard job must run for both trigger types."
-    assert "Event received; privileged promotion is gated to successful main workflow_run events." in noop_body
-    assert "contents: write" not in noop_body and "pull-requests: write" not in noop_body
     assert "contents: write" not in content and "pull-requests: write" not in content, (
         "The promotion workflow's GITHUB_TOKEN must remain read-only."
     )
