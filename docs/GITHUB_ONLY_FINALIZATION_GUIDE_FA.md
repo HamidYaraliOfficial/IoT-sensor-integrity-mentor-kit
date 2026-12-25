@@ -121,23 +121,27 @@ dependency-review
 
 ### گام صفر: ساخت، دریافت و انتقال کنترل‌شدهٔ بسته v1.6
 
-**تفاوت مهم Build Artifact و فایل قابل انتشار:** Workflow با نام **Build and validate Persian IoT Sensor Integrity package v1.6** خروجی را در Artifact مربوط به همان اجرای GitHub Actions ذخیره می‌کند؛ فایل‌ها را به `main` Commit نمی‌کند. Artifact با نامی شبیه `v1.6-built-release-<commit-sha>` و با ماندگاری ۱۴ روز در دسترس است. در مقابل، Workflow انتشار رسمی `publish-release-v1.6.yml` فقط فایل‌های Commit‌شده در `main` و مسیر `docs/releases/v1.6/files/` را اعتبارسنجی و منتشر می‌کند؛ Artifact ساخت را مستقیماً دریافت یا مصرف نمی‌کند.
+**تفاوت مهم Build Artifact و فایل قابل انتشار:** سه Workflow را با هم اشتباه نگیرید:
 
-**این Workflow را با Validator مخصوص PR اشتباه نگیرید:** Workflow با نام **Validate Persian IoT Sensor Integrity release v1.6** در Pull Requestها خروجی را در Runner می‌سازد و کنترل می‌کند، اما Artifact آن با نام `v1.6-visual-qa` فقط پیش‌نمایش‌های بصری و فایل‌های منتخب QA را دارد و هفت روز نگهداری می‌شود؛ این Artifact شامل سه ZIP کامل انتشار نیست. بستهٔ کامل فقط از Workflow **Build and validate Persian IoT Sensor Integrity package v1.6** به‌دست می‌آید. این Workflow با Push به `main` در صورت تغییر Source/Workflow یا با `workflow_dispatch` روی `main` اجرا می‌شود و Artifact کامل `v1.6-built-release-<commit-sha>` را برای ۱۴ روز نگه می‌دارد. پس از Merge شدن PR #19، چون فایل Workflow سازنده تغییر کرده است، اجرای آن روی `main` باید به‌طور خودکار آغاز شود؛ نتیجهٔ آن را جداگانه بررسی کنید.
+- **Build and validate Persian IoT Sensor Integrity package v1.6** بستهٔ کامل سه ZIP را از Source می‌سازد، Validator را اجرا و Artifact با نام `v1.6-built-release-<commit-sha>` را برای ۱۴ روز بارگذاری می‌کند. هیچ فایل را مستقیماً به `main` Push نمی‌کند.
+- **Validate Persian IoT Sensor Integrity release v1.6** روی Pull Request فقط Artifact با نام `v1.6-visual-qa` را می‌سازد؛ این Artifact پیش‌نمایش‌ها و فایل‌های منتخب QA را دارد، هفت روز نگهداری می‌شود و شامل سه ZIP کامل انتشار نیست.
+- **Open reviewed PR for validated v1.6 build** فقط پس از موفقیت Build روی شاخهٔ `main` در همان مخزن اجرا می‌شود. Artifact همان Run/SHA را دانلود و با `scripts/validate_v1_6_release.py` دوباره اعتبارسنجی می‌کند؛ سپس در صورت تفاوت با فایل‌های موجود، شاخهٔ `automation/v1.6-artifact-<run-id>` می‌سازد و PR به `main` باز می‌کند. اگر همهٔ فایل‌ها بایت‌به‌بایت یکسان باشند، PR اضافی نمی‌سازد. این Workflow هرگز `main` را مستقیم تغییر نمی‌دهد و خودکار Merge نمی‌کند.
 
-۱. از تب **Actions**، اجرای موفق **Build and validate Persian IoT Sensor Integrity package v1.6** را باز کنید. اگر تغییرات منبع روی `main` ادغام نشده‌اند، ابتدا PR آن تغییرات را طبق بخش قبل Merge کنید؛ Build شاخهٔ اصلی باید برای همان منبع اجرا شود.
+### مراحل ساخت و انتقال کنترل‌شده
 
-۲. در صفحهٔ Summary اجرای موفق، از بخش **Artifacts**، فایل `v1.6-built-release-<commit-sha>` را دانلود و در رایانه Extract کنید. ساختار پوشه‌ها را حفظ کنید؛ Artifact پس از ۱۴ روز منقضی می‌شود.
+۱. ابتدا PR #19 را فقط پس از Review مستقل و موفقیت تمام Required Checkها Merge کنید. این PR Workflowهای Artifact-only و مسیر Promotion را به `main` می‌آورد.
 
-۳. گزارش `QA_REPORT_FA_v1.6.json`، Manifestها، فایل‌های Checksum و هر سه ZIP را بررسی کنید. موفقیت Build/Validate به معنی انتشار یا جایگزینی خودکار فایل‌های `main` نیست.
+۲. چون PR #19 فایل `.github/workflows/build-release-v1-6.yml` و Source ساخت را تغییر می‌دهد، Build کامل v1.6 پس از Merge روی `main` اجرا می‌شود. از تب **Actions** اجرای **Build and validate Persian IoT Sensor Integrity package v1.6** را باز و موفقیت Job را بررسی کنید.
 
-۴. پوشهٔ Extract‌شده را با نسخهٔ Commit‌شده در `main/docs/releases/v1.6/files/` مقایسه کنید. فقط وقتی همهٔ فایل‌های خروجی و Checksumها یکسان‌اند، نسخهٔ موجود در `main` همان بستهٔ اعتبارسنجی‌شده محسوب می‌شود و می‌توان مرحلهٔ انتشار را ادامه داد. نام Artifact یا سبزشدن Build به‌تنهایی برابری محتوا را اثبات نمی‌کند.
+۳. پس از موفقیت Build، Workflow **Open reviewed PR for validated v1.6 build** به‌صورت خودکار فعال می‌شود. این Workflow فقط Run موفقی را می‌پذیرد که `head_branch=main` و Repository مبدأ همان مخزن جاری باشد؛ Artifact را با Run ID و SHA دقیق دانلود و Validate می‌کند.
 
-۵. اگر حتی یک فایل یا Hash متفاوت است، خروجی را مستقیم روی `main` بارگذاری نکنید. با GitHub Desktop از `main` یک Branch تازه بسازید، محتوای پوشهٔ `docs/releases/v1.6/files/` را با خروجی Extract‌شده جایگزین کنید، تغییرات را روی همان Branch Commit و Push کنید و یک Pull Request به `main` باز کنید. تغییرات باید Review مستقل و تمام Required Checkهای همان PR را بگذرانند و فقط از طریق **Merge pull request** وارد `main` شوند.
+۴. اگر بسته با نسخهٔ موجود در `main/docs/releases/v1.6/files/` تفاوت داشته باشد، یک PR با شاخه‌ای شبیه `automation/v1.6-artifact-<run-id>` ساخته می‌شود. آن PR باید تمام ۱۳ Required Check را بگذراند و یک Reviewer مستقل دارای Write آن را Approve کند؛ سپس از طریق **Merge pull request** ادغام می‌شود. هیچ Workflowی مستقیماً به `main` Push نمی‌کند.
 
-۶. پس از Merge، از تب Code روی `main` وجود فایل‌ها و Checksumهای نهایی را دوباره بررسی کنید. فقط همین نسخهٔ ادغام‌شده مبنای Workflow انتشار رسمی است.
+۵. اگر Promotion Workflow اعلام کند فایل‌های Build با `main` یکسان‌اند، PR جدیدی ساخته نمی‌شود. در هر دو حالت، در تب **Code** روی `main` وجود سه ZIP، Manifest، QA و Checksumها را کنترل کنید.
 
-۷. **تأیید حقوقی را آخرین مرحله انجام دهید.** صاحب حق باید Hashهای نهایی هر سه ZIP و تمام هشت حوزهٔ حقوقی را روی همین نسخهٔ ادغام‌شده بررسی کند. هر تغییر بعدی در ZIPها، Manifest یا محتوای بسته تأیید قبلی را نامعتبر می‌کند و مستلزم بررسی و ثبت Hash جدید است. تا آن زمان فایل `RIGHTS_APPROVAL_FA_v1.6.json` باید `pending` بماند.
+۶. رکورد تأیید حقوق را فقط پس از تثبیت فایل‌های ادغام‌شده تکمیل کنید. صاحب حق باید Hash نهایی هر سه ZIP و هر هشت حوزه را روی همین نسخه بررسی کند. هر تغییر بعدی در ZIPها یا Manifest، تأیید قبلی را نامعتبر می‌کند و مستلزم بررسی و ثبت Hash جدید است.
+
+**نکتهٔ عملی:** Artifact کامل ۱۴ روز نگهداری می‌شود. Artifact `v1.6-visual-qa` جایگزین آن نیست و نباید به‌عنوان بستهٔ کامل انتشار استفاده شود. Promotion Workflow مسئول دریافت و بازکردن PR برای فایل‌های کامل است؛ هیچ نیازی به Terminal یا Push دستی از رایانه نیست.
 
 ## ۴. انتشار رسمی نسخه v1.6 از GitHub Actions
 
