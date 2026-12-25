@@ -36,7 +36,7 @@ def _small_hai_fixture() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     test_rows = []
     for index in range(30):
-        timestamp = start + pd.Timedelta(hours=2) + timedelta(seconds=int(index))
+        timestamp = start - pd.Timedelta(hours=2) + timedelta(seconds=int(index))
         p1 = int(3 <= index <= 6)
         p2 = int(12 <= index <= 15)
         p3 = int(22 <= index <= 24)
@@ -84,6 +84,16 @@ def test_hai_preparation_uses_process_labels_and_keeps_truth_separate() -> None:
     assert metadata["source_capture_id"] == "train1"
     assert metadata["target_capture_id"] == "test1"
     assert metadata["is_forward_temporal_holdout"] is False
+
+
+def test_hai_forward_holdout_metadata_is_true_when_target_follows_source() -> None:
+    train, test = _small_hai_fixture()
+    train_end = pd.to_datetime(train["time"], format="%Y%m%d %H:%M:%S", utc=True).max()
+    future_start = train_end + pd.Timedelta(minutes=1)
+    for index in range(len(test)):
+        test.loc[index, "time"] = (future_start + pd.Timedelta(seconds=index)).strftime("%Y%m%d %H:%M:%S")
+    _, _, _, _, metadata = prepare_hai_frames(train, test)
+    assert metadata["is_forward_temporal_holdout"] is True
 
 
 def test_hai_event_ids_follow_process_specific_attack_windows() -> None:
