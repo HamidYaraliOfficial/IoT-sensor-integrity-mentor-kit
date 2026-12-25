@@ -138,7 +138,7 @@
 | TLS، Rate Limit، KMS/Vault/HSM | Deployment dependent | سخت‌سازی محیط Production |
 | SIEM مرکزی و نگهداری Audit | Pending | انتقال امن، retention، tamper-evidence/WORM و alert routing |
 | Cross-Domain و داده واقعی | Pending/Blocked | داده دارای مجوز، Split مستقل و Ground Truth معتبر لازم است |
-| SBOM و ممیزی وابستگی‌ها | PASS | ۷۲ مؤلفه CycloneDX، ۷۱ بسته ثالث Pin‌شده، صفر آسیب‌پذیری شناخته‌شده؛ FileLock 4.7.0 |
+| SBOM و ممیزی وابستگی‌ها | PASS با VEX محدود و زمان‌دار | ۷۲ مؤلفه CycloneDX و ۷۱ بسته ثالث Pin‌شده؛ یک یافتهٔ خام Pillow/CVE-2026-137940 با ارزیابی VEX محدود به مسیر اجرای فعلی برنامه؛ این مورد وصله‌شده محسوب نمی‌شود و بازبینی VEX در ۵ ژانویهٔ ۲۰۲۷ لازم است |
 | سیاست به‌روزرسانی وابستگی‌ها | PASS — first cycle reviewed | چهار PR ساخته شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پذیرفته شدند؛ pandas کمتر از ۳ تا آزمون واقعی v3 حفظ شد؛ ادغام خودکار غیرفعال است |
 | اسکن تاریخچه Secret | PASS | ۴۲۵ Commit و حدود ۹٫۹۳ MB تا Commit آزموده‌شده؛ یک Fingerprint دقیق تست ساختگی تاریخی مستثنا شده است |
 | Pin کردن GitHub Actions | PASS | ۲۷ ارجاع Action در ۱۳ Workflow؛ همه با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ هیچ Tag متغیر باقی نمانده است |
