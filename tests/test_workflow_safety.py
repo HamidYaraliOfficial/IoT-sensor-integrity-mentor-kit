@@ -107,8 +107,8 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
 
     required_controls = (
         "push:",
-        "report_non_workflow_run:",
-        "github.event_name != 'workflow_run'",
+        "validate_event:",
+        "github.run_id",
         "workflow_run:",
         "branches: [main]",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
@@ -160,13 +160,13 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
         "The push trigger must be limited to this workflow file."
     )
     noop_job = re.search(
-        r"(?ms)^  report_non_workflow_run:\s*\n(?P<body>.*?)(?=^  promote:)",
+        r"(?ms)^  validate_event:\s*\n(?P<body>.*?)(?=^  promote:)",
         content,
     )
-    assert noop_job is not None, "Push events must resolve to a harmless no-op job."
+    assert noop_job is not None, "Every event must resolve to a harmless guard job."
     noop_body = noop_job.group("body")
-    assert "github.event_name != 'workflow_run'" in noop_body
-    assert "No artifact promotion is performed for push events." in noop_body
+    assert "if:" not in noop_body, "The harmless guard job must run for both trigger types."
+    assert "Event received; privileged promotion is gated to successful main workflow_run events." in noop_body
     assert "contents: write" not in noop_body and "pull-requests: write" not in noop_body
     assert "contents: write" not in content and "pull-requests: write" not in content, (
         "The promotion workflow's GITHUB_TOKEN must remain read-only."
