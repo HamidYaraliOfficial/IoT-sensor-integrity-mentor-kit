@@ -91,9 +91,9 @@ def test_leave_one_capture_out_supervised_protocol_and_artifacts(tmp_path) -> No
     assert result["status"] == "completed"
     assert result["dataset"]["target_capture_count"] == 5
     assert len(result["folds"]) == 5
-    assert len(result["results"]) == 50
-    assert len(result["process_metrics"]) == 200
-    assert len(result["cross_capture_summary"]) == 10
+    assert len(result["results"]) == 95
+    assert len(result["process_metrics"]) == 380
+    assert len(result["cross_capture_summary"]) == 19
     for row in result["process_metrics"]:
         assert row["feature_dimension"] == len(json.loads(row["selected_features"]))
         assert row["feature_dimension"] == (3 if row["process"] == "P3" else 4)
@@ -101,14 +101,26 @@ def test_leave_one_capture_out_supervised_protocol_and_artifacts(tmp_path) -> No
     assert all(fold["held_out_labels_used_for_fit_or_threshold"] is False for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_prediction"] is False for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_scoring_only"] is True for fold in result["folds"])
+    assert all(fold["inner_validation_anomaly_labels_used_for_threshold"] is False for fold in result["folds"])
+    assert len(result["inner_calibration"]) == 180
+    assert all(
+        row["inner_validation_anomaly_labels_used_for_threshold"] is False
+        and row["outer_held_out_labels_used_for_threshold"] is False
+        for row in result["inner_calibration"]
+    )
+    assert all(
+        row["threshold_policy"] == "inner_leave_one_capture_out_normal_score_quantile"
+        for row in result["results"]
+        if row["inner_normal_fpr_budget"] is not None
+    )
 
     for capture in (f"test{i}.csv.gz" for i in range(1, 6)):
         rows = [row for row in result["results"] if row["capture"] == capture]
-        assert len(rows) == 10
+        assert len(rows) == 19
         assert sum(row["method"] == "always_normal" for row in rows) == 1
-        assert sum(row["model"] == "logistic_regression" for row in rows) == 3
-        assert sum(row["model"] == "random_forest" for row in rows) == 3
-        assert sum(row["model"] == "hist_gradient_boosting" for row in rows) == 3
+        assert sum(row["model"] == "logistic_regression" for row in rows) == 6
+        assert sum(row["model"] == "random_forest" for row in rows) == 6
+        assert sum(row["model"] == "hist_gradient_boosting" for row in rows) == 6
     assert all(row["predicted_positive_rows"] == 0 for row in result["results"] if row["method"] == "always_normal")
     assert all(row["held_out_labels_used_for_fit_or_threshold"] is False for row in result["results"])
     assert all(row["held_out_labels_used_for_prediction"] is False for row in result["results"])
@@ -120,8 +132,8 @@ def test_leave_one_capture_out_supervised_protocol_and_artifacts(tmp_path) -> No
         (output / "hai_loco_supervised_manifest.json").read_text(encoding="utf-8")
     )
     assert saved_summary["protocol"]["held_out_labels_used_for_scoring_only"] is True
-    assert len(saved_summary["results"]) == 50
-    assert len(saved_manifest["artifacts"]) == 7
+    assert len(saved_summary["results"]) == 95
+    assert len(saved_manifest["artifacts"]) == 8
     for name, metadata in saved_manifest["artifacts"].items():
         payload = (output / name).read_bytes()
         assert len(payload) == metadata["size_bytes"]
