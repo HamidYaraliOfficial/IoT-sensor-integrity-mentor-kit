@@ -160,7 +160,7 @@ def select_process_sensors(
     *,
     time_column: str,
     max_tags_per_process: int = 2,
-    minimum_finite_fraction: float = 0.95,
+    minimum_finite_fraction: float = 1.0,
 ) -> dict[str, list[str]]:
     """Select the first numeric tags by CSV column order, before label analysis."""
     if isinstance(max_tags_per_process, bool) or max_tags_per_process < 1:
@@ -333,6 +333,7 @@ def prepare_hai_frames(
         "target_measurement_rows": int(len(target)),
         "target_attack_rows": int(truth["label"].sum()),
         "target_attack_prevalence": float(truth["label"].mean()),
+        "minimum_finite_fraction_for_selected_tags": 1.0,
         "target_attack_event_count_per_tag_stream": int(
             sum(
                 item["attack_event_count"] * len(item["selected_tags"])
@@ -643,15 +644,15 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "",
         "## Aggregate results",
         "",
-        "| Method | Point F1 | Precision | Recall | FPR | Event F1 | Event recall | Event precision | False alarms / sensor-hour |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | Point F1 | Precision | Recall | FPR | Internal event F1 | eTaPR F1 (macro/tag) | False alarms / sensor-hour |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in method_rows:
         lines.append(
             f"| {row['method']} | {row['f1']:.4f} | {row['precision']:.4f} | "
             f"{row['recall']:.4f} | {row['false_positive_rate']:.4f} | "
-            f"{row['event_f1']:.4f} | {row['event_recall']:.4f} | "
-            f"{row['event_precision']:.4f} | {row['false_alarms_per_sensor_hour']:.4f} |"
+            f"{row['event_f1']:.4f} | {row['eTaPR_f1_macro']:.4f} | "
+            f"{row['false_alarms_per_sensor_hour']:.4f} |"
         )
     lines.extend([
         "",
@@ -674,7 +675,9 @@ def render_report(metadata: dict[str, Any], method_rows: list[dict[str, Any]]) -
         "- HAI testbed attacks are scripted HIL-based ICS scenarios; they do not represent every field attack or all physical sensor failure modes.",
         "- Only two numeric tags per process are evaluated; remaining tags are outside this run.",
         "- Process labels identify attack presence, not the precise attack family. No attack-type classification claim is made.",
-        "- Event metrics use the repository's contiguous-run matching and are not the official eTaPR metric. HAI maintainers recommend eTaPR for direct competition-comparable evaluation.",
+        "- Internal event F1 uses the repository's one-to-one interval matching. eTaPR is separately calculated using the official eTaPR wheel on each selected tag stream, then macro-averaged across tags.",
+        "- eTaPR parameters are fixed at theta_p=0.5, theta_r=0.1, delta=0.0; the official package version and hash are recorded in the run manifest.",
+        "- Selected tags must have complete finite coverage in test1 so eTaPR is computed on the full published stream without silently dropping time points.",
         "- Detector thresholds are fixed and not tuned on the target capture.",
         "",
         "## Dataset citation",
@@ -775,6 +778,18 @@ def run_experiment(
     pd.DataFrame(method_rows).to_csv(destination / "hai_method_summary.csv", index=False)
     pd.DataFrame(sensor_rows).to_csv(destination / "hai_sensor_metrics.csv", index=False)
     pd.DataFrame(event_rows).to_csv(destination / "hai_event_matches.csv", index=False)
+    pd.DataFrame([
+        {
+            "method": row["method"],
+            "sensor_id": row["sensor_id"],
+            "eTaP": row["eTaP"],
+            "eTaR": row["eTaR"],
+            "eTaPR_f1": row["eTaPR_f1"],
+            "false_alarm_events": row["eTaPR_false_alarm_events"],
+            "false_alarm_points": row["eTaPR_false_alarm_points"],
+        }
+        for row in sensor_rows
+    ]).to_csv(destination / "hai_etapr_sensor_metrics.csv", index=False)
     (destination / "hai_benchmark_report.md").write_text(
         render_report(metadata, method_rows),
         encoding="utf-8",
@@ -811,13 +826,14 @@ def run_experiment(
             "Single HAI 21.03 file-level split; not cross-site or multi-version validation.",
             "Only two predeclared numeric tags per process are evaluated.",
             "Labels indicate attack presence by process, not attack family classification.",
-            "Event metrics are repository-specific and are not the official eTaPR metric.",
+            "The internal event metric is repository-specific; official eTaPR is reported separately for each selected tag stream.",
             "Thresholds are fixed and not tuned on the target capture.",
         ],
         "outputs": [
             "hai_method_summary.csv",
             "hai_sensor_metrics.csv",
             "hai_event_matches.csv",
+            "hai_etapr_sensor_metrics.csv",
             "hai_method_comparison.png",
             "hai_sensor_heatmap.png",
             "hai_benchmark_report.md",
