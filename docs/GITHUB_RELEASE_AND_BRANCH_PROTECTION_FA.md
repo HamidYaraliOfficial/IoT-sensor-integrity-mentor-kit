@@ -65,9 +65,11 @@ Workflow دستی `.github/workflows/publish-release-v1.6.yml` اضافه شده
 1. مخزن را در GitHub باز کنید و وارد تب **Actions** شوید.
 2. Workflow با نام **Publish v1.6 GitHub Release** را انتخاب کنید.
 3. **Run workflow** را بزنید؛ Branch را روی `main` بگذارید.
-4. در ورودی `confirm_release` مقدار `yes` را انتخاب کنید و اجرا را تأیید کنید.
+4. در ورودی‌های `confirm_release` و `rights_approval` فقط پس از تکمیل رکورد حقوق، مقدار `yes` را انتخاب کنید.
+5. حساب Dispatch‌کننده باید با `approved_by.github_username` در `RIGHTS_APPROVAL_FA_v1.6.json` یکسان باشد.
+6. Job باید در Environment `v1.6-public-release` منتظر تأیید بازبین مستقل بماند؛ گزینه Prevent self-review باید در Settings فعال باشد.
 
-Workflow فقط روی `main` و پس از تأیید صریح اجرا می‌شود. پیش از ایجاد Tag/Release، Manifest، تعداد ۵۹ PDF/۵۰۰ صفحه/۳۸ DOCX/۲۱ PPTX، QA، Checksum تمام فایل‌ها، CRC هر سه ZIP و نبود Tag/Release تکراری را بررسی می‌کند. سپس سه آرشیو و فایل‌های QA/Manifest/Checksum را در GitHub Release بارگذاری و URL/Assetها را دوباره Verify می‌کند. برای این روش Secret جداگانه لازم نیست؛ از `GITHUB_TOKEN` موقت با مجوز `contents: write` استفاده می‌شود.
+Workflow فقط روی `main` و پس از تأییدهای بالا اجرا می‌شود. پیش از ایجاد Tag/Release، Validator بسته، رکورد حقوق، هشت حوزه تأیید و تطبیق SHA-256 با ZIP و سه Manifest را بررسی می‌کند؛ سپس سه آرشیو و فایل‌های QA/Manifest/Checksum را در GitHub Release بارگذاری می‌کند. برای این روش Secret جداگانه لازم نیست؛ از `GITHUB_TOKEN` موقت با مجوز `contents: write` استفاده می‌شود.
 
 
 پیش‌نیاز: GitHub CLI با حساب دارای مجوز Push/Release و Clone به‌روز از main.
@@ -77,10 +79,10 @@ gh auth login
 gh repo clone HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit
 cd IoT-sensor-integrity-mentor-kit
 git pull --ff-only origin main
-pwsh -File scripts/publish_release_v1_6.ps1
+# اسکریپت PowerShell قدیمی عمداً غیرفعال است؛ انتشار فقط از Environment محافظت‌شده GitHub Actions مجاز است.
 ```
 
-اسکریپت پیش از انتشار main/Working Tree، Manifest، تعداد فایل‌ها، SHA-256 فایل‌ها و سه ZIP، CRC ZIP، QA نشت پاسخ و مسیرهای منتور را بررسی می‌کند. سپس در صورت نبود Tag/Release تکراری، سه ZIP اصلی، QA، Manifest و Checksumها را به Release رسمی `v1.6` بارگذاری می‌کند.
+اسکریپت PowerShell محلی دیگر Release نمی‌سازد تا نتواند Required reviewer و Prevent self-review در GitHub Environment را دور بزند. برای انتشار عمومی فقط روش GitHub Actions بالا را استفاده کنید؛ Validator حقوق و Hash روی همان Workflow اجرا می‌شوند.
 
 هیچ Token یا Secret داخل مخزن ذخیره نمی‌شود.
 
