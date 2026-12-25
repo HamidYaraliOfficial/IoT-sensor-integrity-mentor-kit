@@ -51,6 +51,8 @@ Workflow انتشار قبل از Push نهایی موارد زیر را کنت�
 
 فایل‌های سه بسته، Manifest، QA و Checksum در شاخه `main` موجودند. Workflow دستی `.github/workflows/publish-release-v1.6.yml` اکنون دو ورودی صریح `confirm_release=yes` و `rights_approval=yes`، رکورد `RIGHTS_APPROVAL_FA_v1.6.json` و Environment محافظت‌شده `v1.6-public-release` را لازم دارد. اسکریپت `scripts/validate_release_rights.py` تأیید صاحب حق، هشت حوزه بررسی و Hash بسته را با سه منبع Manifest و ZIP واقعی تطبیق می‌دهد. رکورد فعلی عمداً `pending` است؛ تا تأیید واقعی صاحب حق و تنظیم Required reviewer با Prevent self-review در Settings، Release ساخته نمی‌شود. اسکریپت PowerShell قدیمی `scripts/publish_release_v1_6.ps1` برای جلوگیری از دورزدن Environment غیرفعال شده است. این سند وضعیت فایل‌های بسته را تأیید می‌کند، نه انتشار در صفحه Releases.
 
+Workflowهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ و آزمایش ML اکنون Artifact-only هستند و Push مستقیم به `main` ندارند؛ فقط Workflow انتشار رسمی v1.6 مجوز `contents: write` دارد. تست ایستای `tests/test_workflow_safety.py` این مرز را کنترل می‌کند.
+
 ## دریافت
 
 پس از سبزشدن Workflow، فایل‌های ZIP و Manifest از پوشه زیر در شاخه main دریافت می‌شوند:
