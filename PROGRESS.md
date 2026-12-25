@@ -3032,6 +3032,17 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - اسکریپت‌های PowerShell برای Branch Protection و انتشار رسمی Release با کنترل Hash/QA اضافه شده‌اند.
 - README، Acceptance و QA Report به بسته و شواهد جدید متصل شدند؛ تعداد صفحات اشتباه ۴۶۹ به ۵۰۰ اصلاح شد.
 
+### آخرین اعتبارسنجی یکپارچهٔ وابستگی‌ها و بسته v1.6 — ۲۴ دسامبر ۲۰۲۶
+
+- Current PR #19 head: `7454940b7f0492c81a1a1fc600dd082843165d897ae3722457c62e9da46ac091`.
+- Python CI #51735136053: 7/7 jobs successful.
+- Clean OS #51735136058: 4/4 runners successful.
+- Gitleaks #51735136157: successful.
+- Runtime + development Dependency Review #51735136065: both jobs successful; the development report keeps the Pillow advisory visible as a warning.
+- Software supply-chain audit #51735136137: CycloneDX 1.6, 72 components, 71 audited packages, one raw Pillow finding covered by the narrow VEX, zero unapproved findings. Artifact #17827788989.
+- v1.6 Build/Validate #51735136059: successful; 59 PDFs / 500 pages, 38 DOCX, 21 PPTX, 37 preview sheets and RTL/visual/checksum validation. QA artifact #17828971006 (SHA-256 `e9156f6f454a3d320adfe7550b1b8cd04f6b328b70769571a41afd7e2835fade`).
+- These checks do not constitute owner approval of third-party distribution rights, nor a Pillow security patch.
+
 ### مواردی که هنوز Done نیستند
 - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ Merge هر PR از جمله PR #19 به تأیید یک بازبین مستقل دارای Write نیاز دارد.
 - GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
