@@ -9,6 +9,7 @@ the evaluation layer.
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Sequence
@@ -24,6 +25,10 @@ from iot_sensor_integrity.detection.advanced_detectors import (
     stuck_at_detector,
 )
 from iot_sensor_integrity.detection.statistical import detect_reference_zscore
+from iot_sensor_integrity.detection.ensemble import (
+    fit_calibrated_weighted_ensemble,
+    predict_calibrated_weighted_ensemble,
+)
 from iot_sensor_integrity.evaluation.event_metrics import event_metrics
 from iot_sensor_integrity.evaluation.metrics import point_metrics
 from iot_sensor_integrity.evaluation.artifacts import write_benchmark_bundle
@@ -32,6 +37,7 @@ from iot_sensor_integrity.evaluation.statistical_analysis import (
     holm_adjust_pvalues,
     paired_bootstrap_comparison,
     paired_sign_flip_permutation_test,
+    holm_adjust_pvalues,
 )
 from iot_sensor_integrity.simulation import build_synthetic_dataset
 
@@ -182,6 +188,445 @@ def predict_detectors_without_ground_truth(
         elapsed["majority_vote"] += perf_counter() - started
 
     return predictions, elapsed
+
+
+
+
+def score_detectors_without_ground_truth(
+    frame: pd.DataFrame,
+    *,
+    calibration_samples: int,
+) -> dict[str, np.ndarray]:
+    """Return continuous/binary detector scores from value-only inputs.
+
+    The output arrays align with the input row order. Labels, attack types,
+    event identifiers and original values are neither required nor read.
+    Continuous scores are retained for the weighted-ensemble calibration;
+    binary IQR/stuck-at indicators are represented as 0/1 scores.
+    """
+    required = {"sensor_id", "sample_index", "value"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(f"benchmark frame is missing columns: {', '.join(sorted(missing))}")
+    if frame.empty:
+        raise ValueError("benchmark frame cannot be empty")
+    if not 30 <= calibration_samples < 120:
+        raise ValueError("calibration_samples must be between 30 and 119")
+
+    names = ("robust_zscore", "ewma", "cusum", "iqr", "stuck_at")
+    scores = {
+        name: np.zeros(len(frame), dtype=float)
+        for name in names
+    }
+    for _sensor_id, stream in frame.groupby("sensor_id", sort=False):
+        positions = stream.index.to_numpy(dtype=int)
+        values = pd.to_numeric(stream["value"], errors="coerce").to_numpy(dtype=float)
+        sample_indices = pd.to_numeric(
+            stream["sample_index"], errors="raise"
+        ).to_numpy(dtype=int)
+        if not np.isfinite(values).all():
+            raise ValueError("synthetic detector score input must contain finite values")
+
+        reference = values[sample_indices < calibration_samples]
+        if reference.size < 30:
+            raise ValueError(
+                "each sensor needs at least 30 pre-attack calibration samples"
+            )
+
+        robust = detect_reference_zscore(
+            values,
+            reference,
+            threshold=float(DETECTOR_CONFIG["robust_zscore"]["threshold"]),
+        )
+        scores["robust_zscore"][positions] = np.abs(
+            robust["anomaly_score"].to_numpy(dtype=float)
+        )
+
+        ewma = ewma_detector(
+            values,
+            alpha=float(DETECTOR_CONFIG["ewma"]["alpha"]),
+            threshold=float(DETECTOR_CONFIG["ewma"]["threshold"]),
+            warmup=int(DETECTOR_CONFIG["ewma"]["warmup"]),
+            reference_values=reference,
+        )
+        scores["ewma"][positions] = ewma["score"]
+
+        cusum = cusum_detector(
+            values,
+            drift=float(DETECTOR_CONFIG["cusum"]["drift"]),
+            threshold=float(DETECTOR_CONFIG["cusum"]["threshold"]),
+            warmup=int(DETECTOR_CONFIG["cusum"]["warmup"]),
+            reference_values=reference,
+        )
+        scores["cusum"][positions] = np.maximum(
+            cusum["positive"], np.abs(cusum["negative"])
+        )
+
+        iqr = iqr_detector(
+            values,
+            multiplier=float(DETECTOR_CONFIG["iqr"]["multiplier"]),
+            reference_values=reference,
+        )
+        scores["iqr"][positions] = np.asarray(iqr["alarm"], dtype=float)
+
+        stuck = stuck_at_detector(
+            values,
+            window=int(DETECTOR_CONFIG["stuck_at"]["window"]),
+            min_run=int(DETECTOR_CONFIG["stuck_at"]["min_run"]),
+            tolerance=float(DETECTOR_CONFIG["stuck_at"]["tolerance"]),
+        )
+        scores["stuck_at"][positions] = np.asarray(stuck, dtype=float)
+
+    return {
+        name: np.nan_to_num(values, nan=0.0, posinf=1.0e12, neginf=0.0)
+        for name, values in scores.items()
+    }
+
+
+def _ecdf_transform(
+    reference_scores: np.ndarray,
+    values: np.ndarray,
+) -> np.ndarray:
+    """Map scores to [0, 1] using a reference ECDF fitted on source sensors only."""
+    reference = np.asarray(reference_scores, dtype=float)
+    observed = np.asarray(values, dtype=float)
+    if reference.ndim != 1 or reference.size == 0:
+        raise ValueError("ECDF reference scores must be a non-empty one-dimensional array")
+    if observed.ndim != 1 or not np.isfinite(reference).all() or not np.isfinite(observed).all():
+        raise ValueError("ECDF scores must be finite one-dimensional arrays")
+    ordered = np.sort(reference)
+    return np.searchsorted(ordered, observed, side="right").astype(float) / ordered.size
+
+
+def _stratified_calibration_positions(
+    train_positions: np.ndarray,
+    labels: np.ndarray,
+    *,
+    seed: int,
+    maximum_samples: int = 512,
+) -> np.ndarray | None:
+    """Select a deterministic, prevalence-preserving source-sensor calibration sample."""
+    train_labels = labels[train_positions]
+    positives = train_positions[train_labels == 1]
+    negatives = train_positions[train_labels == 0]
+    if positives.size == 0 or negatives.size == 0:
+        return None
+
+    target = min(int(maximum_samples), int(train_positions.size))
+    positive_count = max(1, int(round(target * positives.size / train_positions.size)))
+    positive_count = min(int(positives.size), positive_count)
+    negative_count = target - positive_count
+    if negative_count < 1:
+        negative_count = 1
+        positive_count = target - negative_count
+    if negative_count > negatives.size:
+        negative_count = int(negatives.size)
+        positive_count = target - negative_count
+    if positive_count < 1 or negative_count < 1:
+        return None
+
+    rng = np.random.default_rng(seed)
+    selected = np.concatenate([
+        rng.choice(positives, size=positive_count, replace=False),
+        rng.choice(negatives, size=negative_count, replace=False),
+    ])
+    return np.sort(selected.astype(int))
+
+
+def _cross_sensor_weighted_ensemble_run(
+    frame: pd.DataFrame,
+    raw_scores: dict[str, np.ndarray],
+    majority_predictions: np.ndarray,
+    *,
+    seed: int,
+    level: int,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Fit on four sensors and predict the fifth, rotating the held-out sensor.
+
+    Each fold fits score ECDFs and the labelled weighted-fusion state only on
+    source sensors. The held-out sensor's labels are used only after prediction
+    for metrics. Its first clean prefix is used by the base detectors to
+    estimate per-sensor signal baselines, without reading labels.
+    """
+    if len(majority_predictions) != len(frame):
+        raise ValueError("majority predictions must align with the benchmark frame")
+    sensors = sorted(frame["sensor_id"].astype(str).unique())
+    if len(sensors) < 3:
+        raise ValueError("cross-sensor ensemble evaluation needs at least three sensors")
+
+    data = frame.reset_index(drop=True)
+    labels = data["label"].to_numpy(dtype=int)
+    weighted_predictions = np.full(len(data), -1, dtype=np.int8)
+    valid_test_positions: list[np.ndarray] = []
+    fold_rows: list[dict[str, Any]] = []
+    detector_names = tuple(sorted(raw_scores))
+
+    for fold_index, test_sensor in enumerate(sensors):
+        test_mask = data["sensor_id"].astype(str).eq(test_sensor).to_numpy()
+        train_mask = ~test_mask
+        train_positions = np.flatnonzero(train_mask)
+        test_positions = np.flatnonzero(test_mask)
+        calibration_positions = _stratified_calibration_positions(
+            train_positions,
+            labels,
+            seed=int(np.random.SeedSequence([seed, level, fold_index, 71]).generate_state(1)[0]),
+        )
+        if calibration_positions is None:
+            fold_rows.append({
+                "level": int(level),
+                "seed": int(seed),
+                "fold": int(fold_index),
+                "test_sensor_id": test_sensor,
+                "calibration_sensor_ids": json.dumps(
+                    [item for item in sensors if item != test_sensor],
+                    ensure_ascii=False,
+                ),
+                "fold_status": "skipped_single_class_calibration",
+                "skip_reason": "source sensors do not contain both label classes",
+                "test_labels_used_for_fit": False,
+            })
+            continue
+
+        normalized_calibration: dict[str, np.ndarray] = {}
+        normalized_test: dict[str, np.ndarray] = {}
+        for name in detector_names:
+            source_reference = raw_scores[name][train_positions]
+            normalized_calibration[name] = _ecdf_transform(
+                source_reference,
+                raw_scores[name][calibration_positions],
+            )
+            normalized_test[name] = _ecdf_transform(
+                source_reference,
+                raw_scores[name][test_positions],
+            )
+
+        calibration_state = fit_calibrated_weighted_ensemble(
+            normalized_calibration,
+            labels[calibration_positions],
+        )
+        predicted = predict_calibrated_weighted_ensemble(
+            normalized_test,
+            calibration_state,
+        )["predicted_label"].astype(np.int8)
+        weighted_predictions[test_positions] = predicted
+        valid_test_positions.append(test_positions)
+
+        fold_rows.append({
+            "level": int(level),
+            "seed": int(seed),
+            "fold": int(fold_index),
+            "test_sensor_id": test_sensor,
+            "calibration_sensor_ids": json.dumps(
+                [item for item in sensors if item != test_sensor],
+                ensure_ascii=False,
+            ),
+            "fold_status": "completed",
+            "skip_reason": None,
+            "source_row_count": int(train_positions.size),
+            "calibration_row_count": int(calibration_positions.size),
+            "calibration_positive_rows": int(labels[calibration_positions].sum()),
+            "test_row_count": int(test_positions.size),
+            "test_positive_rows": int(labels[test_positions].sum()),
+            "test_labels_used_for_fit": False,
+            "detector_weights": json.dumps(
+                dict(zip(
+                    calibration_state.detector_names,
+                    calibration_state.weights,
+                    strict=True,
+                )),
+                sort_keys=True,
+            ),
+            "detector_youden_j": json.dumps(
+                dict(zip(
+                    calibration_state.detector_names,
+                    calibration_state.detector_youden_j,
+                    strict=True,
+                )),
+                sort_keys=True,
+            ),
+            "ensemble_threshold": float(calibration_state.threshold),
+            "calibration_balanced_accuracy": float(
+                calibration_state.calibration_balanced_accuracy
+            ),
+            "calibration_f1": float(calibration_state.calibration_f1),
+            "uniform_weight_fallback": bool(
+                calibration_state.uniform_weight_fallback
+            ),
+        })
+
+    if not valid_test_positions:
+        return {
+            "level": int(level),
+            "seed": int(seed),
+            "status": "insufficient_valid_sensor_folds",
+            "valid_sensor_fold_count": 0,
+            "total_sensor_fold_count": len(sensors),
+        }, fold_rows
+
+    test_positions = np.concatenate(valid_test_positions)
+    if np.any(weighted_predictions[test_positions] < 0):
+        raise RuntimeError("cross-sensor weighted predictions are incomplete")
+    test_data = data.iloc[test_positions].reset_index(drop=True)
+    weighted = weighted_predictions[test_positions]
+    majority = np.asarray(majority_predictions, dtype=np.int8)[test_positions]
+
+    weighted_point = point_metrics(test_data["label"].to_numpy(dtype=int), weighted)
+    majority_point = point_metrics(test_data["label"].to_numpy(dtype=int), majority)
+    weighted_event = event_metrics(test_data, weighted)
+    majority_event = event_metrics(test_data, majority)
+
+    row: dict[str, Any] = {
+        "level": int(level),
+        "seed": int(seed),
+        "status": "completed",
+        "total_sensor_fold_count": len(sensors),
+        "valid_sensor_fold_count": len(valid_test_positions),
+        "excluded_sensor_fold_count": len(sensors) - len(valid_test_positions),
+        "test_sensor_ids": json.dumps(
+            [sensor for fold, sensor in enumerate(sensors)
+             if any(item.get("fold") == fold and item.get("fold_status") == "completed" for item in fold_rows)],
+            ensure_ascii=False,
+        ),
+        "test_row_count": int(len(test_data)),
+        "test_positive_rows": int(test_data["label"].sum()),
+    }
+    for metric in _POINT_METRICS:
+        row[f"weighted_{metric}"] = float(weighted_point[metric])
+        row[f"majority_vote_{metric}"] = float(majority_point[metric])
+    for metric in _EVENT_METRICS:
+        row[f"weighted_{metric}"] = float(weighted_event[metric])
+        row[f"majority_vote_{metric}"] = float(majority_event[metric])
+    return row, fold_rows
+
+
+def _cross_sensor_ensemble_comparisons(
+    runs: list[dict[str, Any]],
+    *,
+    seed_count: int,
+) -> list[dict[str, Any]]:
+    """Compare cross-sensor weighted fusion with Majority Vote across paired seeds."""
+    if seed_count < 3 or not runs:
+        return []
+    metrics = {
+        "f1": ("weighted_f1", "majority_vote_f1", "higher_is_better"),
+        "event_f1": ("weighted_event_f1", "majority_vote_event_f1", "higher_is_better"),
+        "false_alarms_per_sensor_hour": (
+            "weighted_false_alarms_per_sensor_hour",
+            "majority_vote_false_alarms_per_sensor_hour",
+            "lower_is_better",
+        ),
+        "mean_detection_delay_seconds": (
+            "weighted_mean_detection_delay_seconds",
+            "majority_vote_mean_detection_delay_seconds",
+            "lower_is_better",
+        ),
+    }
+    frame = pd.DataFrame(runs)
+    rows: list[dict[str, Any]] = []
+    for level in sorted(frame["level"].unique()):
+        level_rows = frame.loc[
+            frame["level"].eq(level) & frame["status"].eq("completed")
+        ].sort_values("seed")
+        for metric_index, (metric, fields) in enumerate(metrics.items()):
+            weighted_field, reference_field, direction = fields
+            reference = level_rows[reference_field].to_numpy(dtype=float)
+            candidate = level_rows[weighted_field].to_numpy(dtype=float)
+            if candidate.size < 3:
+                continue
+            bootstrap = paired_bootstrap_comparison(
+                reference,
+                candidate,
+                confidence=0.95,
+                n_resamples=5_000,
+                seed=50_000_000 + int(level) * 100 + metric_index,
+            )
+            permutation = paired_sign_flip_permutation_test(
+                reference,
+                candidate,
+                seed=51_000_000 + int(level) * 100 + metric_index,
+            )
+            rows.append({
+                "level": int(level),
+                "metric": metric,
+                "metric_direction": direction,
+                "candidate_detector": "calibrated_weighted_ensemble_cross_sensor",
+                "reference_detector": "majority_vote",
+                **bootstrap,
+                "p_value_raw": float(permutation["p_value_two_sided"]),
+                "permutation_method": permutation["method"],
+                "permutation_exact": bool(permutation["exact"]),
+                "permutation_count": int(permutation["permutations"]),
+            })
+    if rows:
+        adjusted = holm_adjust_pvalues([row["p_value_raw"] for row in rows])
+        for row, adjusted_p in zip(rows, adjusted, strict=True):
+            row["p_value_holm"] = float(adjusted_p)
+            row["significant_after_holm"] = bool(adjusted_p <= 0.05)
+    return rows
+
+
+def _cross_sensor_ensemble_aggregates(
+    runs: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Aggregate paired cross-sensor runs with bootstrap intervals."""
+    if not runs:
+        return []
+    frame = pd.DataFrame(runs)
+    metrics = (
+        "f1",
+        "event_f1",
+        "false_alarms_per_sensor_hour",
+        "mean_detection_delay_seconds",
+    )
+    output: list[dict[str, Any]] = []
+    for level, group in frame.loc[frame["status"].eq("completed")].groupby("level", sort=True):
+        record: dict[str, Any] = {
+            "level": int(level),
+            "seed_count": int(group["seed"].nunique()),
+            "mean_valid_sensor_folds": float(group["valid_sensor_fold_count"].mean()),
+        }
+        for metric_index, metric in enumerate(metrics):
+            for prefix, field in (
+                ("weighted", f"weighted_{metric}"),
+                ("majority_vote", f"majority_vote_{metric}"),
+            ):
+                values = group[field].to_numpy(dtype=float)
+                record[f"{prefix}_{metric}_mean"] = float(values.mean())
+                record[f"{prefix}_{metric}_std"] = (
+                    float(values.std(ddof=1)) if values.size > 1 else 0.0
+                )
+                if values.size >= 3:
+                    interval = bootstrap_mean_confidence_interval(
+                        values,
+                        confidence=0.95,
+                        n_resamples=5_000,
+                        seed=60_000_000 + int(level) * 100 + metric_index * 10
+                        + (0 if prefix == "weighted" else 1),
+                    )
+                    record[f"{prefix}_{metric}_ci95_lower"] = interval["ci_lower"]
+                    record[f"{prefix}_{metric}_ci95_upper"] = interval["ci_upper"]
+                else:
+                    record[f"{prefix}_{metric}_ci95_lower"] = None
+                    record[f"{prefix}_{metric}_ci95_upper"] = None
+            delta = (
+                group[f"weighted_{metric}"] - group[f"majority_vote_{metric}"]
+            ).to_numpy(dtype=float)
+            record[f"{metric}_mean_difference"] = float(delta.mean())
+            if delta.size >= 3:
+                delta_interval = bootstrap_mean_confidence_interval(
+                    delta,
+                    confidence=0.95,
+                    n_resamples=5_000,
+                    seed=61_000_000 + int(level) * 100 + metric_index,
+                )
+                record[f"{metric}_difference_ci95_lower"] = delta_interval["ci_lower"]
+                record[f"{metric}_difference_ci95_upper"] = delta_interval["ci_upper"]
+            else:
+                record[f"{metric}_difference_ci95_lower"] = None
+                record[f"{metric}_difference_ci95_upper"] = None
+        output.append(record)
+    return output
+
 
 
 def _aggregate_runs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
