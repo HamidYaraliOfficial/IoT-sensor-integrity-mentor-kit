@@ -77,7 +77,7 @@ def _fit_models(
             raise ValueError(f"{process} must have exactly two selected tags, found {tags}")
         values = train[tags].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
         if not np.isfinite(values).all():
-            raise ValueError(f"{process} train1 features contain non-finite values")
+            raise ValueError(f"{process} source-capture features contain non-finite values")
         split = int(len(values) * fit_fraction)
         fit_values, cal_values = values[:split], values[split:]
         if len(fit_values) < 100 or len(cal_values) < 100:
@@ -347,7 +347,7 @@ def run_experiment(
         })
 
     if any(row["ground_truth_used_for_fit_or_prediction"] for row in process_rows):
-        raise AssertionError("test1 labels leaked into fit or prediction")
+        raise AssertionError("target labels leaked into fit or prediction")
     control = next(row for row in summary_rows if row["method"] == "always_normal")
     if control["predicted_positive_rows"] != 0:
         raise AssertionError("always_normal negative control emitted positive predictions")
@@ -404,7 +404,7 @@ def run_experiment(
     axes[2].tick_params(axis="x", labelsize=8)
     axes[2].set_ylim(0, 1)
     axes[2].set_ylabel("FPR")
-    axes[2].set_title("Test1 false-positive rate (0–1)")
+    axes[2].set_title("Target-capture false-positive rate (0–1)")
     axes[2].grid(axis="y", alpha=0.25)
     fig.savefig(out / figure_name, dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -412,16 +412,16 @@ def run_experiment(
     report_lines = [
         "# HAI 21.03 Normal-Only Multivariate Calibration Benchmark",
         "",
-        "**Scope:** process-level two-feature anomaly detection. The first 80% of normal-only train1 fits each Isolation Forest; the last 20% calibrates a fixed 0.5% or 1.0% normal FPR threshold. The labelled test1 capture is used only after predictions.",
+        f"**Scope:** process-level two-feature anomaly detection. The first {fit_fraction:.0%} of normal-only {source_id} fits each Isolation Forest; the final {1-fit_fraction:.0%} calibrates a fixed 0.5% or 1.0% normal FPR threshold. The labelled {target_id} capture is used only after predictions.",
         "",
         "## Protocol",
         "",
         f"- Dataset: {DATASET_NAME}, version {DATASET_VERSION}.",
         f"- Pinned HAI commit: {DATASET_COMMIT}.",
         "- Feature selection: first two numeric tags per process in CSV column order, before label inspection.",
-        f"- Fit/calibration split: {fit_fraction:.0%}/{1-fit_fraction:.0%} chronological split of train1.",
+        f"- Fit/calibration split: {fit_fraction:.0%}/{1-fit_fraction:.0%} chronological split of {source_id}.",
         f"- Isolation Forest: {n_estimators} trees, max_samples={MAX_SAMPLES}, random_state={random_state}.",
-        "- Thresholds use the lower quantile of normal calibration score_samples; no test1 label is used for model selection or threshold setting.",
+        f"- Thresholds use the lower quantile of normal calibration score_samples; no {target_id} label is used for model selection or threshold setting.",
         "- Baseline scalar detectors are OR-aggregated across the same two tags to produce process-level predictions.",
         "",
         "## Aggregate results",
@@ -526,7 +526,7 @@ def run_experiment(
             "Single HAI 21.03 file/capture split; not forward-time, cross-site or cross-version validation.",
             "Only two tags per process; no full process-graph modelling.",
             "Calibration target FPR is estimated on a normal source-capture holdout and can shift on target captures.",
-            "P3 has no attack-positive labels in test1; eTaPR macro averages P1, P2, and P4.",
+            "Process streams without positive target labels are excluded from the per-capture eTaPR macro average."
         ],
         "outputs": [
             "hai_multivariate_process_metrics.csv",
