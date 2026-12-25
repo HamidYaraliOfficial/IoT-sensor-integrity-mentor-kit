@@ -602,8 +602,14 @@ def evaluate_hai(
                 "recall": float(metrics["recall"]),
                 "f1": float(metrics["f1"]),
                 "false_positive_rate": float(metrics["false_positive_rate"]),
-                "eTaP": float(etapr_scores[sensor_id]["eTaP"]),
-                "eTaR": float(etapr_scores[sensor_id]["eTaR"]),
+                "eTaP": (
+                    float(etapr_scores[sensor_id]["eTaP"])
+                    if etapr_scores[sensor_id]["eTaP"] is not None else None
+                ),
+                "eTaR": (
+                    float(etapr_scores[sensor_id]["eTaR"])
+                    if etapr_scores[sensor_id]["eTaR"] is not None else None
+                ),
                 "eTaPR_f1": (
                     float(etapr_scores[sensor_id]["eTaPR_f1"])
                     if etapr_scores[sensor_id]["eTaPR_f1"] is not None else None
