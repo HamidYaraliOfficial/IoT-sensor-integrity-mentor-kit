@@ -59,3 +59,26 @@ def test_only_official_release_workflow_has_repository_write_permission() -> Non
         r"(?im)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$",
         release_content,
     ), "The official release workflow must not request write-all permissions."
+
+def test_write_enabled_release_is_rights_gated_and_uses_protected_environment() -> None:
+    release_path = ROOT / ONLY_WRITE_WORKFLOW
+    release_content = release_path.read_text(encoding="utf-8")
+
+    required_controls = (
+        "inputs.confirm_release == 'yes'",
+        "inputs.rights_approval == 'yes'",
+        "github.ref == 'refs/heads/main'",
+        "name: v1.6-public-release",
+        'python scripts/validate_release_rights.py --expected-approver "$GITHUB_ACTOR"',
+    )
+    missing_controls = [control for control in required_controls if control not in release_content]
+    assert not missing_controls, (
+        "The only write-enabled workflow must require explicit release confirmation, "
+        "rights-holder approval, main as its target, a protected Environment, and "
+        f"the fail-closed rights validator. Missing: {missing_controls}"
+    )
+
+    legacy_script = ROOT / "scripts" / "publish_release_v1_6.ps1"
+    assert legacy_script.is_file(), "The legacy publication path must remain visibly disabled."
+    legacy_content = legacy_script.read_text(encoding="utf-8")
+    assert "Direct PowerShell publication is disabled." in legacy_content
