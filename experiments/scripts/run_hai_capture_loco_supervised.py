@@ -53,6 +53,7 @@ MODEL_NAMES = (
     "hist_gradient_boosting",
 )
 DEFAULT_THRESHOLDS = (0.25, 0.50, 0.75)
+DEFAULT_INNER_FPR_BUDGETS = (0.005, 0.01, 0.02)
 DEFAULT_FEATURE_BUDGET = 8
 RANDOM_STATE = 20261225
 
@@ -215,6 +216,143 @@ def _new_estimator(
     raise ValueError(f"unknown supervised estimator: {name}")
 
 
+def _inner_oof_normal_thresholds(
+    model_name: str,
+    process: str,
+    training_captures: list[str],
+    loaded: dict[str, tuple[pd.DataFrame, dict[str, str], Path]],
+    feature_columns: list[str],
+    *,
+    rf_trees: int,
+    hgb_iterations: int,
+    seed: int,
+    fpr_budgets: tuple[float, ...],
+) -> tuple[dict[float, float], dict[str, Any]]:
+    """Cross-fit model scores on normal rows from inner held-out captures only.
+
+    Each capture in the outer training set is held out once for inner validation.
+    Its positive labels are not used in threshold selection; its normal labels
+    only identify which out-of-fold scores form the calibration distribution.
+    """
+    normal_score_parts: list[np.ndarray] = []
+    per_capture_counts: dict[str, int] = {}
+    for inner_index, validation_name in enumerate(training_captures):
+        inner_training = [
+            name for name in training_captures if name != validation_name
+        ]
+        train_feature_parts: list[np.ndarray] = []
+        train_label_parts: list[np.ndarray] = []
+        for capture_name in inner_training:
+            frame, label_columns, _path = loaded[capture_name]
+            _sampling, max_gap = estimate_sampling_period(frame["_timestamp"])
+            train_feature_parts.append(_causal_features(
+                frame,
+                feature_columns,
+                max_gap_seconds=max_gap,
+            ))
+            train_label_parts.append(binary_labels(
+                frame[label_columns[process]],
+                f"{capture_name}.{label_columns[process]}",
+            ))
+        x_train_raw = np.vstack(train_feature_parts)
+        y_train = np.concatenate(train_label_parts)
+        if np.unique(y_train).size != 2:
+            raise ValueError(
+                f"{process} inner training split must contain both classes; "
+                f"validation_capture={validation_name}, "
+                f"positives={int(y_train.sum())}"
+            )
+
+        validation_frame, validation_labels, _path = loaded[validation_name]
+        _sampling, validation_gap = estimate_sampling_period(
+            validation_frame["_timestamp"]
+        )
+        x_validation_raw = _causal_features(
+            validation_frame,
+            feature_columns,
+            max_gap_seconds=validation_gap,
+        )
+        imputer = SimpleImputer(
+            strategy="median",
+            add_indicator=True,
+            keep_empty_features=True,
+        )
+        x_train = imputer.fit_transform(x_train_raw)
+        x_validation = imputer.transform(x_validation_raw)
+        if model_name == "logistic_regression":
+            scaler = StandardScaler()
+            x_train = scaler.fit_transform(x_train)
+            x_validation = scaler.transform(x_validation)
+        estimator = _new_estimator(
+            model_name,
+            rf_trees=rf_trees,
+            hgb_iterations=hgb_iterations,
+            seed=seed + inner_index + 1,
+        )
+        estimator.fit(x_train, y_train)
+        probabilities = estimator.predict_proba(x_validation)[:, 1]
+        validation_y = binary_labels(
+            validation_frame[validation_labels[process]],
+            f"{validation_name}.{validation_labels[process]}",
+        )
+        normal_scores = probabilities[validation_y == 0]
+        if normal_scores.size == 0:
+            raise ValueError(
+                f"{validation_name}.{process} has no normal rows for inner calibration"
+            )
+        normal_score_parts.append(normal_scores.astype(float, copy=False))
+        per_capture_counts[validation_name] = int(normal_scores.size)
+
+    pooled_normal_scores = np.concatenate(normal_score_parts)
+    if pooled_normal_scores.size == 0 or not np.isfinite(pooled_normal_scores).all():
+        raise ValueError("inner out-of-fold normal score pool is empty or non-finite")
+
+    thresholds: dict[float, float] = {}
+    diagnostics: dict[str, Any] = {}
+    for budget in fpr_budgets:
+        threshold = float(np.quantile(
+            pooled_normal_scores,
+            1.0 - budget,
+            method="higher",
+        ))
+        observed = float(np.mean(pooled_normal_scores > threshold))
+        thresholds[budget] = threshold
+        diagnostics[f"{budget:.4f}"] = {
+            "threshold": threshold,
+            "normal_score_count": int(pooled_normal_scores.size),
+            "observed_inner_normal_fpr": observed,
+            "validation_normal_rows_by_capture": per_capture_counts,
+            "quantile_method": "higher",
+            "comparison_operator": ">",
+        }
+    return thresholds, {
+        "normal_score_count": int(pooled_normal_scores.size),
+        "validation_normal_rows_by_capture": per_capture_counts,
+        "budgets": diagnostics,
+        "inner_validation_anomaly_labels_used_for_threshold": False,
+    }
+
+
+def _method_metadata(
+    method: str,
+    *,
+    fixed_method_info: dict[str, dict[str, Any]],
+    nested_method_info: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    if method == "always_normal":
+        return {
+            "model": "always_normal",
+            "probability_threshold": None,
+            "threshold_policy": "not_applicable_negative_control",
+            "inner_normal_fpr_budget": None,
+        }
+    if method in fixed_method_info:
+        return fixed_method_info[method]
+    if method in nested_method_info:
+        return nested_method_info[method]
+    raise KeyError(f"unknown HAI supervised method: {method}")
+
+
 def _write_csv(
     path: Path,
     rows: list[dict[str, Any]],
@@ -236,6 +374,7 @@ def run_experiment(
     *,
     feature_budget: int = DEFAULT_FEATURE_BUDGET,
     thresholds: tuple[float, ...] = DEFAULT_THRESHOLDS,
+    inner_fpr_budgets: tuple[float, ...] = DEFAULT_INNER_FPR_BUDGETS,
     rf_trees: int = 120,
     hgb_iterations: int = 100,
 ) -> dict[str, Any]:
@@ -256,6 +395,14 @@ def run_experiment(
         or any(not 0.0 < value < 1.0 for value in thresholds)
     ):
         raise ValueError("thresholds must be unique, ascending probabilities in (0, 1)")
+    if (
+        not inner_fpr_budgets
+        or tuple(sorted(set(inner_fpr_budgets))) != inner_fpr_budgets
+        or any(not 0.0 < value < 0.25 for value in inner_fpr_budgets)
+    ):
+        raise ValueError(
+            "inner_fpr_budgets must be unique, ascending values in (0, 0.25)"
+        )
     names = [path.name for path in targets]
     if len(set(names)) != len(names) or sorted(names) != sorted(EXPECTED_TESTS):
         raise ValueError(f"exactly test1.csv.gz through test5.csv.gz are required: {EXPECTED_TESTS}")
