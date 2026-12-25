@@ -17,6 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PACKAGE_ROOT = ROOT / "docs" / "releases" / "v1.6" / "files"
 DEFAULT_APPROVAL = ROOT / "docs" / "releases" / "v1.6" / "RIGHTS_APPROVAL_FA_v1.6.json"
 PACKAGE_NAME = "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip"
+RELEASE_ARCHIVES = (
+    "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip",
+    "01_MENTOR_PACKAGE_FA_v1.6.zip",
+    "02_PARTICIPANT_PACKAGE_FA_v1.6.zip",
+)
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 REQUIRED_REVIEW_AREAS = (
     "project_owned_code_and_generated_assets",
@@ -148,48 +153,69 @@ def validate_rights_approval(
             elif value.startswith(("/", "\\")) or ".." in Path(value).parts:
                 raise RightsApprovalError(f"Evidence path must remain repository-relative: {area}")
 
-    recorded_package = approval.get("package")
-    if not isinstance(recorded_package, dict):
-        raise RightsApprovalError("Approved package identity is missing")
-    if recorded_package.get("filename") != PACKAGE_NAME:
-        raise RightsApprovalError("Rights approval is for a different release archive")
-    recorded_hash = str(recorded_package.get("sha256", "")).strip().lower()
-    if not SHA256_RE.fullmatch(recorded_hash):
-        raise RightsApprovalError("Approved package SHA-256 is invalid")
+    recorded_packages = approval.get("packages")
+    if not isinstance(recorded_packages, list):
+        raise RightsApprovalError("Rights approval must bind all three release archives")
 
-    archive_path = package_root / PACKAGE_NAME
-    if not archive_path.is_file():
-        raise RightsApprovalError(f"Release archive is missing: {PACKAGE_NAME}")
+    approved_hashes: dict[str, str] = {}
+    for entry in recorded_packages:
+        if not isinstance(entry, dict):
+            raise RightsApprovalError("Every approved release archive must be an object")
+        filename = str(entry.get("filename", "")).strip()
+        digest = str(entry.get("sha256", "")).strip().lower()
+        if filename not in RELEASE_ARCHIVES:
+            raise RightsApprovalError(f"Unexpected archive in rights approval: {filename}")
+        if filename in approved_hashes:
+            raise RightsApprovalError(f"Duplicate archive in rights approval: {filename}")
+        if not SHA256_RE.fullmatch(digest):
+            raise RightsApprovalError(f"Invalid approved archive SHA-256: {filename}")
+        approved_hashes[filename] = digest
 
-    zip_hash = _manifest_hash(package_root / "ZIP_SHA256.txt", PACKAGE_NAME)
-    role_hash = _manifest_hash(package_root / "ROLE_PACKAGE_SHA256.txt", PACKAGE_NAME)
+    if set(approved_hashes) != set(RELEASE_ARCHIVES):
+        raise RightsApprovalError("Rights approval must contain exactly all three release ZIPs")
+
     role_manifest = _read_json(package_root / "ROLE_PACKAGE_MANIFEST_FA_v1.6.json")
     archives = role_manifest.get("archives")
-    metadata = archives.get(PACKAGE_NAME) if isinstance(archives, dict) else None
-    if not isinstance(metadata, dict):
-        raise RightsApprovalError("Role package manifest lacks the main release archive")
-    role_manifest_hash = str(metadata.get("sha256", "")).strip().lower()
+    if not isinstance(archives, dict):
+        raise RightsApprovalError("Role package manifest has no archives mapping")
 
-    actual_hash = _sha256(archive_path)
-    expected_hashes = {
-        "approval_record": recorded_hash,
-        "ZIP_SHA256.txt": zip_hash,
-        "ROLE_PACKAGE_SHA256.txt": role_hash,
-        "ROLE_PACKAGE_MANIFEST_FA_v1.6.json": role_manifest_hash,
-        "actual_archive": actual_hash,
-    }
-    if any(not SHA256_RE.fullmatch(value) for value in expected_hashes.values()):
-        raise RightsApprovalError("A release archive hash source is missing or malformed")
-    if len(set(expected_hashes.values())) != 1:
-        raise RightsApprovalError(
-            "Rights approval package hash mismatch: " + json.dumps(expected_hashes, sort_keys=True)
-        )
+    verified_archives: list[dict[str, str]] = []
+    for filename in RELEASE_ARCHIVES:
+        archive_path = package_root / filename
+        if not archive_path.is_file():
+            raise RightsApprovalError(f"Release archive is missing: {filename}")
+
+        role_hash = _manifest_hash(package_root / "ROLE_PACKAGE_SHA256.txt", filename)
+        metadata = archives.get(filename)
+        if not isinstance(metadata, dict):
+            raise RightsApprovalError(f"Role package manifest lacks archive: {filename}")
+        role_manifest_hash = str(metadata.get("sha256", "")).strip().lower()
+        actual_hash = _sha256(archive_path)
+
+        expected_hashes = {
+            "approval_record": approved_hashes[filename],
+            "ROLE_PACKAGE_SHA256.txt": role_hash,
+            "ROLE_PACKAGE_MANIFEST_FA_v1.6.json": role_manifest_hash,
+            "actual_archive": actual_hash,
+        }
+        if filename == PACKAGE_NAME:
+            expected_hashes["ZIP_SHA256.txt"] = _manifest_hash(
+                package_root / "ZIP_SHA256.txt", filename
+            )
+        if any(not SHA256_RE.fullmatch(value) for value in expected_hashes.values()):
+            raise RightsApprovalError(f"A hash source is missing or malformed for {filename}")
+        if len(set(expected_hashes.values())) != 1:
+            raise RightsApprovalError(
+                f"Rights approval package hash mismatch for {filename}: "
+                + json.dumps(expected_hashes, sort_keys=True)
+            )
+        verified_archives.append({"filename": filename, "sha256": actual_hash})
 
     return {
         "status": "approved",
         "release_version": "1.6",
-        "package": PACKAGE_NAME,
-        "sha256": actual_hash,
+        "packages": verified_archives,
+        "package_count": len(verified_archives),
         "approved_by": name,
         "approved_by_role": role,
         "approved_by_github": username,
@@ -220,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         "RIGHTS APPROVAL PASSED: "
-        f"{result['package']} sha256={result['sha256']} "
+        f"{result['package_count']} archives hash-verified "
         f"approved_by={result['approved_by_github']} "
         f"scope_items={result['reviewed_scope_items']} "
         f"evidence_refs={result['evidence_references']}"
