@@ -152,7 +152,7 @@
 
 برای جدا نگه‌داشتن انواع Ground Truth، دو ارزیابی مستقل در پوشه پژوهش تعریف شده‌اند:
 
-- **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و آزمون روی test1 دارای برچسب حمله؛ همراه با Point/Event Metrics و پیاده‌سازی رسمی eTaPR. [روش‌شناسی و محدودیت‌ها](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و ارزیابی مستقل روی هر پنج Capture برچسب‌دار test1 تا test5؛ شامل دو خانوادهٔ مجزای ارزیابی Sensor-Stream و Process-Level، معیارهای Point/Event، پیاده‌سازی رسمی eTaPR و ممیزی ترتیب زمانی هر Capture. پروتکل چند-Capture و محدودیت‌های آن در [این سند](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md) آمده است. نتایج فقط پس از موفقیت Workflow و اعتبارسنجی Manifest قابل استنادند.
 - **PIADE 1.0 (industrial operational impairment):** انتقال از مبدأ به مقصد میان پنج ماشین صنعتی برای برچسب‌های downtime و performance_loss؛ این داده Ground Truth حمله سایبری ندارد. [روش‌شناسی و محدودیت‌ها](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 
 این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج نهایی هر اجرا در Artifact همان GitHub Actions، همراه با فایل‌های CSV، نمودارها و Manifest مبتنی بر SHA-256 نگهداری می‌شود.
@@ -356,6 +356,7 @@ alertmanager/      # قالب مسیریابی هشدار
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
 - [ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
 - [پروتکل بنچمارک HAI 21.03 برای حملات ICS](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- [پروتکل ارزیابی پنج-Capture دیتاست HAI 21.03](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md)
 - [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
