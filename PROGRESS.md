@@ -3033,6 +3033,7 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 
 ### مواردی که هنوز Done نیستند
 - Branch Protection در `main` از نظر کنترل‌های اجباری تکمیل شد: API زنده در ۲۴ دسامبر ۲۰۲۶ `protected=true`، هر ۱۳ Required Check (شامل `windows-latest / Python 3.11`) و enforcement برابر `everyone` را گزارش می‌کند. کنترل‌های PRهای بعدی باید همین وضعیت را حفظ کنند.
+- مانع Merge جاری: GitHub برای PR #20 حداقل یک Approval از Reviewer دارای Write مطالبه کرد، درحالی‌که اسکریپت مرجع تعداد Required Approvals را صفر تعریف می‌کند. پیش از Merge باید سیاست مالک روشن و تنظیم Branch Protection با آن هم‌راستا شود؛ نویسندهٔ PR نمی‌تواند PR خودش را تأیید کند.
 - GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
 - تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
 - داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
