@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pandas as pd
 import pytest
 
@@ -19,7 +21,7 @@ def _small_hai_fixture() -> tuple[pd.DataFrame, pd.DataFrame]:
     }
     train_rows = []
     for index in range(50):
-        timestamp = start + pd.Timedelta(int(index), unit="s")
+        timestamp = start + timedelta(seconds=int(index))
         row = {
             "time": timestamp.strftime("%Y%m%d %H:%M:%S"),
             "attack": 0,
@@ -34,7 +36,7 @@ def _small_hai_fixture() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     test_rows = []
     for index in range(30):
-        timestamp = start + pd.Timedelta(hours=2) + pd.Timedelta(int(index), unit="s")
+        timestamp = start + pd.Timedelta(hours=2) + timedelta(seconds=int(index))
         p1 = int(3 <= index <= 6)
         p2 = int(12 <= index <= 15)
         p3 = int(22 <= index <= 24)
