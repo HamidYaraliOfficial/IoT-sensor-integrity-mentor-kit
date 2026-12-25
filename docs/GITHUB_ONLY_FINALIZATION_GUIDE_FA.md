@@ -54,9 +54,9 @@
 
 ۱. به **Repository → Settings → Branches** بروید.
 
-۲. در بخش **Branch protection rules** روی **Add classic branch protection rule** کلیک کنید.
+۲. قانون Classic موجودی را که الگوی آن `main` است پیدا کنید و روی **Edit** بزنید. چون برای `main` از قبل Rule ثبت شده، **Rule دوم نسازید**. فقط اگر هیچ Rule برای `main` وجود نداشت، از **Add classic branch protection rule** استفاده کنید.
 
-۳. در **Branch name pattern** دقیقاً بنویسید:
+۳. مطمئن شوید **Branch name pattern** دقیقاً `main` است:
 
 ```text
 main
