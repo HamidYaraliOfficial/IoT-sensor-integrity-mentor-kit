@@ -43,7 +43,7 @@
 
 ## آخرین ممیزی GitHub پس از ادغام PR #16
 
-**تاریخ ممیزی:** ۲۵ دسامبر ۲۰۲۶
+**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶
 
 - PR #16 شامل راهنمای استفاده از GitHub Web UI بدون Terminal ادغام شد: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/16
 - Merge commit در `main`: `3f876dea2ec8308b510f080fa16df680b56fc296a6f2457a03c4f4dafe46c7c8`.
