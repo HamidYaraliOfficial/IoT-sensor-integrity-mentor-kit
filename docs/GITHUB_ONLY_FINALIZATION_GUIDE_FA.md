@@ -8,19 +8,21 @@
 
 ## ۰. وضعیت فعلی که باید مبنا قرار گیرد
 
-- آخرین Commit شاخه `main` در زمان ممیزی: `28b24c6d14aec25238faa1d01b026d92576fdbfdf89cf9dfc2cad2d6c99eb6ce`.
-- Python CI روی این Commit با ۷/۷ Job موفق است.
-- Clean OS روی Windows و Ubuntu با ۴/۴ Runner موفق است.
-- Gitleaks موفق است.
-- روی Commit کد قبلی، SBOM / pip-audit و Synthetic + Robustness Benchmark نیز موفق‌اند.
-- در بررسی مستقیم Releaseها، Release رسمی و Tag با نام `v1.6` پیدا نشد.
-- آخرین وضعیت ثبت‌شده در Issue شماره ۱۵ برای Branch Protection، غیرفعال بودن حفاظت `main` است. اتصال فعلی ابزار ممیزی مجوز خواندن تنظیمات Admin را ندارد؛ بنابراین این وضعیت را در صفحه Settings دوباره بررسی کنید.
+- آخرین Commit شاخه `main` پس از ادغام PR #18: `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`.
+- PR #16 و PR #18 ادغام شده‌اند؛ PR #19 برای Scope وابستگی‌های ساخت اسناد، Dependabot، VEX و ثبت حقوق دارایی‌ها در حال بررسی است.
+- Python CI روی main بعد از PR #16 با ۷/۷ Job موفق بوده است؛ Clean OS با ۴/۴ Runner و Gitleaks نیز موفق بوده‌اند.
+- Branch Protection فعال است، اما در بررسی API فقط ۱۲ Required Check از ۱۳ مورد ثبت شده است. مورد جاافتاده `windows-latest / Python 3.11` است و enforcement برابر `non_admins` است؛ بنابراین Adminها هنوز می‌توانند از این حفاظت عبور کنند.
+- Dependency Review روی PRهای اخیر موفق است. برای Pillow 13.0.0 در Scope توسعه هشدار Moderate ثبت می‌شود؛ این نسخه وصله‌شده نیست.
+- وضعیت مستقل Dependabot alerts و Dependabot security updates هنوز توسط مالک در Settings باید تأیید شود.
+- GitHub Release و Tag رسمی `v1.6` هنوز وجود ندارد. انتشار عمومی تا زمان تأیید حقوق/Attribution متوقف می‌ماند.
+- فعالیت‌های Production، داده واقعی/Ground Truth، پذیرش آموزشی، HIL و GPU نیازمند مدرک بیرونی‌اند.
 
 شواهد و پیگیری:
 - [Issue نهایی‌سازی شماره ۱۵](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/issues/15)
-- [Python CI آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420338008)
-- [Clean OS آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335090)
-- [Gitleaks آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335170)
+- [PR #16 ادغام‌شده](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/16)
+- [PR #18 ادغام‌شده](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/18)
+- [PR #19 در حال اعتبارسنجی](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/19)
+- [تنظیمات Branch Protection](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/settings/branches)
 
 ## ۱. فعال‌کردن Dependency Graph و Dependabot
 
