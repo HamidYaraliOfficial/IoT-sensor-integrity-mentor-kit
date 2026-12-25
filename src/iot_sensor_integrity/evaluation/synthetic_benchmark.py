@@ -357,8 +357,13 @@ def _cross_sensor_weighted_ensemble_run(
     data = frame.reset_index(drop=True)
     labels = data["label"].to_numpy(dtype=int)
     weighted_predictions = np.full(len(data), -1, dtype=np.int8)
+    ablation_predictions = {
+        name: np.full(len(data), -1, dtype=np.int8)
+        for name in sorted(raw_scores)
+    }
     valid_test_positions: list[np.ndarray] = []
     fold_rows: list[dict[str, Any]] = []
+    ablation_rows: list[dict[str, Any]] = []
     detector_names = tuple(sorted(raw_scores))
 
     for fold_index, test_sensor in enumerate(sensors):
@@ -385,6 +390,17 @@ def _cross_sensor_weighted_ensemble_run(
                 "skip_reason": "source sensors do not contain both label classes",
                 "test_labels_used_for_fit": False,
             })
+            for dropped in detector_names:
+                ablation_rows.append({
+                    "level": int(level),
+                    "seed": int(seed),
+                    "fold": int(fold_index),
+                    "test_sensor_id": test_sensor,
+                    "dropped_detector": dropped,
+                    "fold_status": "skipped_single_class_calibration",
+                    "skip_reason": "source sensors do not contain both label classes",
+                    "test_labels_used_for_fit": False,
+                })
             continue
 
         normalized_calibration: dict[str, np.ndarray] = {}
@@ -410,6 +426,56 @@ def _cross_sensor_weighted_ensemble_run(
         )["predicted_label"].astype(np.int8)
         weighted_predictions[test_positions] = predicted
         valid_test_positions.append(test_positions)
+
+        calibration_weights = np.asarray(calibration_state.weights, dtype=float)
+        dropped_status: dict[str, str] = {}
+        for drop_index, dropped in enumerate(detector_names):
+            keep_names = tuple(name for name in detector_names if name != dropped)
+            keep_indices = np.asarray(
+                [index for index, name in enumerate(detector_names) if name != dropped],
+                dtype=int,
+            )
+            remaining_weights = calibration_weights[keep_indices]
+            remaining_total = float(remaining_weights.sum())
+            if not np.isfinite(remaining_total) or remaining_total <= 1e-12:
+                dropped_status[dropped] = "skipped_no_remaining_calibrated_weight"
+                ablation_rows.append({
+                    "level": int(level),
+                    "seed": int(seed),
+                    "fold": int(fold_index),
+                    "test_sensor_id": test_sensor,
+                    "dropped_detector": dropped,
+                    "fold_status": "skipped_no_remaining_calibrated_weight",
+                    "skip_reason": "all remaining detectors have zero calibration weight",
+                    "test_labels_used_for_fit": False,
+                })
+                continue
+            normalized_weights = remaining_weights / remaining_total
+            fused_scores = np.column_stack(
+                [normalized_test[name] for name in keep_names]
+            ) @ normalized_weights
+            # This is a fixed-threshold ablation: the full model's calibration
+            # threshold is retained, so the held-out sensor is never used to
+            # re-fit an ablated decision threshold.
+            ablation_predictions[dropped][test_positions] = (
+                fused_scores >= float(calibration_state.threshold)
+            ).astype(np.int8)
+            dropped_status[dropped] = "completed"
+            ablation_rows.append({
+                "level": int(level),
+                "seed": int(seed),
+                "fold": int(fold_index),
+                "test_sensor_id": test_sensor,
+                "dropped_detector": dropped,
+                "fold_status": "completed",
+                "skip_reason": None,
+                "test_labels_used_for_fit": False,
+                "remaining_detector_weights": json.dumps(
+                    dict(zip(keep_names, normalized_weights, strict=True)),
+                    sort_keys=True,
+                ),
+                "frozen_full_model_threshold": float(calibration_state.threshold),
+            })
 
         fold_rows.append({
             "level": int(level),
@@ -452,6 +518,7 @@ def _cross_sensor_weighted_ensemble_run(
             "uniform_weight_fallback": bool(
                 calibration_state.uniform_weight_fallback
             ),
+            "ablation_fold_status": json.dumps(dropped_status, sort_keys=True),
         })
 
     if not valid_test_positions:
@@ -461,7 +528,7 @@ def _cross_sensor_weighted_ensemble_run(
             "status": "insufficient_valid_sensor_folds",
             "valid_sensor_fold_count": 0,
             "total_sensor_fold_count": len(sensors),
-        }, fold_rows
+        }, fold_rows, ablation_rows
 
     test_positions = np.concatenate(valid_test_positions)
     if np.any(weighted_predictions[test_positions] < 0):
@@ -496,7 +563,35 @@ def _cross_sensor_weighted_ensemble_run(
     for metric in _EVENT_METRICS:
         row[f"weighted_{metric}"] = float(weighted_event[metric])
         row[f"majority_vote_{metric}"] = float(majority_event[metric])
-    return row, fold_rows
+
+    for dropped, prediction_array in ablation_predictions.items():
+        valid_positions = np.flatnonzero(prediction_array >= 0)
+        if valid_positions.size == 0:
+            continue
+        ablation_data = data.iloc[valid_positions].reset_index(drop=True)
+        ablated = prediction_array[valid_positions]
+        point = point_metrics(ablation_data["label"].to_numpy(dtype=int), ablated)
+        event = event_metrics(ablation_data, ablated)
+        ablation_record: dict[str, Any] = {
+            "level": int(level),
+            "seed": int(seed),
+            "dropped_detector": dropped,
+            "status": "completed",
+            "valid_sensor_fold_count": int(
+                len(np.unique(ablation_data["sensor_id"].astype(str)))
+            ),
+            "test_row_count": int(len(ablation_data)),
+            "test_positive_rows": int(ablation_data["label"].sum()),
+            "test_labels_used_for_fit": False,
+            "threshold_policy": "frozen_full_model_calibration_threshold",
+        }
+        for metric in _POINT_METRICS:
+            ablation_record[metric] = float(point[metric])
+        for metric in _EVENT_METRICS:
+            ablation_record[metric] = float(event[metric])
+        ablation_rows.append(ablation_record)
+
+    return row, fold_rows, ablation_rows
 
 
 def _cross_sensor_ensemble_comparisons(
