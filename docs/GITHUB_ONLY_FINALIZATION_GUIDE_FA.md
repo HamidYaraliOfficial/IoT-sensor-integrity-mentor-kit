@@ -81,11 +81,10 @@ ubuntu-latest / Python 3.12
 windows-latest / Python 3.11
 windows-latest / Python 3.12
 Scan complete Git history for secrets
-Generate CycloneDX SBOM and audit third-party runtime dependencies
 dependency-review
 ```
 
-این فهرست ۱۳ Check دائماً فعال است. دو Workflow دیگر، یعنی SBOM/Dependency Audit و Synthetic + Robustness Benchmark، به‌صورت شرطی فقط با تغییر فایل‌های مرتبط اجرا می‌شوند؛ آن‌ها را در Required Checks عمومی اضافه نکنید، زیرا Pull Request مستنداتی ممکن است آن Jobها را اصلاً اجرا نکند و در انتظار Check باقی بماند. این دو Workflow در تغییرات مرتبط باید جداگانه Success شوند. اگر یک مورد از فهرست ۱۳تایی ظاهر نمی‌شود، ابتدا مطمئن شوید Workflow مربوطه حداقل یک‌بار روی Pull Request اجرا شده است. برای `dependency-review` ابتدا مرحله ۱ را کامل کنید؛ سپس صفحه Pull Request را Refresh کنید.
+این فهرست دقیقاً ۱۳ Check دائماً فعال دارد. Workflowهای SBOM/Dependency Audit و Synthetic + Robustness Benchmark به‌صورت شرطی و فقط هنگام تغییر فایل‌های مرتبط اجرا می‌شوند؛ آن‌ها را در Required Checks عمومی اضافه نکنید، زیرا Pull Request مستنداتی ممکن است آن Jobها را اصلاً اجرا نکند و در انتظار Check باقی بماند. در Pull Requestهای مرتبط با آن فایل‌ها، نتیجه این دو Workflow را جداگانه بررسی کنید. اگر یک مورد از فهرست ۱۳تایی ظاهر نمی‌شود، ابتدا مطمئن شوید Workflow مربوطه حداقل یک‌بار روی Pull Request اجرا شده است. برای `dependency-review` ابتدا مرحله ۱ را کامل کنید؛ سپس صفحه Pull Request را Refresh کنید.
 
 ۸. گزینه **Require conversation resolution before merging** را فعال کنید.
 
@@ -97,7 +96,7 @@ dependency-review
 
 ۱۲. روی **Create** یا **Save changes** کلیک کنید.
 
-۱۳. دوباره به **Settings → Branches** برگردید و بررسی کنید Rule برای `main` ثبت شده باشد. صفحه شاخه یا API باید در نهایت حفاظت فعال و تمام ۱۵ Required Check را نشان دهد. از صفحه تنظیمات یک Screenshot نگه دارید و لینک آن را در Issue شماره ۱۵ ثبت کنید.
+۱۳. دوباره به **Settings → Branches** برگردید و بررسی کنید Rule برای `main` ثبت شده باشد. صفحه شاخه یا API باید در نهایت حفاظت فعال و هر ۱۳ Required Check را نشان دهد. از صفحه تنظیمات یک Screenshot نگه دارید و لینک آن را در Issue شماره ۱۵ ثبت کنید.
 
 **هشدار:** اگر Dependency Review هنوز شکست می‌خورد یا Checkهای لازم در فهرست نیستند، قبل از فعال‌کردن Rule منتظر رفع همان مورد بمانید. فعال‌کردن Required Check ناموجود می‌تواند ادغام Pull Requestها را متوقف کند.
 
@@ -109,9 +108,8 @@ dependency-review
    - Python CI و هفت Job آن
    - Clean OS و چهار Runner آن
    - Gitleaks
-   - SBOM / Dependency Audit
-   - Synthetic + Robustness Benchmark
    - Dependency Review
+   - SBOM / Dependency Audit و Synthetic + Robustness Benchmark فقط در صورتی که فایل‌های مرتبط تغییر کرده باشند و Workflowهای شرطی اجرا شده باشند.
 
 ۳. فقط وقتی همه Checkهای لازم **Success** هستند و تغییرات فایل‌ها را بررسی کرده‌اید، از دکمه **Merge pull request** برای ادغام استفاده کنید.
 
