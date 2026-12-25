@@ -13,7 +13,10 @@ from experiments.scripts.run_hai_capture_loco_supervised import run_experiment
 def _synthetic_captures() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     rng = np.random.default_rng(20261225)
     processes = {
-        f"P{process}": [f"P{process}_TAG{tag:02d}" for tag in range(1, 5)]
+        f"P{process}": [
+            f"P{process}_TAG{tag:02d}"
+            for tag in range(1, (4 if process == 3 else 5))
+        ]
         for process in range(1, 5)
     }
     source_rows = []
@@ -91,6 +94,9 @@ def test_leave_one_capture_out_supervised_protocol_and_artifacts(tmp_path) -> No
     assert len(result["results"]) == 50
     assert len(result["process_metrics"]) == 200
     assert len(result["cross_capture_summary"]) == 10
+    for row in result["process_metrics"]:
+        assert row["feature_dimension"] == len(json.loads(row["selected_features"]))
+        assert row["feature_dimension"] == (3 if row["process"] == "P3" else 4)
     assert all(fold["training_capture_count"] == 4 for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_fit_or_threshold"] is False for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_prediction"] is False for fold in result["folds"])
