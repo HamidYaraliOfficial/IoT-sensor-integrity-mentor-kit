@@ -194,10 +194,21 @@ jobs:
               row for row in etapr_rows if row["eTaPR_applicable"].lower() == "true"
           ]
           assert applicable_etapr_rows
-          assert all(row["eTaPR_f1"] != "" for row in applicable_etapr_rows)
           assert all(
-              0.0 <= float(row["eTaPR_f1"]) <= 1.0
+              row["eTaP"] != "" and row["eTaR"] != "" and row["eTaPR_f1"] != ""
               for row in applicable_etapr_rows
+          )
+          assert all(
+              0.0 <= float(row[key]) <= 1.0
+              for row in applicable_etapr_rows
+              for key in ("eTaP", "eTaR", "eTaPR_f1")
+          )
+          not_applicable_rows = [
+              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "false"
+          ]
+          assert all(
+              row["eTaP"] == "" and row["eTaR"] == "" and row["eTaPR_f1"] == ""
+              for row in not_applicable_rows
           )
 
           for name, metadata in manifest["artifacts"].items():
