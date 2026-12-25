@@ -219,7 +219,7 @@ def run_experiment(
         total_events = {"event_count": 0, "predicted_event_count": 0, "detected_events": 0,
                         "missed_events": 0, "false_alarm_events": 0}
         total_false_alarm_events = 0
-        total_normal_hours = 0.0
+        total_normal_process_hours = 0.0
         etapr_values = []
         method_hash_payload = bytearray()
 
@@ -286,8 +286,8 @@ def run_experiment(
                 "empirical_calibration_fpr": (
                     calibration_info["empirical_calibration_fpr"] if calibration_info else None
                 ),
-                "normal_observation_sensor_hours": float(evt["normal_observation_sensor_hours"]),
-                "false_alarms_per_sensor_hour": float(evt["false_alarms_per_sensor_hour"]),
+                "normal_observation_process_hours": float(evt["normal_observation_sensor_hours"]),
+                "false_alarms_per_process_hour": float(evt["false_alarms_per_sensor_hour"]),
                 "ground_truth_used_for_fit_or_prediction": False,
             }
             process_rows.append(row)
@@ -296,7 +296,7 @@ def run_experiment(
             for key in total_events:
                 total_events[key] += int(row[key])
             total_false_alarm_events += int(evt["false_alarm_events"])
-            total_normal_hours += float(evt["normal_observation_sensor_hours"])
+            total_normal_process_hours += float(evt["normal_observation_sensor_hours"])
             event_matches.extend({"method": method, "process": process, **m} for m in evt["event_matches"])
 
         prediction_hashes[method] = hashlib.sha256(bytes(method_hash_payload)).hexdigest()
@@ -326,10 +326,15 @@ def run_experiment(
             "event_f1": event_f1,
             "eTaPR_macro_f1": float(np.mean(etapr_values)) if etapr_values else None,
             "eTaPR_process_count": len(etapr_values),
-            "false_alarms_per_sensor_hour": (
-                total_false_alarm_events / total_normal_hours if total_normal_hours > 0 else 0.0
+            "false_alarms_per_process_hour": (
+                total_false_alarm_events / total_normal_process_hours
+                if total_normal_process_hours > 0 else 0.0
             ),
-            "normal_observation_sensor_hours": total_normal_hours,
+            "normal_observation_process_hours": total_normal_process_hours,
+            "predicted_positive_rows": sum(
+                int(row["predicted_positive_rows"])
+                for row in process_rows if row["method"] == method
+            ),
             "prediction_sha256": prediction_hashes[method],
             "ground_truth_used_for_fit_or_prediction": False,
             "calibration": json.dumps({
@@ -395,7 +400,7 @@ def run_experiment(
         "",
         "## Aggregate results",
         "",
-        "| Method | Point F1 | Precision | Recall | FPR | eTaPR macro F1 | Internal event F1 | False alarms / sensor-hour |",
+        "| Method | Point F1 | Precision | Recall | FPR | eTaPR macro F1 | Internal event F1 | False alarms / process-hour |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary_rows:
@@ -449,6 +454,7 @@ def run_experiment(
             "selected_tag_count": sum(len(tags) for tags in selected.values()),
             "train1_sha256": sha256_file(train_path),
             "test1_sha256": sha256_file(test_path),
+            "median_sampling_period_seconds": period_seconds,
         },
         "protocol": {
             "model_unit": "two-feature vector per process timestamp",
