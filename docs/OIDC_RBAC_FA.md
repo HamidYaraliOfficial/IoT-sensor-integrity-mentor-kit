@@ -97,7 +97,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 ```bash
 curl -X POST \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   https://api.example.org/api/v1/admin/device-keys/reload
 ```
 
