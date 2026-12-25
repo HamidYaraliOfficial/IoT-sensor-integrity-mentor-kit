@@ -79,7 +79,7 @@ Validator `scripts/validate_release_rights.py` موارد زیر را کنترل
 4. در صورت نمایش گزینه منع Bypass مدیران، آن را فعال کند.
 5. تغییرات را Save کند و وجود Protection rule را در صفحه Environment بررسی کند.
 
-Required reviewers و Prevent self-review بر اساس قابلیت‌های GitHub Environments هستند؛ در طرح‌های Free/Pro/Team این قابلیت برای Repositoryهای عمومی در دسترس است. <Link url="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" title="مستند رسمی GitHub درباره Environments"/>.
+Required reviewers و Prevent self-review بر اساس قابلیت‌های GitHub Environments هستند؛ در طرح‌های Free/Pro/Team این قابلیت برای Repositoryهای عمومی در دسترس است. [مستند رسمی GitHub درباره Environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 ## ۵. اجرای انتشار فقط از GitHub Actions
 
