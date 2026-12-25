@@ -125,7 +125,6 @@ def prepare_piade_cross_device_frames(
     active_event: str | None = None
     previous_positive = False
     previous_state: str | None = None
-    previous_alarm: str | None = None
 
     for is_positive, state, alarm in zip(
         target_is_impaired, target_states, target_alarms, strict=True
@@ -135,17 +134,18 @@ def prepare_piade_cross_device_frames(
             event_ids.append(None)
             previous_positive = False
             previous_state = state
-            previous_alarm = alarm or None
             continue
-        alarm_changed = bool(alarm) and previous_alarm is not None and alarm != previous_alarm
-        if not previous_positive or state != previous_state or alarm_changed or active_event is None:
+        # A change in the active alarm code can describe a changing stop
+        # reason inside one continuous operational interruption. It is not,
+        # by itself, evidence that the interruption ended. We therefore define
+        # events as contiguous positive intervals with an unchanged operational
+        # state; alarm-code changes remain available as auxiliary metadata.
+        if not previous_positive or state != previous_state or active_event is None:
             event_number += 1
             active_event = f"{target_id}:operational-event-{event_number:06d}"
         event_ids.append(active_event)
         previous_positive = True
         previous_state = state
-        if alarm:
-            previous_alarm = alarm
 
     source_records: list[dict[str, Any]] = []
     target_records: list[dict[str, Any]] = []
@@ -223,8 +223,9 @@ def prepare_piade_cross_device_frames(
         "target_positive_rows": int(target_ground_truth["label"].sum()),
         "target_event_count": int(target_ground_truth["attack_event_id"].nunique()),
         "event_grouping": (
-            "consecutive positive rows are one event until a non-positive state, "
-            "impairment-state change, or non-empty alarm-code change"
+            "one event is a contiguous sequence of positive rows with the same "
+            "operational impairment state; a non-positive row or state change ends it; "
+            "alarm-code changes alone do not split the event"
         ),
         "timestamp_basis": "interval_start",
     }
