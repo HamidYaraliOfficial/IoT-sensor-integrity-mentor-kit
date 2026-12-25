@@ -26,7 +26,7 @@
 هر PR وابستگی باید پیش از Merge بررسی شود:
 
 1. یادداشت انتشار، CVEهای اعلام‌شده و تغییرات رفتاری نسخه بررسی شوند.
-2. سازگاری محدودیت‌های `pyproject.toml` و نیازمندی‌های `requirements.txt` بررسی شود.
+2. سازگاری محدودیت‌های `pyproject.toml` و Manifestهای ساخت اسناد در `docs/releases/v*/source/requirements-dev.txt` بررسی شود.
 3. CI، آزمون API، Redis و PostgreSQL، پذیرش Windows/Ubuntu و ممیزی SBOM/CVE متناسب با دامنه تغییر موفق باشند.
 4. در تغییرات Major یا تغییرات مؤثر بر قرارداد API/دیتابیس، آزمون رگرسیون و بازبینی دستی اضافه شود.
 
@@ -36,7 +36,7 @@ Dependabot فقط نسخه‌های قابل‌مدیریت در Manifestهای 
 
 - PRها را خودکار Merge نمی‌کند.
 - فعال‌بودن Dependabot alerts یا Dependabot security updates را اثبات نمی‌کند؛ این قابلیت‌ها باید در بخش **Settings → Code security and analysis** مخزن بررسی شوند.
-- Branch protection یا Required status checks را فعال نمی‌کند؛ وضعیت فعلی شاخه `main` در زمان نگارش این سند محافظت اجباری را نشان نمی‌داد.
+- Branch protection یا Required status checks را تغییر نمی‌دهد. وضعیت زنده و اقدام مالک در بخش «وضعیت تنظیمات مدیریتی GitHub» و راهنمای `docs/GITHUB_ONLY_FINALIZATION_GUIDE_FA.md` ثبت شده است.
 - جایگزین بررسی دستی Major updates، آزمون محیط Production، HIL یا ممیزی مجوز داده‌ها نیست.
 
 ## نتیجه نخستین چرخه Dependabot — ۲۱ دسامبر ۲۰۲۶
