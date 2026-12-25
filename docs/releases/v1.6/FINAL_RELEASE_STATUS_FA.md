@@ -48,7 +48,7 @@ Workflow انتشار قبل از Push نهایی موارد زیر را کنت�
 
 ## وضعیت GitHub Release رسمی
 
-فایل‌های سه بسته، Manifest، QA و Checksum در شاخه `main` موجودند. Workflow دستی `.github/workflows/publish-release-v1.6.yml` با ورودی تأیید `confirm_release=yes` آماده است؛ تا زمانی که مالک آن را از تب Actions اجرا کند، Tag و GitHub Release رسمی ایجاد نشده‌اند. این سند وضعیت فایل‌های بسته را تأیید می‌کند، نه انتشار در صفحه Releases.
+فایل‌های سه بسته، Manifest، QA و Checksum در شاخه `main` موجودند. Workflow دستی `.github/workflows/publish-release-v1.6.yml` اکنون دو ورودی صریح `confirm_release=yes` و `rights_approval=yes`، رکورد `RIGHTS_APPROVAL_FA_v1.6.json` و Environment محافظت‌شده `v1.6-public-release` را لازم دارد. اسکریپت `scripts/validate_release_rights.py` تأیید صاحب حق، هشت حوزه بررسی و Hash بسته را با سه منبع Manifest و ZIP واقعی تطبیق می‌دهد. رکورد فعلی عمداً `pending` است؛ تا تأیید واقعی صاحب حق و تنظیم Required reviewer با Prevent self-review در Settings، Release ساخته نمی‌شود. اسکریپت PowerShell قدیمی `scripts/publish_release_v1_6.ps1` برای جلوگیری از دورزدن Environment غیرفعال شده است. این سند وضعیت فایل‌های بسته را تأیید می‌کند، نه انتشار در صفحه Releases.
 
 ## دریافت
 
