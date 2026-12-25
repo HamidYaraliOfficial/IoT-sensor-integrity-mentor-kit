@@ -584,6 +584,11 @@ def run_experiment(
 
         fold_methods = ["always_normal", *method_names]
         for method in fold_methods:
+            method_info = _method_metadata(
+                method,
+                fixed_method_info=fixed_method_info,
+                nested_method_info=nested_method_info,
+            )
             y_true_parts: list[np.ndarray] = []
             y_pred_parts: list[np.ndarray] = []
             score_parts: list[np.ndarray] = []
@@ -603,8 +608,7 @@ def run_experiment(
                 if method == "always_normal":
                     probabilities = np.zeros(len(test_frame), dtype=float)
                 else:
-                    model_name = method.rsplit("_p", maxsplit=1)[0]
-                    probabilities = score_by_model[model_name][process]
+                    probabilities = score_by_model[method_info["model"]][process]
                 score_parts.append(probabilities)
 
                 event_frame = pd.DataFrame({
@@ -650,11 +654,23 @@ def run_experiment(
                     etapr_score = None
 
                 point = point_metrics(y_true, y_pred)
+                process_threshold = (
+                    None
+                    if method == "always_normal"
+                    else (
+                        nested_thresholds_by_method[method][process]
+                        if method in nested_method_info
+                        else float(method_info["probability_threshold"])
+                    )
+                )
                 process_rows.append({
                     "capture": held_out,
                     "method": method,
-                    "model": "always_normal" if method == "always_normal" else method.rsplit("_p", maxsplit=1)[0],
-                    "probability_threshold": None if method == "always_normal" else float(method.rsplit("_p", maxsplit=1)[1]) / 100.0,
+                    "model": method_info["model"],
+                    "probability_threshold": process_threshold,
+                    "inner_normal_fpr_budget": method_info["inner_normal_fpr_budget"],
+                    "threshold_policy": method_info["threshold_policy"],
+                    "threshold_comparison_operator": method_info.get("threshold_comparison_operator"),
                     "process": process,
                     "feature_dimension": len(selected[process]),
                     "selected_features": json.dumps(selected[process], ensure_ascii=False),
@@ -695,12 +711,19 @@ def run_experiment(
                 2 * event_precision * event_recall / (event_precision + event_recall)
                 if event_precision + event_recall else 0.0
             )
-            if method == "always_normal":
-                model_name = "always_normal"
-                threshold = None
-            else:
-                model_name = method.rsplit("_p", maxsplit=1)[0]
-                threshold = float(method.rsplit("_p", maxsplit=1)[1]) / 100.0
+            model_name = method_info["model"]
+            threshold = method_info["probability_threshold"]
+            per_process_thresholds = {
+                process: (
+                    None if method == "always_normal"
+                    else (
+                        nested_thresholds_by_method[method][process]
+                        if method in nested_method_info
+                        else float(method_info["probability_threshold"])
+                    )
+                )
+                for process in PROCESSES
+            }
             result_rows.append({
                 "capture": held_out,
                 "method": method,
@@ -712,11 +735,11 @@ def run_experiment(
                 "training_capture_count": len(training_captures),
                 "training_capture_names": json.dumps(training_captures),
                 "probability_threshold": threshold,
+                "probability_thresholds_by_process": json.dumps(per_process_thresholds, sort_keys=True),
+                "inner_normal_fpr_budget": method_info["inner_normal_fpr_budget"],
                 "predicted_positive_rows": int(all_pred.sum()),
-                "threshold_policy": (
-                    "not_applicable_negative_control"
-                    if threshold is None else "fixed_predeclared_probability_threshold"
-                ),
+                "threshold_policy": method_info["threshold_policy"],
+                "threshold_comparison_operator": method_info.get("threshold_comparison_operator"),
                 **point,
                 "event_count": total_event_count,
                 "predicted_event_count": total_predicted_events,
@@ -747,9 +770,10 @@ def run_experiment(
                 "held_out_labels_used_for_scoring_only": True,
             })
 
-    expected_results = len(MODEL_NAMES) * len(thresholds) * len(EXPECTED_TESTS)
-    # The negative control is emitted once per capture, not once per threshold.
-    expected_results = (len(learned_names) * len(thresholds) + 1) * len(EXPECTED_TESTS)
+    # Fixed operating points, inner OOF-calibrated operating points and one negative control.
+    expected_results = (
+        len(fixed_method_info) + len(nested_method_info) + 1
+    ) * len(EXPECTED_TESTS)
     if len(result_rows) != expected_results:
         raise AssertionError("incomplete model/threshold/capture coverage")
     if len(process_rows) != expected_results * len(PROCESSES):
@@ -758,6 +782,8 @@ def run_experiment(
         raise AssertionError("held-out labels were used for fitting or threshold selection")
     if any(row["held_out_labels_used_for_prediction"] for row in result_rows):
         raise AssertionError("held-out labels were used to produce predictions")
+    if any(fold["inner_validation_anomaly_labels_used_for_threshold"] for fold in fold_rows):
+        raise AssertionError("inner validation anomaly labels were used for threshold selection")
     if any(row["predicted_positive_rows"] for row in result_rows if row["method"] == "always_normal"):
         raise AssertionError("always-normal negative control emitted positive predictions")
 
@@ -783,6 +809,9 @@ def run_experiment(
             "method": method,
             "model": rows[0]["model"],
             "probability_threshold": rows[0]["probability_threshold"],
+            "probability_thresholds_by_process": rows[0]["probability_thresholds_by_process"],
+            "inner_normal_fpr_budget": rows[0]["inner_normal_fpr_budget"],
+            "threshold_policy": rows[0]["threshold_policy"],
             "capture_count": len(rows),
             "statistic_type": "unweighted descriptive mean and sample SD across five held-out captures; not a confidence interval",
         }
