@@ -8,6 +8,8 @@ on:
     paths:
       - "experiments/scripts/run_hai_ics_attack_benchmark.py"
       - "experiments/scripts/run_hai_multivariate_calibration.py"
+      - "tests/test_hai_multivariate_calibration.py"
+      - "docs/research/HAI_21_03_MULTIVARIATE_CALIBRATION_METHODS.md"
       - "src/iot_sensor_integrity/detection/online.py"
       - "src/iot_sensor_integrity/evaluation/cross_domain.py"
       - "tests/test_hai_ics_attack_benchmark.py"
@@ -19,6 +21,8 @@ on:
     paths:
       - "experiments/scripts/run_hai_ics_attack_benchmark.py"
       - "experiments/scripts/run_hai_multivariate_calibration.py"
+      - "tests/test_hai_multivariate_calibration.py"
+      - "docs/research/HAI_21_03_MULTIVARIATE_CALIBRATION_METHODS.md"
       - "src/iot_sensor_integrity/detection/online.py"
       - "src/iot_sensor_integrity/evaluation/cross_domain.py"
       - "tests/test_hai_ics_attack_benchmark.py"
