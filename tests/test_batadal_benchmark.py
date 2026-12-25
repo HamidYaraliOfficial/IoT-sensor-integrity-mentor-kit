@@ -6,6 +6,10 @@ import pandas as pd
 from experiments.scripts.run_batadal_benchmark import (
     ATTACK_WINDOWS,
     CALIBRATION_FPRS,
+    EVENT_FAE_BUDGETS,
+    EVENT_DUTY_CAP,
+    _alarm_event_count,
+    _calibrate_event_fae_threshold,
     batadal_official_scores,
     reconstruct_official_attack_labels,
 )
@@ -62,3 +66,29 @@ def test_normal_only_calibration_grid_is_predeclared() -> None:
     assert CALIBRATION_FPRS == (0.0025, 0.005, 0.01, 0.02, 0.05)
     assert tuple(sorted(CALIBRATION_FPRS)) == CALIBRATION_FPRS
     assert len(set(CALIBRATION_FPRS)) == len(CALIBRATION_FPRS)
+
+
+def test_event_fae_threshold_respects_alarm_rate_and_duty_cap() -> None:
+    scores = np.asarray([
+        0.1, 0.9, 0.1, 0.1, 0.8, 0.1, 0.7, 0.1,
+        0.6, 0.1, 0.1, 0.5, 0.1, 0.4, 0.1, 0.3,
+    ])
+    selected = _calibrate_event_fae_threshold(
+        scores,
+        target_fae_per_hour=0.2,
+        duty_cap=0.25,
+    )
+    predictions = (scores > selected["threshold"]).astype(np.int8)
+    achieved_fae = _alarm_event_count(predictions) / len(scores)
+    duty = float(predictions.mean())
+    assert achieved_fae <= 0.2
+    assert duty <= 0.25
+    assert selected["calibration_fae_per_hour"] == achieved_fae
+    assert selected["calibration_duty_fraction"] == duty
+    assert selected["threshold_comparison_operator"] == ">"
+
+
+def test_event_fae_budgets_are_predeclared_and_hourly() -> None:
+    assert EVENT_FAE_BUDGETS == (0.01, 0.025, 0.05)
+    assert EVENT_DUTY_CAP == 0.25
+    assert _alarm_event_count(np.asarray([0, 1, 1, 0, 1, 0, 1, 1])) == 3
