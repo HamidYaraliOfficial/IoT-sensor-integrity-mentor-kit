@@ -437,7 +437,7 @@ def run_experiment(
                     event["normal_observation_sensor_hours"]
                 )
 
-                if y_true.any():
+                if y_true.any() and y_pred.any():
                     etapr_score = float(etapr.evaluate_w_streams(
                         y_true.tolist(),
                         y_pred.tolist(),
@@ -445,6 +445,10 @@ def run_experiment(
                         theta_r=0.1,
                         delta=0.0,
                     )["f1"])
+                    etapr_scores.append(etapr_score)
+                elif y_true.any():
+                    # eTaPR 22.6.1 does not accept an empty predicted-range set.
+                    etapr_score = 0.0
                     etapr_scores.append(etapr_score)
                 else:
                     etapr_score = None
