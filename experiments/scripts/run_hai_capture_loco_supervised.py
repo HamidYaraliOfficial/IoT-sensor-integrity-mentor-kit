@@ -430,6 +430,7 @@ def run_experiment(
     result_rows: list[dict[str, Any]] = []
     process_rows: list[dict[str, Any]] = []
     event_match_rows: list[dict[str, Any]] = []
+    inner_calibration_rows: list[dict[str, Any]] = []
     fold_rows: list[dict[str, Any]] = []
     learned_names = MODEL_NAMES[1:]
     fixed_method_info: dict[str, dict[str, Any]] = {}
@@ -521,6 +522,25 @@ def run_experiment(
                 )
                 thresholds_by_model[model_name] = selected_thresholds
                 nested_calibration_diagnostics[process][model_name] = diagnostics
+                for budget, threshold in selected_thresholds.items():
+                    budget_key = f"{budget:.4f}"
+                    detail = diagnostics["budgets"][budget_key]
+                    inner_calibration_rows.append({
+                        "outer_held_out_capture": held_out,
+                        "process": process,
+                        "model": model_name,
+                        "nominal_inner_normal_fpr_budget": float(budget),
+                        "calibrated_probability_threshold": float(threshold),
+                        "inner_normal_score_count": int(detail["normal_score_count"]),
+                        "observed_inner_normal_fpr": float(detail["observed_inner_normal_fpr"]),
+                        "validation_normal_rows_by_capture": json.dumps(
+                            detail["validation_normal_rows_by_capture"], sort_keys=True
+                        ),
+                        "quantile_method": detail["quantile_method"],
+                        "comparison_operator": detail["comparison_operator"],
+                        "inner_validation_anomaly_labels_used_for_threshold": False,
+                        "outer_held_out_labels_used_for_threshold": False,
+                    })
 
             imputer = SimpleImputer(
                 strategy="median",
@@ -830,6 +850,10 @@ def run_experiment(
     _write_csv(root / "hai_loco_supervised_results.csv", result_rows)
     _write_csv(root / "hai_loco_supervised_process_metrics.csv", process_rows)
     _write_csv(
+        root / "hai_loco_supervised_inner_calibration.csv",
+        inner_calibration_rows,
+    )
+    _write_csv(
         root / "hai_loco_supervised_event_matches.csv",
         event_match_rows,
         fieldnames=[
@@ -871,7 +895,9 @@ def run_experiment(
         "- Features: current sensor values and causal first differences; gap boundaries reset the first difference.",
         "- Imputation: median values and missingness indicators fitted on the four training captures only.",
         "- Models: class-weighted Logistic Regression, Random Forest and HistGradientBoosting; always-normal negative control.",
-        f"- Fixed probability thresholds: {', '.join(f'{value:.2f}' for value in thresholds)}; no held-out threshold tuning.",
+        f"- Fixed probability thresholds: {', '.join(f'{value:.2f}' for value in thresholds)}.",
+        f"- Additional nested operating points: inner leave-one-training-capture-out calibration on normal-labelled validation rows only, with nominal FPR budgets {', '.join(f'{value:.3%}' for value in inner_fpr_budgets)}; strict greater-than score comparison.",
+        "- Inner validation attack labels are not used to select the thresholds; the outer held-out capture is not passed into the calibration routine.",
         "- Training labels: publisher-provided labels from the four non-held-out captures only.",
         "",
         "## Cross-capture descriptive results",
@@ -891,8 +917,9 @@ def run_experiment(
             row["false_alarms_per_process_hour_mean"],
         ]
         threshold_text = (
-            "—" if row["probability_threshold"] is None
-            else f"{row['probability_threshold']:.2f}"
+            f"inner OOF FPR {row['inner_normal_fpr_budget']:.1%}"
+            if row["inner_normal_fpr_budget"] is not None
+            else ("—" if row["probability_threshold"] is None else f"{row['probability_threshold']:.2f}")
         )
         report_lines.append(
             f"| {row['method']} | {threshold_text} | "
@@ -911,7 +938,7 @@ def run_experiment(
         "- This is a supervised classification experiment and must be reported separately from the normal-only novelty-detection experiment.",
         "- Four target-capture label sets are available to each outer-fold model; the fifth capture is fully withheld and used only for scoring.",
         "- Feature selection is based on the normal-only train1 schema and numeric coverage; missing target columns are imputed from training-fold medians.",
-        "- The probability thresholds are predeclared operating points, not values selected by examining the held-out labels.",
+        "- Fixed thresholds are predeclared; inner OOF thresholds are derived from normal-labelled validation rows within the four training captures only. No outer held-out labels enter either threshold policy.",
         "- P1/P2/P3 use publisher process labels; P4 uses the publisher global attack label. P4 may overlap process-specific streams.",
         "- The five captures share one HIL-based testbed. This does not establish cross-plant, cross-vendor or field deployment effectiveness.",
         "- The benchmark does not classify attack families and does not support a production-readiness claim.",
@@ -930,7 +957,11 @@ def run_experiment(
 
     learned_rows = [row for row in result_rows if row["model"] != "always_normal"]
     labels = [
-        f"{row['model'].replace('_', ' ')}\n{row['probability_threshold']:.2f}\n{row['capture']}"
+        (
+            f"{row['model'].replace('_', ' ')}\ninner {row['inner_normal_fpr_budget']:.1%}\n{row['capture']}"
+            if row["inner_normal_fpr_budget"] is not None
+            else f"{row['model'].replace('_', ' ')}\n{row['probability_threshold']:.2f}\n{row['capture']}"
+        )
         for row in learned_rows
     ]
     positions = np.arange(len(learned_rows))
@@ -971,7 +1002,18 @@ def run_experiment(
             "selected_features": selected,
             "models": list(MODEL_NAMES),
             "probability_thresholds": list(thresholds),
-            "threshold_selection": "fixed a priori; no held-out labels or scores",
+            "inner_normal_fpr_budgets": list(inner_fpr_budgets),
+            "threshold_selection": (
+                "fixed predeclared probability thresholds plus cross-fitted normal-score quantiles; "
+                "inner validation anomaly labels are not used; outer held-out labels are scoring-only"
+            ),
+            "inner_calibration": {
+                "validation": "leave-one-training-capture-out over the four outer training captures",
+                "score_pool": "only inner-validation rows labelled normal",
+                "quantile_method": "higher",
+                "comparison_operator": ">",
+                "inner_validation_anomaly_labels_used_for_threshold": False,
+            },
             "held_out_labels_used_for_fit_or_threshold": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
@@ -980,6 +1022,7 @@ def run_experiment(
         "folds": fold_rows,
         "results": result_rows,
         "process_metrics": process_rows,
+        "inner_calibration": inner_calibration_rows,
         "cross_capture_summary": cross_capture_summary,
         "event_match_count": len(event_match_rows),
         "elapsed_seconds": elapsed,
@@ -994,7 +1037,8 @@ def run_experiment(
             "Five HAI captures from one HIL-based testbed; no independent plant/site replication.",
             "Supervised training uses labels from four captures in each outer fold.",
             "Outer folds reuse the same five captures and are not independent replicates.",
-            "Probability thresholds are fixed a priori and are not tuned on held-out labels.",
+            "Fixed probability thresholds are predeclared; nested thresholds use only inner-validation normal scores from the four outer training captures.",
+            "Inner validation attack labels are not used for threshold selection; the outer held-out capture is not used for fitting, calibration or prediction.",
             "No attack-family classification or production-readiness claim.",
         ],
     }
@@ -1006,6 +1050,7 @@ def run_experiment(
     output_files = [
         root / "hai_loco_supervised_results.csv",
         root / "hai_loco_supervised_process_metrics.csv",
+        root / "hai_loco_supervised_inner_calibration.csv",
         root / "hai_loco_supervised_event_matches.csv",
         root / "hai_loco_supervised_cross_capture_summary.csv",
         report_path,
