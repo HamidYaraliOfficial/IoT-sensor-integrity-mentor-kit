@@ -27,6 +27,14 @@
 - این ثبت اولیه جایگزین ممیزی کامل متن، جداول، استانداردها، داده‌ها، علائم تجاری و اجازه انتشار عمومی نیست.
 - ممیزی SBOM از محیط واقعی نصب‌شده ۷۲ مؤلفه را گزارش کرد؛ برای `pydeck 0.9.4` فیلد مجوز در CycloneDX خالی است، اما PyPI رسمی مجوز Apache License 2.0 را برای همان نسخه اعلام می‌کند. Wheel این نسخه Provenance ندارد؛ بنابراین اصلاح Metadata SBOM و کنترل منبع/Hash آن باقی است. چند وابستگی دیگر نیز فقط classifier قدیمی PyPI دارند. فهرست کامل در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` درج شده است. Override دقیق در `docs/security/sbom_license_overrides.json` ثبت و از طریق `scripts/validate_supply_chain.py` با PURL/نام/نسخه و hash upstream کنترل می‌شود؛ `license-audit.json` در Artifact تولید می‌شود و تست‌های آن در `tests/test_supply_chain_license_audit.py` قرار دارند. Provenance فایل انتشار pydeck همچنان موجود نیست.
 
+## Gate انتشار عمومی
+
+- فایل تأیید صاحب حق: `docs/releases/v1.6/RIGHTS_APPROVAL_FA_v1.6.json`؛ وضعیت فعلی `pending` است.
+- Workflow رسمی `.github/workflows/publish-release-v1.6.yml` باید در Branch `main` با هر دو ورودی `confirm_release=yes` و `rights_approval=yes` اجرا شود.
+- Environment محافظت‌شده `v1.6-public-release` باید در Settings با Required reviewer مستقل، Prevent self-review و منع Bypass مدیران پیکربندی شود.
+- اسکریپت `scripts/validate_release_rights.py` هشت حوزه حقوقی، Evidence هر حوزه، هویت حساب GitHub تأییدکننده و تطبیق Hash آرشیو با هر سه مرجع Checksum را بررسی می‌کند.
+- مسیر قدیمی انتشار PowerShell عمداً غیرفعال شده است تا نتواند تأیید Environment را دور بزند.
+
 ## موارد نیازمند تصمیم صاحب پروژه
 
 - آیا GPL-3 برای تمام کد اصلی مدنظر است یا اجزای مستقل مجوز متفاوتی دارند؟
