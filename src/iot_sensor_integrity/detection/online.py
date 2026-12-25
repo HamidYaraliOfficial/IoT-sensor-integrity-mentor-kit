@@ -585,9 +585,8 @@ class OnlineSensorIntegrityMonitor:
 
         alpha = self.config.ewma_alpha
         drift = self.config.cusum_drift
-        for offset, (position, sample, z_value, robust_alarm) in enumerate(
-            zip(scored_positions, samples, z_values, robust_alarms, strict=True),
-            start=1,
+        for position, sample, z_value, robust_alarm in zip(
+            scored_positions, samples, z_values, robust_alarms, strict=True
         ):
             state.observations_seen += 1
             state.observations_scored += 1
