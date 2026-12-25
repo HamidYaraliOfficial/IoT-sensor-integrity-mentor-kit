@@ -146,7 +146,7 @@
 | Classifier عملیاتی نوع حمله/حسگر/زمان | Partial | جداسازی Ground Truth و آزمون بدون Leakage |
 | Backup/Restore و Load Test عملیاتی | Partial / signed Trust archive implementation added; CI pending | PostgreSQL Backup/Verify/Restore قبلاً در CI موفق بود؛ آرشیو Trust اکنون Export/Verify/Restore افزایشی با SHA-256 Manifest، امضای اختیاری Ed25519، الزام Public Key مستقل برای Restore امضاشده، تست tamper/key-id/wrong-key و Integration PostgreSQL 16 → SQLite، نمونهٔ systemd timer/service و تست shell برای اجرای ترتیبی Export/Verify و کنترل Permission/Symlink دارد | Backup encryption، Off-site، KMS/HSM private-key custody/rotation، PITR/WAL، RPO/RTO، retention approval، DR drill، HA/failover و Load/Scale عملیاتی باز است |
 | پذیرش سخت‌افزاری/HIL | Pending | Gateway و حسگر واقعی در محیط مجاز |
-| Branch protection و Required status checks | PARTIAL / اقدام مدیریتی GitHub | API شاخه `main` در ممیزی ۲۵ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. |
+| Branch protection و Required status checks | PARTIAL / اقدام مدیریتی GitHub | API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. |
 
 ## ۵. سیاست وضعیت
 
@@ -642,7 +642,7 @@ Exporter موجود اکنون آخرین Window ذخیره‌شدهٔ Trust Cal
 - Participant ZIP SHA-256: `5dfa0864a0f6d6696717a2b27c74f05bd690d8677214fff7d02b7c77027a8f0e`.
 
 ### پذیرش باقی‌مانده
-- main اکنون `protected=true` است، اما ۱۲/۱۳ Required Checks دارد و enforcement برابر `non_admins` است؛ API شاخه `main` در ممیزی ۲۵ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود.
+- main اکنون `protected=true` است، اما ۱۲/۱۳ Required Checks دارد و enforcement برابر `non_admins` است؛ API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود.
 - GitHub Releases list خالی و تگ رسمی `v1.6` ناموجود است؛ `scripts/publish_release_v1_6.ps1` برای ایجاد Release آماده است اما اجرا نشده.
 - License/Attribution دارایی‌های ثالث، داده واقعی دارای مجوز، Ground Truth مستقل، HIL/Gateway، GPU/CUDA و سرویس‌های Production نیازمند مالک و محیط بیرونی‌اند.
 
