@@ -33,6 +33,8 @@ TRAIN_SIZE_BYTES = 2_931_627
 TEST_SIZE_BYTES = 519_311
 RANDOM_STATE = 20261225
 CALIBRATION_FPRS = (0.0025, 0.005, 0.01, 0.02, 0.05)
+EVENT_FAE_BUDGETS = (0.01, 0.025, 0.05)
+EVENT_DUTY_CAP = 0.25
 
 ATTACK_WINDOWS = (
     {"attack_id": 8, "start": "2017-01-16 09:00", "end": "2017-01-19 06:00", "duration_hours": 70},
@@ -170,6 +172,74 @@ def _build_scores(
         "isolation_forest": scores_if,
         "mahalanobis": scores_maha,
         "pca_reconstruction": scores_pca,
+    }
+
+
+def _alarm_event_count(predictions: np.ndarray) -> int:
+    """Count contiguous positive runs on the hourly BATADAL sampling grid."""
+    values = np.asarray(predictions, dtype=np.int8)
+    if values.ndim != 1 or not np.isin(values, [0, 1]).all():
+        raise ValueError("alarm predictions must be a one-dimensional binary array")
+    starts = values.astype(bool) & ~np.r_[False, values[:-1].astype(bool)]
+    return int(starts.sum())
+
+
+def _calibrate_event_fae_threshold(
+    calibration_scores: np.ndarray,
+    *,
+    target_fae_per_hour: float,
+    duty_cap: float = EVENT_DUTY_CAP,
+) -> dict[str, float | int]:
+    """Choose the lowest score threshold satisfying A1 event-rate and duty budgets.
+
+    Each BATADAL sample represents one hour. Consecutive positive samples form
+    one alarm event; isolated positives form one-hour events. No attack/test
+    labels are accepted by this calibration function.
+    """
+    scores = np.asarray(calibration_scores, dtype=float)
+    if scores.ndim != 1 or scores.size == 0 or not np.isfinite(scores).all():
+        raise ValueError("calibration scores must be a non-empty finite vector")
+    if not np.isfinite(target_fae_per_hour) or target_fae_per_hour <= 0:
+        raise ValueError("target FAE budget must be positive and finite")
+    if not np.isfinite(duty_cap) or not 0 < duty_cap <= 1:
+        raise ValueError("duty cap must be in (0, 1]")
+
+    # The A1 calibration split is sampled hourly. Its row count is therefore
+    # the exposure in hours; the selected threshold uses only score values.
+    exposure_hours = float(scores.size)
+    for threshold in np.unique(scores):
+        alarms = (scores > threshold).astype(np.int8)
+        event_count = _alarm_event_count(alarms)
+        fae = event_count / exposure_hours
+        duty = float(alarms.mean())
+        if fae <= target_fae_per_hour and duty <= duty_cap:
+            return {
+                "threshold": float(threshold),
+                "calibration_alarm_events": event_count,
+                "calibration_exposure_hours": int(exposure_hours),
+                "calibration_fae_per_hour": float(fae),
+                "calibration_duty_fraction": duty,
+                "target_fae_budget_per_hour": float(target_fae_per_hour),
+                "duty_cap": float(duty_cap),
+                "threshold_policy": "lowest_threshold_meeting_A1_FAE_and_duty_cap",
+                "threshold_comparison_operator": ">",
+                "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
+            }
+
+    # The maximum score yields zero positive alarms; retain an explicit
+    # fallback for degenerate numeric implementations.
+    threshold = float(np.max(scores))
+    return {
+        "threshold": threshold,
+        "calibration_alarm_events": 0,
+        "calibration_exposure_hours": int(exposure_hours),
+        "calibration_fae_per_hour": 0.0,
+        "calibration_duty_fraction": 0.0,
+        "target_fae_budget_per_hour": float(target_fae_per_hour),
+        "duty_cap": float(duty_cap),
+        "threshold_policy": "zero_alarm_fallback_if_no_candidate_meets_A1_budgets",
+        "threshold_comparison_operator": ">",
+        "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
     }
 
 
