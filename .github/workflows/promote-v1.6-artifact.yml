@@ -97,6 +97,11 @@ jobs:
           set -euo pipefail
           BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"
 
+          if [ -z "$PROMOTION_TOKEN" ]; then
+            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required to create the reviewed promotion PR."
+            exit 1
+          fi
+
           existing_pr="$(gh pr list \
             --repo "$GITHUB_REPOSITORY" \
             --head "$BRANCH" \
@@ -116,11 +121,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "The validated build is byte-for-byte identical to the files already on main."
             exit 0
-          fi
-
-          if [ -z "$PROMOTION_TOKEN" ]; then
-            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required to create the reviewed promotion PR."
-            exit 1
           fi
 
           while IFS= read -r changed_file; do
