@@ -5,6 +5,7 @@ import pandas as pd
 
 from experiments.scripts.run_batadal_benchmark import (
     ATTACK_WINDOWS,
+    CALIBRATION_FPRS,
     batadal_official_scores,
     reconstruct_official_attack_labels,
 )
@@ -46,3 +47,9 @@ def test_batadal_official_score_matches_perfect_and_always_normal_controls() -> 
     assert no_alerts["s_cm"] == 0.5
     assert no_alerts["batadal_score"] == 0.25
     assert all(not item["detected"] for item in no_alerts["attack_time_to_detection"])
+
+
+def test_normal_only_calibration_grid_is_predeclared() -> None:
+    assert CALIBRATION_FPRS == (0.0025, 0.005, 0.01, 0.02, 0.05)
+    assert tuple(sorted(CALIBRATION_FPRS)) == CALIBRATION_FPRS
+    assert len(set(CALIBRATION_FPRS)) == len(CALIBRATION_FPRS)
