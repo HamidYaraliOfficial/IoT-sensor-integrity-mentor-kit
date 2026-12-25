@@ -312,7 +312,7 @@ def run_experiment(
             "event_f1": float(event["event_f1"]),
             "mean_detection_delay_hours": float(event["mean_detection_delay_seconds"]) / 3600.0,
             "eTaPR_f1": etapr_f1,
-            "false_alarms_per_1000_normal_hours": (
+            "false_positive_observations_per_1000_normal_hours": (
                 float(point["fp"]) / normal_hours * 1000.0 if normal_hours else 0.0
             ),
             "specificity": official["specificity"],
