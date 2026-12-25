@@ -1,16 +1,13 @@
 name: Open reviewed PR for validated v1.6 build
 
 on:
-  # Do not run this privileged workflow on feature branches. The workflow_run
-  # trigger becomes active after this file is merged into the default branch.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/promote-v1.6-artifact.yml"
+  # workflow_run is only available after this file is merged into the default branch.
+  # Restrict the source workflow to successful builds produced from main.
   workflow_run:
     workflows:
       - "Build and validate Persian IoT Sensor Integrity package v1.6"
     types: [completed]
+    branches: [main]
 
 # GITHUB_TOKEN is read-only. A repository-scoped fine-grained token is used only
 # to push the dedicated automation branch and open its reviewable pull request.
