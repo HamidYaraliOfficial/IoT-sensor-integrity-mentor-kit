@@ -21,7 +21,7 @@ The manuscript should not claim methodological novelty for Isolation Forest, Mah
 |---|---|---|---|---|
 | HAI 21.03 five-capture baseline | Normal-only calibration | ICS testbed; five labelled captures | Baseline comparison of point and event metrics under frozen normal reference | Fully chronological forward validation across all targets; independent-plant validation |
 | HAI feature-dimension ablation | Normal-only novelty detection | Same HAI source and five target captures; K=2,4,8 | Feature-budget/model sensitivity and calibration trade-offs | Generalization to another plant or high-performing detection |
-| HAI supervised leave-one-capture-out | Supervised, pending final workflow/artifact | Five outer folds; four labelled captures train, one capture held out | Transfer among held-out files from the same HIL testbed, if final run validates | Normal-only learning; cross-plant generalization |
+| HAI supervised leave-one-capture-out | Supervised; 5-fold run passed, metadata-corrected rerun pending | Five outer folds; four labelled captures train, one capture held out | Within-testbed capture transfer and label-availability trade-off | Normal-only learning; cross-plant generalization |
 | BATADAL normal-only benchmark | Normal-only calibration | Simulated C-Town water SCADA; separate domain | Replication of calibration/point/event trade-offs on a second dataset | Physical field-site validation or transfer of HAI-fitted weights |
 | PIADE operational-impairment benchmark | Cross-device operational anomaly detection | Five industrial machines; downtime/performance-loss labels | Evidence about operational impairment detection and cross-device alarm burden | Cyberattack detection; PIADE labels are not attack labels |
 
@@ -35,7 +35,7 @@ The multivariate ablation completed five-capture coverage with 95 method/capture
 
 The original five HAI target captures come from one HIL-based testbed. Moreover, test1–test3 precede the train1 time interval while test4–test5 follow it. The five-capture experiment is therefore not a uniform forward chronological split. Report per-capture dates and results, and do not call the five files five independent plants.
 
-The supervised HAI leave-one-capture-out runner is a separate protocol: for each fold, four labelled target captures train the models and the remaining complete capture is held out. The held-out labels are intended for scoring only after predictions are frozen. The workflow run and artifact must complete and the manifest must validate before numerical results are included. Keep this table distinct from normal-only HAI results.
+The supervised HAI leave-one-capture-out runner is a separate protocol: for each fold, four labelled target captures train the models and the remaining complete capture is held out. The held-out labels are accessed only after predictions are frozen. In the first complete run, Random Forest at fixed threshold 0.75 obtained descriptive mean point precision 0.716, recall 0.080, F1 0.143 (sample SD 0.043), FPR 0.0003, event precision 0.223, event recall 0.314, event F1 0.256 and eTaPR F1 0.273. This setting detects only about 31% of attack events. An audit identified only a process-feature-dimension metadata mismatch for P3 (seven selected tags, field reported eight); predictions and metrics are unchanged. The runner and regression test are corrected, and a final manifest-corrected rerun is in progress. Keep this table distinct from normal-only HAI results.
 
 ## BATADAL measured evidence
 
@@ -45,12 +45,22 @@ The pinned public mirror contains 8,761 hourly source rows and 2,089 hourly test
 
 | Method | Calibration target | Precision | Recall | Point F1 | Target FPR | Event F1 | eTaPR F1 | Official S | False-alarm events |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.250 | 0.132 | 0.361 | 7 |
 | Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.300 | 0.122 | 0.412 | 10 |
-| Isolation Forest | 1.0% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.270 | 0.092 | 0.506 | 25 |
+| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.270 | 0.092 | 0.506 | 25 |
+| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.246 | 0.076 | 0.517 | 43 |
+| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.151 | 0.207 | 0.646 | 79 |
+| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.074 | 0.388 | 0.862 | 176 |
 | Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.080 | 0.345 | 0.842 | 162 |
-| Mahalanobis | 1.0% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.093 | 0.334 | 0.834 | 137 |
-| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.230 | 0.713 | 0.806 | 47 |
-| PCA reconstruction | 1.0% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.175 | 0.670 | 0.809 | 66 |
+| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.093 | 0.334 | 0.834 | 137 |
+| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.110 | 0.329 | 0.820 | 113 |
+| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.120 | 0.309 | 0.812 | 103 |
+| PCA reconstruction | 0.25% | **0.868** | 0.290 | 0.435 | **0.0107** | **0.318** | 0.655 | 0.777 | **30** |
+| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.230 | **0.713** | 0.806 | 47 |
+| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.175 | 0.670 | 0.809 | 66 |
+| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.140 | 0.662 | 0.820 | 86 |
+| PCA reconstruction | 5% | 0.578 | 0.499 | **0.536** | 0.0880 | 0.115 | 0.607 | 0.836 | 108 |
+
 
 The nominal 0.5% and 1% operating points are calibrated only from the final 20% of the normal-only source series. Empirical calibration exceedance rates are 0.456% and 0.970%, respectively. They are not fitted to the test set.
 
