@@ -62,7 +62,7 @@
 main
 ```
 
-۴. گزینه **Require a pull request before merging** را فعال کنید. در پیکربندی فعلی مخزن، الزام تعداد مشخصی Approval تعریف نشده است؛ اگر همکار بازبین واقعی دارید می‌توانید یک Approval اضافه کنید، اما این تغییر نسبت به تنظیم آماده اسکریپت سخت‌گیرانه‌تر خواهد بود.
+۴. گزینه **Require a pull request before merging** را فعال کنید و حداقل **۱ Approving review** از کاربری با دسترسی **Write** لازم بدانید. GitHub در تلاش Merge PR #19 همین الزام را اعمال کرد. نویسندهٔ PR نمی‌تواند PR خودش را Approve کند؛ بنابراین یک همکار مستقل با Write access باید بازبینی و تأیید کند. اسکریپت `scripts/configure_main_branch_protection.ps1` نیز اکنون `required_approving_review_count = 1` را تنظیم می‌کند و بازبینی‌های قدیمی را پس از Push جدید باطل می‌سازد.
 
 ۵. گزینه **Require status checks to pass before merging** را فعال کنید.
 
