@@ -8,7 +8,7 @@
 ## وضعیت زنده و اولویت اجرا
 
 - PR #16 و PR #18 ادغام شده‌اند؛ PR #19 برای تغییرات Scope وابستگی‌های ساخت اسناد و به‌روزرسانی ممیزی زنجیره تأمین باز است.
-- Branch Protection روی `main` **فعال** است؛ یادداشت قدیمی `protected=false` در بخش‌های پایین‌تر، فقط وضعیت زمان ممیزی قبلی را توصیف می‌کند. API فعلی ۱۲/۱۳ Required Check و enforcement برابر `non_admins` را نشان می‌دهد.
+- Branch Protection روی `main` **فعال و کامل** است؛ API زنده در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، ۱۳/۱۳ Required Check و enforcement برابر `everyone` را گزارش می‌کند. یک Approval از Reviewer دارای Write نیز لازم است و در اسکریپت مرجع PR #19 با `required_approving_review_count = 1` تثبیت شده است.
 - مورد جاافتاده `windows-latest / Python 3.11` است. مالک باید این Check را اضافه و **Do not allow bypassing the above settings** را فعال کند.
 - GitHub برای Merge یک Approving review از بازبین دارای Write access لازم می‌داند؛ نویسنده نمی‌تواند PR خودش را Approve کند. اسکریپت حفاظت شاخه نیز این الزام را با `required_approving_review_count = 1` نگه می‌دارد.
 - Dependency Review روی PR #16 و PR #18 موفق بوده است. در PR #19 کنترل Runtime و هشدار Development جدا شده‌اند؛ هشدار Pillow 13.0.0 در Development هنوز Moderate و وصله‌نشده است.
@@ -21,7 +21,7 @@
 - بسته v1.6 در `docs/releases/v1.6/files/` در main Commit شده است: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX و سه ZIP.
 - Build و Validate نسخه ۱٫۶ در Runهای #51295923520 و #51295923439 موفق بوده‌اند.
 - فهرست GitHub Releases خالی بود و Ref تگ `v1.6` وجود نداشت؛ بنابراین انتشار رسمی هنوز انجام نشده است.
-- API شاخه `main` مقدار `protected=false` و Required Status Checks خاموش را نشان داد.
+- **یادداشت تاریخی:** API شاخه `main` پیش از فعال‌شدن حفاظت در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=false` و Required Status Checks خاموش را نشان می‌داد؛ وضعیت جاری در بخش «وضعیت زنده و اولویت اجرا» ثبت شده است.
 - Python CI و Clean OS باید برای همه Push/PRهای main اجرا شوند؛ Path Filter نباید اجازه Skip شدن Required Checkها در PR مستنداتی را بدهد.
 
 ## پیش‌نیاز Dependency Review و Dependabot
