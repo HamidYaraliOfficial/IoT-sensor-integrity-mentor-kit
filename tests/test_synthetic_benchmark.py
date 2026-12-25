@@ -66,6 +66,40 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
     assert "Ground-truth isolation" in report_markdown
     assert "Aggregate results" in report_markdown
     assert "Detector configuration" in report_markdown
+    assert "Leave-one-synthetic-sensor-type-out weighted ensemble" in report_markdown
+    assert "Fixed-threshold detector ablation" in report_markdown
+
+    cross_summary = saved["cross_sensor_ensemble"]
+    assert cross_summary["status"] == "completed"
+    assert cross_summary["protocol"] == "leave_one_synthetic_sensor_type_out"
+    assert cross_summary["source_sensor_count"] == 4
+    assert cross_summary["held_out_sensor_count_per_seed"] == 5
+    assert cross_summary["seed_run_count"] == 2
+    assert cross_summary["completed_seed_run_count"] == 2
+    assert cross_summary["fold_count"] == 10
+    assert cross_summary["completed_fold_count"] == 10
+
+    cross_runs = pd.read_csv(tmp_path / "first" / "cross_sensor_ensemble_runs.csv")
+    cross_folds = pd.read_csv(tmp_path / "first" / "cross_sensor_ensemble_folds.csv")
+    cross_ablations = pd.read_csv(tmp_path / "first" / "cross_sensor_ensemble_ablations.csv")
+    assert len(cross_runs) == 2
+    assert cross_runs["status"].eq("completed").all()
+    assert cross_runs["valid_sensor_fold_count"].eq(5).all()
+    assert len(cross_folds) == 10
+    assert cross_folds["fold_status"].eq("completed").all()
+    assert (~cross_folds["test_labels_used_for_fit"]).all()
+    for _, fold in cross_folds.iterrows():
+        source_sensors = json.loads(fold["calibration_sensor_ids"])
+        assert fold["test_sensor_id"] not in source_sensors
+        weights = json.loads(fold["detector_weights"])
+        assert len(weights) == 5
+        assert sum(weights.values()) == pytest.approx(1.0)
+    ablation_runs = cross_ablations.loc[cross_ablations["status"].eq("completed")]
+    assert not ablation_runs.empty
+    assert (~ablation_runs["test_labels_used_for_fit"]).all()
+    assert ablation_runs["threshold_policy"].eq(
+        "frozen_full_model_calibration_threshold"
+    ).all()
 
     manifest = json.loads(
         (tmp_path / "first" / "benchmark_manifest.json").read_text(encoding="utf-8")
@@ -78,6 +112,13 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
         "runs_csv",
         "aggregates_csv",
         "pairwise_comparisons_csv",
+        "cross_sensor_ensemble_runs_csv",
+        "cross_sensor_ensemble_folds_csv",
+        "cross_sensor_ensemble_ablations_csv",
+        "cross_sensor_ensemble_aggregates_csv",
+        "cross_sensor_ensemble_comparisons_csv",
+        "cross_sensor_ensemble_ablation_aggregates_csv",
+        "cross_sensor_ensemble_ablation_comparisons_csv",
         "summary_json",
         "report_markdown",
     }
@@ -114,7 +155,7 @@ def test_three_seed_benchmark_writes_bootstrap_intervals_and_paired_comparisons(
         calibration_samples=100,
     )
 
-    assert report["statistical_analysis"]["status"] == "bootstrap_descriptive"
+    assert report["statistical_analysis"]["status"] == "bootstrap_with_paired_permutation"
     assert report["statistical_analysis"]["repeat_count"] == 3
     assert report["statistical_analysis"]["recommended_repeats_for_stronger_inference"] == 10
     assert report["statistical_analysis"]["pairwise_reference"] == "majority_vote"
@@ -153,4 +194,28 @@ def test_three_seed_benchmark_writes_bootstrap_intervals_and_paired_comparisons(
     assert saved["statistical_analysis"]["significant_comparisons_after_holm"] == int(
         comparisons["significant_after_holm"].sum()
     )
+
+    cross_runs = pd.read_csv(tmp_path / "cross_sensor_ensemble_runs.csv")
+    cross_folds = pd.read_csv(tmp_path / "cross_sensor_ensemble_folds.csv")
+    cross_ablations = pd.read_csv(tmp_path / "cross_sensor_ensemble_ablations.csv")
+    cross_comparisons = pd.read_csv(tmp_path / "cross_sensor_ensemble_comparisons.csv")
+    ablation_comparisons = pd.read_csv(
+        tmp_path / "cross_sensor_ensemble_ablation_comparisons.csv"
+    )
+    assert len(cross_runs) == 3
+    assert cross_runs["status"].eq("completed").all()
+    assert len(cross_folds) == 15
+    assert cross_folds["fold_status"].eq("completed").all()
+    assert (~cross_folds["test_labels_used_for_fit"]).all()
+    assert (~cross_ablations.loc[
+        cross_ablations["status"].eq("completed"), "test_labels_used_for_fit"
+    ]).all()
+    assert len(cross_comparisons) == 4
+    assert cross_comparisons["p_value_holm"].between(0.0, 1.0).all()
+    assert len(ablation_comparisons) > 0
+    assert ablation_comparisons["p_value_holm"].between(0.0, 1.0).all()
+    cross_summary = saved["cross_sensor_ensemble"]
+    assert cross_summary["comparison_count_vs_majority_vote"] == len(cross_comparisons)
+    assert cross_summary["comparison_count_vs_ablations"] == len(ablation_comparisons)
+    assert cross_summary["multiple_testing_method"].startswith("Holm step-down")
 
