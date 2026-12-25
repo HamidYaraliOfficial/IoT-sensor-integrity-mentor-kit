@@ -1,0 +1,115 @@
+name: Open reviewed PR for validated v1.6 build
+
+on:
+  workflow_run:
+    workflows:
+      - "Build and validate Persian IoT Sensor Integrity package v1.6"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: v1.6-artifact-promotion-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: >-
+      ${{
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the current main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download the exact artifact from the successful build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          gh run download "$SOURCE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "v1.6-built-release-$SOURCE_SHA$" \
+            --dir "$RUNNER_TEMP/v1.6-built-release"
+          test -f "$RUNNER_TEMP/v1.6-built-release/IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip"
+          test -f "$RUNNER_TEMP/v1.6-built-release/01_MENTOR_PACKAGE_FA_v1.6.zip"
+          test -f "$RUNNER_TEMP/v1.6-built-release/02_PARTICIPANT_PACKAGE_FA_v1.6.zip"
+
+      - name: Validate the downloaded artifact before staging
+        run: |
+          set -euo pipefail
+          python scripts/validate_v1_6_release.py \
+            --root "$RUNNER_TEMP/v1.6-built-release"
+
+      - name: Create or refresh a dedicated promotion branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID$"
+
+          existing_pr="$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ]; then
+            echo "Promotion PR #$existing_pr already exists for build run $SOURCE_RUN_ID."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+
+          rm -rf docs/releases/v1.6/files
+          mkdir -p docs/releases/v1.6/files
+          cp -a "$RUNNER_TEMP/v1.6-built-release/." docs/releases/v1.6/files/
+          git add docs/releases/v1.6/files
+
+          if git diff --cached --quiet; then
+            echo "The validated build is byte-for-byte identical to the files already on main."
+            exit 0
+          fi
+
+          git commit -m "build(release): stage validated v1.6 artifacts from run $SOURCE_RUN_ID"
+
+          remote_sha="$(git ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')"
+          if [ -n "$remote_sha" ]; then
+            git push --force-with-lease="refs/heads/$BRANCH:$remote_sha" \
+              origin "HEAD:refs/heads/$BRANCH"
+          else
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$BRANCH" \
+            --title "build(release): promote validated v1.6 package from run $SOURCE_RUN_ID" \
+            --body "## Automated v1.6 artifact promotion
+
+This PR was opened after a successful main-branch build.
+
+- Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}
+- Source main SHA: ${SOURCE_SHA}
+- The downloaded artifact was revalidated with scripts/validate_v1_6_release.py before staging.
+- Only generated files under docs/releases/v1.6/files/ are included.
+
+This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication."
