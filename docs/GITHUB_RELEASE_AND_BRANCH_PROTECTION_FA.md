@@ -5,6 +5,16 @@
 
 > **روش بدون ترمینال:** برای فعال‌کردن Dependency Graph، Dependabot، حفاظت شاخه `main` و اجرای انتشار رسمی، راهنمای مرحله‌به‌مرحله [تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md) را دنبال کنید. این راهنما به Git، GitHub CLI یا PowerShell روی رایانه نیاز ندارد.
 
+## وضعیت زنده و اولویت اجرا
+
+- PR #16 و PR #18 ادغام شده‌اند؛ PR #19 برای تغییرات Scope وابستگی‌های ساخت اسناد و به‌روزرسانی ممیزی زنجیره تأمین باز است.
+- Branch Protection روی `main` **فعال** است؛ یادداشت قدیمی `protected=false` در بخش‌های پایین‌تر، فقط وضعیت زمان ممیزی قبلی را توصیف می‌کند. API فعلی ۱۲/۱۳ Required Check و enforcement برابر `non_admins` را نشان می‌دهد.
+- مورد جاافتاده `windows-latest / Python 3.11` است. مالک باید این Check را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+- Dependency Review روی PR #16 و PR #18 موفق بوده است. در PR #19 کنترل Runtime و هشدار Development جدا شده‌اند؛ هشدار Pillow 13.0.0 در Development هنوز Moderate و وصله‌نشده است.
+- وضعیت Dependabot alerts/security updates باید توسط مالک در Settings تأیید شود.
+- انتشار رسمی `v1.6` هنوز ایجاد نشده و تا تأیید حقوق و Attribution در [ثبت حقوق دارایی‌ها](releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md) نباید اجرا شود.
+- اجرای تمام مراحل مالک فقط از مرورگر در [راهنمای GitHub Web UI](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md) مستند شده است؛ فرمان‌های PowerShell پایین‌تر، روش قدیمی/اختیاری‌اند و برای مسیر مرورگر لازم نیستند.
+
 ## وضعیت مشاهده‌شده
 
 - بسته v1.6 در `docs/releases/v1.6/files/` در main Commit شده است: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX و سه ZIP.
