@@ -145,9 +145,22 @@ def device_profile(raw: pd.DataFrame) -> list[dict[str, Any]]:
     if missing:
         raise ValueError(f"PIADE raw data is missing columns: {sorted(missing)}")
     frame = raw.copy()
-    frame["interval_start"] = pd.to_datetime(frame["interval_start"], utc=True, errors="coerce")
-    if frame["interval_start"].isna().any():
-        raise ValueError("PIADE interval_start contains invalid timestamps")
+    frame["interval_start"] = pd.to_datetime(
+        frame["interval_start"], format="mixed", utc=True, errors="coerce"
+    )
+    invalid_time = frame["interval_start"].isna()
+    if invalid_time.any():
+        samples = (
+            raw.loc[invalid_time, "interval_start"]
+            .astype(str)
+            .value_counts()
+            .head(10)
+            .to_dict()
+        )
+        raise ValueError(
+            f"PIADE interval_start contains {int(invalid_time.sum())} invalid timestamps; "
+            f"sample values={samples}"
+        )
     frame["equipment_ID"] = frame["equipment_ID"].astype(str).str.strip()
     frame["state_normalized"] = frame["type"].astype(str).str.strip().str.casefold()
     frame["alarm_normalized"] = frame["alarm"].fillna("").astype(str).str.strip()
