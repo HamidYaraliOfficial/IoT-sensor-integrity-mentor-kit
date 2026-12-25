@@ -133,7 +133,7 @@ dependency-review
 
 ۴. گزینه **Prevent self-review** را روشن کنید تا کسی که Workflow را اجرا کرده نتواند خودش همان Deployment را تأیید کند.
 
-۵. در صورت نمایش گزینه **Prevent administrators from bypassing configured protection rules** آن را فعال کنید و تنظیمات را Save کنید. بعد از ساخت Environment، این تنظیم باید واقعاً از صفحه Settings قابل مشاهده باشد؛ صرف وجود نام Environment در YAML به‌معنی فعال بودن Required reviewer نیست. <Cite refs={["turn862867search0","turn862867search3","turn862867search4"]}/>
+۵. در صورت نمایش گزینه **Prevent administrators from bypassing configured protection rules** آن را فعال کنید و تنظیمات را Save کنید. بعد از ساخت Environment، این تنظیم باید واقعاً از صفحه Settings قابل مشاهده باشد؛ صرف وجود نام Environment در YAML به‌معنی فعال بودن Required reviewer نیست. [مستند رسمی GitHub درباره Required reviewers و Prevent self-review](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 ### ثبت تأیید حقوقی در GitHub UI
 
