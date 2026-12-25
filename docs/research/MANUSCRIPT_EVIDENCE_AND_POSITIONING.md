@@ -35,6 +35,8 @@ The multivariate ablation completed five-capture coverage with 95 method/capture
 
 The original five HAI target captures come from one HIL-based testbed. Moreover, test1–test3 precede the train1 time interval while test4–test5 follow it. The five-capture experiment is therefore not a uniform forward chronological split. Report per-capture dates and results, and do not call the five files five independent plants.
 
+A strict forward-time sensitivity analysis was computed by filtering the frozen multivariate-ablation outputs to test4 and test5 only, the only target files after train1. Across those two captures, Ledoit–Wolf Mahalanobis at K=4 and nominal source FPR 0.5% gives the largest point F1 among the 18 learned configurations (precision 0.215, recall 0.137, F1 0.167, target FPR 0.0077, event F1 0.0305, eTaPR 0.085 and 17.59 false alarms/process-hour). PCA reconstruction at K=4 and nominal source FPR 0.5% gives the largest event F1 in this subset (point F1 0.070, FPR 0.0053, event F1 0.047, eTaPR 0.067 and 10.09 false alarms/process-hour). Restricting the experiment to chronologically future captures does not change the main conclusion: event-level detection remains weak. These are descriptive means over only two captures from the same testbed, not independent-site evidence.
+
 The supervised HAI leave-one-capture-out runner is a separate protocol: for each fold, four labelled target captures train the models and the remaining complete capture is held out. The held-out labels are accessed only after predictions are frozen. In the first complete run, Random Forest at fixed threshold 0.75 obtained descriptive mean point precision 0.716, recall 0.080, F1 0.143 (sample SD 0.043), FPR 0.0003, event precision 0.223, event recall 0.314, event F1 0.256 and eTaPR F1 0.273. This setting detects only about 31% of attack events. An audit identified only a process-feature-dimension metadata mismatch for P3 (seven selected tags, field reported eight); predictions and metrics are unchanged. The runner and regression test are corrected, and a final manifest-corrected rerun is in progress. Keep this table distinct from normal-only HAI results.
 
 ## BATADAL measured evidence
@@ -78,6 +80,8 @@ The nominal 0.5% and 1% operating points are calibrated only from the final 20% 
 
 PCA reconstruction at the 0.5% normal-calibration operating point is the most balanced of the tested methods: it detects all seven attack intervals, reaches point precision 0.815, point F1 0.464, event F1 0.230 and eTaPR F1 0.713, with target FPR 1.78%. It emits 47 false-alarm events, so the operational burden is still material and should not be hidden. The 1% PCA point increases point recall slightly and raises point F1 to 0.476, but FPR rises to 3.21%, event F1 falls to 0.175 and false-alarm events increase to 66. The 0.5% operating point is therefore the more conservative event-level choice, not a post-hoc maximum-F1 selection.
 
+A calibration-transfer diagnostic is the target FPR divided by the nominal source calibration budget. Across the five budgets, this ratio is 0.93–1.37 for Isolation Forest, 1.76–4.28 for PCA reconstruction and 13.17–118.67 for Mahalanobis. For Mahalanobis at the strictest budget, target FPR is nearly 119 times the nominal calibration budget. This is a descriptive target-shift indicator, not a confidence interval. In the HAI K=4 ablation at nominal 0.5%, target FPR is approximately 1.18 times the budget for Mahalanobis and 0.86 times for PCA; calibration transfer is therefore both model- and dataset-dependent.
+
 Mahalanobis obtains the largest official BATADAL aggregate score (0.842 at 0.5%) and detects all events almost immediately. However, it flags 43.9% of normal hours, produces 162 false-alarm events and has event precision 0.041. Its high official score does not make it the operationally preferred method. The official score weights time-to-detection and the balanced confusion-matrix score equally; pointwise false-alarm burden and event fragmentation remain important supplementary measurements.
 
 Isolation Forest is conservative, but misses two to four of the seven attacks and has very low point recall. The main empirical finding is therefore a trade-off, not a uniformly superior detector: PCA gives the strongest balance in this baseline suite, Mahalanobis favors rapid detection at an unacceptable alarm rate, and Isolation Forest suppresses alarms at the cost of missed attacks. These results are useful as a reproducible comparative baseline; they do not prove production readiness.
@@ -87,6 +91,15 @@ The original official test data were not row-labelled at release. The manuscript
 ## PIADE evidence and boundary
 
 PIADE uses operational downtime and performance-loss labels. It is not a DDoS, cyberattack or malicious-manipulation dataset. The benchmark shows severe divergence between point F1 and event F1; CUSUM point-level F1 is inflated by a very high false-positive rate while event detection is poor. These results belong in a separate operational reliability paper or a clearly separated supplemental section, not in the primary cyberattack target table.
+
+## Related-work references to cite
+
+- HAI 21.03 dataset: H.-K. Shin, W. Lee, J.-H. Yun, and B.-G. Min, “Two ICS Security Datasets and Anomaly Detection Contest on the HIL-Based Augmented ICS Testbed,” *Cyber Security Experimentation and Test Workshop (CSET '21)*, 2021, pp. 36–40, doi:10.1145/3474718.3474719.
+- BATADAL: R. Taormina et al., “The Battle Of The Attack Detection Algorithms: Disclosing Cyber Attacks On Water Distribution Networks,” *Journal of Water Resources Planning and Management*, vol. 144, no. 8, 2018, doi:10.1061/(ASCE)WR.1943-5452.0000969.
+- Event-aware precision and recall: N. Tatbul, T. J. Lee, S. Zdonik, M. Alam, and J. Gottschlich, “Precision and Recall for Time Series,” *Advances in Neural Information Processing Systems (NeurIPS)*, 2018.
+- eTaPR: W.-S. Hwang, J.-H. Yun, J. Kim, and B.-G. Min, “Do You Know Existing Accuracy Metrics Overrate Time-Series Anomaly Detections?” *Proceedings of the 37th ACM/SIGAPP Symposium on Applied Computing*, 2022, pp. 403–412, doi:10.1145/3477314.3507024.
+- Point-adjustment caveat: S. Kim, K. Choi, H.-S. Choi, B. Lee, and S. Yoon, “Towards a Rigorous Evaluation of Time-Series Anomaly Detection,” *Proceedings of the AAAI Conference on Artificial Intelligence*, vol. 36, no. 7, 2022, pp. 7194–7201, doi:10.1609/aaai.v36i7.20680.
+- Metric taxonomy: S. Sørbø and M. Ruocco, “Navigating the Metric Maze: A Taxonomy of Evaluation Metrics for Anomaly Detection in Time Series,” *Data Mining and Knowledge Discovery*, doi:10.1007/s10618-023-00988-8.
 
 ## Statistical and reporting requirements
 
