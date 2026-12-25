@@ -358,6 +358,8 @@ alertmanager/      # قالب مسیریابی هشدار
 - [پروتکل بنچمارک HAI 21.03 برای حملات ICS](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
 - [پروتکل ارزیابی پنج-Capture دیتاست HAI 21.03](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md)
 - [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
+- [نتایج تجربی پنج Capture دیتاست HAI 21.03](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md)
+- [نتایج تجربی بنچمارک Cross-Device دیتاست PIADE 1.0](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 
