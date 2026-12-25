@@ -66,7 +66,7 @@ main
 
 ۶. گزینه **Require branches to be up to date before merging** را نیز فعال کنید. این گزینه معادل Strict بودن Required Checks در اسکریپت مخزن است.
 
-۷. نام Jobهای زیر را یکی‌یکی در قسمت جست‌وجوی Status Check پیدا و انتخاب کنید. نام‌ها را عیناً انتخاب کنید؛ حروف بزرگ/کوچک، فاصله و علامت ضرب مهم‌اند:
+۷. نام Jobهای زیر را یکی‌یکی در قسمت جست‌وجوی Status Check پیدا و انتخاب کنید. این ۱۳ مورد در Workflowهای دائماً فعال CI، پذیرش سیستم‌عامل، اسکن Secret و Dependency Review تعریف شده‌اند. نام‌ها را عیناً انتخاب کنید؛ حروف بزرگ/کوچک و فاصله مهم‌اند:
 
 ```text
 test (3.11)
@@ -82,11 +82,10 @@ windows-latest / Python 3.11
 windows-latest / Python 3.12
 Scan complete Git history for secrets
 Generate CycloneDX SBOM and audit third-party runtime dependencies
-10 seeds × 3 levels × 6 detectors plus robustness scenarios
 dependency-review
 ```
 
-این فهرست ۱۵ Check واقعی است که نام Job آن‌ها در Workflowهای مخزن تعریف شده است. اگر یک مورد در فهرست انتخاب‌ها ظاهر نمی‌شود، ابتدا مطمئن شوید Workflow مربوطه حداقل یک‌بار روی یک Pull Request اجرا شده است. برای `dependency-review` ابتدا مرحله ۱ را کامل کنید؛ سپس صفحه Pull Request را Refresh کنید.
+این فهرست ۱۳ Check دائماً فعال است. دو Workflow دیگر، یعنی SBOM/Dependency Audit و Synthetic + Robustness Benchmark، به‌صورت شرطی فقط با تغییر فایل‌های مرتبط اجرا می‌شوند؛ آن‌ها را در Required Checks عمومی اضافه نکنید، زیرا Pull Request مستنداتی ممکن است آن Jobها را اصلاً اجرا نکند و در انتظار Check باقی بماند. این دو Workflow در تغییرات مرتبط باید جداگانه Success شوند. اگر یک مورد از فهرست ۱۳تایی ظاهر نمی‌شود، ابتدا مطمئن شوید Workflow مربوطه حداقل یک‌بار روی Pull Request اجرا شده است. برای `dependency-review` ابتدا مرحله ۱ را کامل کنید؛ سپس صفحه Pull Request را Refresh کنید.
 
 ۸. گزینه **Require conversation resolution before merging** را فعال کنید.
 
