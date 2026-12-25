@@ -206,25 +206,19 @@ def run_cross_domain_online_evaluation(
         stream = stream.sort_values([target_clock, "_original_position"], kind="stable")
         monitor = OnlineSensorIntegrityMonitor(detector_config).fit({target_sensor: reference})
 
-        for original_position, row in zip(
-            stream["_original_position"].to_numpy(dtype=int),
-            stream.itertuples(index=False),
-            strict=True,
-        ):
-            raw_value = row.value
-            value = None if pd.isna(raw_value) else raw_value
-            result = monitor.update(target_sensor, value)
-            if result.scored:
-                predictions[original_position] = int(bool(result.is_anomaly))
-                scored_mask[original_position] = True
+        original_positions = stream["_original_position"].to_numpy(dtype=int)
+        batch_predictions, batch_scored = monitor.predict_many(
+            target_sensor,
+            stream["value"].to_numpy(),
+        )
+        predictions[original_positions] = batch_predictions.astype(np.int8)
+        scored_mask[original_positions] = batch_scored
 
         per_sensor[target_sensor] = {
             "source_reference_sensor_id": source_sensor,
             "source_reference_count": int(reference.size),
             "target_row_count": int(len(stream)),
-            "scored_count": int(
-                np.sum(scored_mask[stream["_original_position"].to_numpy(dtype=int)])
-            ),
+            "scored_count": int(batch_scored.sum()),
         }
         per_sensor[target_sensor]["unscored_count"] = (
             per_sensor[target_sensor]["target_row_count"] -
