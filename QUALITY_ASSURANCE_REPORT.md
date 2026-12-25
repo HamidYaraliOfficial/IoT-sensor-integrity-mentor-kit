@@ -1,6 +1,6 @@
 # گزارش تضمین کیفیت و وضعیت شواهد
 
-> **وضعیت جاری — ۲۵ دسامبر ۲۰۲۶ | SHA شاخه PR #19: `311e374a5afccc4c83938808b0a100e3622084a2fcb39df175c8d387cac6afc8`**
+> **وضعیت جاری — ۲۵ دسامبر ۲۰۲۶ | SHA آخرین نسخهٔ کد/بستهٔ آزموده‌شده برای PR #19: `311e374a5afccc4c83938808b0a100e3622084a2fcb39df175c8d387cac6afc8`**
 > - PR #19 باز و Mergeable است؛ هنوز هیچ Review یا Approval مستقلی ثبت نشده است. نویسندهٔ PR نمی‌تواند خودش را Approve کند و Branch Protection دور زده نشده است.
 > - هر هفت Workflow مربوط به همین SHA موفق‌اند: Python CI ۷/۷ Job، Clean OS چهار از چهار Runner، Dependency Review دو از دو Job، Gitleaks، SBOM/Supply-chain سیزده از سیزده Step، اعتبارسنجی بستهٔ فارسی یازده از یازده Step و Synthetic Benchmark دوازده از دوازده Step.
 > - Branch `main` در API شاخه `protected=true` گزارش می‌شود؛ جزئیات کامل Rule از اتصال فعلی قابل‌خواندن نیست. ممیزی قبلی ثبت‌شده در راهنما ۱۳ Required Check و enforcement برابر everyone را نشان می‌دهد.
