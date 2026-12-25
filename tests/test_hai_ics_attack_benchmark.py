@@ -110,6 +110,7 @@ def test_hai_evaluator_runs_all_methods_and_checks_negative_control() -> None:
     assert control["predicted_positive_rows"] == 0
     assert control["tp"] == 0
     assert control["fp"] == 0
+    assert control["mean_detection_delay_seconds"] is None
     assert all(0.0 <= row["eTaPR_f1_macro"] <= 1.0 for row in method_rows)
     assert all("eTaPR_f1" in row for row in sensor_rows)
 
