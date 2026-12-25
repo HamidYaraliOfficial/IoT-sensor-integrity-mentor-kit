@@ -233,11 +233,13 @@ def run_experiment(
         "always_normal": np.zeros(len(test), dtype=np.int8)
     }
     calibration_rows: list[dict[str, Any]] = []
+    thresholds_by_method: dict[str, float] = {}
     for model_name, (cal_scores, test_scores) in scores.items():
         for target_fpr in calibration_fprs:
             threshold = float(np.quantile(cal_scores, 1.0 - target_fpr, method="higher"))
             method = f"{model_name}_cal_{target_fpr:.3f}"
             prediction_sets[method] = (test_scores > threshold).astype(np.int8)
+            thresholds_by_method[method] = threshold
             calibration_rows.append({
                 "model": model_name,
                 "nominal_normal_calibration_fpr": target_fpr,
@@ -291,6 +293,7 @@ def run_experiment(
             "nominal_normal_calibration_fpr": (
                 None if method == "always_normal" else float(method.rsplit("_", maxsplit=1)[1])
             ),
+            "calibration_threshold": thresholds_by_method.get(method),
             "point_observations": int(len(labels)),
             "attack_observations": int(labels.sum()),
             "predicted_positive_observations": int(predictions.sum()),
