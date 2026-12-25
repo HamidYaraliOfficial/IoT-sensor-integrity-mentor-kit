@@ -176,7 +176,7 @@
 - Benchmark مصنوعی: ۱۰ Seed، ۱۸۰ اجرای پایه، ۱٬۲۶۰ اجرای Robustness، ۱۸ و ۴۲ تجمیع و ۶۰ مقایسه زوجی؛ نتایج Synthetic-only هستند و Macro-F1/تعمیم میدانی محدودیت دارد.
 - Gitleaks، SBOM و ممیزی وابستگی در Runهای مرتبط با همین Commit موفق‌اند؛ این به معنی اثبات نبود آسیب‌پذیری در کل محیط Production نیست.
 - Release: نسخه‌های ۱٫۳، ۱٫۴ و ۱٫۵ بازساخته و Push شدند؛ ZIP نسخه‌های ۱٫۴ و ۱٫۵ از حد توصیه‌شده ۵۰ MB بزرگ‌ترند، هرچند GitHub آن‌ها را پذیرفته است.
-- Broker Production، IdP/MFA، TLS/KMS/Vault/HSM، SIEM/WORM، دیتاست واقعی مجاز، Cross-Domain، HIL، Desktop acceptance، DR/Load و Branch Protection هنوز نهایی نشده‌اند.
+- Broker Production، IdP/MFA، TLS/KMS/Vault/HSM، SIEM/WORM، دیتاست واقعی مجاز، Cross-Domain، HIL، Desktop acceptance و DR/Load هنوز نهایی نشده‌اند. Branch Protection پس از این Snapshot تاریخی در ۲۴ دسامبر ۲۰۲۶ فعال و در API با ۱۳/۱۳ Check و enforcement=`everyone` تأیید شد.
 
 
 ## Snapshot جدید QA و ارزیابی رخداد — Commit 066a55d6
