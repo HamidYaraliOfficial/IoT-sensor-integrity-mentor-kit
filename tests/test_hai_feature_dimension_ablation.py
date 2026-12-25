@@ -27,7 +27,7 @@ def _small_hai_captures() -> tuple[pd.DataFrame, pd.DataFrame]:
             "attack_P2": 0,
             "attack_P3": 0,
         }
-        for _process_index, (process, tags) in enumerate(processes.items()):
+        for process_index, tags in enumerate(processes.values()):
             common = rng.normal(100.0 + 15.0 * process_index, 0.6)
             latent = rng.normal(0.0, 0.4)
             for tag_index, tag in enumerate(tags):
@@ -49,7 +49,7 @@ def _small_hai_captures() -> tuple[pd.DataFrame, pd.DataFrame]:
             "attack_P2": p2,
             "attack_P3": p3,
         }
-        for _process_index, (process, tags) in enumerate(processes.items()):
+        for process_index, (process, tags) in enumerate(processes.items()):
             common = rng.normal(100.0 + 15.0 * process_index, 0.6)
             latent = rng.normal(0.0, 0.4)
             shift = 6.0 if labels[process] else 0.0
