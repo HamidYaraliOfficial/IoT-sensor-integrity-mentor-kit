@@ -142,7 +142,7 @@ jobs:
         env:
           ETAPR_WHEEL_GIT_BLOB_SHA1: bcb2ac6719f4c61a11d241dbca4491978899fc0f
         run: |
-          python experiments/scripts/run_hai_multi_capture_benchmark.py \
+          python -m experiments.scripts.run_hai_multi_capture_benchmark \
             --train-csv-gz data/external/hai-21.03/train1.csv.gz \
             --test-csv-gz data/external/hai-21.03/test1.csv.gz \
             --test-csv-gz data/external/hai-21.03/test2.csv.gz \
