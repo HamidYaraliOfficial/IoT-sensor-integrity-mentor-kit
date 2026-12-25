@@ -3023,6 +3023,14 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - اسکریپت‌های PowerShell برای Branch Protection و انتشار رسمی Release با کنترل Hash/QA اضافه شده‌اند.
 - README، Acceptance و QA Report به بسته و شواهد جدید متصل شدند؛ تعداد صفحات اشتباه ۴۶۹ به ۵۰۰ اصلاح شد.
 
+### پیگیری امنیت وابستگی Pillow — ۲۴ دسامبر ۲۰۲۶
+
+- Advisory رسمی `GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940` تمام نسخه‌های Pillow تا 13.0.0 را متأثر می‌داند و فعلاً نسخهٔ اصلاح‌شده‌ای فهرست نمی‌کند.
+- اصلاح upstream در `python-pillow/Pillow#10641` ادغام شده، اما هنوز در Release رسمی منتشر نشده است.
+- Dependabot PR #17 برای ارتقای `docs/releases/v1.5/source/requirements.txt` از 12.3.0 به 13.0.0، در Dependency Review با همان CVE شکست خورد و بدون Merge بسته شد؛ 13.0.0 درمان این CVE نیست.
+- پس از انتشار نسخهٔ رسمی اصلاح‌شده، هر سه Pin ابزار ساخت نسخه‌های ۱٫۴/۱٫۵/۱٫۶ باید بازبینی و به‌روزرسانی شوند و Dependency Review، Build و CI دوباره اجرا شوند.
+- VEX موجود فقط مسیر اجرای فعلی `src/` و `dashboard/` را پوشش می‌دهد، وصلهٔ Pillow محسوب نمی‌شود و در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود.
+
 ### مواردی که هنوز Done نیستند
 - Branch Protection در `main` فعال است اما کامل نیست: API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. اسکریپت `scripts/configure_main_branch_protection.ps1` الگوی ۱۳ Check و enforcement مدیران را آماده دارد؛ اتصال فعلی ابزار اجازه تغییر مستقیم تنظیمات Admin را نمی‌دهد.
 - GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
