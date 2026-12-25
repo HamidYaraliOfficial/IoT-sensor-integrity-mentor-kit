@@ -124,7 +124,7 @@ def test_time_gap_larger_than_one_minute_splits_operational_event() -> None:
         raw.loc[row_index, "start"] = shifted.isoformat()
         raw.loc[row_index, "end"] = (shifted + pd.Timedelta(minutes=5)).isoformat()
 
-    _, _, truth, _, metadata = prepare_piade_cross_device_frames(
+    _, target_measurements, truth, _, metadata = prepare_piade_cross_device_frames(
         raw,
         source_device_id="machine-a",
         target_device_id="machine-b",
@@ -142,6 +142,8 @@ def test_time_gap_larger_than_one_minute_splits_operational_event() -> None:
     assert len(downtime_ids) == 2
     assert len(performance_ids) == 1
     assert metadata["target_event_count"] == 3
+    assert target_measurements["scenario_id"].nunique() == 2
+    assert metadata["continuous_segment_count"] == 2
 
 
 def test_tiny_public_dataset_fixture_runs_all_methods_without_label_leakage() -> None:
