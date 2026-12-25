@@ -1157,6 +1157,54 @@ def run_synthetic_benchmark(
             "establish cross-domain generalization."
         ),
     }
+    cross_sensor_ensemble = {
+        "status": (
+            "completed"
+            if any(row.get("status") == "completed" for row in cross_sensor_run_rows)
+            else "insufficient_valid_sensor_folds"
+        ),
+        "protocol": "leave_one_synthetic_sensor_type_out",
+        "held_out_unit": "synthetic sensor stream/type (not a physical device or plant)",
+        "source_sensor_count": 4,
+        "held_out_sensor_count_per_seed": int(metadata["sensor_count"]),
+        "score_normalization": "source-sensor empirical CDF fitted without labels",
+        "calibration": (
+            "labelled, stratified calibration rows selected only from the four source sensors; "
+            "Youden-J detector weights and operating threshold are fitted on that source-only calibration sample"
+        ),
+        "baseline": "majority_vote on the same held-out sensor rows",
+        "ablation_policy": (
+            "remove one detector from the frozen source-calibrated weight vector, "
+            "renormalize remaining weights, and retain the full-model threshold; "
+            "no held-out labels are used for fitting or threshold selection"
+        ),
+        "seed_run_count": len(cross_sensor_run_rows),
+        "completed_seed_run_count": sum(
+            row.get("status") == "completed" for row in cross_sensor_run_rows
+        ),
+        "fold_count": len(cross_sensor_fold_rows),
+        "completed_fold_count": sum(
+            row.get("fold_status") == "completed" for row in cross_sensor_fold_rows
+        ),
+        "ablation_record_count": len(cross_sensor_ablation_rows),
+        "completed_ablation_record_count": sum(
+            row.get("status") == "completed" for row in cross_sensor_ablation_rows
+        ),
+        "comparison_count_vs_majority_vote": len(cross_sensor_comparisons),
+        "comparison_count_vs_ablations": len(cross_sensor_ablation_comparisons),
+        "multiple_testing_method": "Holm step-down correction applied separately to baseline and ablation comparison families",
+        "aggregates": cross_sensor_aggregates,
+        "comparisons_vs_majority_vote": cross_sensor_comparisons,
+        "ablation_aggregates": cross_sensor_ablation_aggregates,
+        "ablation_comparisons": cross_sensor_ablation_comparisons,
+        "limitations": [
+            "All five sensor streams and their labels are generated synthetically by this repository.",
+            "A held-out sensor type is not an independent physical device, site, or plant.",
+            "Calibration labels are taken only from source sensors; test-sensor labels are used only after predictions for metrics.",
+            "Fixed-threshold ablations retain the full-model calibration threshold and are diagnostic rather than independently re-tuned models.",
+            "Seed-level uncertainty does not replace independent device/site/plant holdouts or a preregistered real-data protocol.",
+        ],
+    }
 
     summary: dict[str, Any] = {
         "schema_version": 1,
@@ -1190,10 +1238,18 @@ def run_synthetic_benchmark(
         "aggregate_count": len(aggregates),
         "statistical_analysis": statistical_analysis,
         "pairwise_comparisons": comparison_rows,
+        "cross_sensor_ensemble": cross_sensor_ensemble,
         "outputs": {
             "runs_csv": run_path.name,
             "aggregates_csv": aggregate_path.name,
             "pairwise_comparisons_csv": comparisons_path.name,
+            "cross_sensor_ensemble_runs_csv": cross_sensor_runs_path.name,
+            "cross_sensor_ensemble_folds_csv": cross_sensor_folds_path.name,
+            "cross_sensor_ensemble_ablations_csv": cross_sensor_ablations_path.name,
+            "cross_sensor_ensemble_aggregates_csv": cross_sensor_aggregates_path.name,
+            "cross_sensor_ensemble_comparisons_csv": cross_sensor_comparisons_path.name,
+            "cross_sensor_ensemble_ablation_aggregates_csv": cross_sensor_ablation_aggregates_path.name,
+            "cross_sensor_ensemble_ablation_comparisons_csv": cross_sensor_ablation_comparisons_path.name,
             "summary_json": summary_path.name,
         },
         "aggregates": aggregates,
@@ -1212,6 +1268,13 @@ def run_synthetic_benchmark(
             "runs_csv": run_path,
             "aggregates_csv": aggregate_path,
             "pairwise_comparisons_csv": comparisons_path,
+            "cross_sensor_ensemble_runs_csv": cross_sensor_runs_path,
+            "cross_sensor_ensemble_folds_csv": cross_sensor_folds_path,
+            "cross_sensor_ensemble_ablations_csv": cross_sensor_ablations_path,
+            "cross_sensor_ensemble_aggregates_csv": cross_sensor_aggregates_path,
+            "cross_sensor_ensemble_comparisons_csv": cross_sensor_comparisons_path,
+            "cross_sensor_ensemble_ablation_aggregates_csv": cross_sensor_ablation_aggregates_path,
+            "cross_sensor_ensemble_ablation_comparisons_csv": cross_sensor_ablation_comparisons_path,
         },
         aggregates,
         report_filename="benchmark_report.md",
