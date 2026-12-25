@@ -80,11 +80,18 @@ def prepare_piade_cross_device_frames(
     frame["raw_row_id"] = np.arange(len(frame), dtype=np.int64)
     frame["equipment_ID"] = frame["equipment_ID"].astype(str).str.strip()
     frame["state_normalized"] = frame["type"].astype(str).str.strip().str.casefold()
+    # PIADE exports can mix equivalent timestamp representations across rows.
+    # Explicit mixed-format parsing avoids pandas' first-value format inference
+    # rejecting otherwise valid values while preserving strict NaT validation.
     frame["interval_start"] = pd.to_datetime(
-        frame["interval_start"], utc=True, errors="coerce"
+        frame["interval_start"], format="mixed", utc=True, errors="coerce"
     )
-    frame["start"] = pd.to_datetime(frame["start"], utc=True, errors="coerce")
-    frame["end"] = pd.to_datetime(frame["end"], utc=True, errors="coerce")
+    frame["start"] = pd.to_datetime(
+        frame["start"], format="mixed", utc=True, errors="coerce"
+    )
+    frame["end"] = pd.to_datetime(
+        frame["end"], format="mixed", utc=True, errors="coerce"
+    )
     if frame["interval_start"].isna().any():
         raise ValueError("PIADE interval_start must contain valid timestamps")
     if frame["equipment_ID"].str.strip().eq("").any():
