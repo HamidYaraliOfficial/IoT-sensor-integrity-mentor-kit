@@ -360,7 +360,7 @@ def run_experiment(
     for row in result_rows:
         values = [row["precision"], row["recall"], row["f1"], row["false_positive_rate"],
                   row["event_f1"], row["eTaPR_f1"], row["s_ttd"], row["s_cm"],
-                  row["batadal_score"], row["false_alarms_per_1000_normal_hours"]]
+                  row["batadal_score"], row["false_positive_observations_per_1000_normal_hours"]]
         report.append(
             f"| {row['method']} | " + " | ".join(
                 "N/A" if value is None else f"{value:.4f}" for value in values
