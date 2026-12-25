@@ -409,7 +409,7 @@ def run_experiment(
         report_lines.append(
             f"| {row['method']} | {row['f1']:.4f} | {row['precision']:.4f} "
             f"| {row['recall']:.4f} | {row['false_positive_rate']:.4f} "
-            f"| {etapr_text} | {row['event_f1']:.4f} | {row['false_alarms_per_sensor_hour']:.3f} |"
+            f"| {etapr_text} | {row['event_f1']:.4f} | {row['false_alarms_per_process_hour']:.3f} |"
         )
     report_lines.extend([
         "",
