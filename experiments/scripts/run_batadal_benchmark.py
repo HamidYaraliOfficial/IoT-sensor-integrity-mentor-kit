@@ -317,8 +317,16 @@ def run_experiment(
     calibration_rows: list[dict[str, Any]] = []
     thresholds_by_method: dict[str, float] = {}
     method_metadata: dict[str, dict[str, Any]] = {
-        "always_normal": {"model": "always_normal", "calibration_type": "negative_control"},
-        "always_attack": {"model": "always_attack", "calibration_type": "positive_control"},
+        "always_normal": {
+            "model": "always_normal",
+            "calibration_type": "negative_control",
+            "threshold_policy": "always_emit_normal_no_threshold",
+        },
+        "always_attack": {
+            "model": "always_attack",
+            "calibration_type": "positive_control",
+            "threshold_policy": "always_emit_attack_no_threshold",
+        },
     }
 
     calibration_hours = float(len(calibration))
