@@ -1,6 +1,6 @@
 # Manuscript Draft — Calibration Transfer and Event-Level Reliability in Industrial Telemetry Anomaly Detection
 
-**Draft status:** v0.2, evidence-led working draft. The HAI normal-only ablation, BATADAL five-budget benchmark and corrected five-fold HAI supervised leave-one-capture-out experiment have successful Actions runs with verified output manifests. The manuscript is not yet venue-ready: references, publisher formatting, and an external independent-site validation should be completed before submission.
+**Draft status:** v0.3, evidence-led working draft. The HAI normal-only ablation, BATADAL five-budget benchmark and corrected five-fold HAI supervised leave-one-capture-out experiment have successful Actions runs with verified output manifests. The manuscript is not yet venue-ready: references, publisher formatting, and an external independent-site validation should be completed before submission.
 
 ## Proposed title
 
@@ -142,6 +142,31 @@ A ratio near one indicates that the target FPR is close to the source calibratio
 Across the five target captures, the best point-level configuration is Ledoit–Wolf Mahalanobis with K=4 and a nominal source calibration FPR of 0.5%. It achieves mean precision 0.1757, recall 0.1096, point F1 0.1335 (sample SD 0.0378), target FPR 0.0059, event F1 0.0287, eTaPR F1 0.0600 and 13.09 false alarms/process-hour. This is a material improvement over the K=2 configurations, but absolute event recall remains poor.
 
 The K=4 PCA configuration at 0.5% source calibration achieves mean point F1 0.0859, event F1 0.0412 and eTaPR 0.0923, with target FPR 0.0043 and 7.24 false alarms/process-hour. K=8 does not consistently improve the trade-off; P3 is capped at seven common features. These results do not support the claim that increasing feature count monotonically improves detection.
+
+Table 1 presents the full HAI feature-dimension and nominal-calibration sweep. Values are equally weighted means across five captures; the F1 dispersion is sample SD, not a confidence interval.
+
+| Model | K | Source FPR | Precision | Recall | Point F1 (SD) | Target FPR | Event F1 | eTaPR F1 | False alarms/process-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 2 | 0.5% | 0.0090 | 0.0031 | 0.0045 (0.0015) | 0.0043 | 0.0183 | 0.0004 | 10.85 |
+| Isolation Forest | 2 | 1.0% | 0.0129 | 0.0100 | 0.0109 (0.0034) | 0.0092 | 0.0135 | 0.0011 | 22.35 |
+| Isolation Forest | 4 | 0.5% | 0.0956 | 0.0439 | 0.0580 (0.0215) | 0.0053 | 0.0176 | 0.0596 | 11.28 |
+| Isolation Forest | 4 | 1.0% | 0.0763 | 0.0676 | 0.0683 (0.0197) | 0.0096 | 0.0132 | 0.0266 | 17.27 |
+| Isolation Forest | 8 | 0.5% | 0.0873 | 0.0444 | 0.0568 (0.0281) | 0.0061 | 0.0153 | 0.0477 | 11.89 |
+| Isolation Forest | 8 | 1.0% | 0.0576 | 0.0583 | 0.0555 (0.0225) | 0.0120 | 0.0114 | 0.0328 | 20.19 |
+| Mahalanobis | 2 | 0.5% | 0.0117 | 0.0038 | 0.0056 (0.0032) | 0.0041 | 0.0226 | 0.0013 | 9.08 |
+| Mahalanobis | 2 | 1.0% | 0.0121 | 0.0082 | 0.0095 (0.0031) | 0.0080 | 0.0162 | 0.0012 | 16.27 |
+| Mahalanobis | 4 | 0.5% | **0.1757** | **0.1096** | **0.1335 (0.0378)** | 0.0059 | 0.0287 | 0.0600 | 13.09 |
+| Mahalanobis | 4 | 1.0% | 0.1078 | 0.1145 | 0.1093 (0.0305) | 0.0109 | 0.0191 | 0.0377 | 21.54 |
+| Mahalanobis | 8 | 0.5% | 0.1611 | 0.0963 | 0.1197 (0.0342) | 0.0061 | 0.0306 | 0.0569 | 12.34 |
+| Mahalanobis | 8 | 1.0% | 0.0962 | 0.0994 | 0.0966 (0.0270) | 0.0108 | 0.0212 | 0.0446 | 19.09 |
+| PCA reconstruction | 2 | 0.5% | 0.0189 | 0.0033 | 0.0055 (0.0014) | 0.0021 | 0.0221 | 0.0031 | 6.72 |
+| PCA reconstruction | 2 | 1.0% | 0.0183 | 0.0060 | 0.0088 (0.0011) | 0.0039 | 0.0172 | 0.0019 | 10.94 |
+| PCA reconstruction | 4 | 0.5% | 0.1406 | 0.0631 | 0.0859 (0.0320) | 0.0043 | **0.0412** | **0.0923** | 7.24 |
+| PCA reconstruction | 4 | 1.0% | 0.0706 | 0.0687 | 0.0682 (0.0222) | 0.0107 | 0.0190 | 0.0359 | 19.65 |
+| PCA reconstruction | 8 | 0.5% | 0.1243 | 0.0786 | 0.0944 (0.0343) | 0.0067 | 0.0234 | 0.0314 | 11.38 |
+| PCA reconstruction | 8 | 1.0% | 0.0744 | 0.0873 | 0.0788 (0.0278) | 0.0129 | 0.0163 | 0.0253 | 18.88 |
+| Always normal | N/A | N/A | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.00 |
+
 
 A strict forward-time analysis restricted to test4 and test5 yields a best point F1 of 0.167 for K=4 Mahalanobis at 0.5% calibration (precision 0.215, recall 0.137, FPR 0.0077, event F1 0.0305 and 17.59 false alarms/process-hour). The best event F1 in that future-only subset is 0.047 for K=4 PCA at 0.5% (point F1 0.070, FPR 0.0053 and eTaPR 0.067). The temporal sensitivity analysis therefore confirms the weakness of event-level detection even when earlier test captures are excluded.
 
