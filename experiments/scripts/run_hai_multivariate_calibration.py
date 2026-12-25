@@ -361,25 +361,48 @@ def run_experiment(
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     labels_plot = [row["method"] for row in summary_rows]
+    expected_methods = [
+        "always_normal",
+        "robust_zscore_only",
+        "ewma_only",
+        "cusum_only",
+        "ensemble_2_of_3",
+        "isolation_forest_fpr_0.5pct",
+        "isolation_forest_fpr_1pct",
+    ]
+    if labels_plot != expected_methods:
+        raise AssertionError(f"unexpected HAI method order for figures: {labels_plot}")
+    plot_labels = [
+        "Always\nnormal",
+        "Robust\nZ-score",
+        "EWMA",
+        "CUSUM",
+        "2-of-3\nensemble",
+        "IF 0.5%\ncalibration",
+        "IF 1.0%\ncalibration",
+    ]
     x = np.arange(len(labels_plot))
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5.2), constrained_layout=True)
     axes[0].bar(x, [row["f1"] for row in summary_rows])
-    axes[0].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
-    axes[0].set_ylim(0, 1)
+    axes[0].set_xticks(x, plot_labels)
+    axes[0].tick_params(axis="x", labelsize=8)
+    axes[0].set_ylim(0, 0.02)
     axes[0].set_ylabel("Point F1")
-    axes[0].set_title("Process-level point F1")
+    axes[0].set_title("Process-level point F1 (0–0.02)")
     axes[0].grid(axis="y", alpha=0.25)
     axes[1].bar(x, [row["eTaPR_macro_f1"] or 0.0 for row in summary_rows])
-    axes[1].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
-    axes[1].set_ylim(0, 1)
+    axes[1].set_xticks(x, plot_labels)
+    axes[1].tick_params(axis="x", labelsize=8)
+    axes[1].set_ylim(0, 0.02)
     axes[1].set_ylabel("eTaPR macro F1")
-    axes[1].set_title("Event-aware eTaPR")
+    axes[1].set_title("Event-aware eTaPR macro F1 (0–0.02)")
     axes[1].grid(axis="y", alpha=0.25)
     axes[2].bar(x, [row["false_positive_rate"] for row in summary_rows])
-    axes[2].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
+    axes[2].set_xticks(x, plot_labels)
+    axes[2].tick_params(axis="x", labelsize=8)
     axes[2].set_ylim(0, 1)
     axes[2].set_ylabel("FPR")
-    axes[2].set_title("Test1 false-positive rate")
+    axes[2].set_title("Test1 false-positive rate (0–1)")
     axes[2].grid(axis="y", alpha=0.25)
     fig.savefig(out / figure_name, dpi=300, bbox_inches="tight")
     plt.close(fig)
