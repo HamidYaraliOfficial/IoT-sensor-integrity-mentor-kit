@@ -1,0 +1,152 @@
+name: BATADAL independent normal-only SCADA benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "experiments/scripts/run_batadal_benchmark.py"
+      - "tests/test_batadal_benchmark.py"
+      - "docs/research/BATADAL_INDEPENDENT_BENCHMARK.md"
+      - ".github/workflows/batadal-benchmark.yml"
+      - "pyproject.toml"
+  push:
+    branches:
+      - main
+    paths:
+      - "experiments/scripts/run_batadal_benchmark.py"
+      - "tests/test_batadal_benchmark.py"
+      - "docs/research/BATADAL_INDEPENDENT_BENCHMARK.md"
+      - ".github/workflows/batadal-benchmark.yml"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: batadal-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Normal-only training and official BATADAL test evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BATADAL_MIRROR_COMMIT: f3cc2dcd519af5015f4e2bf58091bd26cfeddf6f
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+          python -m pip install opencv-python-headless==4.11.0.86
+
+      - name: Download pinned BATADAL mirror and verify provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/external/batadal
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/SYChen123/Baseline-outlier-detection-algorithms-on-BATADAL-dataset/$BATADAL_MIRROR_COMMIT/data/dataset03.csv" \
+            --output "data/external/batadal/dataset03.csv"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/SYChen123/Baseline-outlier-detection-algorithms-on-BATADAL-dataset/$BATADAL_MIRROR_COMMIT/data/test_dataset.csv" \
+            --output "data/external/batadal/test_dataset.csv"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          expected = {
+              "dataset03.csv": (2_931_627, "7e337dfda4266b34982f39be535a0d58da14724f"),
+              "test_dataset.csv": (519_311, "29abe5b39d708aa75716c6bef50c67e04ab07ec2"),
+          }
+          root = Path("data/external/batadal")
+          for name, (size, blob_sha1) in expected.items():
+              payload = (root / name).read_bytes()
+              actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+              assert len(payload) == size, (name, len(payload), size)
+              assert actual == blob_sha1, (name, actual, blob_sha1)
+              print(name, "size=", len(payload), "git_blob_sha1=", actual,
+                    "sha256=", hashlib.sha256(payload).hexdigest())
+          PY
+
+      - name: Compile runner and apply Ruff
+        run: |
+          python -m compileall -q experiments/scripts/run_batadal_benchmark.py
+          python -m ruff check experiments/scripts/run_batadal_benchmark.py tests/test_batadal_benchmark.py
+
+      - name: Test official event reconstruction and score semantics
+        run: pytest -q tests/test_batadal_benchmark.py
+
+      - name: Run BATADAL normal-only benchmark
+        run: |
+          python -m experiments.scripts.run_batadal_benchmark \
+            --train-csv data/external/batadal/dataset03.csv \
+            --test-csv data/external/batadal/test_dataset.csv \
+            --output-dir artifacts/batadal \
+            --calibration-fprs 0.005 0.01
+
+      - name: Validate data, event windows, negative control and output manifest
+        run: |
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("artifacts/batadal")
+          summary = json.loads((root / "batadal_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "batadal_manifest.json").read_text(encoding="utf-8"))
+          dataset = summary["dataset"]
+          assert summary["status"] == "completed"
+          assert dataset["train_file"]["rows"] == 8761
+          assert dataset["test_file"]["rows"] == 2089
+          assert dataset["feature_count"] == 43
+          assert dataset["attack_rows"] == 407
+          assert dataset["attack_event_count"] == 7
+          assert summary["protocol"]["learning_type"] == "normal-only unsupervised anomaly detection"
+          assert summary["protocol"]["target_labels_used_for_fit_or_calibration"] is False
+          assert summary["protocol"]["target_labels_used_for_prediction"] is False
+          assert summary["protocol"]["target_labels_used_for_scoring_only"] is True
+          assert len(summary["results"]) == 7
+          assert len(summary["calibration"]) == 6
+          assert len(summary["event_delays"]) == 49
+          assert all(row["predicted_positive_observations"] == 0
+                     for row in summary["results"] if row["method"] == "always_normal")
+          with (root / "batadal_results.csv").open(newline="", encoding="utf-8") as handle:
+              rows = list(csv.DictReader(handle))
+          assert len(rows) == 7
+          assert len(manifest["artifacts"]) == 7
+          for name, metadata in manifest["artifacts"].items():
+              payload = (root / name).read_bytes()
+              assert len(payload) == metadata["size_bytes"]
+              assert hashlib.sha256(payload).hexdigest() == metadata["sha256"]
+          for name, meta in manifest["dataset_files"].items():
+              assert meta["size_bytes"] == (2_931_627 if name == "dataset03.csv" else 519_311)
+          print("Training rows:", dataset["train_file"]["rows"])
+          print("Test rows:", dataset["test_file"]["rows"])
+          print("Telemetry variables:", dataset["feature_count"])
+          print("Positive attack-hour rows:", dataset["attack_rows"])
+          print("Attack events:", dataset["attack_event_count"])
+          print("Method/threshold rows:", len(summary["results"]))
+          print("Elapsed seconds:", round(summary["elapsed_seconds"], 2))
+          print("Manifest SHA-256:", hashlib.sha256((root / "batadal_manifest.json").read_bytes()).hexdigest())
+          PY
+
+      - name: Upload BATADAL benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batadal-independent-benchmark
+          path: artifacts/batadal/
+          if-no-files-found: warn
+          retention-days: 90
