@@ -155,7 +155,7 @@
 - **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و ارزیابی مستقل روی هر پنج Capture برچسب‌دار test1 تا test5؛ شامل دو خانوادهٔ مجزای ارزیابی Sensor-Stream و Process-Level، معیارهای Point/Event، پیاده‌سازی رسمی eTaPR و ممیزی ترتیب زمانی هر Capture. پروتکل چند-Capture و محدودیت‌های آن در [این سند](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md) آمده است. نتایج فقط پس از موفقیت Workflow و اعتبارسنجی Manifest قابل استنادند.
 - **PIADE 1.0 (industrial operational impairment):** انتقال از مبدأ به مقصد میان پنج ماشین صنعتی برای برچسب‌های downtime و performance_loss؛ این داده Ground Truth حمله سایبری ندارد. [روش‌شناسی و محدودیت‌ها](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 
-این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج نهایی هر اجرا در Artifact همان GitHub Actions، همراه با فایل‌های CSV، نمودارها و Manifest مبتنی بر SHA-256 نگهداری می‌شود.
+این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج پایهٔ اعتبارسنجی‌شده، جداول مقایسه و محدودیت‌های علمی در [گزارش نتایج عمومی](docs/research/PUBLIC_BENCHMARK_BASELINE_RESULTS_2026-12-25.md) ثبت شده‌اند. ارزیابی حساسیت به تعداد ویژگی‌ها و مقایسهٔ مدل‌های چندمتغیرهٔ نرمال‌محور در [پروتکل Ablation چندمتغیره HAI](docs/research/HAI_21_03_FEATURE_DIMENSION_ABLATION.md) تعریف شده است.
 
 ## امنیت و دریافت داده
 
