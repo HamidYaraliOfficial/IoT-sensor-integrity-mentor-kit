@@ -1,5 +1,41 @@
 # BATADAL — Independent Normal-Only Water-SCADA Benchmark
 
+**Status:** completed and verified by GitHub Actions run [#51845715212](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51845715212). Artifact: [batadal-independent-benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51845715212/artifacts/17872160628). The workflow passed provenance, unit-test, execution, event-window, negative-control and SHA-256 manifest validation.
+
+## Measured results
+
+The final test series contains 2,089 hourly observations: 407 positive attack hours across seven official events and 1,682 normal hours. All target predictions were frozen before any target labels were reconstructed or cross-checked.
+
+| Method | Precision | Recall | Point F1 | FPR | Event precision | Event recall | Event F1 | eTaPR F1 | Official S | False alarm events |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always normal | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.250 | 0 |
+| Isolation Forest, 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.231 | 0.429 | 0.300 | 0.122 | 0.412 | 10 |
+| Isolation Forest, 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.167 | 0.714 | 0.270 | 0.092 | 0.506 | 25 |
+| Mahalanobis, 0.5% | 0.312 | 0.823 | 0.453 | 0.439 | 0.041 | 1.000 | 0.080 | 0.345 | 0.842 | 162 |
+| Mahalanobis, 1% | 0.287 | 0.862 | 0.431 | 0.518 | 0.049 | 1.000 | 0.093 | 0.334 | 0.834 | 137 |
+| PCA reconstruction, 0.5% | **0.815** | 0.324 | **0.464** | **0.0178** | 0.130 | 1.000 | **0.230** | **0.713** | 0.806 | 47 |
+| PCA reconstruction, 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.096 | 1.000 | 0.175 | 0.670 | 0.809 | 66 |
+
+The nominal 0.5% and 1% operating points are calibrated only from the final 20% of the normal-only source series. Empirical calibration exceedance rates are 0.456% and 0.970%, respectively. They are not fitted to the test set.
+
+### Attack-wise detection delay
+
+| Method | Attack 8 | 9 | 10 | 11 | 12 | 13 | 14 | Detected |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest, 0.5% | 20h | 23h | missed | 4h | missed | missed | missed | 3/7 |
+| Isolation Forest, 1% | 19h | 23h | 10h | 4h | missed | missed | 12h | 5/7 |
+| Mahalanobis, 0.5% | 2h | 0h | 0h | 0h | 0h | 0h | 1h | 7/7 |
+| Mahalanobis, 1% | 2h | 0h | 0h | 0h | 0h | 0h | 0h | 7/7 |
+| PCA reconstruction, both thresholds | 2h | 1h | 0h | 0h | 5h | 0h | 6h | 7/7 |
+
+### Interpretation
+
+PCA reconstruction at the 0.5% normal-calibration operating point is the most balanced of the tested methods: it detects all seven attack intervals, reaches point precision 0.815, point F1 0.464, event F1 0.230 and eTaPR F1 0.713, with target FPR 1.78%. It emits 47 false-alarm events, so the operational burden is still material and should not be hidden. The 1% PCA point increases point recall slightly and raises point F1 to 0.476, but FPR rises to 3.21%, event F1 falls to 0.175 and false-alarm events increase to 66. The 0.5% operating point is therefore the more conservative event-level choice, not a post-hoc maximum-F1 selection.
+
+Mahalanobis obtains the largest official BATADAL aggregate score (0.842 at 0.5%) and detects all events almost immediately. However, it flags 43.9% of normal hours, produces 162 false-alarm events and has event precision 0.041. Its high official score does not make it the operationally preferred method. The official score weights time-to-detection and the balanced confusion-matrix score equally; pointwise false-alarm burden and event fragmentation remain important supplementary measurements. Isolation Forest is conservative, but misses two to four of the seven attacks and has very low point recall.
+
+The main empirical finding is therefore a trade-off, not a uniformly superior detector: PCA gives the strongest balance in this baseline suite, Mahalanobis favors rapid detection at an unacceptable alarm rate, and Isolation Forest suppresses alarms at the cost of missed attacks. These results are useful as a reproducible comparative baseline; they do not prove production readiness.
+
 **Status:** implementation, official-event reconstruction tests, checksum-pinned workflow and this protocol are committed. The numerical results are pending a complete successful GitHub Actions run; no detector-performance claim should be taken from this protocol document alone.
 
 ## Research objective
