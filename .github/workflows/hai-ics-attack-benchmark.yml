@@ -144,6 +144,13 @@ jobs:
             experiments/scripts/run_hai_ics_attack_benchmark.py \
             experiments/scripts/run_hai_multivariate_calibration.py
 
+      - name: Ruff static checks for HAI research code
+        run: |
+          python -m ruff check \
+            experiments/scripts/run_hai_multivariate_calibration.py \
+            tests/test_hai_multivariate_calibration.py \
+            tests/test_hai_ics_attack_benchmark.py
+
       - name: Test HAI label isolation, event creation, controls and eTaPR
         run: |
           pytest -q \
