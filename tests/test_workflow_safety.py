@@ -106,9 +106,8 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
     content = promotion_path.read_text(encoding="utf-8")
 
     required_controls = (
-        "push:",
-        "branches: [main]",
         "workflow_run:",
+        "branches: [main]",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
         "github.event_name == 'workflow_run'",
         "github.event.workflow_run.conclusion == 'success'",
@@ -144,6 +143,9 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
 
     assert "actions/checkout@" not in content, (
         "The promotion workflow must preserve the repository's SHA-256 object format."
+    )
+    assert not re.search(r"(?m)^  push:", content), (
+        "Artifact promotion must not run as a push workflow on feature branches."
     )
     assert "contents: write" not in content and "pull-requests: write" not in content, (
         "The promotion workflow's GITHUB_TOKEN must remain read-only."
