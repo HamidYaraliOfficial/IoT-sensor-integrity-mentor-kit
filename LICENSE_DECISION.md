@@ -25,7 +25,7 @@
 - ۱۳ خانواده نمودار/تصویر نسخه ۱٫۶ از اسکریپت ترسیمی داخلی مخزن تولید می‌شوند؛ در اسکریپت بررسی‌شده منبع تصویر شبکه‌ای یا فایل عکس خارجی مشاهده نشد. تأیید مالکیت کد و محتوای مفهومی/اقتباسی نمودارها همچنان لازم است.
 - فونت Noto Sans Arabic تحت SIL OFL 1.1 و DejaVu Sans تحت مجوز مبتنی بر Bitstream Vera شناسایی شدند؛ ثبت نسخه دقیق و بررسی Embed شدن در خروجی‌های Office/PDF باقی است.
 - این ثبت اولیه جایگزین ممیزی کامل متن، جداول، استانداردها، داده‌ها، علائم تجاری و اجازه انتشار عمومی نیست.
-- ممیزی SBOM از محیط واقعی نصب‌شده ۷۲ مؤلفه را گزارش کرد؛ برای `pydeck 0.9.4` فیلد مجوز در CycloneDX خالی است، اما PyPI رسمی مجوز Apache License 2.0 را برای همان نسخه اعلام می‌کند. Wheel این نسخه Provenance ندارد؛ بنابراین اصلاح Metadata SBOM و کنترل منبع/Hash آن باقی است. چند وابستگی دیگر نیز فقط classifier قدیمی PyPI دارند. فهرست کامل در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` درج شده است.
+- ممیزی SBOM از محیط واقعی نصب‌شده ۷۲ مؤلفه را گزارش کرد؛ برای `pydeck 0.9.4` فیلد مجوز در CycloneDX خالی است، اما PyPI رسمی مجوز Apache License 2.0 را برای همان نسخه اعلام می‌کند. Wheel این نسخه Provenance ندارد؛ بنابراین اصلاح Metadata SBOM و کنترل منبع/Hash آن باقی است. چند وابستگی دیگر نیز فقط classifier قدیمی PyPI دارند. فهرست کامل در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` درج شده است. Override دقیق در `docs/security/sbom_license_overrides.json` ثبت و از طریق `scripts/validate_supply_chain.py` با PURL/نام/نسخه و hash upstream کنترل می‌شود؛ `license-audit.json` در Artifact تولید می‌شود و تست‌های آن در `tests/test_supply_chain_license_audit.py` قرار دارند. Provenance فایل انتشار pydeck همچنان موجود نیست.
 
 ## موارد نیازمند تصمیم صاحب پروژه
 
