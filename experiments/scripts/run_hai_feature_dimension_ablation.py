@@ -137,8 +137,17 @@ def _fit_models(
         for dimension in dimensions:
             tags = selected[process][:dimension]
             values = train[tags].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
-            if values.ndim != 2 or values.shape[1] != dimension or not np.isfinite(values).all():
-                raise ValueError(f"{process} source features are invalid for K={dimension}")
+            actual_dimension = len(tags)
+            if (
+                values.ndim != 2
+                or values.shape[1] != actual_dimension
+                or actual_dimension < min(dimensions)
+                or not np.isfinite(values).all()
+            ):
+                raise ValueError(
+                    f"{process} source features are invalid for requested K={dimension}; "
+                    f"actual K={actual_dimension}"
+                )
             split = int(len(values) * fit_fraction)
             fit_values, cal_values = values[:split], values[split:]
             if len(fit_values) < 100 or len(cal_values) < 100:
@@ -182,6 +191,7 @@ def _fit_models(
                     calibration_rows.append({
                         "process": process,
                         "feature_dimension": dimension,
+                        "actual_feature_dimension": actual_dimension,
                         "selected_features": json.dumps(tags, ensure_ascii=False),
                         "model": family,
                         "method": method,
@@ -198,6 +208,7 @@ def _fit_models(
                     "scaler": scaler,
                     "estimator": estimator,
                     "direction": direction,
+                    "actual_feature_dimension": actual_dimension,
                     "thresholds": thresholds,
                 }
     return models, calibration_rows
@@ -334,6 +345,10 @@ def _evaluate_capture(
                 "method": method,
                 **metadata,
                 "process": process,
+                "actual_feature_dimension": (
+                    len(selected[process][:metadata["feature_dimension"]])
+                    if metadata["feature_dimension"] else 0
+                ),
                 "selected_features": json.dumps(
                     selected[process][:metadata["feature_dimension"]]
                     if metadata["feature_dimension"] else [],
@@ -519,11 +534,14 @@ def run_experiment(
                 for frame in target_frames.values()
             ):
                 common.append(column)
-        if len(common) < max(dimensions):
+        if len(common) < min(dimensions):
             raise ValueError(
                 f"{process} has only {len(common)} complete common tags; "
-                f"K={max(dimensions)} was requested"
+                f"minimum K={min(dimensions)} was requested"
             )
+        # K is a per-process feature budget. If a process has fewer common
+        # finite tags than the largest requested K, retain all common tags and
+        # record the actual dimension instead of silently dropping the process.
         selected[process] = common[:max(dimensions)]
 
     models, calibration_rows = _fit_models(
@@ -621,20 +639,20 @@ def run_experiment(
         "",
         f"- Dataset: {DATASET_NAME}, version {DATASET_VERSION}, commit {DATASET_COMMIT}.",
         f"- Licence: {DATASET_LICENSE}; attribution and ShareAlike obligations apply.",
-        f"- Dimensions: {', '.join(map(str, dimensions))} tags per process.",
+        f"- Requested feature budgets: {', '.join(map(str, dimensions))} tags per process; the actual count is capped by the number of complete finite source/target tags available for that process.",
         f"- Models: {', '.join(MODEL_FAMILIES)}.",
         f"- Source calibration FPRs: {', '.join(f'{fpr:.3%}' for fpr in target_fprs)}.",
         f"- Fit/calibration split: {fit_fraction:.0%}/{1-fit_fraction:.0%}; trees={n_estimators}.",
         "",
         "## Feature selection",
         "",
-        "For each process, the first K numeric process-prefixed columns in the original train1 CSV order are selected. A tag must have complete finite coverage in train1 and every included target capture. No target label, attack event ID or target metric is used for feature selection.",
+        "For each process, up to K numeric process-prefixed columns in original train1 CSV order are selected. A tag must have complete finite coverage in train1 and every included target capture. If fewer than K tags satisfy that criterion, the model uses all available common tags and records the actual dimension per process. No target label, attack event ID or target metric is used for feature selection.",
         "",
-        "| Process | Selected feature order (maximum K) |",
+        "| Process | Selected feature order (maximum K) | Actual maximum feature count |",
         "|---|---|",
     ]
     for process, tags in selected.items():
-        report_lines.append(f"| {process} | {', '.join(tags)} |")
+        report_lines.append(f"| {process} | {', '.join(tags)} | {len(tags)} |")
     report_lines.extend([
         "",
         "## Cross-capture descriptive results",
@@ -658,7 +676,8 @@ def run_experiment(
         "",
         "## Interpretation limits",
         "",
-        "- Only the first K finite sensor tags per process, in source CSV order, are evaluated; this is not full-plant or topology-level modelling.",
+        "- K denotes a requested feature budget. The actual count can be lower for a process if fewer tags have complete finite coverage across train1 and every target; the per-process actual dimension is reported.",
+        "- Only source-order finite sensor tags are evaluated; this is not full-plant or topology-level modelling.",
         "- Ledoit-Wolf Mahalanobis distance and PCA reconstruction error are normal-only novelty scores, not attack-family classifiers.",
         "- Source calibration FPR does not guarantee target FPR under capture/domain shift.",
         "- P4 uses the publisher's global attack label and can overlap P1/P2 labels; process stream counts are not unique physical incidents.",
@@ -720,7 +739,7 @@ def run_experiment(
             "dimensions": list(dimensions),
             "models": list(MODEL_FAMILIES),
             "target_fprs": list(target_fprs),
-            "feature_selection": "first K source-order numeric process tags with complete finite source and all-target coverage",
+            "feature_selection": "up to K first source-order numeric process tags with complete finite source and all-target coverage; actual dimension recorded per process",
             "target_labels_used_for_fit_or_threshold": False,
             "target_labels_used_for_prediction": False,
             "cross_capture_statistics": "unweighted descriptive mean and sample SD; not a confidence interval",
