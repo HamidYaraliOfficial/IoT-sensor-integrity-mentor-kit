@@ -24,6 +24,7 @@ from experiments.scripts.run_hai_ics_attack_benchmark import (
     DATASET_COMMIT,
     DATASET_LICENSE,
     DATASET_NAME,
+    DATASET_VERSION,
     binary_labels,
     continuous_segments,
     detector_configs,
