@@ -55,6 +55,8 @@ Workflowهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ و آزمایش ML 
 
 **مسیر انتقال خروجی Build:** Artifact با نامی شبیه `v1.6-built-release-<commit-sha>` تا ۱۴ روز در Actions می‌ماند و خودکار وارد `main` نمی‌شود. Workflow انتشار رسمی نیز Artifact را مصرف نمی‌کند؛ فایل‌های Commit‌شده در `main/docs/releases/v1.6/files/` را می‌خواند. اگر خروجی Build با نسخهٔ موجود در `main` یکسان نیست، باید از Artifact یک Branch ایجاد و از طریق PR بازبینی‌شده به `main` منتقل شود؛ Push مستقیم به `main` مجاز نیست. راهنمای مرحله‌به‌مرحله در [راهنمای تکمیل فقط با رابط GitHub](../../GITHUB_ONLY_FINALIZATION_GUIDE_FA.md)، بخش «گام صفر: ساخت، دریافت و انتقال کنترل‌شدهٔ بسته v1.6» آمده است.
 
+**Artifact مربوط به Validator در PR:** اجرای `Validate Persian IoT Sensor Integrity release v1.6` فقط Artifact با نام `v1.6-visual-qa` شامل پیش‌نمایش‌ها و فایل‌های QA منتخب را برای هفت روز بارگذاری می‌کند؛ سه ZIP کامل انتشار را از این Artifact دریافت نکنید. Artifact کامل سه بسته با Workflow جداگانه `Build and validate Persian IoT Sensor Integrity package v1.6` روی `main`، پس از Push تغییر Source/Workflow یا اجرای دستی ساخته می‌شود و نام آن `v1.6-built-release-<commit-sha>` با Retention چهارده‌روزه است.
+
 ## دریافت
 
 پس از سبزشدن Workflow، فایل‌های ZIP و Manifest از پوشه زیر در شاخه main دریافت می‌شوند:
