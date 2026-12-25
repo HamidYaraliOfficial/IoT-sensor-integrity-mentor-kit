@@ -141,6 +141,15 @@ jobs:
           assert all(row["ground_truth_used_for_fit_or_prediction"] is False for row in summary["results"])
           assert all(row["ground_truth_used_for_fit_or_threshold"] is False for row in summary["calibration"])
           assert all(0.0 <= float(row["empirical_calibration_fpr"]) <= 1.0 for row in summary["calibration"])
+          assert all(
+              2 <= row["actual_feature_dimension"] <= row["feature_dimension"]
+              for row in summary["calibration"]
+          )
+          learned_process_rows = [row for row in summary["process_metrics"] if row["method"] != "always_normal"]
+          assert all(
+              2 <= row["actual_feature_dimension"] <= row["feature_dimension"]
+              for row in learned_process_rows
+          )
           assert all(row["predicted_positive_rows"] == 0 for row in summary["results"] if row["method"] == "always_normal")
 
           with (root / "hai_feature_ablation_results.csv").open(newline="", encoding="utf-8") as handle:
