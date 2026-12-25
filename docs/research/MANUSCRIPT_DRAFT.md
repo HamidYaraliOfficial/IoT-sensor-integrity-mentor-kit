@@ -1,6 +1,6 @@
 # Manuscript Draft — Calibration Transfer and Event-Level Reliability in Industrial Telemetry Anomaly Detection
 
-**Draft status:** v0.1, evidence-led working draft. The HAI normal-only ablation and BATADAL five-budget results have successful Actions runs and verified manifests. The first HAI supervised leave-one-capture-out run succeeded; its metrics are available, while a corrected metadata-only rerun is in progress. Do not submit until that corrected artifact is verified, all reference entries are checked against publisher records, and the final target venue format is applied.
+**Draft status:** v0.2, evidence-led working draft. The HAI normal-only ablation, BATADAL five-budget benchmark and corrected five-fold HAI supervised leave-one-capture-out experiment have successful Actions runs with verified output manifests. The manuscript is not yet venue-ready: references, publisher formatting, and an external independent-site validation should be completed before submission.
 
 ## Proposed title
 
@@ -151,15 +151,50 @@ Across the five normal calibration budgets, PCA at 0.25% detects all seven publi
 
 Mahalanobis obtains the highest official BATADAL aggregate score (0.862 at 0.25%) and detects all seven events, but its target FPR is 0.2967, event precision is 0.038 and it produces 176 false-alarm events. The official score does not sufficiently penalize the operational alarm burden to make this model preferable. Isolation Forest tracks its nominal source FPR budget more closely (target/nominal ratio 0.93–1.37), but its point recall remains at or below 0.093 and it misses attacks at the stricter calibration budgets.
 
+Table 1 reports the complete measured calibration sweep. FPR values are evaluated on the target series; thresholds are calibrated using only the final 20% of the normal-only source series.
+
+| Method | Source calibration | Precision | Recall | Point F1 | Target FPR | Event F1 | eTaPR F1 | Official S | False-alarm events |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 0.25% | 0.500 | 0.012 | 0.024 | 0.0030 | 0.250 | 0.132 | 0.361 | 7 |
+| Isolation Forest | 0.5% | 0.429 | 0.015 | 0.029 | 0.0048 | 0.300 | 0.122 | 0.412 | 10 |
+| Isolation Forest | 1% | 0.343 | 0.029 | 0.054 | 0.0137 | 0.270 | 0.092 | 0.506 | 25 |
+| Isolation Forest | 2% | 0.312 | 0.047 | 0.081 | 0.0250 | 0.246 | 0.076 | 0.517 | 43 |
+| Isolation Forest | 5% | 0.328 | 0.093 | 0.145 | 0.0464 | 0.151 | 0.207 | 0.646 | 79 |
+| Mahalanobis | 0.25% | 0.385 | 0.767 | 0.512 | 0.2967 | 0.074 | 0.388 | 0.862 | 176 |
+| Mahalanobis | 0.5% | 0.312 | 0.823 | 0.453 | 0.4388 | 0.080 | 0.345 | 0.842 | 162 |
+| Mahalanobis | 1% | 0.287 | 0.862 | 0.431 | 0.5184 | 0.093 | 0.334 | 0.834 | 137 |
+| Mahalanobis | 2% | 0.265 | 0.877 | 0.408 | 0.5874 | 0.110 | 0.329 | 0.820 | 113 |
+| Mahalanobis | 5% | 0.251 | 0.914 | 0.394 | 0.6587 | 0.120 | 0.309 | 0.812 | 103 |
+| PCA reconstruction | 0.25% | 0.868 | 0.290 | 0.435 | 0.0107 | 0.318 | 0.655 | 0.777 | 30 |
+| PCA reconstruction | 0.5% | 0.815 | 0.324 | 0.464 | 0.0178 | 0.230 | 0.713 | 0.806 | 47 |
+| PCA reconstruction | 1% | 0.727 | 0.354 | 0.476 | 0.0321 | 0.175 | 0.670 | 0.809 | 66 |
+| PCA reconstruction | 2% | 0.684 | 0.410 | 0.513 | 0.0458 | 0.140 | 0.662 | 0.820 | 86 |
+| PCA reconstruction | 5% | 0.578 | 0.499 | 0.536 | 0.0880 | 0.115 | 0.607 | 0.836 | 108 |
+| Always normal | N/A | 0.000 | 0.000 | 0.000 | 0.0000 | 0.000 | 0.000 | 0.250 | 0 |
+
 The target-to-source FPR ratio is model dependent: 0.93–1.37 for Isolation Forest, 1.76–4.28 for PCA and 13.17–118.67 for Mahalanobis. Thus, a nominal source-normal FPR budget is not a guarantee of target alarm rate. The effect depends on model score geometry and dataset shift.
 
 ### 5.3 HAI supervised leave-one-capture-out results
 
-The first successful five-fold run yields descriptive means across five held-out captures. Random Forest at the fixed 0.75 probability threshold obtains the strongest balance among the tested supervised operating points: precision 0.7160, recall 0.0796, point F1 0.1426 (sample SD 0.0428), FPR 0.0003, event precision 0.2232, event recall 0.3138, event F1 0.2562, eTaPR F1 0.2728 and 0.39 false alarms/process-hour. The low alarm burden is accompanied by very low recall and detection of only about 31% of attack events.
+The corrected five-fold run completed successfully in GitHub Actions run [#51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495); its final artifact is [hai-21-03-loco-supervised](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495/artifacts/17873060660). Five folds, 50 capture/method rows, 200 process rows, held-out-label checks and all seven SHA-256 manifest entries passed. The output metadata independently confirms actual feature dimensions P1=8, P2=8, P3=7 and P4=8.
+
+All values are unweighted descriptive means across five held-out captures; sample standard deviations are not confidence intervals.
+
+| Model | Threshold | Precision | Recall | Point F1 | FPR | Event precision | Event recall | Event F1 | eTaPR F1 | False alarms/process-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.25 | 0.0158 | 0.9846 | 0.0310 | 0.7362 | 0.0467 | 0.2983 | 0.0776 | 0.0559 | 3.78 |
+| Logistic Regression | 0.50 | 0.0236 | 0.6138 | 0.0454 | 0.2988 | 0.0037 | 0.6881 | 0.0073 | 0.1375 | 87.66 |
+| Logistic Regression | 0.75 | 0.1871 | 0.1023 | 0.1263 | 0.0057 | 0.0786 | 0.1268 | 0.0861 | 0.1947 | 1.41 |
+| Random Forest | 0.25 | 0.0300 | 0.4642 | 0.0560 | 0.1770 | 0.0040 | 0.6670 | 0.0079 | 0.1629 | 75.55 |
+| Random Forest | 0.50 | 0.0899 | 0.1479 | 0.1108 | 0.0174 | 0.0090 | 0.5192 | 0.0177 | 0.2559 | 21.23 |
+| Random Forest | 0.75 | **0.7160** | 0.0796 | **0.1426** | **0.00035** | **0.2232** | 0.3138 | **0.2562** | **0.2728** | **0.39** |
+| HistGradientBoosting | 0.25 | 0.0236 | 0.6520 | 0.0452 | 0.3295 | 0.0032 | 0.6813 | 0.0063 | 0.1605 | 92.03 |
+| HistGradientBoosting | 0.50 | 0.0339 | 0.3952 | 0.0621 | 0.1356 | 0.0033 | 0.6362 | 0.0065 | 0.1780 | 76.87 |
+| HistGradientBoosting | 0.75 | 0.2084 | 0.1185 | 0.1378 | 0.0082 | 0.0274 | 0.3741 | 0.0496 | 0.2229 | 10.65 |
 
 At lower thresholds the classifiers move toward high recall but very high FPR and severe event fragmentation. Logistic Regression at threshold 0.25 reaches recall 0.9846 but FPR 0.7362 and point F1 0.0310. Continuous-score macro PR-AUC is 0.1186 for Logistic Regression, 0.1102 for Random Forest and 0.1313 for Histogram Gradient Boosting. Macro ROC-AUC is 0.7256, 0.6904 and 0.7279, respectively.
 
-These are supervised results and must not be presented as a direct improvement over normal-only HAI detection. They answer a different question because four labelled captures are available to each outer-fold model. The corrected final artifact rerun is required before submission; it addresses the actual process-specific feature-dimension metadata for P3. Predictions and metric values from the initial successful run are unchanged by this metadata correction.
+These are supervised results and must not be presented as a direct improvement over normal-only HAI detection. They answer a different question because four labelled captures are available to each outer-fold model. Random Forest at 0.75 achieves low false-alarm burden but detects only about 31% of attack events, so the results do not support high-recall or production-readiness claims.
 
 ### 5.4 Consolidated answer to the research questions
 
@@ -209,6 +244,11 @@ The repository includes pinned experiment runners, tests, workflow definitions, 
 - Evidence-positioning note: *docs/research/MANUSCRIPT_EVIDENCE_AND_POSITIONING.md*.
 
 All result bundles contain CSV tables, machine-readable summaries, plots and SHA-256 manifests. Dataset archives are downloaded at pinned commits and are not committed into the repository. The HAI and BATADAL result artifacts are retained as GitHub Actions artifacts.
+
+Verified workflow evidence:
+- HAI multivariate ablation: [run #51843837035](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035), [artifact 17871830509](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035/artifacts/17871830509).
+- HAI supervised leave-one-capture-out corrected run: [run #51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495), [artifact 17873060660](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495/artifacts/17873060660).
+- BATADAL five-budget normal-only benchmark: [run #51846912538](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538), [artifact 17872541446](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538/artifacts/17872541446).
 
 ## 9. Conclusion
 
