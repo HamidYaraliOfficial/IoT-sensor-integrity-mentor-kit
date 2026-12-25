@@ -29,7 +29,7 @@ export IOT_AUTH_NONCE_TTL_SECONDS=600
 ```
 
 - کلید HMAC باید برای هر Device/Key ID مجزا، حداقل ۳۲ بایت تصادفی باشد.
-- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود. پس از جایگزینی اتمیک فایل، `DeviceKeyStore.reload_from_environment()` می‌تواند Mapping کلیدهای همان پردازه را با اعتبارسنجی کامل و تعویض اتمیک تازه کند؛ در صورت شکست، کلیدهای قبلی حفظ می‌شوند. تمام Workerها باید جداگانه Refresh شوند؛ Endpoint مدیریتی `POST /api/v1/admin/device-keys/reload` نیز برای پردازه دریافت‌کننده درخواست فراهم شده است. این Endpoint به Workerهای دیگر fan-out نمی‌کند و watcher خودکار ندارد.
+- کلیدها از `IOT_DEVICE_KEYS_JSON` یا فایل Secret معرفی‌شده با `IOT_DEVICE_KEYS_JSON_FILE` خوانده می‌شوند؛ تعریف هم‌زمان دو منبع رد می‌شود. اتصال مستقیم به KMS، HSM یا Vault هنوز پیاده‌سازی نشده است. در Production فایل باید خارج از Git، فقط‌خواندنی و با دسترسی محدود به فرایند API mount شود. پس از جایگزینی اتمیک فایل، `DeviceKeyStore.reload_from_environment()` می‌تواند Mapping کلیدهای همان پردازه را با اعتبارسنجی کامل و تعویض اتمیک تازه کند؛ در صورت شکست، کلیدهای قبلی حفظ می‌شوند. Endpoint مدیریتی `POST /api/v1/admin/device-keys/reload` فقط Key Store پردازه دریافت‌کننده را Reload می‌کند و watcher خودکار ندارد. برای اجرای ترتیبی عملیات روی چند پردازه، CLI اپراتوری `iot-integrity-reload-device-keys` فهرست صریح URLهای مستقیم Workerها را فراخوانی می‌کند؛ URL مربوط به Load Balancer جای فهرست مستقیم Workerها نیست. این CLI Service Discovery، فهرست خودکار ناوگان یا Rollback توزیع‌شده فراهم نمی‌کند. جزئیات پیکربندی و بازیابی در [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) آمده است.
 - `IOT_AUTH_NONCE_TTL` باید حداقل دو برابر `IOT_AUTH_MAX_CLOCK_SKEW` باشد.
 - محیط Production در نبود Redis یا PostgreSQL به حافظه/SQLite fallback نمی‌کند و در Startup شکست می‌خورد.
 
@@ -166,12 +166,12 @@ Headerهای امنیتی عبارت‌اند از:
 نمونه درخواست داخلی:
 
 ```bash
-curl -X POST \\
-  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+curl -X POST \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   https://api.example.org/api/v1/admin/device-keys/reload
 ```
 
-پاسخ موفق با `scope=this_api_process` تنها Reload همان پردازه را تأیید می‌کند. در استقرار چند Worker/Host، هر Worker باید جداگانه از مسیر مدیریتی داخلی هدف قرار گیرد یا orchestrator یک Restart چرخشی اجرا کند. یک درخواست از Load Balancer، همه پردازه‌ها را Refresh نمی‌کند.
+پاسخ موفق با `scope=this_api_process` تنها Reload همان پردازه را تأیید می‌کند. برای استقرار چند Worker/Host، ابزار `iot-integrity-reload-device-keys` فهرست صریح URLهای مستقیم Workerها را به‌ترتیب فراخوانی می‌کند؛ از `--dry-run` برای اعتبارسنجی مقصدها پیش از ارسال درخواست استفاده کنید. Bearer Token با متغیر `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` از Secret Store به محیط اپراتور تزریق می‌شود و نباید در آرگومان CLI یا Git قرار گیرد. مقصدهای غیرمحلی باید HTTPS باشند؛ CLI Redirect را دنبال نمی‌کند و نتیجه هر پردازه را با `status=reloaded`، `scope=this_api_process` و `request_id` بررسی می‌کند. Exit Code صفر موفقیت همه مقصدها، یک نتیجه جزئی/نامطمئن و دو پیکربندی محلی نامعتبر را نشان می‌دهد. فهرست Workerها باید از Orchestrator معتبر تأمین شود؛ CLI Service Discovery یا Rollback خودکار ندارد. برای پیکربندی کامل و رویه شکست جزئی، [Runbook چرخش و ابطال کلید دستگاه](DEVICE_KEY_ROTATION_RUNBOOK_FA.md) را ببینید.
 
 Endpoint چرخش کلید ابتدا رخداد intent را با `event_type=security.credential_management` در `system_logs` ثبت می‌کند. اگر این ثبت شکست بخورد، Reload انجام نمی‌شود. پس از عملیات نیز رخداد موفقیت/شکست ثبت می‌شود. در صورت شکست Audit نهایی بعد از Reload، پاسخ 503 شامل این هشدار است که وضعیت Worker باید بررسی شود.
 
@@ -181,7 +181,7 @@ Endpoint چرخش کلید ابتدا رخداد intent را با `event_type=se
 - تنظیمات و مثال OIDC در [راهنمای OIDC/RBAC](OIDC_RBAC_FA.md) آمده است.
 - Endpoint دریافت دستگاه در این API از HTTP استفاده می‌کند؛ آداپتور MQTT 5 در `src/iot_sensor_integrity/ingestion/mqtt_bridge.py` پیام‌ها را به همین Endpoint Forward می‌کند. پل برای اتصال خودش به Broker، mTLS و QoS 1 را اجباری می‌کند؛ mTLS/ACL دستگاه‌های منتشرکننده باید جداگانه در Broker تنظیم و با گواهی واقعی آزمایش شوند. Broker واقعی در CI فعلی راه‌اندازی نشده است.
 - HMAC ثابت نمی‌کند اندازه‌گیری فیزیکی درست است؛ دستگاهِ دارای کلید معتبر می‌تواند مقدار غلط اما امضاشده بفرستد.
-- TLS termination، KMS/Vault/HSM، fan-out هماهنگ چرخش/ابطال کلید به Workerها و Hostها، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. Rate limiting توزیع‌شده با پنجره لغزان Lua در Redis پیاده‌سازی و در CI چندWorker آزمایش شده است؛ ظرفیت/سیاست نهایی باید با حجم ترافیک واقعی تنظیم شود. Endpoint Reload فقط پردازه دریافت‌کننده درخواست را به‌روزرسانی می‌کند؛ جانشین KMS، مدیریت مرکزی یا orchestrator استقرار نیست.
+- TLS termination، KMS/Vault/HSM، مدیریت مرکزی چرخه عمر و کشف ناوگان Workerها، Rollback توزیع‌شده، Redis Failover/ACL/TLS/persistence و PostgreSQL least privilege باید در استقرار Production جداگانه تکمیل شوند. CLI اپراتوری، Reload ترتیبی فهرست صریح Workerها را پیاده‌سازی می‌کند، اما جایگزین Service Discovery یا کنترل‌کننده دائمی ناوگان نیست. Rate limiting توزیع‌شده با پنجره لغزان Lua در Redis پیاده‌سازی و در CI چندWorker آزمایش شده است؛ ظرفیت/سیاست نهایی باید با حجم ترافیک واقعی تنظیم شود.
 - `MemoryReplayGuard` فقط برای توسعه محلی/تک‌پردازه است و در Production صریحاً رد می‌شود.
 
 ## ۹. آزمون

@@ -96,12 +96,50 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 نمونه درخواست:
 
 ```bash
-curl -X POST \\
-  -H "Authorization: Bearer $ACCESS_TOKEN" \\
+curl -X POST \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   https://api.example.org/api/v1/admin/device-keys/reload
 ```
 
-پاسخ موفق با `scope=this_api_process` نشان می‌دهد فقط Key Store همان پردازه FastAPI تازه شده است. این Endpoint به Worker یا Host دیگر fan-out نمی‌کند؛ برای استقرار چندپردازه باید درخواست داخلی مجزا به هر Worker ارسال شود یا Restart چرخشی orchestrator اجرا گردد. فراخوانی این مسیر باید فقط از شبکه مدیریتی، پشت TLS معتبر و با Token مخصوص اپراتورهای مجاز انجام شود.
+پاسخ موفق با `scope=this_api_process` نشان می‌دهد فقط Key Store همان پردازه FastAPI تازه شده است. این Endpoint به‌تنهایی به Worker یا Host دیگر fan-out نمی‌کند. برای اجرای کنترل‌شده روی چند Worker، ابزار اپراتوری `iot-integrity-reload-device-keys` در فایل `src/iot_sensor_integrity/security/key_reload.py` ارائه شده است.
+
+### هماهنگ‌سازی Reload در چند Worker
+
+این ابزار یک فهرست صریح از URLهای مستقیم Workerها را ترتیبی فراخوانی می‌کند؛ URL مربوط به Load Balancer یا Service عمومی را در فهرست قرار ندهید. هر URL باید دقیقاً به مسیر Reload همین API اشاره کند. حداکثر ۱۲۸ Worker پذیرفته می‌شود و مقصد غیرمحلی باید HTTPS داشته باشد.
+
+تنظیمات از محیط اجرا خوانده می‌شوند:
+
+| متغیر | کاربرد |
+|---|---|
+| `IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON` | آرایه JSON شامل URL مستقیم هر Worker |
+| `IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN` | Access Token اپراتور؛ تزریق‌شده از Secret Manager |
+| `IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS` | Timeout هر Worker؛ پیش‌فرض ۱۰ ثانیه و حداکثر ۳۰۰ ثانیه |
+| `IOT_DEVICE_KEY_RELOAD_CA_BUNDLE` | مسیر CA خصوصی برای اعتبارسنجی TLS در صورت نیاز |
+
+نمونه زیر فقط URLهای نمونه را نشان می‌دهد؛ Token واقعی را در Shell history، آرگومان CLI، فایل Git یا Issue قرار ندهید:
+
+```bash
+export IOT_DEVICE_KEY_RELOAD_WORKER_URLS_JSON='[
+  "https://worker-1.example.internal/api/v1/admin/device-keys/reload",
+  "https://worker-2.example.internal/api/v1/admin/device-keys/reload"
+]'
+# Inject IOT_DEVICE_KEY_RELOAD_BEARER_TOKEN through the deployment secret store.
+export IOT_DEVICE_KEY_RELOAD_TIMEOUT_SECONDS=10
+
+# Validate the worker inventory without sending requests.
+iot-integrity-reload-device-keys --dry-run
+
+# Execute the sequential reload after reviewing the dry-run output.
+iot-integrity-reload-device-keys
+```
+
+ابزار Token را فقط در Header از نوع `Authorization: Bearer` می‌فرستد؛ Redirect را دنبال نمی‌کند و مقدار Token را در گزارش نتیجه قرار نمی‌دهد. حتی در صورت شکست یک Worker، تلاش برای Workerهای بعدی ادامه می‌یابد. خروجی JSON نتیجه هر مقصد را نشان می‌دهد و کد خروجی چنین است:
+
+- `0`: همه Workerهای فهرست‌شده با پاسخ معتبر `status=reloaded` و `scope=this_api_process` تأیید شده‌اند.
+- `1`: حداقل یک Worker ناموفق یا تأییدنشده است؛ ممکن است برخی Workerها قبلاً Reload شده باشند.
+- `2`: تنظیمات محلی یا فهرست مقصدها نامعتبر است.
+
+این ابزار Service Discovery، فهرست authoritative ناوگان، Rollback توزیع‌شده یا مدیریت KMS/Vault/HSM ایجاد نمی‌کند. در صورت شکست جزئی، وضعیت هر پردازه را تطبیق دهید و تا تأیید همه Workerهای مربوط، چرخش یا ابطال را کامل اعلام نکنید.
 
 ## ۷. مجوز Scope و ثبت رخدادهای دسترسی
 
@@ -111,7 +149,7 @@ curl -X POST \\
 
 ساختار پیام Audit شامل outcome، reason، شناسه کاربر و issuer تأییدشده، Roleها، Scopeها و تعداد مدل‌های بازگردانده‌شده است. **Access Token، Refresh Token، Authorization Header، Secret دستگاه و متن خام خطا در رخداد ذخیره نمی‌شوند.** اگر Audit Store در دسترس نباشد، Endpoint با `503` متوقف می‌شود و دسترسی بدون ثبت رخداد موفق اعلام نمی‌شود.
 
-## ۶. اجرای سرور
+## ۸. اجرای سرور
 
 ```bash
 uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 8000
@@ -119,18 +157,18 @@ uvicorn iot_sensor_integrity.api:create_app --factory --host 127.0.0.1 --port 80
 
 API در صورت تنظیم OIDC، verifier را از Environment می‌سازد. اگر OIDC پیکربندی نشده باشد، Endpoint مدیریتی غیرفعال می‌ماند و خطای 503 برمی‌گرداند؛ احراز هویت دستگاه با HMAC همچنان مستقل کار می‌کند.
 
-## ۷. مرزهای امنیتی و عملیاتی
+## ۹. مرزهای امنیتی و عملیاتی
 
 - این مخزن Identity Provider راه‌اندازی نمی‌کند و توکن صادر نمی‌کند.
 - رمز عبور کاربر، session، refresh token و password reset نگهداری یا مدیریت نمی‌شود.
-- Endpoint چرخش کلید فقط پردازه دریافت‌کننده درخواست را Refresh می‌کند؛ هماهنگی همه Workerها و Hostها بر عهده استقرار است.
+- Endpoint چرخش کلید فقط پردازه دریافت‌کننده را Reload می‌کند؛ برای فهرست صریح Workerها، CLI اپراتوری `iot-integrity-reload-device-keys` فراخوانی ترتیبی با تأیید پاسخ هر پردازه را فراهم می‌کند، اما کشف ناوگان، Inventory معتبر، Rollback و تأیید همه Hostها همچنان بر عهده عملیات استقرار است.
 - JWT باید Access Token صادرشده برای Audience همین API باشد؛ ID Token را به‌جای Access Token نفرستید.
 - MFA، چرخه عمر حساب، فهرست کاربران، سیاست دعوت و حذف کاربر بر عهده Identity Provider است.
 - TLS termination، rate limiting، انتقال متمرکز رخدادها به SIEM، و secret rotation در Reverse Proxy/Deployment هنوز نیازمند پیکربندی عملیاتی‌اند. ثبت محلی تصمیم‌های دسترسی رجیستری در `system_logs` پیاده‌سازی شده است.
 - Role mapping باید از سمت IdP با least privilege پیکربندی شود؛ صرف قرار دادن نام Role در توکن، سیاست دسترسی را ایمن نمی‌کند.
 - برای استقرار Production، JWKS URL باید HTTPS معتبر باشد و دسترسی شبکه به آن کنترل شود.
 
-## ۸. جداسازی از احراز هویت دستگاه
+## ۱۰. جداسازی از احراز هویت دستگاه
 
 | مسیر | هویت | سازوکار |
 |---|---|---|
@@ -140,7 +178,7 @@ API در صورت تنظیم OIDC، verifier را از Environment می‌ساز
  
 HMAC دستگاه Bearer Token نیست. JWT انسانی نیز جایگزین HMAC درخواست دستگاه نمی‌شود؛ هر دو باید در مرز مربوط خود بررسی شوند.
 
-## ۹. آزمون
+## ۱۱. آزمون
 
 `tests/test_oidc_auth.py` اعتبارسنجی RSA، issuer/audience، انقضا، Subject، Key ID، الگوریتم غیرمجاز و Roleهای Keycloak را بررسی می‌کند. `tests/integration/test_oidc_api.py` علاوه بر endpoint رجیستری، Role/Scope مسیر چرخش کلید، Reload موفق همان پردازه، شکست امن تنظیمات نامعتبر و توقف عملیات هنگام خرابی Audit Store را می‌آزماید. آزمون SQLite و PostgreSQL نیز ذخیره رخداد را بررسی می‌کنند. Job `api-integration` در GitHub Actions، PyJWT و این تست‌ها را نصب و اجرا می‌کند.
 

@@ -1,20 +1,20 @@
 # راهنمای تکمیل نهایی فقط با رابط وب GitHub
 
 **مخزن:** [HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit)  
-**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶  
+**تاریخ ممیزی:** ۲۵ دسامبر ۲۰۲۶  
 **نیاز به Terminal / Git / GitHub CLI:** ندارد؛ تمام مراحل این راهنما از مرورگر و رابط GitHub انجام می‌شوند.
 
 این راهنما برای مالک مخزن نوشته شده تا کارهای باقی‌مانده را بدون اجرای فرمان در رایانه انجام دهد. تغییرات کد، مستندات و تست‌ها را می‌توان از داخل مخزن و GitHub Actions مدیریت کرد؛ اما تنظیمات امنیتی Repository به دسترسی Admin و انتشار رسمی به دسترسی Write نیاز دارد.
 
 ## ۰. وضعیت فعلی که باید مبنا قرار گیرد
 
-- آخرین Commit شاخه `main` در زمان ممیزی: `28b24c6d14aec25238faa1d01b026d92576fdbfdf89cf9dfc2cad2d6c99eb6ce`.
+- آخرین Commit شاخه `main` در زمان ممیزی: `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`.
 - Python CI روی این Commit با ۷/۷ Job موفق است.
 - Clean OS روی Windows و Ubuntu با ۴/۴ Runner موفق است.
 - Gitleaks موفق است.
 - روی Commit کد قبلی، SBOM / pip-audit و Synthetic + Robustness Benchmark نیز موفق‌اند.
 - در بررسی مستقیم Releaseها، Release رسمی و Tag با نام `v1.6` پیدا نشد.
-- آخرین وضعیت ثبت‌شده در Issue شماره ۱۵ برای Branch Protection، غیرفعال بودن حفاظت `main` است. اتصال فعلی ابزار ممیزی مجوز خواندن تنظیمات Admin را ندارد؛ بنابراین این وضعیت را در صفحه Settings دوباره بررسی کنید.
+- آخرین وضعیت زنده ثبت‌شده در Issue شماره ۱۵ در ۲۵ دسامبر گزارش می‌کند `main` دارای protected=true، ۱۳ Required Check و enforcement برای همه نقش‌ها از جمله Admin است. اتصال فعلی ابزار ممیزی اجازه خواندن Endpoint حفاظت شاخه را ندارد (HTTP 403)؛ بنابراین تنظیمات را در Settings دوباره مشاهده کنید.
 
 شواهد و پیگیری:
 - [Issue نهایی‌سازی شماره ۱۵](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/issues/15)
@@ -22,6 +22,19 @@
 - [Clean OS آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335090)
 - [Gitleaks آخرین Commit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51420335170)
 
+## اجرای تست‌ها و دریافت نتیجه در GitHub Actions
+
+بله؛ اجرای تست و دریافت گزارش در همین GitHub امکان‌پذیر است و اکنون هم در این مخزن فعال است:
+
+۱. برای تغییر کد، یک Branch بسازید، تغییر را Commit/Push کنید و Pull Request به main باز کنید. Workflowهای Python CI، Clean OS، Gitleaks و Dependency Review به‌صورت خودکار اجرا می‌شوند. نتیجه هر Job در تب Checks همان Pull Request و گزارش کامل در Actions قابل مشاهده است.
+۲. برای اجرای مجدد فقط Jobهای ناموفق، در Actions اجرای مربوطه را باز کنید و Re-run failed jobs را انتخاب کنید. برای اجرای کامل مجدد، Re-run all jobs را انتخاب کنید.
+۳. برای بنچمارک تکرارپذیر، از Actions → Reproducible synthetic detector benchmark → Run workflow استفاده کنید؛ این Workflow ورودی دستی دارد و جدول‌ها، گزارش Markdown، Manifest و Hashها را به‌صورت Artifact ذخیره می‌کند. Artifact از صفحه همان Run قابل دانلود است.
+۴. برای آزمون بسته آموزشی، Workflow اعتبارسنجی v1.6 تعداد PDF/صفحه/DOCX/PPTX، RTL، Manifest و ZIPها را کنترل می‌کند. اجرای اخیر PR #19 موفق بوده و Artifact گزارش QA در صفحه Actions موجود است.
+۵. Workflow انتشار عمومی v1.6 را صرفاً برای تست اجرا نکنید؛ این مسیر فقط پس از تأیید حقوقی واقعی، ثبت مجوزهای لازم و تأیید Environment محافظت‌شده مجاز است. Workflow ساخت بسته نیز می‌تواند خروجی را به main Commit کند؛ فقط هنگام نیاز واقعی و با آگاهی از این اثر اجرا شود.
+
+GitHub-hosted runners برای تست Python، Windows/Linux، PostgreSQL، Redis، TimescaleDB، MQTT، SBOM، نشت Secret و بنچمارک مصنوعی مناسب‌اند. اما تست Gateway/Sensor واقعی، HIL، PLC/شبکه صنعتی، GPU/CUDA و رفتار Production به سخت‌افزار یا محیط واقعی متصل نیاز دارد؛ این بخش‌ها با Runner عمومی GitHub به‌تنهایی اثبات نمی‌شوند.
+
+---
 ## ۱. فعال‌کردن Dependency Graph و Dependabot
 
 این مرحله را قبل از فعال‌کردن Required Check مربوط به Dependency Review انجام دهید؛ Workflow موجود بدون Dependency Graph نمی‌تواند بررسی تغییرات وابستگی را کامل کند.
@@ -52,7 +65,7 @@
 
 ۱. به **Repository → Settings → Branches** بروید.
 
-۲. در بخش **Branch protection rules** روی **Add classic branch protection rule** کلیک کنید.
+۲. در بخش **Branch protection rules** Rule موجود برای main را باز و Edit کنید؛ اگر Rule وجود ندارد، **Add classic branch protection rule** را انتخاب کنید و از ساخت Rule تکراری خودداری کنید.
 
 ۳. در **Branch name pattern** دقیقاً بنویسید:
 
@@ -60,7 +73,7 @@
 main
 ```
 
-۴. گزینه **Require a pull request before merging** را فعال کنید. در پیکربندی فعلی مخزن، الزام تعداد مشخصی Approval تعریف نشده است؛ اگر همکار بازبین واقعی دارید می‌توانید یک Approval اضافه کنید، اما این تغییر نسبت به تنظیم آماده اسکریپت سخت‌گیرانه‌تر خواهد بود.
+۴. گزینه **Require a pull request before merging** را فعال کنید. تعداد Approvalهای لازم را روی ۱ بگذارید و گزینه Require approval of the most recent reviewable push را نیز فعال کنید. تأیید باید از همکار مستقل دارای Write access باشد؛ نویسنده PR نباید تأییدکننده خودش باشد. اسکریپت scripts/configure_main_branch_protection.ps1 همین سیاست را اعمال و Verify می‌کند.
 
 ۵. گزینه **Require status checks to pass before merging** را فعال کنید.
 

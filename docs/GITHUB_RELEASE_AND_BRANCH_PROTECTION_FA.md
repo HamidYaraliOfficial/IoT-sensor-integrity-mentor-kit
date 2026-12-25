@@ -1,7 +1,7 @@
 # وضعیت انتشار رسمی و حفاظت شاخه GitHub
 
 **مخزن:** `HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit`  
-**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶
+**تاریخ ممیزی:** ۲۵ دسامبر ۲۰۲۶
 
 > **روش بدون ترمینال:** برای فعال‌کردن Dependency Graph، Dependabot، حفاظت شاخه `main` و اجرای انتشار رسمی، راهنمای مرحله‌به‌مرحله [تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md) را دنبال کنید. این راهنما به Git، GitHub CLI یا PowerShell روی رایانه نیاز ندارد.
 
@@ -10,7 +10,7 @@
 - بسته v1.6 در `docs/releases/v1.6/files/` در main Commit شده است: ۵۹ PDF، ۳۸ DOCX، ۲۱ PPTX و سه ZIP.
 - Build و Validate نسخه ۱٫۶ در Runهای #51295923520 و #51295923439 موفق بوده‌اند.
 - فهرست GitHub Releases خالی بود و Ref تگ `v1.6` وجود نداشت؛ بنابراین انتشار رسمی هنوز انجام نشده است.
-- API شاخه `main` مقدار `protected=false` و Required Status Checks خاموش را نشان داد.
+- آخرین وضعیت زنده ثبت‌شده در Issue شماره ۱۵ در ۲۵ دسامبر ۲۰۲۶ گزارش می‌کند که `main` دارای `protected=true`، هر ۱۳ Required Check و enforcement برای همه نقش‌ها از جمله Admin است. اتصال این ممیزی مجوز خواندن Endpoint حفاظت شاخه را ندارد (HTTP 403)؛ بنابراین این گزارش آخرین شاهد ثبت‌شده است و تنظیمات را در Settings مخزن بازبینی کنید.
 - Python CI و Clean OS باید برای همه Push/PRهای main اجرا شوند؛ Path Filter نباید اجازه Skip شدن Required Checkها در PR مستنداتی را بدهد.
 
 ## پیش‌نیاز Dependency Review و Dependabot
@@ -29,7 +29,7 @@ Workflow فایل `.github/workflows/dependency-review.yml` با Action ثابت
 - چهار Runner Windows/Ubuntu × Python 3.11/3.12؛
 - اسکن کامل تاریخچه Gitleaks؛
 - گیت `dependency-review` برای Pull Requestها (پس از فعال‌سازی Dependency Graph)؛
-- الزام Pull Request بدون تحمیل حداقل یک Approval؛
+- الزام Pull Request با حداقل یک Approval مستقل و الزام Approval از فردی غیر از آخرین Pushکننده؛
 - بستن Force Push و حذف شاخه؛
 - فعال‌کردن Conversation Resolution و Enforce برای Adminها.
 
@@ -81,5 +81,13 @@ pwsh -File scripts/publish_release_v1_6.ps1
 
 منطق کنترل انتشار در `scripts/validate_v1_6_release.py` متمرکز شده است. این ابزار از کتابخانه استاندارد Python استفاده می‌کند و در Python CI، Workflow دستی انتشار و اسکریپت PowerShell محلی فراخوانی می‌شود. تست‌های منفی و مثبت در `tests/test_release_validator.py` قرار دارند.
 
-آخرین اجرای تأییدشده کد روی SHA `cf6ca8979759f4a460d4669648f0037a2c69fbe5b8eab9da8758441b475c1e08`: Python CI #51418904166 (۷/۷ Job؛ ۷۰۰ passed و ۱۸ skipped در هر Python)، Clean OS #51418904344 (۴/۴ Runner)، Gitleaks #51418904214، SBOM/`pip-audit` #51418904267 و Synthetic Detector Benchmark #51418904283. Benchmark Artifact #17699891280 را آپلود کرد. لینک‌ها: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904166)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904344)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904214)، [SBOM](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904267)، [Benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51418904283).
+شواهد آزمون به‌روز در ۲۵ دسامبر ۲۰۲۶:
+
+- main در SHA b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23: Python CI #51730804132 با ۷/۷ Job، Clean OS #51730804096 با ۴/۴ Runner و Gitleaks #51730804153 موفق بودند.
+- PR #19 در SHA 154e4c311572b7a930475d578ae3e75c474c29e259eb0c09f1df3d38b1b3de9c: هفت Workflow شامل Python CI، Clean OS، Dependency Review، Gitleaks، SBOM، اعتبارسنجی بسته v1.6 و Synthetic/Robustness Benchmark همگی موفق شدند. Benchmark شامل ۱٬۲۶۰ اجرای Robustness بود و Artifactها در GitHub Actions ذخیره شدند.
+- PR #21 در SHA ef51fae4708ac8bc7739032db3671d477dbdcacd45f15fda2573ed892399e655: هر ۱۳ Check شامل هفت Job اصلی Python، چهار Runner سیستم‌عامل، Dependency Review و Gitleaks موفق شدند.
+
+لینک‌های اجرای PR #19: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024236)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024242)، [Dependency Review](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024231)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024322)، [SBOM](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024267)، [v1.6 QA](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024259)، [Synthetic Benchmark](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51761024234). لینک‌های PR #21: [Python CI](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51765413426)، [Clean OS](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51765413415)، [Dependency Review](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51765413439)، [Gitleaks](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51765413433).
+
+نتایج قدیمی‌تر SHA cf6ca8979759f4a460d4669648f0037a2c69fbe5b8eab9da8758441b475c1e08 به‌عنوان سابقه تاریخی حفظ شده‌اند و جایگزین شواهد جدید نیستند.
 

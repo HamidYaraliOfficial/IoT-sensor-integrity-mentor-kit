@@ -105,7 +105,7 @@ def test_evaluate_command_computes_event_metrics_when_requested(tmp_path):
             "sensor_id": "sensor-a",
             "value": value,
             "label": int(is_attack),
-            "event_time": (start + pd.Timedelta(seconds=index)).isoformat(),
+            "event_time": (start + pd.Timedelta(value=index, unit="s")).isoformat(),
             "attack_event_id": "event-001" if is_attack else None,
             "attack_type": "false_data_injection" if is_attack else None,
         })
