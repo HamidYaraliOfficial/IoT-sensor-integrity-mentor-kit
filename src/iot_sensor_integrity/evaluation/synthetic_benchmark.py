@@ -1,9 +1,10 @@
 """Reproducible multi-seed benchmarks for synthetic IoT sensor scenarios.
 
-This module deliberately separates calibration/features from ground-truth
-metrics. Detector functions receive values and a pre-attack sample-index
-calibration window only; labels and attack metadata are read afterwards by
-the evaluation layer.
+Base detectors receive only sensor IDs, sample indices, values, and an
+unlabelled pre-attack reference prefix. The leave-one-synthetic-sensor-type-out
+weighted ensemble uses labels from source sensors only for supervised
+calibration; labels from the held-out sensor are used only after prediction
+for metrics and are never passed to fitting or threshold selection.
 """
 
 from __future__ import annotations
@@ -37,7 +38,6 @@ from iot_sensor_integrity.evaluation.statistical_analysis import (
     holm_adjust_pvalues,
     paired_bootstrap_comparison,
     paired_sign_flip_permutation_test,
-    holm_adjust_pvalues,
 )
 from iot_sensor_integrity.simulation import build_synthetic_dataset
 
@@ -1226,10 +1226,19 @@ def run_synthetic_benchmark(
             ),
         },
         "ground_truth_policy": {
-            "detector_inputs": ["sensor_id", "sample_index", "value"],
-            "labels_used_for_detector_selection": False,
-            "attack_metadata_used_for_detector_selection": False,
-            "ground_truth_used_only_for_metrics": True,
+            "base_detector_inputs": ["sensor_id", "sample_index", "value"],
+            "base_detector_reference": (
+                f"unlabelled per-sensor prefix where sample_index < {calibration_samples}"
+            ),
+            "base_detector_parameters_use_labels": False,
+            "weighted_ensemble_fit_uses_source_sensor_labels": True,
+            "weighted_ensemble_source_sensor_count": 4,
+            "weighted_ensemble_calibration_is_stratified_source_only": True,
+            "held_out_sensor_labels_used_for_fit": False,
+            "held_out_sensor_labels_used_for_threshold_selection": False,
+            "held_out_sensor_labels_used_only_after_prediction_for_metrics": True,
+            "attack_metadata_used_for_base_detector_selection": False,
+            "cross_sensor_protocol": "leave_one_synthetic_sensor_type_out_with_unlabelled_target_reference_prefix",
         },
         "event_clock": "received_at when present",
         "detector_configuration": DETECTOR_CONFIG,
