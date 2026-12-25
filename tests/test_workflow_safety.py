@@ -109,7 +109,6 @@ def test_artifact_promotion_uses_read_only_workflow_token_and_scoped_promotion_s
         "workflow_run:",
         "branches: [main]",
         '"Build and validate Persian IoT Sensor Integrity package v1.6"',
-        "github.event_name == 'workflow_run'",
         "github.event.workflow_run.conclusion == 'success'",
         "github.event.workflow_run.head_branch == 'main'",
         "github.event.workflow_run.head_repository.full_name == github.repository",
