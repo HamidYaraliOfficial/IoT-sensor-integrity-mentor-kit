@@ -148,6 +148,15 @@
 
 واحد جداسازی داده باید با ادعای تعمیم سازگار باشد؛ پنجره‌های هم‌پوشان یک رخداد یا داده وابسته به یک دستگاه نباید به‌صورت تصادفی میان آموزش و آزمون پخش شوند. مقادیر Ground Truth نیز فقط برای آموزش/ارزیابی مجازند و نباید به‌عنوان ویژگی ورودی Detector استفاده شوند.
 
+### بنچمارک‌های عمومی پژوهشی
+
+برای جدا نگه‌داشتن انواع Ground Truth، دو ارزیابی مستقل در پوشه پژوهش تعریف شده‌اند:
+
+- **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و ارزیابی مستقل روی هر پنج Capture برچسب‌دار test1 تا test5؛ شامل دو خانوادهٔ مجزای ارزیابی Sensor-Stream و Process-Level، معیارهای Point/Event، پیاده‌سازی رسمی eTaPR و ممیزی ترتیب زمانی هر Capture. پروتکل چند-Capture و محدودیت‌های آن در [این سند](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md) آمده است. نتایج فقط پس از موفقیت Workflow و اعتبارسنجی Manifest قابل استنادند. نتایج اندازه‌گیری‌شدهٔ پنج Capture، جدول‌های تجمیعی و محدودیت‌های مقاله در [گزارش نتایج پنج-Capture](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md) آمده‌اند.
+- **PIADE 1.0 (industrial operational impairment):** انتقال از مبدأ به مقصد میان پنج ماشین صنعتی برای برچسب‌های downtime و performance_loss؛ این داده Ground Truth حمله سایبری ندارد. [روش‌شناسی و محدودیت‌ها](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md) و [نتایج اندازه‌گیری‌شدهٔ Cross-Device](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md).
+
+این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج نهایی هر اجرا در Artifact همان GitHub Actions، همراه با فایل‌های CSV، نمودارها و Manifest مبتنی بر SHA-256 نگهداری می‌شود.
+
 ## امنیت و دریافت داده
 
 لایه امنیتی، احراز هویت پیام دستگاه را از احراز هویت کاربران انسانی و اعتبار فیزیکی اندازه‌گیری جدا می‌کند.
@@ -160,6 +169,13 @@
 - **Audit:** ثبت رویدادهای حساس مدیریت Credential و عملیات امنیتی.
 
 صدور Token، صفحه Login، MFA و چرخه عمر حساب کاربری وظیفه Identity Provider خارجی است. mTLS در اتصال Bridge، هویت خود Bridge را برای Broker کنترل می‌کند و جایگزین احراز هویت مستقل هر دستگاه نیست.
+
+راهنمای کدبه‌کد، معماری و مدیریت Credentialها:
+- [گردش‌کار احراز هویت با ارجاع به کد](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [معماری احراز هویت دستگاه و کاربر](docs/AUTHENTICATION_ARCHITECTURE.md)
+- [ماتریس Credential، Secret و Token](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
+- [ممیزی امنیت و احراز هویت نسخه ۱٫۶](docs/FINAL_SECURITY_AUTHENTICATION_AUDIT_V1.6.md)
+- [آمادگی Production و پیش‌نیازهای استقرار](docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md)
 
 ## ذخیره‌سازی، پایش و رابط کاربری
 
@@ -346,6 +362,12 @@ alertmanager/      # قالب مسیریابی هشدار
 - [مدل و پایش Trust حسگر](docs/SENSOR_TRUST_CALIBRATION_FA.md)
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
 - [ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
+- [پروتکل بنچمارک HAI 21.03 برای حملات ICS](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- [پروتکل ارزیابی پنج-Capture دیتاست HAI 21.03](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md)
+- [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
+- [نتایج تجربی پنج Capture دیتاست HAI 21.03](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md)
+- [نتایج تجربی بنچمارک Cross-Device دیتاست PIADE 1.0](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md)
+- [طرح نگارش مقاله و الزامات تکمیل پژوهش](docs/research/MANUSCRIPT_POSITIONING_AND_PLAN.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 

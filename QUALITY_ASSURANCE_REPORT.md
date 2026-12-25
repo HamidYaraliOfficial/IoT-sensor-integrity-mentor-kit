@@ -667,3 +667,40 @@ Validator مشترک `scripts/validate_v1_6_release.py`:
 
 همین Validator در Python CI، Workflow انتشار دستی GitHub و اسکریپت انتشار محلی استفاده می‌شود.
 
+
+
+## الحاقیهٔ شواهد تجربی عمومی HAI و PIADE — ۲۵ دسامبر ۲۰۲۶
+
+این الحاقیه نتایج دو Workflow داده‌محور را به گزارش QA اضافه می‌کند. این شواهد فقط به Commit و Run مشخص خودشان نسبت دارند و جایگزین پذیرش سخت‌افزاری، HIL، Production یا ادغام PR در `main` نیستند.
+
+| Benchmark | Workflow | پوشش تأییدشده | نتیجه CI و Artifact |
+|---|---|---|---|
+| HAI 21.03، پنج Capture | [#51826653382](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51826653382) | train1 نرمال + test1 تا test5؛ ۶۰ ردیف روش/Capture؛ ۱۲ خلاصه تجمیعی؛ دو خانواده Sensor-Stream و Process-Level | **Job موفق**؛ Artifact `17865250380`؛ manifest و فایل‌های تو در تو در Workflow اعتبارسنجی شدند |
+| PIADE 1.0، Cross-Device | [#51817697066](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51817697066) | ۴۲۹٬۳۹۴ رکورد؛ پنج ماشین؛ ۲۰ انتقال جهت‌دار؛ ۱۰۰ ارزیابی Pair/Method؛ ۳۰۰ ارزیابی Channel/Pair/Method | **Job موفق**؛ Artifact `17863907316`؛ MD5 رسمی ورودی و SHA-256 خروجی‌ها اعتبارسنجی شدند |
+
+### HAI 21.03
+
+- دیتاست از Commit ثابت `2a814cebc9a66b06c9e5cd545e2d72e65d383737` دریافت شد؛ Captureهای رسمی و پیاده‌سازی eTaPR با Hash ثابت کنترل شدند.
+- Target labelها در Fit/Calibration/Prediction استفاده نشدند؛ Negative Control در هر Capture صفر Alarm مثبت تولید کرد.
+- پنج Capture مجموعاً ۳٬۲۱۶٬۰۴۰ مشاهده Sensor-Stream دارند؛ این تعداد، Incident فیزیکی یکتا نیست.
+- ترتیب زمانی بررسی شد: test1–test3 قبل از train1 هستند؛ test4–test5 بعد از آن. بنابراین کل آزمایش یک Forward-Time Holdout نیست.
+- نتایج Point/Event/eTaPR در [گزارش پنج-Capture](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md) ثبت شده‌اند.
+- **مرز عملکرد:** CUSUM میانگین Recall بالا ولی FPR حدود ۷۲–۷۵٪ دارد؛ Isolation Forest FPR را زیر ۱٪ نگه می‌دارد اما Recall زیر ۱٪ می‌ماند. هیچ روش فعلی Production-Ready نیست.
+
+### PIADE 1.0
+
+- فایل خام رسمی با MD5 رسمی Zenodo تأیید شد؛ SHA-256 برابر `b52561a399d714aa3b084520d6bf86d66c1d2f010fc8cbe1d85b2332806fcb72` است.
+- Labelها downtime و performance_loss را به‌عنوان اختلال عملیاتی مشخص می‌کنند؛ PIADE Ground Truth حمله سایبری ندارد.
+- CUSUM Point-F1 حدود ۰٫۶۵۷ دارد اما FPR حدود ۰٫۹۹۰ و Event Recall تقریباً صفر است؛ بنابراین Point-F1 به‌تنهایی معیار پذیرش قابل‌قبولی نیست.
+- نتایج و محدودیت‌ها در [گزارش PIADE](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md) ثبت شده‌اند.
+
+### وضعیت باقیماندهٔ پژوهش و تحویل
+
+- **Research quality — Partial:** هر دو دیتاست اجرا شده‌اند، اما بهبود Event Recall/eTaPR، کاهش False Positive و ممیزی Alarm Episodeها برای ادعای روش تشخیص قوی هنوز لازم است.
+- **External validity — Partial:** HAI فقط یک HIL testbed است و PIADE فقط یک Dataset از پنج ماشین در یک دامنه؛ تعمیم بین کارخانه‌ها یا پذیرش میدانی اثبات نشده است.
+- **Statistics — Partial:** میانگین و Sample SD بین Capture/Pair توصیفی هستند؛ CI و آزمون استنباطی معتبر برای این ساختار وابسته گزارش نشده است.
+- **Security production — Pending:** KMS/Vault/HSM، SIEM/WORM، Redis HA/TLS، Broker ACL و چرخه واقعی IdP/MFA نیازمند سرویس و حساب مقصد هستند.
+- **Hardware/HIL — Pending:** آزمون Gateway، PLC، حسگر واقعی، بار شبکه و failover عملیاتی انجام نشده است.
+- **Release / governance — Pending:** ادغام PRهای پژوهشی در ترتیب وابستگی، فعال‌سازی کامل Branch Protection/Required Checks، Release رسمی و تأیید حقوق انتشار باید جداگانه تکمیل شوند.
+
+**نتیجه QA:** دو اجرای داده‌محور عمومی و Artifactهایشان PASS هستند؛ کیفیت عملکرد تشخیص در سطح Event و آمادگی Production PASS نیستند. نتایج فقط برای پروتکل‌ها و Hashهای ثبت‌شده قابل استنادند.

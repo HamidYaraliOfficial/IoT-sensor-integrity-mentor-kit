@@ -3041,3 +3041,48 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - آخرین تغییرات پس از این SHA فقط ثبت همین شواهد در مستندات تحویل هستند؛ Runtime code و بسته باینری تغییر نکرده‌اند.
 
 
+
+
+## فاز ارزیابی تجربی عمومی HAI پنج-Capture و PIADE Cross-Device — ۲۵ دسامبر ۲۰۲۶
+
+### HAI 21.03 — ارزیابی کامل پنج Capture
+
+- [x] تمام پنج فایل رسمی test1 تا test5 با Commit ثابت دیتاست `2a814cebc9a66b06c9e5cd545e2d72e65d383737`، اندازه مورد انتظار، Git Blob SHA-1 و GZip integrity بررسی شدند.
+- [x] Capture نرمال train1 با ۲۱۶٬۰۰۱ Timestamp به‌عنوان منبع ثابت برای هر پنج آزمایش استفاده شد.
+- [x] پنج Capture هدف جداگانه ارزیابی شدند: ۴۰۲٬۰۰۵ Timestamp و ۳٬۲۱۶٬۰۴۰ مشاهده Sensor-Stream در هشت Tag منتخب.
+- [x] پنج روش Scalar و هفت روش Process-Level (پنج Baseline و دو آستانه Isolation Forest) اجرا شدند؛ ۶۰ ردیف روش/Capture و ۱۲ ردیف خلاصه تجمیعی تولید شد.
+- [x] پیش‌بینی‌ها پیش از اتصال Labelهای هدف تولید شدند؛ Always-Normal در هر پنج Capture و هر دو خانواده بدون Alarm مثبت باقی ماند.
+- [x] Point metrics، Internal Event metrics و eTaPR رسمی جداگانه گزارش شدند؛ Sensor-Stream و Process-Level به‌دلیل تفاوت واحد ارزیابی با هم ادغام نشدند.
+- [x] Manifest خروجی شامل SHA-256 و Byte Size همه نتایج، گزارش‌ها، CSVها و شکل‌هاست؛ Workflow کامل سبز شد.
+- [x] گزارش پژوهشی [HAI_21_03_FIVE_CAPTURE_RESULTS.md](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md) و README به‌روز شدند.
+
+**شواهد اجرا:** [GitHub Actions #51826653382](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51826653382)، Artifact ID `17865250380`، اجرای موفق روی SHA `98ebe9610a15f33013ed84bf3824867552d73c8c987856b15d57315d88648c64`، زمان اجرا ۴۷۴٫۳۱ ثانیه.
+
+**یافته علمی:** در خانواده Scalar، CUSUM میانگین Recall برابر ۸۶٫۸۶٪ اما FPR برابر ۷۲٫۲۹٪ و Event-F1 برابر ۰٫۰۵۴۳ دارد. در خانواده Process-Level، بهترین Point-F1 میانگین ۰٫۰۲۹۵ برای Ensemble است، اما FPR آن ۲۴٫۵۰٪ و Event-F1 آن ۰٫۰۰۶۵ است. Isolation Forest به FPR میانگین ۰٫۴۴٪/۰٫۹۲٪ می‌رسد، اما Recall آن فقط ۰٫۵۱٪/۰٫۹۸٪ است. هیچ‌یک از تنظیمات فعلی را نمی‌توان Production-Ready معرفی کرد.
+
+**مرز زمانی:** test1 تا test3 پیش از train1 قرار دارند؛ تنها test4 و test5 از نظر Timestamp بعد از train1 هستند. مجموعه پنج‌فایلی را نباید Forward-Time Holdout کامل نامید. پنج Capture به یک HIL testbed تعلق دارند و پنج سایت/تکرار مستقل محسوب نمی‌شوند؛ SDها صرفاً توصیفی هستند، نه CI.
+
+### PIADE 1.0 — Cross-Device benchmark روی داده عمومی واقعی
+
+- [x] فایل خام رسمی PIADE با ۴۲۹٬۳۹۴ رکورد دریافت شد؛ MD5 رسمی Zenodo تأیید و SHA-256 در Manifest ثبت شد.
+- [x] پنج ماشین صنعتی و تمام ۲۰ انتقال جهت‌دار مبدأ→مقصد بدون Self-Pair ارزیابی شدند.
+- [x] پنج Detector در ۱۰۰ ارزیابی Pair/Method و سه کانال در ۳۰۰ ارزیابی Channel/Pair/Method سنجیده شدند.
+- [x] Ground Truth عملیاتی فقط پس از پیش‌بینی مصرف شد؛ Labelهای مثبت downtime و performance_loss هستند و Label سایبری نیستند.
+- [x] گزارش، CSVهای Pairwise/Channel/Device، نمودارها و Manifest با کنترل SHA-256 تولید و Upload شدند.
+- [x] گزارش [PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md) و README اضافه شدند.
+
+**شواهد اجرا:** [GitHub Actions #51817697066](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51817697066)، Artifact ID `17863907316`، ۱۰۰ ارزیابی Pair/Method و ۳۰۰ ارزیابی Channel/Pair/Method، زمان اجرا ۳٬۹۹۷٫۲۸ ثانیه.
+
+**یافته علمی:** CUSUM Point-F1 برابر ۰٫۶۵۷ است اما FPR برابر ۰٫۹۹۰ و Event Recall فقط ۰٫۰۰۰۰۳۶ است؛ بنابراین Point-F1 به‌تنهایی شاخص مناسبی برای کاربرد عملیاتی نیست. Robust Z-score و Ensemble نیز FPR حدود ۰٫۵۰ و EWMA با FPR حدود ۰٫۰۲۲، Event Recall کمتر از ۰٫۸٪ دارند. این نتایج، انتقال Cross-Device در یک Dataset صنعتی را نشان می‌دهند، نه تشخیص حمله سایبری یا تعمیم بین کارخانه‌ها.
+
+### موارد پژوهشی باز پس از تکمیل اجرای داده عمومی
+
+- [ ] بازطراحی/انتخاب Detectorهای زمان‌مند با هدف افزایش Event Recall و eTaPR و کاهش FPR؛ نتیجه باید با Baselineهای ثابت و بدون تنظیم روی Test گزارش شود.
+- [ ] ممیزی عمیق Event Matching و رفتار Alarm Episodeهای طولانی، به‌ویژه در CUSUM/PIADE، پیش از ادعای کارایی Alarm.
+- [ ] افزودن Baselineهای supervised/sequence یا مدل چندمتغیره مناسب با پروتکل Train/Validation/Test بدون Leakage و کنترل عدم‌تعادل برچسب‌ها.
+- [ ] ارزیابی روی Dataset مستقلِ دارای Label حمله و ترجیحاً دامنه/تجهیزات مستقل؛ PIADE برای حمله سایبری قابل استفاده نیست.
+- [ ] طراحی تحلیل آماری سازگار با وابستگی Captureها/Deviceها؛ میانگین و SD فعلی CI یا آزمون معنی‌داری نیستند.
+- [ ] تکمیل Dataset Card، جدول Schema/Units/Label semantics و بازبینی حقوق/مجوز بازتوزیع برای هر Dataset.
+- [ ] آزمون HIL/Gateway/PLC و پذیرش میدانی در محیط دارای مجوز؛ این مرحله از GitHub Actions قابل جایگزینی نیست.
+
+**مرز تحویل:** اجرای تجربی دو دیتاست عمومی اکنون انجام شده و Artifactهای قابل بازتولید وجود دارند؛ اما نتایج فعلی محدودیت جدی در Event Detection دارند و به‌تنهایی برای ادعای روش تشخیص قوی یا Production-Ready کافی نیستند. Pull Requestهای #23 و #24 هنوز نیازمند تعیین تکلیف/ادغام در زنجیره صحیح خود هستند؛ این گزارش آن‌ها را Merged فرض نمی‌کند.
