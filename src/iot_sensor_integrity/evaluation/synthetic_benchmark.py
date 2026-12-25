@@ -29,7 +29,9 @@ from iot_sensor_integrity.evaluation.metrics import point_metrics
 from iot_sensor_integrity.evaluation.artifacts import write_benchmark_bundle
 from iot_sensor_integrity.evaluation.statistical_analysis import (
     bootstrap_mean_confidence_interval,
+    holm_adjust_pvalues,
     paired_bootstrap_comparison,
+    paired_sign_flip_permutation_test,
 )
 from iot_sensor_integrity.simulation import build_synthetic_dataset
 
@@ -335,6 +337,12 @@ def run_synthetic_benchmark(
                         seed=30_000_000 + int(level) * 100_000
                         + DETECTOR_NAMES.index(detector) * 100 + metric_index,
                     )
+                    permutation = paired_sign_flip_permutation_test(
+                        reference_rows[metric].to_numpy(dtype=float),
+                        candidate_rows[metric].to_numpy(dtype=float),
+                        seed=40_000_000 + int(level) * 100_000
+                        + DETECTOR_NAMES.index(detector) * 100 + metric_index,
+                    )
                     comparison_rows.append(
                         {
                             "level": int(level),
@@ -343,8 +351,19 @@ def run_synthetic_benchmark(
                             "metric": metric,
                             "metric_direction": direction,
                             **report,
+                            "p_value_raw": permutation["p_value_two_sided"],
+                            "permutation_method": permutation["method"],
+                            "permutation_exact": permutation["exact"],
+                            "permutation_count": permutation["permutations"],
                         }
                     )
+    if comparison_rows:
+        adjusted = holm_adjust_pvalues(
+            [float(row["p_value_raw"]) for row in comparison_rows]
+        )
+        for row, adjusted_p in zip(comparison_rows, adjusted, strict=True):
+            row["p_value_holm"] = float(adjusted_p)
+            row["significant_after_holm"] = bool(adjusted_p <= 0.05)
     comparison_table = pd.DataFrame(
         comparison_rows,
         columns=[
@@ -365,12 +384,18 @@ def run_synthetic_benchmark(
             "n_resamples",
             "seed",
             "low_repeat_count",
+            "p_value_raw",
+            "p_value_holm",
+            "significant_after_holm",
+            "permutation_method",
+            "permutation_exact",
+            "permutation_count",
         ],
     )
     comparison_table.to_csv(comparisons_path, index=False)
 
     statistical_analysis = {
-        "status": "bootstrap_descriptive" if len(seed_values) >= 3 else "insufficient_repeats",
+        "status": "bootstrap_with_paired_permutation" if len(seed_values) >= 3 else "insufficient_repeats",
         "method": "percentile bootstrap over independent run seeds",
         "confidence": 0.95,
         "minimum_repeats_for_interval": 3,
@@ -379,12 +404,23 @@ def run_synthetic_benchmark(
         "pairwise_reference": baseline_detector,
         "pairwise_metrics": comparison_metrics,
         "pairwise_comparison_count": len(comparison_rows),
+        "hypothesis_test": "two-sided paired sign-flip permutation test on seed-aligned deltas",
+        "hypothesis_test_exact_max_pairs": 16,
+        "multiple_testing_method": "Holm step-down correction across all base-detector pairwise comparisons in this benchmark",
+        "multiple_testing_family_size": len(comparison_rows),
+        "significance_alpha": 0.05,
+        "significant_comparisons_after_holm": sum(
+            bool(row.get("significant_after_holm")) for row in comparison_rows
+        ),
         "interpretation": (
             "Intervals with only three seeds are coarse and descriptive; "
-            "they are not confirmatory statistical evidence."
+            "exact sign-flip p-values have limited resolution at small n and "
+            "the paired test assumes sign-exchangeable differences."
             if len(seed_values) < 10
-            else "Intervals summarize variation across the supplied independent seeds; "
-            "they do not establish cross-domain generalization."
+            else "Intervals summarize variation across the supplied independent seeds. "
+            "Holm-adjusted paired tests control family-wise error for the listed "
+            "synthetic comparisons under the sign-flip assumptions; they do not "
+            "establish cross-domain generalization."
         ),
     }
 
