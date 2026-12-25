@@ -147,6 +147,7 @@
 | Backup/Restore و Load Test عملیاتی | Partial / signed Trust archive implementation added; CI pending | PostgreSQL Backup/Verify/Restore قبلاً در CI موفق بود؛ آرشیو Trust اکنون Export/Verify/Restore افزایشی با SHA-256 Manifest، امضای اختیاری Ed25519، الزام Public Key مستقل برای Restore امضاشده، تست tamper/key-id/wrong-key و Integration PostgreSQL 16 → SQLite، نمونهٔ systemd timer/service و تست shell برای اجرای ترتیبی Export/Verify و کنترل Permission/Symlink دارد | Backup encryption، Off-site، KMS/HSM private-key custody/rotation، PITR/WAL، RPO/RTO، retention approval، DR drill، HA/failover و Load/Scale عملیاتی باز است |
 | پذیرش سخت‌افزاری/HIL | Pending | Gateway و حسگر واقعی در محیط مجاز |
 | Branch protection و Required status checks | PASS / API verified | API زندهٔ `main` در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Check و enforcement برابر `everyone` را نشان می‌دهد. |
+| سیاست Approval برای ادغام PR | PENDING OWNER ACTION | Merge PR #20 با خطای نیاز به یک Approval از Reviewer دارای Write رد شد؛ اسکریپت مرجع `required_approving_review_count = 0` را تعریف می‌کند. این اختلاف باید با تصمیم مالک حل شود. |
 
 ## ۵. سیاست وضعیت
 
