@@ -34,8 +34,11 @@ def test_multi_seed_benchmark_writes_point_event_and_reproducibility_evidence(
     assert first["status"] == "completed"
     assert first["dataset_scenario_count"] == 2
     assert first["run_count"] == 2 * len(DETECTOR_NAMES)
-    assert first["ground_truth_policy"]["labels_used_for_detector_selection"] is False
-    assert first["ground_truth_policy"]["ground_truth_used_only_for_metrics"] is True
+    assert first["ground_truth_policy"]["base_detector_parameters_use_labels"] is False
+    assert first["ground_truth_policy"]["weighted_ensemble_fit_uses_source_sensor_labels"] is True
+    assert first["ground_truth_policy"]["held_out_sensor_labels_used_for_fit"] is False
+    assert first["ground_truth_policy"]["held_out_sensor_labels_used_for_threshold_selection"] is False
+    assert first["ground_truth_policy"]["held_out_sensor_labels_used_only_after_prediction_for_metrics"] is True
     assert first["dataset_sha256"] == second["dataset_sha256"]
 
     runs = pd.read_csv(tmp_path / "first" / "benchmark_runs.csv")
