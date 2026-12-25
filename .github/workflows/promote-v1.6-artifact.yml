@@ -1,7 +1,7 @@
 name: Open reviewed PR for validated v1.6 build
 
 on:
-  # Keep PR-branch pushes from attempting this privileged workflow. The workflow_run
+  # Do not run this privileged workflow on feature branches. The workflow_run
   # trigger becomes active after this file is merged into the default branch.
   push:
     branches: [main]
@@ -12,10 +12,11 @@ on:
       - "Build and validate Persian IoT Sensor Integrity package v1.6"
     types: [completed]
 
+# GITHUB_TOKEN is read-only. A repository-scoped fine-grained token is used only
+# to push the dedicated automation branch and open its reviewable pull request.
 permissions:
   actions: read
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: v1.6-artifact-promotion-${{ github.event.workflow_run.id || github.sha }}
@@ -75,7 +76,8 @@ jobs:
 
       - name: Create a dedicated promotion branch and open a reviewable PR
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.V1_6_PROMOTION_TOKEN }}
+          PROMOTION_TOKEN: ${{ secrets.V1_6_PROMOTION_TOKEN }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         shell: bash
@@ -94,10 +96,6 @@ jobs:
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-
           rm -rf docs/releases/v1.6/files
           mkdir -p docs/releases/v1.6/files
           cp -a "$RUNNER_TEMP/v1.6-built-release/." docs/releases/v1.6/files/
@@ -106,6 +104,11 @@ jobs:
           if git diff --cached --quiet; then
             echo "The validated build is byte-for-byte identical to the files already on main."
             exit 0
+          fi
+
+          if [ -z "$PROMOTION_TOKEN" ]; then
+            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required to create the reviewed promotion PR."
+            exit 1
           fi
 
           while IFS= read -r changed_file; do
@@ -118,7 +121,12 @@ jobs:
             esac
           done < <(git diff --cached --name-only)
 
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build(release): stage validated v1.6 artifacts from run $SOURCE_RUN_ID"
+
+          PROMOTION_AUTH_HEADER="$(printf 'x-access-token:%s' "$PROMOTION_TOKEN" | base64 -w0)"
+          git config --replace-all http.https://github.com/.extraheader "AUTHORIZATION: basic $PROMOTION_AUTH_HEADER"
 
           remote_sha="$(git ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')"
           if [ -n "$remote_sha" ]; then
@@ -142,4 +150,4 @@ This PR was opened after a successful main-branch build.
 - The downloaded artifact was revalidated with scripts/validate_v1_6_release.py before staging.
 - Only generated files under docs/releases/v1.6/files/ are included.
 
-This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication."
+This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. The repository-scoped promotion token is used only for the branch push and PR creation so normal pull_request workflows can run. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication."
