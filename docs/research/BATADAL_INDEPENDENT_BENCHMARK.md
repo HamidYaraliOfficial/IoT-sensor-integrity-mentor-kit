@@ -2,9 +2,13 @@
 
 **Status:** final five-budget experiment completed and verified by GitHub Actions run [#51846912538](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538). [Result artifact](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846912538/artifacts/17872541446), artifact SHA-256 `820390a642766830faa792ec32aaf2b102963caf968bb535255ae0beaa782004`. All provenance, Ruff, event-reconstruction tests, 16-row execution, coverage checks, negative control and output SHA-256 manifest validation passed.
 
+## Official-score positive-control audit
+
+The final implementation includes a second, deliberately degenerate positive control that predicts an attack at every test hour. The published BATADAL rules describe this naive always-alarm strategy and its aggregate score: it obtains (S_{TTD}=1), (S_{CM}=0.5), and therefore (S=0.75), despite its specificity being zero. The always-normal control obtains (S=0.25). This result demonstrates that the official aggregate score is not a stand-alone measure of operational utility and must be accompanied by target FPR, event precision and false-alarm burden. The positive control is not a candidate detector; it is a sanity check on the scoring rule. See the [official BATADAL rules](https://www.batadal.net/images/rules.pdf).
+
 ## Measured results
 
-The final verified run generated 16 method rows (15 model/threshold pairs plus the always-normal control), 15 source-calibration records and 112 attack/method delay rows. The final workflow checked complete coverage and verified every output file against its SHA-256 manifest. The same run used exact four-decimal operating-point identifiers, avoiding collisions in the low-budget threshold names.
+The final verified run generated 17 method rows (15 model/threshold pairs plus always-normal and always-attack controls), 15 source-calibration records and 112 attack/method delay rows. The final workflow checked complete coverage and verified every output file against its SHA-256 manifest. The same run used exact four-decimal operating-point identifiers, avoiding collisions in the low-budget threshold names.
 
 The nominal normal-only calibration budgets are 0.25%, 0.5%, 1%, 2% and 5%. The final 20% of the normal-only source series contains 1,753 observations. Empirical exceedance rates are respectively 0.228%, 0.456%, 0.970%, 1.997% and 4.963% (threshold quantiles are taken only from this source-normal segment).
 
@@ -88,7 +92,7 @@ All 43 numerical telemetry channels are used. The feature list excludes DATETIME
 
 Point-level precision, recall, F1, accuracy, false-positive rate and specificity are reported. Event-level reporting includes event precision/recall/F1, missed/detected/false-alarm event counts, detection delay and eTaPR F1. False-alarm burden is measured per 1,000 normal hourly observations.
 
-The official BATADAL competition score is also implemented:
+The scoring implementation is unit-tested against the perfect detector, always-normal control and the official always-alarm edge case (S=0.75). The official BATADAL competition score is also implemented:
 - S_TTD = 1 − mean(TTD_i / duration_i), where an undetected event receives TTD equal to its complete duration;
 - S_CM = (TPR + TNR) / 2;
 - S = 0.5 × S_TTD + 0.5 × S_CM.
