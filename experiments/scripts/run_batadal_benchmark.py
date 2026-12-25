@@ -59,7 +59,7 @@ def git_blob_sha1(path: Path) -> str:
 
 
 def parse_batadal_timestamps(values: pd.Series, context: str) -> pd.Series:
-    parsed = pd.to_datetime(values.astype(str), format="%d/%m/%y %H", errors="raise", utc=True)
+    parsed = pd.to_datetime(values.astype(str), format="%d/%m/%y %H", errors="raise")
     if parsed.isna().any():
         raise ValueError(f"{context} contains missing timestamps")
     return parsed
@@ -69,12 +69,12 @@ def reconstruct_official_attack_labels(
     timestamps: pd.Series,
 ) -> tuple[np.ndarray, list[str | None]]:
     """Reconstruct labels and event IDs from the official BATADAL event table."""
-    times = pd.to_datetime(timestamps, utc=True)
+    times = pd.to_datetime(timestamps)
     labels = np.zeros(len(times), dtype=np.int8)
     event_ids: list[str | None] = [None] * len(times)
     for window in ATTACK_WINDOWS:
-        start = pd.Timestamp(window["start"], tz="UTC")
-        end = pd.Timestamp(window["end"], tz="UTC")
+        start = pd.Timestamp(window["start"])
+        end = pd.Timestamp(window["end"])
         mask = (times >= start) & (times <= end)
         indices = np.flatnonzero(mask.to_numpy())
         expected = int(window["duration_hours"])
