@@ -688,3 +688,34 @@ Validator مشترک `scripts/validate_v1_6_release.py`:
 
 همین Validator در Python CI، Workflow انتشار دستی GitHub و اسکریپت انتشار محلی استفاده می‌شود.
 
+
+
+---
+
+## ممیزی نهایی سخت‌سازی Workflow و Artifact نسخه ۱٫۶ — ۲۵ دسامبر ۲۰۲۶
+
+**HEAD آزموده‌شده:** `5cb6e2e63bfb27f9f414bf3ca047fd2c138072f03dbcffe66b0c5375def86437`.
+
+### نتایج CI
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51746058868](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058868) | PASS؛ ۷/۷ Job |
+| Clean OS | [51746058851](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058851) | PASS؛ ۴/۴ Runner |
+| Dependency Review | [51746058921](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058921) | PASS؛ هر دو Job Runtime/Development |
+| Gitleaks | [51746058855](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058855) | PASS |
+| CycloneDX / pip-audit | [51746058867](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867) | PASS |
+| Persian release validation | [51746058896](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896) | PASS؛ ۱۱/۱۱ Step |
+
+### نتایج محتوایی
+- Python CI: Unit suite در Python 3.11/3.12 و Integrationهای API/OIDC، Redis، PostgreSQL 16، TimescaleDB و MQTT موفق‌اند.
+- Build/Validate: ۵۹ PDF، ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ Deck ماژولی و ۶۰ پاراگراف کد LTR؛ کنترل‌های RTL، فونت، QA صفحات، Manifest، SHA-256 و ZIP CRC موفق‌اند.
+- SBOM: CycloneDX 1.6، ۷۲ مؤلفه و ۷۱ بسته ثالث؛ یک یافتهٔ خام Pillow با VEX محدود ارزیابی شده و هیچ یافتهٔ تأییدنشده‌ای وجود ندارد. این نتیجه به معنی Patch شدن Pillow 13.0.0 نیست.
+- Workflow اعتبارسنجی PR فقط Artifact پیش‌نمایش `v1.6-visual-qa` را بارگذاری می‌کند: [Artifact #17833158099](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896/artifacts/17833158099)، Retention تا ۱ ژانویهٔ ۲۰۲۷.
+- Artifact ممیزی SBOM: [#17833410396](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867/artifacts/17833410396)، Retention تا ۲۴ ژانویهٔ ۲۰۲۷.
+
+### مرز Artifact و انتشار
+`validate-release-v1-6.yml` در PR خروجی کامل سه ZIP را به‌عنوان Artifact انتشار نمی‌دهد؛ Artifact آن برای QA بصری/فایل‌های منتخب است. بستهٔ کامل سه ZIP از `build-release-v1-6.yml` روی `main` ساخته و با Artifact `v1.6-built-release-<sha>` برای ۱۴ روز نگهداری می‌شود. پس از Merge شدن PR #19، تغییر Workflow/Source باعث اجرای سازنده روی `main` خواهد شد. Workflow رسمی Release فایل‌های Commit‌شده در `main/docs/releases/v1.6/files/` را می‌خواند؛ بنابراین تفاوت Artifact و نسخهٔ `main` فقط از طریق Branch و PR بازبینی‌شده باید منتقل شود.
+
+### نتیجه و محدودیت پذیرش
+تمام شش Workflow اصلی روی SHA فوق موفق‌اند. با این حال PR #19 هنوز منتظر Approval مستقل است؛ Environment انتشار و تأیید حقوقی هشت حوزه کامل نشده‌اند. تا زمان تأیید صاحب حق، ساخت Release رسمی ممنوع/مسدود می‌ماند. این CI همچنین اثبات‌کنندهٔ پذیرش Office/چاپ، داده واقعی، HIL/GPU، IdP/KMS/PKI/SIEM یا استقرار Production نیست.
