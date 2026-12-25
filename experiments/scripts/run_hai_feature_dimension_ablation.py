@@ -689,14 +689,14 @@ def run_experiment(
         "",
     ])
     report_path = root / "hai_feature_ablation_report.md"
-    report_path.write_text("\\n".join(report_lines), encoding="utf-8")
+    report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     measured = [row for row in macro_rows if row["model"] != "negative_control"]
     labels = [
-        f"{row['model'].replace('_', ' ')}\\nK={row['feature_dimension']}\\n"
+        f"{row['model'].replace('_', ' ')}\nK={row['feature_dimension']}\n"
         f"FPR={row['nominal_fpr']:.1%}"
         for row in measured
     ]
@@ -767,7 +767,7 @@ def run_experiment(
     }
     summary_path = root / "hai_feature_ablation_summary.json"
     summary_path.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+        json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     output_files = [
@@ -798,7 +798,7 @@ def run_experiment(
     }
     manifest_path = root / "hai_feature_ablation_manifest.json"
     manifest_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     summary["manifest_sha256"] = sha256_file(manifest_path)
