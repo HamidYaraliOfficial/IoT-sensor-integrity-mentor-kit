@@ -288,12 +288,12 @@ The evidence supports a reproducible comparative evaluation and a recommendation
 
 [1] H.-K. Shin, W. Lee, J.-H. Yun, and B.-G. Min, “Two ICS Security Datasets and Anomaly Detection Contest on the HIL-Based Augmented ICS Testbed,” *Cyber Security Experimentation and Test Workshop (CSET '21)*, 2021, pp. 36–40, doi:10.1145/3474718.3474719.
 
-[2] R. Taormina et al., “The Battle Of The Attack Detection Algorithms: Disclosing Cyber Attacks On Water Distribution Networks,” *Journal of Water Resources Planning and Management*, vol. 144, no. 8, 2018, doi:10.1061/(ASCE)WR.1943-5452.0000969.
+[2] R. Taormina et al., “Battle of the Attack Detection Algorithms: Disclosing Cyber Attacks on Water Distribution Networks,” *Journal of Water Resources Planning and Management*, vol. 144, no. 8, article 04018048, 2018, doi:10.1061/(ASCE)WR.1943-5452.0000969.
 
-[3] N. Tatbul, T. J. Lee, S. Zdonik, M. Alam, and J. Gottschlich, “Precision and Recall for Time Series,” *Advances in Neural Information Processing Systems (NeurIPS)*, 2018.
+[3] N. Tatbul, T. J. Lee, S. Zdonik, M. Alam, and J. Gottschlich, “Precision and Recall for Time Series,” *Advances in Neural Information Processing Systems (NeurIPS)*, 2018, pp. 1920–1930.
 
 [4] W.-S. Hwang, J.-H. Yun, J. Kim, and B.-G. Min, “Do You Know Existing Accuracy Metrics Overrate Time-Series Anomaly Detections?” *Proceedings of the 37th ACM/SIGAPP Symposium on Applied Computing*, 2022, pp. 403–412, doi:10.1145/3477314.3507024.
 
 [5] S. Kim, K. Choi, H.-S. Choi, B. Lee, and S. Yoon, “Towards a Rigorous Evaluation of Time-Series Anomaly Detection,” *Proceedings of the AAAI Conference on Artificial Intelligence*, vol. 36, no. 7, 2022, pp. 7194–7201, doi:10.1609/aaai.v36i7.20680.
 
-[6] S. Sørbø and M. Ruocco, “Navigating the Metric Maze: A Taxonomy of Evaluation Metrics for Anomaly Detection in Time Series,” *Data Mining and Knowledge Discovery*, doi:10.1007/s10618-023-00988-8.
+[6] S. Sørbø and M. Ruocco, “Navigating the Metric Maze: A Taxonomy of Evaluation Metrics for Anomaly Detection in Time Series,” *Data Mining and Knowledge Discovery*, vol. 38, no. 3, pp. 1027–1068, 2024, doi:10.1007/s10618-023-00988-8.
