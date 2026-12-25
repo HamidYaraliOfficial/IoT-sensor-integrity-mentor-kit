@@ -120,6 +120,7 @@ jobs:
             --output-dir artifacts/hai-loco-supervised \
             --feature-budget 8 \
             --thresholds 0.25 0.50 0.75 \
+            --inner-fpr-budgets 0.005 0.01 0.02 \
             --rf-trees 120 \
             --hgb-iterations 100
 
@@ -144,13 +145,20 @@ jobs:
               "always_normal", "logistic_regression", "random_forest", "hist_gradient_boosting"
           ]
           assert summary["protocol"]["probability_thresholds"] == [0.25, 0.5, 0.75]
+          assert summary["protocol"]["inner_normal_fpr_budgets"] == [0.005, 0.01, 0.02]
+          assert len(summary["inner_calibration"]) == 180
+          assert all(fold["inner_validation_anomaly_labels_used_for_threshold"] is False for fold in summary["folds"])
+          assert all(not row["inner_validation_anomaly_labels_used_for_threshold"] for row in summary["inner_calibration"])
+          assert all(not row["outer_held_out_labels_used_for_threshold"] for row in summary["inner_calibration"])
+          assert all(row["threshold_policy"] == "inner_leave_one_capture_out_normal_score_quantile" for row in summary["results"] if row["inner_normal_fpr_budget"] is not None)
+
           assert summary["protocol"]["held_out_labels_used_for_fit_or_threshold"] is False
           assert summary["protocol"]["held_out_labels_used_for_prediction"] is False
           assert summary["protocol"]["held_out_labels_used_for_scoring_only"] is True
           assert len(summary["folds"]) == 5
-          assert len(summary["results"]) == 50
-          assert len(summary["process_metrics"]) == 200
-          assert len(summary["cross_capture_summary"]) == 10
+          assert len(summary["results"]) == 95
+          assert len(summary["process_metrics"]) == 380
+          assert len(summary["cross_capture_summary"]) == 19
           assert all(fold["training_capture_count"] == 4 for fold in summary["folds"])
           assert all(fold["held_out_labels_used_for_fit_or_threshold"] is False for fold in summary["folds"])
           assert all(fold["held_out_labels_used_for_prediction"] is False for fold in summary["folds"])
@@ -161,13 +169,16 @@ jobs:
 
           with (root / "hai_loco_supervised_results.csv").open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
-          assert len(rows) == 50
+          assert len(rows) == 95
+          with (root / "hai_loco_supervised_inner_calibration.csv").open(newline="", encoding="utf-8") as handle:
+              inner_rows = list(csv.DictReader(handle))
+          assert len(inner_rows) == 180
           for capture in ("test1.csv.gz", "test2.csv.gz", "test3.csv.gz", "test4.csv.gz", "test5.csv.gz"):
               capture_rows = [row for row in rows if row["capture"] == capture]
-              assert len(capture_rows) == 10
+              assert len(capture_rows) == 19
               assert sum(row["method"] == "always_normal" for row in capture_rows) == 1
 
-          assert len(manifest["artifacts"]) == 7
+          assert len(manifest["artifacts"]) == 8
           for name, metadata in manifest["artifacts"].items():
               path = root / name
               assert path.is_file(), path
