@@ -237,7 +237,7 @@ def run_experiment(
     for model_name, (cal_scores, test_scores) in scores.items():
         for target_fpr in calibration_fprs:
             threshold = float(np.quantile(cal_scores, 1.0 - target_fpr, method="higher"))
-            method = f"{model_name}_cal_{target_fpr:.3f}"
+            method = f"{model_name}_cal_{target_fpr:.4f}"
             prediction_sets[method] = (test_scores > threshold).astype(np.int8)
             thresholds_by_method[method] = threshold
             calibration_rows.append({
