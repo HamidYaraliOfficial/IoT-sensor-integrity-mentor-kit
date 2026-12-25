@@ -70,7 +70,7 @@ def test_license_override_rejects_a_different_package_version(tmp_path, monkeypa
         {
             "name": "pydeck",
             "version": "0.9.5",
-            "purl": "pkg:pypi/pydeck@0.9.5",
+            "purl": PURL,
             "licenses": [],
         }
     ]
