@@ -61,7 +61,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,ml]"
           python -m pip install opencv-python-headless==4.11.0.86
-          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
 
       - name: Download and verify official HAI 21.03 captures
         shell: bash
@@ -109,6 +108,11 @@ jobs:
           expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
           assert actual == expected, (actual, expected)
           print("Pinned eTaPR wheel verified:", actual)
+          PY
+          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          from eTaPR_pkg import etapr
+          print("Installed pinned eTaPR:", etapr.__file__)
           PY
 
       - name: Compile research runners and apply Ruff
