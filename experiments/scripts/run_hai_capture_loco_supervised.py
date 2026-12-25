@@ -333,6 +333,11 @@ def _inner_oof_normal_thresholds(
     }
 
 
+def _inner_method_name(model_name: str, budget: float) -> str:
+    budget_code = int(round(budget * 10000))
+    return f"{model_name}_inner_normal_fpr_{budget_code:04d}"
+
+
 def _method_metadata(
     method: str,
     *,
@@ -427,15 +432,29 @@ def run_experiment(
     event_match_rows: list[dict[str, Any]] = []
     fold_rows: list[dict[str, Any]] = []
     learned_names = MODEL_NAMES[1:]
-    method_thresholds = [
-        (model_name, threshold)
-        for model_name in learned_names
-        for threshold in thresholds
-    ]
-    method_names = [
-        f"{model_name}_p{int(round(threshold * 100)):02d}"
-        for model_name, threshold in method_thresholds
-    ]
+    fixed_method_info: dict[str, dict[str, Any]] = {}
+    for model_name in learned_names:
+        for threshold in thresholds:
+            method = f"{model_name}_p{int(round(threshold * 100)):02d}"
+            fixed_method_info[method] = {
+                "model": model_name,
+                "probability_threshold": float(threshold),
+                "inner_normal_fpr_budget": None,
+                "threshold_policy": "fixed_predeclared_probability_threshold",
+                "threshold_comparison_operator": ">=",
+            }
+    nested_method_info: dict[str, dict[str, Any]] = {}
+    for model_name in learned_names:
+        for budget in inner_fpr_budgets:
+            method = _inner_method_name(model_name, budget)
+            nested_method_info[method] = {
+                "model": model_name,
+                "probability_threshold": None,
+                "inner_normal_fpr_budget": float(budget),
+                "threshold_policy": "inner_leave_one_capture_out_normal_score_quantile",
+                "threshold_comparison_operator": ">",
+            }
+    method_names = [*fixed_method_info, *nested_method_info]
 
     for held_out in EXPECTED_TESTS:
         training_captures = [name for name in EXPECTED_TESTS if name != held_out]
