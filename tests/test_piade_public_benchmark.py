@@ -112,6 +112,38 @@ def test_alarm_code_change_does_not_split_contiguous_operational_event() -> None
     assert metadata["target_event_count"] == 2
 
 
+def test_time_gap_larger_than_one_minute_splits_operational_event() -> None:
+    raw = _small_raw_piade_fixture()
+    target_start = raw.index[raw["equipment_ID"] == "machine-b"].min()
+    # Shift the last two downtime intervals and all following target rows by
+    # ten minutes, leaving a gap after the first two downtime intervals.
+    for index in range(12, 28):
+        row_index = target_start + index
+        shifted = pd.Timestamp(raw.loc[row_index, "interval_start"]) + pd.Timedelta(minutes=10)
+        raw.loc[row_index, "interval_start"] = shifted.isoformat()
+        raw.loc[row_index, "start"] = shifted.isoformat()
+        raw.loc[row_index, "end"] = (shifted + pd.Timedelta(minutes=5)).isoformat()
+
+    _, _, truth, _, metadata = prepare_piade_cross_device_frames(
+        raw,
+        source_device_id="machine-a",
+        target_device_id="machine-b",
+        channels=("pi",),
+        healthy_states=("production",),
+        impairment_states=("downtime", "performance_loss"),
+    )
+    downtime_ids = truth.loc[
+        truth["attack_type"] == "downtime", "attack_event_id"
+    ].dropna().unique()
+    performance_ids = truth.loc[
+        truth["attack_type"] == "performance_loss", "attack_event_id"
+    ].dropna().unique()
+
+    assert len(downtime_ids) == 2
+    assert len(performance_ids) == 1
+    assert metadata["target_event_count"] == 3
+
+
 def test_tiny_public_dataset_fixture_runs_all_methods_without_label_leakage() -> None:
     pair_rows, channel_rows, metadata = evaluate_pair(
         _small_raw_piade_fixture(),
