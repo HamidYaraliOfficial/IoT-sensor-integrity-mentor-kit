@@ -71,7 +71,7 @@ def test_hai_preparation_uses_process_labels_and_keeps_truth_separate() -> None:
     assert len(truth) == len(target)
     assert not {"label", "attack_event_id", "attack_type"} & set(target.columns)
     assert {"label", "attack_event_id", "attack_type"} <= set(truth.columns)
-    assert all(value == 0 for value in source.get("label", pd.Series([0])))
+    assert "label" not in source.columns
     assert set(truth.loc[truth["process"] == "P1", "label"]) == {0, 1}
     assert metadata["processes"]["P1"]["test_label_column"] == "attack_P1"
     assert metadata["processes"]["P2"]["test_label_column"] == "attack_P2"
@@ -97,6 +97,7 @@ def test_hai_event_ids_follow_process_specific_attack_windows() -> None:
 
 
 def test_hai_evaluator_runs_all_methods_and_checks_negative_control() -> None:
+    pytest.importorskip("eTaPR_pkg")
     train, test = _small_hai_fixture()
     source, target, truth, mapping, metadata = prepare_hai_frames(train, test)
     method_rows, sensor_rows, event_rows = evaluate_hai(
@@ -109,6 +110,8 @@ def test_hai_evaluator_runs_all_methods_and_checks_negative_control() -> None:
     assert control["predicted_positive_rows"] == 0
     assert control["tp"] == 0
     assert control["fp"] == 0
+    assert all(0.0 <= row["eTaPR_f1_macro"] <= 1.0 for row in method_rows)
+    assert all("eTaPR_f1" in row for row in sensor_rows)
 
 
 def test_hai_preparation_fails_if_train_capture_contains_attacks() -> None:
