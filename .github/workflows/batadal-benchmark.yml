@@ -135,6 +135,10 @@ jobs:
           assert len(summary["event_delays"]) == 119
           assert all(row["predicted_positive_observations"] == 0
                      for row in summary["results"] if row["method"] == "always_normal")
+          assert all(row["predicted_positive_observations"] == 2089
+                     for row in summary["results"] if row["method"] == "always_attack")
+          assert all("false_positive_observations_per_1000_normal_hours" in row
+                     for row in summary["results"])
           positive_control = next(row for row in summary["results"] if row["method"] == "always_attack")
           assert positive_control["predicted_positive_observations"] == 2089
           assert positive_control["batadal_score"] == 0.75
