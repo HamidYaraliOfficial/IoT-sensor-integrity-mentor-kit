@@ -164,7 +164,7 @@ jobs:
 
       - name: Run normal-only calibrated multivariate HAI benchmark
         run: |
-          python experiments/scripts/run_hai_multivariate_calibration.py \
+          python -m experiments.scripts.run_hai_multivariate_calibration \
             --train-csv-gz data/external/hai-21.03/train1.csv.gz \
             --test-csv-gz data/external/hai-21.03/test1.csv.gz \
             --output-dir artifacts/hai-multivariate-calibration \
