@@ -36,7 +36,7 @@ Mahalanobis obtains the largest official BATADAL aggregate score (0.842 at 0.5%)
 
 The main empirical finding is therefore a trade-off, not a uniformly superior detector: PCA gives the strongest balance in this baseline suite, Mahalanobis favors rapid detection at an unacceptable alarm rate, and Isolation Forest suppresses alarms at the cost of missed attacks. These results are useful as a reproducible comparative baseline; they do not prove production readiness.
 
-**Status:** implementation, official-event reconstruction tests, checksum-pinned workflow and this protocol are committed. The numerical results are pending a complete successful GitHub Actions run; no detector-performance claim should be taken from this protocol document alone.
+
 
 ## Research objective
 
