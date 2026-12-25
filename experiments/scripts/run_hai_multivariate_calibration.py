@@ -364,19 +364,19 @@ def run_experiment(
     x = np.arange(len(labels_plot))
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), constrained_layout=True)
     axes[0].bar(x, [row["f1"] for row in summary_rows])
-    axes[0].set_xticks(x, [name.replace("_", "\\n") for name in labels_plot])
+    axes[0].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
     axes[0].set_ylim(0, 1)
     axes[0].set_ylabel("Point F1")
     axes[0].set_title("Process-level point F1")
     axes[0].grid(axis="y", alpha=0.25)
     axes[1].bar(x, [row["eTaPR_macro_f1"] or 0.0 for row in summary_rows])
-    axes[1].set_xticks(x, [name.replace("_", "\\n") for name in labels_plot])
+    axes[1].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
     axes[1].set_ylim(0, 1)
     axes[1].set_ylabel("eTaPR macro F1")
     axes[1].set_title("Event-aware eTaPR")
     axes[1].grid(axis="y", alpha=0.25)
     axes[2].bar(x, [row["false_positive_rate"] for row in summary_rows])
-    axes[2].set_xticks(x, [name.replace("_", "\\n") for name in labels_plot])
+    axes[2].set_xticks(x, [name.replace("_", "\n") for name in labels_plot])
     axes[2].set_ylim(0, 1)
     axes[2].set_ylabel("FPR")
     axes[2].set_title("Test1 false-positive rate")
@@ -440,7 +440,7 @@ def run_experiment(
         DATASET_CITATION,
         "",
     ])
-    (out / "hai_multivariate_calibration_report.md").write_text("\\n".join(report_lines), encoding="utf-8")
+    (out / "hai_multivariate_calibration_report.md").write_text("\n".join(report_lines), encoding="utf-8")
 
     summary = {
         "experiment_id": "hai-21.03-normal-only-multivariate-calibration-v1",
@@ -500,7 +500,7 @@ def run_experiment(
         ],
     }
     json_path = out / "hai_multivariate_calibration_summary.json"
-    json_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\\n", encoding="utf-8")
+    json_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     outputs = [out / name for name in summary["outputs"]] + [json_path]
     manifest = {
         "manifest_version": 1,
@@ -514,7 +514,7 @@ def run_experiment(
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     manifest_path = out / "hai_multivariate_calibration_manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary["manifest_sha256"] = sha256_file(manifest_path)
     return summary
 
