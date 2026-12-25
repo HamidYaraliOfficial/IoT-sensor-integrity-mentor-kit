@@ -223,7 +223,6 @@ def prepare_hai_frames(
             f"{source_id} must be normal-only; found "
             f"{int(train_global.sum())} global attack-labelled rows"
         )
-    global_test = binary_labels(test[test_attack_col], f"{target_id}.{test_attack_col}")
 
     selected = select_process_sensors(
         test,
