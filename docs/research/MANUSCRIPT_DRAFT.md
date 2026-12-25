@@ -47,19 +47,25 @@ This work does not introduce a new anomaly-detection algorithm. The evaluated mo
 
 Public datasets are central to reproducible ICS security research, but they represent different physical processes, collection protocols, labels and threat scenarios. Shin et al. describe the HIL-based Augmented ICS testbed and the HAI 21.03 dataset, which includes process variables and attack scenarios from a coupled control environment. The HAI dataset is not a collection of five independent plants: its five target files are captures from the same HIL-based testbed and share one normal-only training reference.
 
-The BATADAL competition evaluated cyber-physical attack detection in the C-Town water-distribution network. The public benchmark provides a one-year normal-only training series and a later test series with seven published attack intervals. The original test file was distributed without row-level labels; the official event schedule provides the basis for reconstructing point labels. These two datasets offer different telemetry domains, but both are laboratory/simulation benchmarks rather than independent live industrial deployments.
+The BATADAL competition evaluated cyber-physical attack detection in the C-Town water-distribution network. The public benchmark provides a one-year normal-only training series and a later test series with seven published attack intervals. The original test file was distributed without row-level labels; the official event schedule provides the basis for reconstructing point labels. These two datasets offer different process telemetry domains, but both are laboratory/simulation benchmarks rather than independent live industrial deployments.
+
+Other public resources address complementary observation layers. The ICS-ADD dataset provides raw ICS network traffic under simulated DoS, man-in-the-middle and malware scenarios, together with OSSIM and Suricata outputs [8]. It is complementary to HAI and BATADAL, which are used here for process/sensor time-series evaluation; the datasets are not merged because their observation units, labels and attack semantics differ.
 
 ### 2.2 Point-level and event-level evaluation
 
 Pointwise precision and recall treat each time sample as an independent scoring unit. This can hide fragmented alerts and does not directly describe whether an entire attack episode is identified. Tatbul et al. introduced range-based precision and recall to account for anomaly intervals. The HAI competition ecosystem recommends eTaPR, an enhanced time-series-aware metric. We therefore report point metrics and event-aware measures side by side.
 
-We do not use point adjustment. Point adjustment changes the prediction sequence after consulting the ground-truth anomaly interval and can reward a detector for only one or a few correctly predicted points within a long event. Kim et al. show that this protocol can lead to misleadingly high anomaly-detection rankings. The reported point F1 in this paper is computed directly from the frozen, unadjusted binary predictions.
+We do not use point adjustment. Point adjustment changes the prediction sequence after consulting the ground-truth anomaly interval and can reward a detector for only one or a few correctly predicted points within a long event. Kim et al. show that this protocol can lead to misleadingly high anomaly-detection rankings. Bhattacharya et al. similarly argue that conventional point adjustment may overestimate performance and propose balanced point adjustment as an alternative evaluation protocol [11]. We retain the unadjusted predictions rather than applying either post-hoc adjustment; our aim is to report the original detector output alongside event-aware measures.
+
+A 2026 problem-oriented taxonomy organizes more than twenty time-series anomaly metrics around six evaluation objectives, including timeliness, annotation uncertainty, human-audit cost, random-score robustness and cross-dataset comparability [12]. This perspective supports reporting multiple complementary measures rather than treating one aggregate score as a universal ranking. Our always-attack BATADAL audit is a dataset-specific instance of this principle: the official score is 0.75 even though the predictor labels every normal hour as anomalous.
 
 ### 2.3 Normal-only calibration and supervised detection
 
 Normal-only anomaly detection fits a model using data assumed to represent normal operating behaviour, then identifies deviations at inference time. Isolation Forest, shrinkage-covariance Mahalanobis distance and PCA reconstruction error provide complementary score geometries. A threshold derived from a normal calibration partition controls the observed source-normal exceedance rate, but distribution changes may alter target FPR.
 
 Supervised classifiers instead learn from labelled examples of both normal and anomalous states. Their operating threshold may be fixed in advance or selected using training-only validation. This paper reports supervised HAI leave-one-capture-out results separately from normal-only HAI results because the learning assumptions and information available to the model differ.
+
+Comparative work on HAI and SWaT has shown that the top-performing anomaly detector can differ by dataset, reinforcing the need to avoid generalizing a model ranking from one testbed [7]. TimeSeriesBench broadens this concern to newly arriving and previously unseen time series, and evaluates more than 168 industrial settings [10]. Recent ICS cross-domain representation learning combines network and physical-process signals through graph representations and multi-task learning [9]. Those model-development studies address complementary questions; the present work concentrates on the calibration and evaluation behaviour of established baselines, does not fuse network packets with process sensors, and does not claim a new representation learner.
 
 ## 3. Datasets and Label Provenance
 
@@ -297,3 +303,15 @@ The evidence supports a reproducible comparative evaluation and a recommendation
 [5] S. Kim, K. Choi, H.-S. Choi, B. Lee, and S. Yoon, “Towards a Rigorous Evaluation of Time-Series Anomaly Detection,” *Proceedings of the AAAI Conference on Artificial Intelligence*, vol. 36, no. 7, 2022, pp. 7194–7201, doi:10.1609/aaai.v36i7.20680.
 
 [6] S. Sørbø and M. Ruocco, “Navigating the Metric Maze: A Taxonomy of Evaluation Metrics for Anomaly Detection in Time Series,” *Data Mining and Knowledge Discovery*, vol. 38, no. 3, pp. 1027–1068, 2024, doi:10.1007/s10618-023-00988-8.
+
+[7] B. Kim, M. A. Alawami, E. Kim, S. Oh, J. Park, and H. Kim, “A Comparative Study of Time Series Anomaly Detection Models for Industrial Control Systems,” *Sensors*, vol. 23, no. 3, article 1310, 2023, doi:10.3390/s23031310.
+
+[8] G. B. Gaggero, A. Armellin, G. Portomauro, and M. Marchese, “Industrial Control System-Anomaly Detection Dataset (ICS-ADD) for Cyber-Physical Security Monitoring in Smart Industry Environments,” *IEEE Access*, vol. 12, pp. 64140–64149, 2024, doi:10.1109/ACCESS.2024.3395991.
+
+[9] D. Zhan, W. Zhang, L. Ye, X. Yu, H. Zhang, and Z. He, “Anomaly Detection in Industrial Control Systems Based on Cross-Domain Representation Learning,” *IEEE Transactions on Dependable and Secure Computing*, vol. 22, no. 3, pp. 2505–2518, 2025, doi:10.1109/TDSC.2024.3520155.
+
+[10] H. Si, J. Li, C. Pei, H. Cui, J. Yang, Y. Sun, S. Zhang, J. Li, H. Zhang, J. Han, D. Pei, and G. Xie, “TimeSeriesBench: An Industrial-Grade Benchmark for Time Series Anomaly Detection Models,” in *Proceedings of the 2024 IEEE 35th International Symposium on Software Reliability Engineering (ISSRE)*, 2024, pp. 61–72, doi:10.1109/ISSRE62328.2024.00017.
+
+[11] D. Bhattacharya, S. Mukherjee, K. Chandramouli, V. E, A. Jati, and P. Dayama, “Towards Unbiased Evaluation of Time-series Anomaly Detector,” *NeurIPS 2024 Workshop Paper*, 2024.
+
+[12] K. Yang, J. Liu, Y. Song, S. Yang, and Y. Zhou, “A Problem-Oriented Taxonomy of Evaluation Metrics for Time Series Anomaly Detection,” *Neurocomputing*, vol. 701, article 134547, 2026, doi:10.1016/j.neucom.2026.134547.
