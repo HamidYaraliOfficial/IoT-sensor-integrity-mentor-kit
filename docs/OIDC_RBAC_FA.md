@@ -96,7 +96,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 نمونه درخواست:
 
 ```bash
-curl -X POST \\
+curl -X POST \
   -H "Authorization: Bearer $ACCESS_TOKEN" \\
   https://api.example.org/api/v1/admin/device-keys/reload
 ```
