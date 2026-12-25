@@ -1,7 +1,9 @@
 # وضعیت انتشار رسمی و حفاظت شاخه GitHub
 
 **مخزن:** `HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit`  
-**تاریخ ممیزی:** ۲۳ دسامبر ۲۰۲۶
+**تاریخ ممیزی:** ۲۴ دسامبر ۲۰۲۶
+
+> **روش بدون ترمینال:** برای فعال‌کردن Dependency Graph، Dependabot، حفاظت شاخه `main` و اجرای انتشار رسمی، راهنمای مرحله‌به‌مرحله [تکمیل نهایی فقط با رابط وب GitHub](GITHUB_ONLY_FINALIZATION_GUIDE_FA.md) را دنبال کنید. این راهنما به Git، GitHub CLI یا PowerShell روی رایانه نیاز ندارد.
 
 ## وضعیت مشاهده‌شده
 
