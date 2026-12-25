@@ -226,7 +226,7 @@ All values are unweighted descriptive means across five held-out captures; sampl
 | HistGradientBoosting | 0.50 | 0.0339 | 0.3952 | 0.0621 | 0.1356 | 0.0033 | 0.6362 | 0.0065 | 0.1780 | 76.87 |
 | HistGradientBoosting | 0.75 | 0.2084 | 0.1185 | 0.1378 | 0.0082 | 0.0274 | 0.3741 | 0.0496 | 0.2229 | 10.65 |
 
-At lower thresholds the classifiers move toward high recall but very high FPR and severe event fragmentation. Logistic Regression at threshold 0.25 reaches recall 0.9846 but FPR 0.7362 and point F1 0.0310. Continuous-score macro PR-AUC is 0.1186 for Logistic Regression, 0.1102 for Random Forest and 0.1313 for Histogram Gradient Boosting. Macro ROC-AUC is 0.7256, 0.6904 and 0.7279, respectively.
+At lower thresholds the classifiers move toward high recall but very high FPR and severe event fragmentation. Logistic Regression at threshold 0.25 reaches recall 0.9846 but FPR 0.7362 and point F1 0.0310. Continuous-score average precision (AP) is 0.1186 for Logistic Regression, 0.1102 for Random Forest and 0.1313 for Histogram Gradient Boosting; ROC-AUC is 0.7256, 0.6904 and 0.7279, respectively. For each held-out capture, AP and ROC-AUC are computed after pooling the four process streams; the displayed values are unweighted means across the five held-out captures, not process-macro averages.
 
 These are supervised results and must not be presented as a direct improvement over normal-only HAI detection. They answer a different question because four labelled captures are available to each outer-fold model. Random Forest at 0.75 achieves low false-alarm burden but detects only about 31% of attack events, so the results do not support high-recall or production-readiness claims.
 
