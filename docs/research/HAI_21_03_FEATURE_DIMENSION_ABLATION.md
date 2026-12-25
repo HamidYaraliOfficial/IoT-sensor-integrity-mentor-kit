@@ -36,11 +36,11 @@ For each process P1–P4:
 1. Candidate features are numeric columns with the process prefix (for example P1_).
 2. Candidate ordering is the original source train1 CSV column order.
 3. A feature must have complete finite coverage in train1 and in all five target captures.
-4. The first K valid features are selected, where K is 2, 4 or 8.
+4. Up to K valid features are selected, where K is 2, 4 or 8. If fewer than K complete common tags are available for a process, all available tags are used as long as the minimum requested dimension (K=2) is met.
 5. The same source-order feature list is used for every target capture.
 6. No attack label, event ID, alarm label, target performance metric or target-label correlation is used for feature selection.
 
-This policy keeps the feature-selection rule fixed and auditable. The selected feature names, source order, capture hashes and timestamp ranges are retained in the output summary and manifest.
+This policy keeps the feature-selection rule fixed and auditable. The selected feature names, requested budget, actual feature dimension per process, source order, capture hashes and timestamp ranges are retained in the output summary and manifest.
 
 ## 5. Compared model families
 
@@ -89,14 +89,14 @@ Five-capture means and sample standard deviations are **descriptive only**, not 
 ## 8. Expected coverage and reproducible execution
 
 The full protocol evaluates:
-- 3 feature dimensions (K=2, 4, 8).
+- 3 requested feature budgets (K=2, 4, 8). The K=8 budget is capped at seven for P3 because only seven tags have complete finite coverage across train1 and all five targets; this process remains included and its actual dimension is recorded.
 - 3 model families (Isolation Forest, Ledoit–Wolf Mahalanobis, PCA reconstruction).
 - 2 nominal FPR targets (0.5%, 1.0%).
 - 4 processes.
 - 5 target captures.
 - 1 always-normal negative control.
 
-This yields 18 learned model/threshold methods plus one negative control per target capture (95 consolidated method/capture rows), 380 method/process/capture rows and 72 process/dimension/model/FPR calibration records.
+This yields 18 learned model/threshold methods plus one negative control per target capture (95 consolidated method/capture rows), 380 method/process/capture rows and 72 process/dimension/model/FPR calibration records. For the requested K=8 budget, P3 uses actual K=7 because its eighth candidate is not complete across all five target captures; actual K is recorded alongside the requested budget for every process.
 
 The CI workflow downloads and verifies all official files and the pinned eTaPR wheel, compiles the runner, applies Ruff, executes unit tests, runs the five-capture experiment, checks label-isolation assertions, coverage counts, negative controls and all SHA-256 manifest entries, and then uploads the results artifact.
 
@@ -133,7 +133,7 @@ python -m experiments.scripts.run_hai_feature_dimension_ablation \
 
 - The results concern one HIL-based testbed and one normal-only train1 source reference.
 - The test captures are not independent device/site replicates.
-- The first K source-order tags are selected by complete finite coverage; they are not selected by attack relevance.
+- The first K source-order tags are selected by complete finite coverage; they are not selected by attack relevance. A per-process feature budget may be capped when fewer common finite tags exist; this is recorded explicitly.
 - A low nominal calibration FPR can still produce low recall and poor event coverage on target captures.
 - The benchmark uses publisher-provided binary attack-presence labels and does not classify attack families.
 - Results do not establish production readiness, field deployment effectiveness, DDoS detection or cross-plant generalization.
