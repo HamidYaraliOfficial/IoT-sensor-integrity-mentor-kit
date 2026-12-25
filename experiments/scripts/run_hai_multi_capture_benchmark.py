@@ -325,6 +325,8 @@ def run_experiment(
 
     capture_metadata: list[dict[str, Any]] = []
     all_rows: list[dict[str, Any]] = []
+    source_rows: int | None = None
+    source_sha256: str | None = None
     capture_artifacts: dict[str, Any] = {}
     for target_path in captures:
         capture_name = target_path.name
@@ -345,9 +347,20 @@ def run_experiment(
         capture_rows = build_result_rows(capture_name, scalar, multivariate)
         all_rows.extend(capture_rows)
         dataset = scalar["dataset"]
+        source_file_metadata = dataset["dataset_files"][train_path.name]
+        if source_rows is None:
+            source_rows = int(dataset["source_rows"])
+            source_sha256 = str(source_file_metadata["sha256"])
+        elif source_rows != int(dataset["source_rows"]) or source_sha256 != source_file_metadata["sha256"]:
+            raise AssertionError("normal-only source capture changed across target evaluations")
+        target_file_metadata = dataset["dataset_files"][target_path.name]
         capture_metadata.append({
             "capture": capture_name,
             "target_rows": int(dataset["target_rows"]),
+            "target_size_bytes": int(target_file_metadata["size_bytes"]),
+            "target_sha256": str(target_file_metadata["sha256"]),
+            "source_rows": int(dataset["source_rows"]),
+            "source_sha256": str(source_file_metadata["sha256"]),
             "attack_positive_observations": int(dataset["target_attack_rows"]),
             "attack_prevalence_sensor_stream": float(dataset["target_attack_prevalence"]),
             "target_start": dataset["target_start"],
@@ -391,7 +404,7 @@ def run_experiment(
             "license": DATASET_LICENSE,
             "citation": DATASET_CITATION,
             "source_capture": train_path.name,
-            "source_rows": None,
+            "source_rows": source_rows,
             "source_sha256": sha256_file(train_path),
             "source_forward_time_relation": "assessed independently for each target capture; not assumed",
             "target_capture_count": len(capture_metadata),
@@ -440,10 +453,11 @@ def run_experiment(
         "experiment_id": summary["experiment_id"],
         "dataset_commit": DATASET_COMMIT,
         "source_capture": train_path.name,
+        "source_rows": source_rows,
         "source_sha256": summary["dataset"]["source_sha256"],
         "target_captures": [
-            {"name": path.name, "size_bytes": path.stat().st_size, "sha256": sha256_file(path)}
-            for path in captures
+            {"name": item["capture"], "size_bytes": item["target_size_bytes"], "sha256": item["target_sha256"]}
+            for item in capture_metadata
         ],
         "artifacts": {
             item.name: {"size_bytes": item.stat().st_size, "sha256": sha256_file(item)}
