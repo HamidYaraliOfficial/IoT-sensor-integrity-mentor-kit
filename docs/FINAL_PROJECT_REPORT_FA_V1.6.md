@@ -2,7 +2,7 @@
 
 > **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
 > - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
-> - Branch Protection فعال است، اما API فقط ۱۲ مورد از ۱۳ Required Check را گزارش می‌کند؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است. مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد. برای ادغام PRها یک Approval از Reviewer مستقل دارای Write لازم است؛ اسکریپت مرجع PR #19 نیز `required_approving_review_count = 1` را تنظیم می‌کند.
 > - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
 > - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
 > - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
@@ -178,7 +178,7 @@ SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic 
 | P1 | IdP واقعی، MFA، Token lifecycle، TLS و KMS/Vault/HSM | Stage امن و آزمون end-to-end با اسرار مدیریت‌شده |
 | P1 | Broker واقعی، PKI/ACL دستگاه و HIL | گواهی دستگاه، Failover و آزمون Gateway/حسگر واقعی |
 | P1 | SIEM/WORM، Backup encryption/off-site و DR/PITR | آرشیو Trust اکنون Manifest/SHA-256 و امضای اختیاری Ed25519، Restore افزایشی و Integration بین PostgreSQL/SQLite دارد؛ Backup کامل/رمزنگاری‌شده، Off-site، KMS/HSM، PITR، Restore Drill و RPO/RTO اندازه‌گیری‌شده همچنان لازم‌اند |
-| P1 | Branch protection و Required Checks | فعال‌سازی Rule روی main و بررسی enforcement؛ آخرین وضعیت بررسی‌شده protected=false |
+| P1 | Branch protection و Required Checks | PASS در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶: `protected=true`، ۱۳/۱۳ Required Check و enforcement=`everyone`؛ یک Approval از Reviewer مستقل دارای Write برای ادغام هر PR لازم است |
 | P1 | تعیین مجوز اسناد، تصاویر، فونت‌ها، داده و Binaryها | تصمیم مکتوب مالک و ممیزی حقوق منبع هر دارایی |
 | P2 | تکمیل عمق علمی ۱۹ ماژول، Script مدرس، تمرین و پاسخ‌نامه | بازبینی هر زیرموضوع و تکمیل Rubric و حل تشریحی |
 | P2 | Office/Visual acceptance | بازکردن Word/PowerPoint و بازبینی دستی تمام فایل‌های اصلی روی Windows |
@@ -462,6 +462,6 @@ Templateها Notification تحویل نمی‌دهند. Alertmanager Receiver، 
 - Manifest/QA نهایی بسته، ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX را ثبت می‌کنند؛ سه ZIP کامل، منتور و شرکت‌کننده نیز با Checksum مستقل و CRC موفق در مخزن موجودند.
 - Python CI روی SHA `63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9` با ۷/۷ Job و Clean OS با ۴/۴ Runner موفق شدند. Gitleaks نیز روی همان SHA موفق بود.
 - آخرین HEAD مستندات/Workflow در زمان این الحاقیه `e868980afbc5b27ae0ed3a29cc153df6c2fe00fd15d14db800ca71d7620c8416` است و برای آن اجرای مجدد Python CI، Clean OS و Gitleaks شروع شده است.
-- Workflow انتشار دستی v1.6 آماده و فعال است، اما GitHub Release/Tag هنوز ایجاد نشده است. شاخه main نیز هنوز `protected=false` است؛ ابزار اعمال Branch Protection در مخزن قرار دارد و به مجوز Administration نیازمند است.
+- Workflow انتشار دستی v1.6 آماده و فعال است، اما GitHub Release/Tag هنوز ایجاد نشده است. Branch Protection شاخه main در ۲۴ دسامبر ۲۰۲۶ فعال و کامل شد (`protected=true`، ۱۳/۱۳ Required Check، enforcement=`everyone`)؛ برای ادغام PRها یک Approval از Reviewer مستقل با Write لازم است.
 - نتایج تجربی این گزارش و بسته همچنان Synthetic-only هستند؛ داده واقعی مجاز، Ground Truth مستقل، Cross-Plant/HIL و سرویس‌های Production نیازمند شواهد بیرونی‌اند.
 
