@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           gh run download "$SOURCE_RUN_ID" \
             --repo "$GITHUB_REPOSITORY" \
-            --name "v1.6-built-release-$SOURCE_SHA$" \
+            --name "v1.6-built-release-$SOURCE_SHA" \
             --dir "$RUNNER_TEMP/v1.6-built-release"
           test -f "$RUNNER_TEMP/v1.6-built-release/IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip"
           test -f "$RUNNER_TEMP/v1.6-built-release/01_MENTOR_PACKAGE_FA_v1.6.zip"
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID$"
+          BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"
 
           existing_pr="$(gh pr list \
             --repo "$GITHUB_REPOSITORY" \
