@@ -114,10 +114,12 @@ def validate() -> dict[str, Any]:
     if unapproved:
         raise SystemExit(f"Unapproved dependency vulnerabilities: {unapproved}")
 
-    # The VEX assessment is conditional on the application not using Pillow's
-    # vulnerable ImageMath execution path. Recheck this condition on every run.
+    # The VEX assessment is conditional on repository-managed execution paths
+    # not using Pillow's vulnerable ImageMath operations. Include release builders,
+    # which use Pillow to render QA contact sheets during document packaging.
     source_files = list((ROOT / "src").rglob("*.py"))
     source_files += list((ROOT / "dashboard").rglob("*.py"))
+    source_files += list((ROOT / "docs" / "releases").rglob("*.py"))
     source_text = "\n".join(path.read_text(encoding="utf-8") for path in source_files)
     image_math_patterns = (
         r"from\s+PIL\s+import\s+[^#\n]*\bImageMath\b",
@@ -127,7 +129,7 @@ def validate() -> dict[str, Any]:
     )
     if any(re.search(pattern, source_text) for pattern in image_math_patterns):
         raise SystemExit(
-            "Pillow VEX scope changed: application code now references ImageMath"
+            "Pillow VEX scope changed: repository-managed code now references ImageMath"
         )
 
     report = {
@@ -138,7 +140,7 @@ def validate() -> dict[str, Any]:
         "raw_vulnerability_records": raw_vulnerability_count,
         "accepted_vex_assessments": accepted,
         "unapproved_findings": unapproved,
-        "source_scope_checked": ["src/", "dashboard/"],
+        "source_scope_checked": ["src/", "dashboard/", "docs/releases/**/"],
         "image_math_references_found": False,
     }
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
