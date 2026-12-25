@@ -150,8 +150,25 @@ def validate_rights_approval(
             if value.startswith(("http://", "https://")):
                 if not value.startswith("https://"):
                     raise RightsApprovalError(f"Evidence URL must use HTTPS: {area}")
-            elif value.startswith(("/", "\\")) or ".." in Path(value).parts:
-                raise RightsApprovalError(f"Evidence path must remain repository-relative: {area}")
+            else:
+                relative_path = Path(value)
+                if (
+                    relative_path.is_absolute()
+                    or "\\" in value
+                    or ".." in relative_path.parts
+                ):
+                    raise RightsApprovalError(
+                        f"Evidence path must remain repository-relative: {area}"
+                    )
+                evidence_path = (ROOT / relative_path).resolve()
+                if not evidence_path.is_relative_to(ROOT.resolve()):
+                    raise RightsApprovalError(
+                        f"Evidence path escapes repository root: {area}"
+                    )
+                if not evidence_path.is_file():
+                    raise RightsApprovalError(
+                        f"Evidence file does not exist in the repository: {value}"
+                    )
 
     recorded_packages = approval.get("packages")
     if not isinstance(recorded_packages, list):
