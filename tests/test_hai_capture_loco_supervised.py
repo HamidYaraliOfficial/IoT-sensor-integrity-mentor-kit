@@ -32,7 +32,7 @@ def _synthetic_captures() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     targets: dict[str, pd.DataFrame] = {}
     for capture_index in range(1, 6):
         rows = []
-        start = pd.Timestamp("2020-07-07T00:00:00Z") + pd.Timedelta(days=capture_index)
+        start = pd.Timestamp("2020-07-07T00:00:00Z") + pd.Timedelta(capture_index, unit="D")
         for index in range(260):
             p1 = int(35 <= index <= 45 or 150 <= index <= 160)
             p2 = int(80 <= index <= 90)
