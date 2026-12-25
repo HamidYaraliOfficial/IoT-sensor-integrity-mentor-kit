@@ -34,14 +34,14 @@ def _piade_fixture():
             else:
                 state = "production"
                 alarm = ""
-            start = base + pd.Timedelta(minutes=5 * index)
+            start = base + pd.Timedelta(value=5 * index, unit="min")
             rows.append({
                 "interval_start": start,
                 "equipment_ID": device,
                 "alarm": alarm,
                 "type": state,
                 "start": start,
-                "end": start + pd.Timedelta(minutes=5),
+                "end": start + pd.Timedelta(value=5, unit="min"),
                 "elapsed": 300,
                 "pi": 1000.0 + index,
                 "po": 990.0 + index,
