@@ -94,6 +94,10 @@ def prepare_piade_cross_device_frames(
     )
     if frame["interval_start"].isna().any():
         raise ValueError("PIADE interval_start must contain valid timestamps")
+    if frame[["start", "end"]].isna().any().any():
+        raise ValueError("PIADE interval start/end fields must contain valid timestamps")
+    if (frame["end"] < frame["start"]).any():
+        raise ValueError("PIADE interval end must not precede interval start")
     if frame["equipment_ID"].str.strip().eq("").any():
         raise ValueError("PIADE equipment_ID must be non-empty")
 
@@ -125,27 +129,46 @@ def prepare_piade_cross_device_frames(
     active_event: str | None = None
     previous_positive = False
     previous_state: str | None = None
+    previous_interval_end: pd.Timestamp | None = None
+    max_event_gap = pd.Timedelta(seconds=60)
+    target_starts = target_rows["start"].tolist()
+    target_ends = target_rows["end"].tolist()
 
-    for is_positive, state, alarm in zip(
-        target_is_impaired, target_states, target_alarms, strict=True
+    for is_positive, state, alarm, interval_start, interval_end in zip(
+        target_is_impaired,
+        target_states,
+        target_alarms,
+        target_starts,
+        target_ends,
+        strict=True,
     ):
         if not is_positive:
             active_event = None
             event_ids.append(None)
             previous_positive = False
             previous_state = state
+            previous_interval_end = interval_end
             continue
-        # A change in the active alarm code can describe a changing stop
-        # reason inside one continuous operational interruption. It is not,
-        # by itself, evidence that the interruption ended. We therefore define
-        # events as contiguous positive intervals with an unchanged operational
-        # state; alarm-code changes remain available as auxiliary metadata.
-        if not previous_positive or state != previous_state or active_event is None:
+        is_contiguous = (
+            previous_interval_end is not None
+            and interval_start <= previous_interval_end + max_event_gap
+        )
+        # Alarm-code changes can describe a changing stop reason inside one
+        # continuous interruption. They do not split an event by themselves.
+        # An operational event is one contiguous run of positive intervals
+        # with the same impairment state and at most a 60-second gap.
+        if (
+            not previous_positive
+            or state != previous_state
+            or not is_contiguous
+            or active_event is None
+        ):
             event_number += 1
             active_event = f"{target_id}:operational-event-{event_number:06d}"
         event_ids.append(active_event)
         previous_positive = True
         previous_state = state
+        previous_interval_end = interval_end
 
     source_records: list[dict[str, Any]] = []
     target_records: list[dict[str, Any]] = []
@@ -223,9 +246,11 @@ def prepare_piade_cross_device_frames(
         "target_positive_rows": int(target_ground_truth["label"].sum()),
         "target_event_count": int(target_ground_truth["attack_event_id"].nunique()),
         "event_grouping": (
-            "one event is a contiguous sequence of positive rows with the same "
-            "operational impairment state; a non-positive row or state change ends it; "
-            "alarm-code changes alone do not split the event"
+            "one event is a contiguous sequence of positive intervals with the same "
+            "operational impairment state and no more than 60 seconds between the "
+            "previous interval end and next interval start; non-positive intervals, "
+            "state changes, or larger gaps end an event; alarm-code changes alone "
+            "do not split the event"
         ),
         "timestamp_basis": "interval_start",
     }
