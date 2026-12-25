@@ -2,10 +2,6 @@
   "schema_version": 1,
   "release_version": "1.6",
   "status": "pending",
-  "package": {
-    "filename": "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip",
-    "sha256": "b77420efe80bb3b3fe02b83e33514ee608cce6742c7ad7b9be15a35696cd2cf5"
-  },
   "approved_by": {
     "name": "",
     "role": "",
@@ -51,6 +47,20 @@
     "This file is an unsigned template. status must remain pending until the rights holder has completed every review scope item.",
     "Each review_scope item requires confirmed=true and at least one evidence reference (official license, written permission, source URL, or review record).",
     "The approver's GitHub username must match the account that manually dispatches the public-release workflow.",
-    "The approved package SHA-256 must match the committed ZIP_SHA256.txt, ROLE_PACKAGE_SHA256.txt, ROLE_PACKAGE_MANIFEST_FA_v1.6.json and the actual ZIP bytes."
+    "All three approved package SHA-256 values must match ROLE_PACKAGE_SHA256.txt, ROLE_PACKAGE_MANIFEST_FA_v1.6.json and the actual ZIP bytes; the all-in-one archive must also match ZIP_SHA256.txt."
+  ],
+  "packages": [
+    {
+      "filename": "IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip",
+      "sha256": "b77420efe80bb3b3fe02b83e33514ee608cce6742c7ad7b9be15a35696cd2cf5"
+    },
+    {
+      "filename": "01_MENTOR_PACKAGE_FA_v1.6.zip",
+      "sha256": "5d68cc511e51882714c560f4e139eb24fe8faa56006f8be25a6f3acc5381514b"
+    },
+    {
+      "filename": "02_PARTICIPANT_PACKAGE_FA_v1.6.zip",
+      "sha256": "5dfa0864a0f6d6696717a2b27c74f05bd690d8677214fff7d02b7c77027a8f0e"
+    }
   ]
 }
