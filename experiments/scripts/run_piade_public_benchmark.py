@@ -484,7 +484,7 @@ def render_report(
         "- Source calibration uses healthy production records from a different machine; this is cross-device transfer, not a future-time holdout.",
         "- The channels are treated as separate scalar streams; cross-channel joint modelling is not evaluated here.",
         "- The default detector thresholds are not optimized on PIADE; results quantify the transfer behavior of the frozen configuration.",
-        "- Operational events are contiguous positive intervals with the same impairment state; a non-positive interval or impairment-state change ends an event. Alarm-code changes alone do not split an episode.",
+        "- Operational events are contiguous positive intervals with the same impairment state and no more than 60 seconds between the previous interval end and next interval start. A non-positive interval, impairment-state change, or larger gap ends an event; alarm-code changes alone do not split an episode.",
         "- Event-level observations are counted per sensor channel because the same machine interval is represented in three channel streams.",
         "- These are benchmark results on one public dataset and are not proof of field or production performance.",
         "",
