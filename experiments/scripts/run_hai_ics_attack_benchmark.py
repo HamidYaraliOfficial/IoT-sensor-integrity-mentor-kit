@@ -810,6 +810,7 @@ def run_experiment(
             "eTaP": row["eTaP"],
             "eTaR": row["eTaR"],
             "eTaPR_f1": row["eTaPR_f1"],
+            "eTaPR_applicable": row["eTaPR_applicable"],
             "false_alarm_events": row["eTaPR_false_alarm_events"],
             "false_alarm_points": row["eTaPR_false_alarm_points"],
         }
