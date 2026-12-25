@@ -137,7 +137,7 @@ jobs:
                      for row in summary["results"] if row["method"] == "always_normal")
           with (root / "batadal_results.csv").open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
-          assert len(rows) == 7
+          assert len(rows) == 16
           assert len(manifest["artifacts"]) == 7
           for name, metadata in manifest["artifacts"].items():
               payload = (root / name).read_bytes()
