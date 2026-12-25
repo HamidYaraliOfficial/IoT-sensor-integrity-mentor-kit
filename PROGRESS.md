@@ -7,6 +7,40 @@
 
 این سند تنها مرجع وضعیت تحویل است. «طراحی‌شده» به معنی «پیاده‌سازی‌شده» نیست و «پیاده‌سازی‌شده» نیز تا پیش از اجرای آزمون موفق، «آزمایش‌شده» محسوب نمی‌شود.
 
+## وضعیت پژوهش HAI/BATADAL و آماده‌سازی مقاله — ۲۵ دسامبر ۲۰۲۶
+
+این بخش وضعیت آزمایش‌های عمومی و قابل‌بازتولید را ثبت می‌کند. این نتایج با گزارش‌های امنیت/انتشار نرم‌افزار مخلوط نشده‌اند.
+
+### بنچمارک‌های انجام‌شده
+
+- **HAI 21.03 scalar/multi-capture:** اجرای پنج Capture از یک HIL testbed؛ نتایج در [run #51826653382](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51826653382) و Artifact #17865250380.
+- **HAI normal-only multivariate ablation:** [run #51843837035](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035)، Artifact #17871830509؛ پنج Capture، ۹۵ ردیف روش/Capture، ۳۸۰ ردیف فرایندی، ۷۲ رکورد کالیبراسیون و Manifest معتبر. بهترین Point-F1 برابر ۰٫۱۳۳۵ برای Mahalanobis با K=4 و کالیبراسیون اسمی ۰٫۵٪ است؛ Event-F1 فقط ۰٫۰۲۸۷ و eTaPR برابر ۰٫۰۶۰۰ است. PCA با K=4 در همان بودجه Event-F1=۰٫۰۴۱۲ و eTaPR=۰٫۰۹۲۳ دارد. این نتایج قوی یا آمادهٔ تولید نیستند.
+- **HAI supervised leave-one-capture-out (fixed thresholds):** اجرای اصلاح‌شده [#51846644495](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51846644495)، Artifact #17873060660؛ پنج Fold، ۵۰ ردیف Capture/روش، ۲۰۰ ردیف فرایندی و ۷ فایل Manifest تأییدشده. ابعاد واقعی ویژگی‌ها P1=8، P2=8، P3=7، P4=8. بهترین نقطهٔ ثابت RF با آستانه ۰٫۷۵، Precision=۰٫۷۱۶۰ دارد اما Recall=۰٫۰۷۹۶ و Event-F1=۰٫۲۵۶۲ است؛ این مدل فقط حدود ۳۱٪ رخدادها را می‌یابد.
+- **BATADAL normal-only five-budget benchmark:** اجرای نهایی با کنترل Always-Normal و Always-Attack در [run #51849763923](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923)، Artifact #17872783137؛ ۱۷ ردیف روش/کنترل، ۱۱۹ رکورد زمان‌کشف، ۱۵ رکورد کالیبراسیون و ۷ فایل Manifest معتبر. PCA با بودجهٔ نرمال ۰٫۲۵٪، Precision=۰٫۸۶۷۶، Point-F1=۰٫۴۳۴۶، Event-F1=۰٫۳۱۸۲ و FPR=۰٫۰۱۰۷ دارد و هر ۷ رخداد منتشرشده را کشف می‌کند (۳۰ رخداد هشدار کاذب). Mahalanobis بالاترین امتیاز رسمی یادگرفته‌شده S=۰٫۸۶۲ دارد، اما FPR=۰٫۲۹۶۷ و ۱۷۶ رخداد هشدار کاذب تولید می‌کند.
+- **ممیزی امتیاز رسمی BATADAL:** کنترل Always-Attack در ۲٬۰۸۹ ساعت آزمون، ۱٬۶۸۲ ساعت عادی را اشتباه مثبت می‌زند، FPR=1، Event-F1=۰٫۲۵ و eTaPR=0 دارد؛ بااین‌حال امتیاز رسمی آن S=۰٫۷۵ است. یک هشدار پیوسته ممکن است در تطبیق یک‌به‌یک فقط یک رخدادِ منطبق و صفر رخداد هشدار کاذب محسوب شود؛ بنابراین شمار رخداد هشدار کاذب به‌تنهایی کافی نیست و بار ساعت‌های مثبت کاذب/eTaPR نیز باید گزارش شود.
+- **PIADE:** این دیتاست اختلال عملیاتی (downtime/performance loss) را برچسب می‌زند، نه حملهٔ سایبری؛ نتایج آن نباید در جدول حملات سایبری ادغام شوند.
+
+### محدودیت‌های اعتبار بیرونی
+
+- پنج Capture دادهٔ HAI متعلق به یک HIL testbed هستند، نه پنج کارخانهٔ مستقل. test1–test3 از نظر زمانی قبل از train1 قرار دارند و فقط test4/test5 بعد از آن هستند.
+- BATADAL یک شبکهٔ آب شبیه‌سازی‌شدهٔ C-Town است. برچسب‌های نقطه‌ای از هفت پنجرهٔ رسمی حمله بازسازی و بعد از freeze شدن پیش‌بینی‌ها با نسخهٔ عمومی پین‌شده کنترل شده‌اند؛ فایل آزمون اصلی هنگام انتشار برچسب نقطه‌ای native نداشت.
+- برای هیچ‌یک از این بنچمارک‌ها ادعای cross-plant generalization، استقرار میدانی یا Production-readiness مطرح نمی‌شود.
+- میانگین/SD روی Captureها توصیفی است و فاصلهٔ اطمینان مستقل محسوب نمی‌شود.
+
+### آزمایش تکمیلی در حال اجرا
+
+- **Nested OOF normal-score calibration برای HAI supervised LOCO:** [Actions run #51854841728](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51854841728). روش، بودجه‌های inner-normal FPR معادل ۰٫۵٪، ۱٪ و ۲٪ را با چهار inner leave-one-training-capture-out در هر outer fold می‌سازد. برچسب‌های Normal برای فیلترکردن pool کالیبراسیون استفاده می‌شوند؛ برچسب‌های Attack در Inner Validation برای انتخاب threshold به‌کار نمی‌روند و برچسب Outer Test صرفاً برای scoring است. چون مدل‌های inner روی سه Capture و مدل نهایی روی چهار Capture fit می‌شوند، انتقال score-scale باید روی Outer Test سنجیده شود؛ FPR هدف تضمین‌شده نیست. اجرای اصلی هنوز در حال fit است و تا عبور Manifest هیچ نتیجهٔ جدیدی نهایی نیست.
+- خروجی مورد انتظار: ۹۵ ردیف Capture/روش، ۳۸۰ ردیف فرایندی، ۱۸۰ رکورد کالیبراسیون و ۸ فایل Manifest.
+- تست‌های synthetic جداسازی داده، Ruff، compile و provenance رسمی پیش از اجرای اصلی موفق شده‌اند.
+
+### وضعیت مقاله و بستهٔ نتایج
+
+- پیش‌نویس مقاله: [PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29)، فایل‌های `docs/research/MANUSCRIPT_DRAFT.md`, `docs/research/MANUSCRIPT_EVIDENCE_AND_POSITIONING.md` و `docs/research/references.bib`.
+- عنوان کاری: *Calibration Transfer and Event-Level Reliability in Industrial Telemetry Anomaly Detection: A Reproducible Evaluation Across HAI and BATADAL*.
+- CI اعتبارسنجی مقاله و کتابنامه: [run #51856282762](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51856282762) موفق؛ ساختار مقاله، حداقل ۱۲ ورودی BibTeX، DOIها، لینک‌های README و افشای محدودیت‌ها کنترل شدند.
+- بستهٔ محلی نتایج: `iot-sensor-integrity-final-research-bundle-2026-12-25.zip`؛ شامل خروجی خام، گزارش‌ها، نمودارها و Manifestهای HAI/PIADE/BATADAL است. Artifact nested OOF در زمان ساخت این snapshot هنوز کامل نشده و عمداً در آن جعل نشده است.
+- **وضعیت ادغام:** PRهای زنجیرهٔ پژوهش باز و از نظر شاخه mergeable هستند؛ اما هیچ Review تأییدشدهٔ مستقل برای PRهای #23–#27 و #29 ثبت نشده است. Branch protection یک تأییدکنندهٔ دارای Write access می‌خواهد؛ بدون آن ادغام در `main` ممکن نیست و نباید دور زده شود.
+
 ## وضعیت احراز هویت و اعتبارنامه‌ها — ۲۳ دسامبر ۲۰۲۶
 
 - اجزای نرم‌افزاری Device HMAC، Replay Guard، Redis Rate Limiting، OIDC/JWT، Role/Scope، Device Key Reload، MQTT Bridge mTLS، Prometheus Bearer و Audit پیش از این در مخزن موجود و دارای تست بودند؛ این اجزا دوباره‌نویسی نشده‌اند.
