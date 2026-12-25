@@ -133,3 +133,100 @@ def paired_bootstrap_comparison(
         "seed": int(seed),
         "low_repeat_count": bool(differences.size < 10),
     }
+
+
+def paired_sign_flip_permutation_test(
+    reference_values: Sequence[float] | np.ndarray,
+    candidate_values: Sequence[float] | np.ndarray,
+    *,
+    seed: int = 42,
+    n_resamples: int = 20_000,
+    exact_max_pairs: int = 16,
+) -> dict[str, float | int | bool | str]:
+    """Run a two-sided paired sign-flip test on candidate-minus-reference deltas.
+
+    For at most exact_max_pairs pairs, all 2**n sign assignments are
+    enumerated exactly. Larger samples use a reproducible Monte Carlo test with
+    the plus-one correction. The test assumes paired differences are
+    exchangeable under sign changes (a symmetric null); it is not a
+    distribution-free substitute for an independent dataset/device holdout.
+    """
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed must be an integer")
+    if isinstance(exact_max_pairs, bool) or not isinstance(exact_max_pairs, int):
+        raise ValueError("exact_max_pairs must be an integer")
+    if not 3 <= exact_max_pairs <= 20:
+        raise ValueError("exact_max_pairs must be between 3 and 20")
+    if isinstance(n_resamples, bool) or not isinstance(n_resamples, int):
+        raise ValueError("n_resamples must be an integer")
+    if not 1_000 <= n_resamples <= 1_000_000:
+        raise ValueError("n_resamples must be between 1000 and 1000000")
+
+    reference = _validated_values(reference_values, name="reference_values", minimum=1)
+    candidate = _validated_values(candidate_values, name="candidate_values", minimum=1)
+    if reference.shape != candidate.shape:
+        raise ValueError("reference_values and candidate_values must be paired and equal length")
+    if reference.size < 3:
+        raise ValueError("paired arrays must contain at least 3 aligned values")
+
+    differences = candidate - reference
+    observed = float(np.mean(differences))
+    threshold = abs(observed) - 1e-12 * max(1.0, abs(observed))
+    if differences.size <= exact_max_pairs:
+        assignment_count = 1 << int(differences.size)
+        indices = np.arange(assignment_count, dtype=np.uint64)[:, None]
+        bit_positions = np.arange(differences.size, dtype=np.uint64)[None, :]
+        bits = ((indices >> bit_positions) & 1).astype(np.int8)
+        signs = (2 * bits - 1).astype(float)
+        null_statistics = np.mean(signs * differences[None, :], axis=1)
+        extreme = int(np.count_nonzero(np.abs(null_statistics) >= threshold))
+        p_value = extreme / assignment_count
+        method = "exact_two_sided_paired_sign_flip"
+        exact = True
+        permutations = assignment_count
+    else:
+        rng = np.random.default_rng(seed)
+        extreme = 0
+        completed = 0
+        batch_size = max(1, min(2_048, n_resamples))
+        while completed < n_resamples:
+            count = min(batch_size, n_resamples - completed)
+            signs = rng.choice(np.array([-1.0, 1.0]), size=(count, differences.size))
+            null_statistics = np.mean(signs * differences[None, :], axis=1)
+            extreme += int(np.count_nonzero(np.abs(null_statistics) >= threshold))
+            completed += count
+        p_value = (extreme + 1) / (n_resamples + 1)
+        method = "monte_carlo_two_sided_paired_sign_flip"
+        exact = False
+        permutations = n_resamples
+
+    return {
+        "n_pairs": int(differences.size),
+        "mean_difference_candidate_minus_reference": observed,
+        "p_value_two_sided": float(min(1.0, max(0.0, p_value))),
+        "method": method,
+        "exact": exact,
+        "permutations": int(permutations),
+        "seed": int(seed),
+    }
+
+
+def holm_adjust_pvalues(p_values: Sequence[float] | np.ndarray) -> np.ndarray:
+    """Return Holm step-down adjusted p-values in the original input order."""
+    values = np.asarray(p_values, dtype=float)
+    if values.ndim != 1:
+        raise ValueError("p_values must be one-dimensional")
+    if values.size == 0:
+        return np.asarray([], dtype=float)
+    if not np.isfinite(values).all() or (values < 0.0).any() or (values > 1.0).any():
+        raise ValueError("p_values must be finite values in [0, 1]")
+
+    order = np.argsort(values, kind="stable")
+    ranked = values[order]
+    family_size = ranked.size
+    multipliers = family_size - np.arange(family_size, dtype=float)
+    adjusted_ranked = np.maximum.accumulate(multipliers * ranked)
+    adjusted_ranked = np.minimum(adjusted_ranked, 1.0)
+    adjusted = np.empty_like(adjusted_ranked)
+    adjusted[order] = adjusted_ranked
+    return adjusted
