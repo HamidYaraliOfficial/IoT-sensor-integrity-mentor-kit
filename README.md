@@ -338,6 +338,8 @@ alertmanager/      # قالب مسیریابی هشدار
 - [معماری و گردش درخواست احراز هویت](docs/AUTHENTICATION_ARCHITECTURE.md)
 - [راهنمای امنیت و Credential دستگاه](docs/SECURITY_AUTHENTICATION_FA.md)
 - [راهنمای کدبه‌کد احراز هویت و اعتبارنامه‌ها](docs/AUTHENTICATION_CODE_WALKTHROUGH_FA.md)
+- [راهنمای ورود انسانی OIDC، نقش‌ها و Scopeها](docs/OIDC_RBAC_FA.md)
+- [راهنمای عملیاتی چرخش و ابطال کلید دستگاه](docs/DEVICE_KEY_ROTATION_RUNBOOK_FA.md)
 - [ماتریس Credentialها و چرخه عمر](docs/AUTHENTICATION_CREDENTIALS_MATRIX.md)
 - [چک‌لیست پذیرش Production احراز هویت](docs/AUTHENTICATION_PRODUCTION_READINESS_FA.md)
 - [برنامه بستن نهایی پروژه و وابستگی‌های پذیرش](docs/PROJECT_CLOSEOUT_PLAN_V1.6.md)
