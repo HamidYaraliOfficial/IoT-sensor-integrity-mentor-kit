@@ -1,6 +1,6 @@
 # HAI 21.03 — Normal-Only Multivariate Feature-Dimension Ablation
 
-**Status:** implementation and CI workflow are committed on the HAI multivariate ablation research branch. No performance number in this protocol is claimed as an empirical result until the full GitHub Actions run completes its validation and uploads an artifact whose manifest hashes verify.
+**Status:** completed and verified by GitHub Actions run [#51843837035](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035). The run completed all five captures, validated 95 method/capture rows, 380 process/capture/method rows, 72 calibration records, 19 descriptive macro rows and the SHA-256 manifest. [Result artifact 17871830509](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51843837035/artifacts/17871830509); archive SHA-256 `3dde...` (see artifact digest in Actions).
 
 ## 1. Motivation
 
@@ -128,6 +128,44 @@ python -m experiments.scripts.run_hai_feature_dimension_ablation \
 - `hai_feature_ablation_summary.json`: machine-readable results and provenance.
 - `hai_feature_ablation_comparison.png`: feature-dimension/model F1 and FPR comparison.
 - `hai_feature_ablation_manifest.json`: SHA-256 and byte size for all output files.
+
+
+
+## 7. Measured cross-capture results
+
+The final result artifact reports unweighted descriptive means across five captures. The reported standard deviation is the sample standard deviation across those five files; it is **not** a confidence interval. The requested K=8 budget is capped at seven for P3 because only seven process-prefixed tags have complete finite coverage in train1 and all five targets.
+
+| Model | Requested K | Nominal source FPR | Point precision | Point recall | Point F1 | Sample SD of F1 | Target FPR | eTaPR F1 | False alarms/process-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 2 | 0.5% | — | 0.0031 | 0.0045 | 0.0015 | 0.0043 | 0.0004 | — |
+| Isolation Forest | 2 | 1.0% | — | 0.0100 | 0.0109 | 0.0034 | 0.0092 | 0.0011 | — |
+| Isolation Forest | 4 | 0.5% | — | 0.0439 | 0.0580 | 0.0215 | 0.0053 | 0.0596 | — |
+| Isolation Forest | 4 | 1.0% | — | 0.0676 | 0.0683 | 0.0197 | 0.0096 | 0.0266 | — |
+| Isolation Forest | 8 | 0.5% | — | 0.0444 | 0.0568 | 0.0281 | 0.0061 | 0.0477 | — |
+| Isolation Forest | 8 | 1.0% | — | 0.0583 | 0.0555 | 0.0225 | 0.0120 | 0.0328 | — |
+| Ledoit–Wolf Mahalanobis | 2 | 0.5% | — | 0.0038 | 0.0056 | 0.0032 | 0.0041 | 0.0013 | — |
+| Ledoit–Wolf Mahalanobis | 2 | 1.0% | — | 0.0082 | 0.0095 | 0.0031 | 0.0080 | 0.0012 | — |
+| Ledoit–Wolf Mahalanobis | 4 | 0.5% | **0.1757** | **0.1096** | **0.1335** | 0.0378 | 0.0059 | 0.0600 | **13.09** |
+| Ledoit–Wolf Mahalanobis | 4 | 1.0% | — | 0.1145 | 0.1093 | 0.0305 | 0.0109 | 0.0377 | — |
+| Ledoit–Wolf Mahalanobis | 8 | 0.5% | — | 0.0963 | 0.1197 | 0.0342 | 0.0061 | 0.0569 | — |
+| Ledoit–Wolf Mahalanobis | 8 | 1.0% | — | 0.0994 | 0.0966 | 0.0270 | 0.0108 | 0.0446 | — |
+| PCA reconstruction | 2 | 0.5% | — | 0.0033 | 0.0055 | 0.0014 | 0.0021 | 0.0031 | — |
+| PCA reconstruction | 2 | 1.0% | — | 0.0060 | 0.0088 | 0.0011 | 0.0039 | 0.0019 | — |
+| PCA reconstruction | 4 | 0.5% | — | 0.0631 | 0.0859 | 0.0320 | 0.0043 | 0.0923 | — |
+| PCA reconstruction | 4 | 1.0% | — | 0.0687 | 0.0682 | 0.0222 | 0.0107 | 0.0359 | — |
+| PCA reconstruction | 8 | 0.5% | — | 0.0786 | 0.0944 | 0.0343 | 0.0067 | 0.0314 | — |
+| PCA reconstruction | 8 | 1.0% | — | 0.0873 | 0.0788 | 0.0278 | 0.0129 | 0.0253 | — |
+
+The best five-capture point-level result is Mahalanobis at K=4 and 0.5% calibration (F1=0.1335, precision=0.1757, recall=0.1096). Its event F1 is only 0.0287 and eTaPR F1 0.0600 in the machine-readable output, so its pointwise advantage must not be interpreted as reliable event detection. The best K=4 PCA point has a lower point F1 (0.0859) but a higher eTaPR F1 (0.0923) and a lower target FPR (0.0043).
+
+### Forward-time sensitivity
+
+Only test4 and test5 begin after the train1 source interval. Filtering the already frozen outputs to these two captures (without changing features, models or thresholds) gives:
+- K=4 Mahalanobis, 0.5%: point F1 0.167, precision 0.215, recall 0.137, target FPR 0.0077, event F1 0.0305, eTaPR 0.085 and 17.59 false alarms/process-hour.
+- K=4 PCA, 0.5%: point F1 0.070, target FPR 0.0053, event F1 0.047, eTaPR 0.067 and 10.09 false alarms/process-hour.
+
+Thus, the two-capture future-only subset does not change the main interpretation: event-level detection remains weak. The subset contains only two captures from the same HIL testbed and is descriptive, not independent-site evidence.
+
 
 ## 10. Interpretation limits
 
