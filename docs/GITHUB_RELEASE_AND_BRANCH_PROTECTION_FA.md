@@ -10,6 +10,7 @@
 - PR #16 و PR #18 ادغام شده‌اند؛ PR #19 برای تغییرات Scope وابستگی‌های ساخت اسناد و به‌روزرسانی ممیزی زنجیره تأمین باز است.
 - Branch Protection روی `main` **فعال** است؛ یادداشت قدیمی `protected=false` در بخش‌های پایین‌تر، فقط وضعیت زمان ممیزی قبلی را توصیف می‌کند. API فعلی ۱۲/۱۳ Required Check و enforcement برابر `non_admins` را نشان می‌دهد.
 - مورد جاافتاده `windows-latest / Python 3.11` است. مالک باید این Check را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+- GitHub برای Merge یک Approving review از بازبین دارای Write access لازم می‌داند؛ نویسنده نمی‌تواند PR خودش را Approve کند. اسکریپت حفاظت شاخه نیز این الزام را با `required_approving_review_count = 1` نگه می‌دارد.
 - Dependency Review روی PR #16 و PR #18 موفق بوده است. در PR #19 کنترل Runtime و هشدار Development جدا شده‌اند؛ هشدار Pillow 13.0.0 در Development هنوز Moderate و وصله‌نشده است.
 - وضعیت Dependabot alerts/security updates باید توسط مالک در Settings تأیید شود.
 - انتشار رسمی `v1.6` هنوز ایجاد نشده و تا تأیید حقوق و Attribution در [ثبت حقوق دارایی‌ها](releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md) نباید اجرا شود.
