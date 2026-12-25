@@ -428,13 +428,23 @@ def run_experiment(
         else:
             etapr_f1 = None
         normal_hours = int(np.sum(labels == 0))
+        off_attack_alarms = np.asarray(predictions, dtype=np.int8)[labels == 0]
+        off_attack_alarm_hours = int(off_attack_alarms.sum())
+        off_attack_alarm_segments = _alarm_event_count(off_attack_alarms)
+        metadata = method_metadata[method]
         result_rows.append({
             "method": method,
-            "model": method if method in {"always_normal", "always_attack"} else method.split("_cal_", maxsplit=1)[0],
-            "nominal_normal_calibration_fpr": (
-                None if method in {"always_normal", "always_attack"} else float(method.rsplit("_", maxsplit=1)[1])
-            ),
+            "model": metadata["model"],
+            "calibration_type": metadata["calibration_type"],
+            "nominal_normal_calibration_fpr": metadata.get("nominal_normal_calibration_fpr"),
+            "nominal_fae_budget_per_hour": metadata.get("nominal_fae_budget_per_hour"),
             "calibration_threshold": thresholds_by_method.get(method),
+            "calibration_fae_per_hour": metadata.get("calibration_fae_per_hour"),
+            "calibration_duty_fraction": metadata.get("calibration_duty_fraction"),
+            "calibration_alarm_events": metadata.get("calibration_alarm_events"),
+            "calibration_exposure_hours": metadata.get("calibration_exposure_hours"),
+            "duty_cap": metadata.get("duty_cap"),
+            "threshold_policy": metadata["threshold_policy"],
             "point_observations": int(len(labels)),
             "attack_observations": int(labels.sum()),
             "predicted_positive_observations": int(predictions.sum()),
@@ -451,6 +461,14 @@ def run_experiment(
             "eTaPR_f1": etapr_f1,
             "false_positive_observations_per_1000_normal_hours": (
                 float(point["fp"]) / normal_hours * 1000.0 if normal_hours else 0.0
+            ),
+            "off_attack_alarm_hours": off_attack_alarm_hours,
+            "off_attack_alarm_segments": off_attack_alarm_segments,
+            "off_attack_alarm_segments_per_hour": (
+                off_attack_alarm_segments / normal_hours if normal_hours else 0.0
+            ),
+            "off_attack_duty_fraction": (
+                off_attack_alarm_hours / normal_hours if normal_hours else 0.0
             ),
             "specificity": official["specificity"],
             "s_ttd": official["s_ttd"],
