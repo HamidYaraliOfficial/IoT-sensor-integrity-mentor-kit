@@ -28,7 +28,14 @@ def _write_json(path: Path, payload: dict) -> None:
 
 
 @pytest.fixture
-def release_fixture(tmp_path: Path):
+def release_fixture(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("scripts.validate_release_rights.ROOT", tmp_path)
+    evidence_root = tmp_path / "docs" / "rights-evidence"
+    evidence_root.mkdir(parents=True)
+    for area in REQUIRED_REVIEW_AREAS:
+        (evidence_root / f"{area}.md").write_text(
+            f"Rights-holder evidence for {area}\\n", encoding="utf-8"
+        )
     root = tmp_path / "files"
     root.mkdir()
     approval_path = tmp_path / "RIGHTS_APPROVAL_FA_v1.6.json"
