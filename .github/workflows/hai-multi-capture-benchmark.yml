@@ -203,7 +203,8 @@ jobs:
           print("Method/capture rows:", len(summary["results"]))
           print("Descriptive macro rows:", len(summary["cross_capture_summary"]))
           print("Runtime seconds:", round(summary["elapsed_seconds"], 2))
-          print("Manifest SHA-256:", summary["manifest_sha256"])
+          manifest_path = root / "hai_multi_capture_manifest.json"
+          print("Manifest SHA-256:", hashlib.sha256(manifest_path.read_bytes()).hexdigest())
           PY
 
       - name: Upload five-capture research results
