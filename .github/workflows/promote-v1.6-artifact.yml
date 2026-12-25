@@ -20,16 +20,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: v1.6-artifact-promotion-${{ github.event.workflow_run.id || github.sha }}
+  group: v1.6-artifact-promotion-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  report_non_workflow_run:
-    if: ${{ github.event_name != 'workflow_run' }}
+  validate_event:
     runs-on: ubuntu-latest
     steps:
       - name: Confirm that a workflow-definition change does not promote artifacts
-        run: echo "No artifact promotion is performed for push events."
+        run: echo "Event received; privileged promotion is gated to successful main workflow_run events."
 
   promote:
     if: >-
