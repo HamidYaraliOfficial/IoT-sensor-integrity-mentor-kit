@@ -33,7 +33,7 @@ TRAIN_SIZE_BYTES = 2_931_627
 TEST_SIZE_BYTES = 519_311
 RANDOM_STATE = 20261225
 CALIBRATION_FPRS = (0.0025, 0.005, 0.01, 0.02, 0.05)
-EVENT_FAE_BUDGETS = (0.01, 0.025, 0.05)
+EVENT_FAE_BUDGETS = (0.01, 0.025, 0.05, 0.1, 0.2, 0.5)
 EVENT_DUTY_CAP = 0.25
 
 ATTACK_WINDOWS = (
@@ -208,7 +208,7 @@ def _calibrate_event_fae_threshold(
     # the exposure in hours; the selected threshold uses only score values.
     exposure_hours = float(scores.size)
     for threshold in np.unique(scores):
-        alarms = (scores > threshold).astype(np.int8)
+        alarms = (scores >= threshold).astype(np.int8)
         event_count = _alarm_event_count(alarms)
         fae = event_count / exposure_hours
         duty = float(alarms.mean())
@@ -222,13 +222,13 @@ def _calibrate_event_fae_threshold(
                 "target_fae_budget_per_hour": float(target_fae_per_hour),
                 "duty_cap": float(duty_cap),
                 "threshold_policy": "lowest_threshold_meeting_A1_FAE_and_duty_cap",
-                "threshold_comparison_operator": ">",
+                "threshold_comparison_operator": ">=",
                 "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
             }
 
     # The maximum score yields zero positive alarms; retain an explicit
     # fallback for degenerate numeric implementations.
-    threshold = float(np.max(scores))
+    threshold = float(np.nextafter(np.max(scores), np.inf))
     return {
         "threshold": threshold,
         "calibration_alarm_events": 0,
@@ -373,7 +373,7 @@ def run_experiment(
             )
             threshold = float(calibration["threshold"])
             method = f"{model_name}_fae_{target_fae:.4f}"
-            prediction_sets[method] = (test_scores > threshold).astype(np.int8)
+            prediction_sets[method] = (test_scores >= threshold).astype(np.int8)
             thresholds_by_method[method] = threshold
             metadata = {
                 "model": model_name,
@@ -392,7 +392,7 @@ def run_experiment(
                 **metadata,
                 "calibration_threshold": threshold,
                 "calibration_rows": int(len(cal_scores)),
-                "calibration_alerts": int(np.sum(cal_scores > threshold)),
+                "calibration_alerts": int(np.sum(cal_scores >= threshold)) if metadata.get("calibration_type") == "event_fae" else int(np.sum(cal_scores > threshold)),
                 "observed_normal_calibration_fpr": float(np.mean(cal_scores > threshold)),
                 "target_fae_budget_per_hour": float(target_fae),
                 "threshold_comparison_operator": str(calibration["threshold_comparison_operator"]),
