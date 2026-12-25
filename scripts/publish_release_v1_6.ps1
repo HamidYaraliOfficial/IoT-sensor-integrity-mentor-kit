@@ -9,6 +9,13 @@ $NotesPath = Join-Path $RepoRoot "docs/releases/v1.6/RELEASE_NOTES_FA_v1.6.md"
 & python (Join-Path $RepoRoot "scripts/validate_v1_6_release.py")
 if ($LASTEXITCODE -ne 0) { throw "Shared v1.6 release validator failed." }
 
+$GitHubActor = (& gh api user --jq .login 2>$null)
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($GitHubActor)) {
+  throw "Could not identify the authenticated GitHub account."
+}
+& python (Join-Path $RepoRoot "scripts/validate_release_rights.py") --expected-approver $GitHubActor.Trim()
+if ($LASTEXITCODE -ne 0) { throw "Rights-holder approval is missing, incomplete, or does not match the authenticated GitHub account." }
+
 function Assert-HashFile {
   param([string]$ChecksumFile,[string]$BaseDirectory)
   foreach ($line in Get-Content -LiteralPath $ChecksumFile -Encoding UTF8) {
