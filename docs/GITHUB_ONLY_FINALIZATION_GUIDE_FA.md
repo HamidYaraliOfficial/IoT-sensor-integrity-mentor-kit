@@ -147,11 +147,11 @@ dependency-review
 
 ۲. بخش **Deployment branches and tags** را روی شاخه محافظت‌شده `main` محدود کنید.
 
-۳. در **Required reviewers** حداقل یک بازبین مستقل دارای دسترسی Repository انتخاب کنید.
+۳. در **Required reviewers** دست‌کم یک بازبین مستقل انتخاب کنید (GitHub تا شش نفر/تیم را می‌پذیرد و تأیید یکی از آن‌ها کافی است). بازبین باید حداقل دسترسی Read به مخزن داشته باشد؛ بهتر است شخصی غیر از Dispatch‌کننده و مستقل از صاحب حق باشد.
 
-۴. گزینه **Prevent self-review** را روشن کنید تا کسی که Workflow را اجرا کرده نتواند خودش همان Deployment را تأیید کند.
+۴. گزینه **Prevent self-review** را روشن کنید تا کاربری که Workflow را اجرا کرده نتواند همان Deployment را خودش تأیید کند.
 
-۵. در صورت نمایش گزینه **Prevent administrators from bypassing configured protection rules** آن را فعال کنید و تنظیمات را Save کنید. بعد از ساخت Environment، این تنظیم باید واقعاً از صفحه Settings قابل مشاهده باشد؛ صرف وجود نام Environment در YAML به‌معنی فعال بودن Required reviewer نیست. [مستند رسمی GitHub درباره Required reviewers و Prevent self-review](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+۵. گزینه **Allow administrators to bypass configured protection rules** را از حالت انتخاب خارج کنید (Deselect) تا مدیران نیز نتوانند تأیید Environment را دور بزنند؛ سپس **Save protection rules** را بزنید. بعد از ساخت Environment، Required reviewers، Prevent self-review و غیرفعال‌بودن Bypass باید واقعاً در صفحه Settings دیده شوند؛ صرف وجود نام Environment در YAML به‌معنی فعال بودن این حفاظت‌ها نیست. [مستند رسمی GitHub درباره Required reviewers و Prevent self-review](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 ### ثبت تأیید حقوقی در GitHub UI
 
