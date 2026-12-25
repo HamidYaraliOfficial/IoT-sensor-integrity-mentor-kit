@@ -28,13 +28,26 @@ def _small_raw_piade_fixture() -> pd.DataFrame:
             else:
                 state, alarm = "production", ""
             start = base + pd.Timedelta(value=5 * index, unit="min")
+            end = start + pd.Timedelta(value=5, unit="min")
+            # Deliberately alternate equivalent ISO timestamp representations
+            # to protect the official PIADE adapter against mixed-format CSV rows.
+            start_value = (
+                start.isoformat()
+                if index % 2 == 0
+                else start.strftime("%Y-%m-%d %H:%M:%S%z")
+            )
+            end_value = (
+                end.isoformat()
+                if index % 2 == 0
+                else end.strftime("%Y-%m-%d %H:%M:%S%z")
+            )
             rows.append({
-                "interval_start": start,
+                "interval_start": start_value,
                 "equipment_ID": device,
                 "alarm": alarm,
                 "type": state,
-                "start": start,
-                "end": start + pd.Timedelta(value=5, unit="min"),
+                "start": start_value,
+                "end": end_value,
                 "elapsed": 300,
                 "pi": 1000.0 + index,
                 "po": 990.0 + index,
