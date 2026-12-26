@@ -1,0 +1,22 @@
+{
+  "status": "BUILD_AND_DOCUMENT_QA_PASS",
+  "manuscript_words": 7879,
+  "supplementary_words": 1322,
+  "figure_png_count": 5,
+  "figure_svg_count": 5,
+  "derived_csv_count": 16,
+  "manuscript_pdf_pages": 13,
+  "supplementary_pdf_pages": 2,
+  "deliverables": [
+    "Paper_Manuscript_V1.0.docx",
+    "Paper_Manuscript_V1.0.pdf",
+    "Paper_Supplementary_Information_V1.0.docx",
+    "Paper_Supplementary_Information_V1.0.pdf"
+  ],
+  "pdf_pages": {
+    "Paper_Manuscript_V1.0.pdf": 13,
+    "Paper_Supplementary_Information_V1.0.pdf": 2
+  },
+  "manifest_verified_files": 48,
+  "github_actions_build_report": "GITHUB_ACTIONS_BUILD_REPORT.json"
+}

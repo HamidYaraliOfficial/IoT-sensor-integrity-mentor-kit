@@ -1,0 +1,23 @@
+{
+  "experiment_id": "hai-21.03-chronological-within-capture-v1",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "files": {
+    "hai_chronological_results.csv": {
+      "size_bytes": 175244,
+      "sha256": "a8a45d022fe1f0e5a05066d7d9ac4f07d600d040d3429c2e11c0179d0a6afe9b"
+    },
+    "hai_chronological_summary.csv": {
+      "size_bytes": 10850,
+      "sha256": "c5c15ea8f3cdb2e9fe0960bd3885201cd209518e42445e5f0f9c0c3acb17354e"
+    },
+    "hai_chronological_features.csv": {
+      "size_bytes": 278038,
+      "sha256": "06c699de050d66fd2a829aae83c6de1b796cc481d996a142a1df3232fc51ad4d"
+    },
+    "hai_chronological_report.md": {
+      "size_bytes": 4642,
+      "sha256": "09b5f2350b1a4d939df8504821b27ea8fc62e70624a7c442b5cf0b2cb6c54b0e"
+    }
+  },
+  "raw_dataset_committed": false
+}

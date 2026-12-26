@@ -1,0 +1,48 @@
+{
+  "manifest_version": 1,
+  "experiment_id": "batadal-ctown-normal-only-unsupervised-v1",
+  "mirror_commit": "f3cc2dcd519af5015f4e2bf58091bd26cfeddf6f",
+  "dataset_files": {
+    "dataset03.csv": {
+      "size_bytes": 2931627,
+      "git_blob_sha1": "7e337dfda4266b34982f39be535a0d58da14724f",
+      "sha256": "a273db4b635deb11c8380d6ba84f5a2df848733bb53c9311bd30f267f4b8b3bb"
+    },
+    "test_dataset.csv": {
+      "size_bytes": 519311,
+      "git_blob_sha1": "29abe5b39d708aa75716c6bef50c67e04ab07ec2",
+      "sha256": "f67c94e219bb5531f5883ba5a82bfa5f48f51a4e5948fea024d4ad4851fcdcfd"
+    }
+  },
+  "artifacts": {
+    "batadal_results.csv": {
+      "size_bytes": 6406,
+      "sha256": "9c4b02118fea76828c216abd613d4b05a4ffb3d3daffa79fd97b998337031814"
+    },
+    "batadal_attack_detection_delays.csv": {
+      "size_bytes": 5898,
+      "sha256": "c9c8518b8a8512234cc02159d5db6f4327f8efbdd4e4823928a99f64994d69e8"
+    },
+    "batadal_event_matches.csv": {
+      "size_bytes": 22181,
+      "sha256": "5152224345ec8a5a9d03c442a527d3ccac9095b7f04c4e57cf67f49ca5efa9fc"
+    },
+    "batadal_calibration.csv": {
+      "size_bytes": 2024,
+      "sha256": "7af18546003467ef9fbb12d269e75138c031033424e29c00da8a7708335c3f01"
+    },
+    "batadal_benchmark_report.md": {
+      "size_bytes": 5075,
+      "sha256": "722f5bca51097a2fe1ebe26923f69ee330ec25184dd29975470bb41130a0998e"
+    },
+    "batadal_benchmark_comparison.png": {
+      "size_bytes": 399235,
+      "sha256": "bfdf19b114357a1e48d0474f43bbeafdc5661799333e96940ae9b34ef447ac71"
+    },
+    "batadal_summary.json": {
+      "size_bytes": 52733,
+      "sha256": "1925123665642e4ffc1c0866e24720386752d9710de47e01b954cc2e68626373"
+    }
+  },
+  "created_at_utc": "2026-12-25T21:22:29Z"
+}

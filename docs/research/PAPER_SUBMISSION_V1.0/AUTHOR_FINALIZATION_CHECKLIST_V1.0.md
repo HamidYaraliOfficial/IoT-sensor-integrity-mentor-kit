@@ -1,0 +1,37 @@
+# Author-side finalization checklist
+
+This research and typesetting package is complete as a venue-neutral manuscript. The following items require author confirmation or a target journal and must not be inferred by an automated process.
+
+## Required before journal submission
+
+- [ ] Replace the institutional affiliation placeholder with the author's current, accurate affiliation. Do not imply an institutional appointment based solely on a degree.
+- [ ] Add and verify the corresponding-author e-mail address.
+- [ ] Confirm the author list and CRediT contribution statement. The present draft intentionally leaves this declaration for author confirmation.
+- [ ] Confirm funding status and provide grant numbers if applicable.
+- [ ] Confirm competing-interest and acknowledgement declarations.
+- [ ] Select a journal and apply its article structure, reference style, word/figure limits, graphical-abstract requirements, and submission declarations.
+- [ ] Check the target journal's current policies on public benchmark data, AI-assisted writing disclosure, code/data availability, and preprints.
+- [ ] Resolve HAI licence metadata conflict with the maintainers before redistributing any HAI-derived material subject to redistribution terms. The repository does not include raw HAI data.
+- [ ] Confirm PIADE redistribution terms with the dataset authors before redistributing source data. The Zenodo Rights field is not populated. The repository does not include raw PIADE data.
+- [ ] Confirm the BATADAL dataset-file terms before redistribution. The repository does not include raw BATADAL data.
+- [ ] Confirm that every author approves the final submitted version.
+
+## Scientific checks already incorporated
+
+- [x] Separate random within-capture, chronological within-capture, and leave-one-complete-capture-out HAI protocols.
+- [x] Separate supervised HAI, normal-only HAI/BATADAL, and PIADE operational-impairment evidence.
+- [x] Preserve unadjusted predictions and disclose event-metric/eventization definitions.
+- [x] Report point, event, eTaPR, false-alarm burden, and detection delay where available.
+- [x] Report paired capture-level tests with small-sample limitations; avoid population-level confidence claims.
+- [x] Disclose that all five HAI captures originate from one HIL-based testbed.
+- [x] Disclose that BATADAL is simulated and PIADE labels are not cyberattack ground truth.
+- [x] Pin datasets and retain output manifests and checksum-verified artifacts.
+- [x] Validate manuscript sections, BibTeX uniqueness, DOI coverage, figures, PDF text extraction, and DOCX/PDF page layouts.
+
+## Recommended additional research (not represented as completed)
+
+- Independent physical-site or independently collected testbed validation.
+- Additional labelled ICS dataset with compatible process-level semantics and a predeclared transfer protocol.
+- Repeated stochastic training seeds at model level (the capture-level paired comparisons are not multi-seed model uncertainty estimates).
+- A predeclared, operator-defined alert workload policy and sensitivity to eventization settings.
+- Hardware-specific latency, throughput, memory, failover and operator-workload tests before any deployment claim.

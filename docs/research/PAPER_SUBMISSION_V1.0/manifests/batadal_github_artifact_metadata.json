@@ -1,0 +1,20 @@
+{
+  "id": 17872783137,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg3Mjc4MzEzNw==",
+  "name": "batadal-independent-benchmark",
+  "size_in_bytes": 367533,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17872783137",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17872783137/zip",
+  "expired": false,
+  "digest": "sha256:10ad52ace5d6adbf102bddfa0ecf009b3d1eac02ddfdcd9ef6f588654a64159d",
+  "created_at": "2026-12-25T21:22:30Z",
+  "updated_at": "2026-12-25T21:22:30Z",
+  "expires_at": "2027-03-25T21:21:14Z",
+  "workflow_run": {
+    "id": 51849763923,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/batadal-independent-benchmark-2026-12-25",
+    "head_sha": "f54a2a10178f1c98b372e12bc78d9a08ea40aef0373716eab00d7c1a7aa28362"
+  }
+}
