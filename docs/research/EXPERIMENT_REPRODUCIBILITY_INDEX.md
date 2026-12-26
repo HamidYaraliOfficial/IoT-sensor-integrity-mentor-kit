@@ -4,18 +4,18 @@
 **Paper package:** `docs/research/PAPER_SUBMISSION_V1.0/`  
 **Audit snapshot:** 26 December 2026
 
-This register connects each retained result group to its public dataset, source revision, GitHub Actions run/artifact and in-repository manifest. Artifact manifests and listed result files are validated by byte size and SHA-256. Rebuilding derived tables does not retrain models.
+This register connects each retained result group to its public dataset, the exact commit used by the GitHub Actions run that generated the retained artifact, the exact runner-file blob SHA from that commit, and the corresponding Actions run/artifact ID. These values are taken from the eight checked-in `*_github_artifact_metadata.json` files. A later branch head is not substituted for the historical workflow commit.
 
-| Experiment | Dataset | Source branch / exact head for retained artifact | Actions run | Artifact ID |
-|---|---|---|---:|---:|
-| HAI supervised complete-capture LOCO | HAI 21.03 | `research/hai-capture-loco-supervised-2026-12-25` / `d0bce555965bc095877c487e98c1fa58056d475b32e4ac218ad9b10c73abf5ab` | 51846644495 | 17873060660 |
-| HAI normal-only multivariate calibration | HAI 21.03 | `research/hai-multivariate-ablation-2026-12-25` / `3ed3aa712e72cd8311bab0c75c47c317ea8315fd7e58d41d07b10655c603f9c6` | 51843837035 | 17871830509 |
-| HAI temporal-context LOCO | HAI 21.03 | `research/hai-temporal-context-loco-2026-12-26` / `f21caf5123fb36b62b537bd82719abbca6ffbd91a4790e8c3640fb36826211ab` | 51915630566 | 17899877106 |
-| HAI PID-inspired LOCO | HAI 21.03 | `research/hai-physics-informed-loco-2026-12-26` / `094c7729e2c9a38127b10e2e2ea77a6ee6c96088e8b008296b7e71f51800dbff` | 51915415790 | 17901280803 |
-| HAI chronological within-capture | HAI 21.03 | `research/hai-chronological-forward-2026-12-26` / `7a62944faa52ee4f9c7b90743ab1baca93a4d07086fbeb335d9433054fdc58d0` | 51913664064 | 17898349972 |
-| HAI random within-capture diagnostic | HAI 21.03 | `research/hai-random-split-diagnostic-2026-12-26` / `70fd83449ff39c4a023e5e9ca5eeb791bd5a35fcb7dd5e8ad49a62259f72cfdb` | 51910127796 | 17897780938 |
-| BATADAL normal-only calibration transfer | BATADAL | `research/batadal-independent-benchmark-2026-12-25` / `cf546fa435b89d9d4ebd5ef4791d282b9bd8da3ca3ffb06ecac515cfb2ec1502` | 51849763923 | 17872783137 |
-| PIADE cross-device operational-integrity evaluation | PIADE 1.0 | `research/piade-public-benchmark-2026-12-25` / `fb384c047dd8848bbdb83c4eb1c1f8654218fae6d93ea545109a68474e4659e7` | 51817697066 | 17863907316 |
+| Experiment | Dataset | Exact workflow source commit (`workflow_run.head_sha`) | Runner file (source blob SHA) | Actions run | Artifact ID |
+|---|---|---|---|---:|---:|
+| HAI supervised complete-capture LOCO | HAI 21.03 | `764c2fc959874d8b1bd57dddd2db0506694cc363855428e8b98a269aaecd97ad` | `experiments/scripts/run_hai_capture_loco_supervised.py` · `1057221b77f3e70772270498991b0770f0dafd9a3aa7424596ca3af6e06f77a3` | 51846644495 | 17873060660 |
+| HAI normal-only multivariate calibration | HAI 21.03 | `92c2f534bc2515bf2d9bebf9c7d27eabd80f69497086fb8e290ccf86c1b82c33` | `experiments/scripts/run_hai_feature_dimension_ablation.py` · `405d04a2cf09ae991d10be172480384566be61fac41345a3f0c203b47ad4377a` | 51843837035 | 17871830509 |
+| HAI temporal-context LOCO | HAI 21.03 | `f21caf5123fb36b62b537bd82719abbca6ffbd91a4790e8c3640fb36826211ab` | `experiments/scripts/run_hai_temporal_context_loco.py` · `78e4791acd08a666be47666b2c5ac94ed871d39b94577aa4bd01c672c3b90316` | 51915630566 | 17899877106 |
+| HAI PID-inspired LOCO | HAI 21.03 | `094c7729e2c9a38127b10e2e2ea77a6ee6c96088e8b008296b7e71f51800dbff` | `experiments/scripts/run_hai_physics_loco.py` · `6a5b0f8e0f33b05a4df643ee0909ffea85d86aed062500012476c08aea22111c` | 51915415790 | 17901280803 |
+| HAI chronological within-capture | HAI 21.03 | `7a62944faa52ee4f9c7b90743ab1baca93a4d07086fbeb335d9433054fdc58d0` | `experiments/scripts/run_hai_chronological.py` · `9479f650a2f293224f8f1e4ef89a63703aaa3832760e7c7c4fa58328a9fc8889` | 51913664064 | 17898349972 |
+| HAI random within-capture diagnostic | HAI 21.03 | `70fd83449ff39c4a023e5e9ca5eeb791bd5a35fcb7dd5e8ad49a62259f72cfdb` | `experiments/scripts/run_hai_within_capture_random.py` · `a6cc1841b0f2d60057a60adfbaaf826cf021ca0823e0bb729faa0a6dce8f3263` | 51910127796 | 17897780938 |
+| BATADAL normal-only calibration transfer | BATADAL | `f54a2a10178f1c98b372e12bc78d9a08ea40aef0373716eab00d7c1a7aa28362` | `experiments/scripts/run_batadal_benchmark.py` · `e3f6c61da8da996f608cb7ae25c6709609fdd6836771d2ce8a2499ac94142873` | 51849763923 | 17872783137 |
+| PIADE cross-device operational-integrity evaluation | PIADE 1.0 | `5a89c822efdb68efcddf8bf40d8941c7f85e1c5ee137dfa7281bba305c65fda8` | `experiments/scripts/run_piade_public_benchmark.py` · `925330e6c23289b1445e39545378002242e59d447609f6cb5856c29ec4a7243d` | 51817697066 | 17863907316 |
 
 ## Pinned dataset provenance
 
@@ -33,7 +33,7 @@ This register connects each retained result group to its public dataset, source 
 
 ## Reproduction boundary
 
-`reproduce_results.py` validates original result artifacts against byte-size and SHA-256 manifests, then rebuilds derived summaries. It does not train models or regenerate original predictions. Full retraining requires the pinned public datasets, matching code, dependencies and the experiment runners under `experiments/scripts/`.
+`reproduce_results.py` validates original result artifacts against byte-size and SHA-256 manifests, then rebuilds derived summaries. It does not train models or regenerate original predictions. Full retraining requires the pinned public datasets, the exact runner revisions listed above (available at their immutable commit URLs), dependencies and the public source datasets.
 
 ## Scientific boundaries
 
