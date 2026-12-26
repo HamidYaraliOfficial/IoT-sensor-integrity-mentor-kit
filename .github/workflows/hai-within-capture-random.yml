@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - "research/hai-random-split-diagnostic-2026-12-26"
+      - "research/hai-split-sensitivity-2026-12-26"
     paths:
       - "experiments/scripts/run_hai_within_capture_random.py"
       - "tests/test_hai_within_capture_random.py"
