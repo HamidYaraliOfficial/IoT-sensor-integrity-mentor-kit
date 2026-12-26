@@ -361,6 +361,19 @@ alertmanager/      # قالب مسیریابی هشدار
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 
+## Research manuscript and reproducibility package
+
+The complete HAI/BATADAL research-paper package is maintained in [docs/research/PAPER_SUBMISSION_V1.0/](docs/research/PAPER_SUBMISSION_V1.0/).
+
+- [Submission package index and contents](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md)
+- [Main manuscript — editable Word](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx) · [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf)
+- [Supplementary information — editable Word](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.docx) · [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.pdf)
+- [Complete reproducibility and submission bundle](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Submission_Bundle_V1.0.zip)
+- [Publication figures and editable SVG sources](docs/research/PAPER_SUBMISSION_V1.0/figures/)
+- [Derived result tables](docs/research/PAPER_SUBMISSION_V1.0/data/)
+- [Experiment artifacts and checksum manifests](docs/research/PAPER_SUBMISSION_V1.0/source_artifacts/) · [QA reports](docs/research/PAPER_SUBMISSION_V1.0/qa/)
+
+The package contains derived results and provenance records; raw third-party datasets are not redistributed where dataset rights are unclear. See the package's licence audit and author finalization checklist before submission.
 ## مرز علمی و محدودیت ادعا
 
 داده‌ها و تصاویر نمونه‌ای که با شبیه‌ساز ساخته می‌شوند **مصنوعی و آموزشی** هستند؛ آن‌ها را نباید اندازه‌گیری میدانی یا Benchmark صنعتی تلقی کرد. فرمان پروژه مرجع از یک Baseline آماری تک‌متغیره استفاده می‌کند و به‌تنهایی یک طبقه‌بند شش‌کلاسه یا مدل فیزیکی کامل نیست. قابلیت‌های ML/DL، ارزیابی مستقل، اعتبارسنجی Ground Truth و تعمیم بین دستگاه‌ها/محیط‌ها باید با پروتکل و Dataset مجاز مربوط به همان آزمایش سنجیده شوند.
