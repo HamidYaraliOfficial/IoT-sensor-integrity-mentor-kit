@@ -41,7 +41,7 @@ from experiments.scripts.run_hai_temporal_context_loco import (
 )
 
 MODELS = ("random_forest", "extra_trees", "hist_gradient_boosting")
-VARIANTS = ("physics_only", "global_temporal_plus_physics")
+VARIANTS = ("physics_only", "global_temporal_only", "global_temporal_plus_physics")
 THRESHOLDS = (0.25, 0.50, 0.75, 0.90)
 RANDOM_SEED = 20261226
 
@@ -235,10 +235,12 @@ def _variant_matrix(
     physics, physics_names, metadata = physics_feature_matrix(frame)
     if variant == "physics_only":
         return physics, physics_names, metadata
-    if variant == "global_temporal_plus_physics":
+    if variant in ("global_temporal_only", "global_temporal_plus_physics"):
         from experiments.scripts.run_hai_temporal_context_loco import _causal_matrix
 
         raw, raw_names = _causal_matrix(frame, raw_columns)
+        if variant == "global_temporal_only":
+            return raw, raw_names, metadata
         joined = np.concatenate((raw, physics), axis=1)
         return joined, raw_names + physics_names, metadata
     raise ValueError(f"unknown feature variant: {variant}")
