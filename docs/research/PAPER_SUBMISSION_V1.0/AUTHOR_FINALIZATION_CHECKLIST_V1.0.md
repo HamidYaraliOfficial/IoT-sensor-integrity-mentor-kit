@@ -20,7 +20,7 @@ This research and typesetting package is prepared as a venue-neutral two-author 
 - [ ] Select a journal and apply its article structure, reference style, word/figure limits, graphical-abstract requirements, and submission declarations.
 - [ ] Check the target journal's current policies on public benchmark data, AI-assisted writing disclosure, code/data availability, and preprints.
 - [ ] Resolve HAI licence metadata conflict with the maintainers before redistributing any HAI-derived material subject to redistribution terms. The repository does not include raw HAI data.
-- [ ] Confirm PIADE redistribution terms with the dataset authors before redistributing source data. The Zenodo Rights field is not populated. The repository does not include raw PIADE data.
+- [ ] Before redistributing PIADE source files, confirm that the published CC BY 4.0 terms cover the intended files and check for any third-party/file-specific restrictions. The current Zenodo Rights section lists CC BY 4.0; the repository does not include raw PIADE data.
 - [ ] Confirm the BATADAL dataset-file terms before redistribution. The repository does not include raw BATADAL data.
 - [ ] Confirm that every author approves the final submitted version.
 

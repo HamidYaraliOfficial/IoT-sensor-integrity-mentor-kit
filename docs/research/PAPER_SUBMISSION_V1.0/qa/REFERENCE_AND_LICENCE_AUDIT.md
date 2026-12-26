@@ -13,12 +13,12 @@
 - Reference [6] was checked against the MDPI and PubMed records: *Sensors*, 23(3), 1310, published 23 January 2023, DOI 10.3390/s23031310.
 - Reference [8] was checked against IEEE Xplore and DBLP: ISSRE 2024, pp. 61–72, DOI 10.1109/ISSRE62328.2024.00017.
 - BATADAL references [2,15] point to the paper and official data page, which distinguishes the one-year normal Training Dataset 1 from the released test set without native row-wise labels.
-- PIADE [11] was checked against Zenodo record 10.5281/zenodo.7071747. Its record documents five packaging machines and the two public CSV files; its Rights field is unpopulated.
+- PIADE [11] was checked against the live Zenodo record 10.5281/zenodo.7071747. The record documents five packaging machines and two public CSV files; its Rights section explicitly lists Creative Commons Attribution 4.0 International (CC BY 4.0) (verified 26 December 2026).
 
 ## Licence and redistribution findings
 
 1. **HAI 21.03:** the official HAI GitHub README states CC BY-SA 4.0, while the repository's embedded Dataset Metadata block lists CC BY 4.0. The manuscript discloses this conflict and does not assume which notice governs the dataset files. Confirm with maintainers before redistributing source data.
-2. **PIADE 1.0:** the Zenodo Rights field is unpopulated. A secondary dataset catalogue reports CC BY 4.0, but that is not treated as authoritative licensing evidence. Confirm with the dataset authors before redistribution.
+2. **PIADE 1.0:** the primary Zenodo Rights section lists CC BY 4.0. The package does not rehost raw PIADE files; any redistribution must preserve attribution and check for file-specific or third-party restrictions.
 3. **BATADAL:** the official competition page publishes the data links and states CC BY 4.0 site terms; those site terms should not be assumed to override any separate file-specific terms. The repository links to the official source and does not redistribute raw data.
 
 The repository package contains code, derived result tables, plots, experiment result artifacts, manifests and manuscript assets. It does not rehost the original HAI, BATADAL or PIADE raw datasets.

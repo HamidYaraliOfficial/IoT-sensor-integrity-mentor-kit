@@ -4,8 +4,8 @@
   "manuscript_figure_alt_text_count": 5,
   "main_manuscript_pages": 13,
   "supplementary_pages": 2,
-  "main_manuscript_words": 8685,
-  "supplementary_words": 1478,
+  "main_manuscript_words": 8715,
+  "supplementary_words": 1481,
   "bibtex_entries": 16,
   "doi_entries": 13,
   "main_docx_tables": 3,
@@ -85,16 +85,16 @@
   ],
   "sha256": {
     "AUTHOR_FINALIZATION_CHECKLIST_V1.0.md": {
-      "bytes": 4327,
-      "sha256": "637456c15214509319aa34fd08e84652f986e6f03661ba053bfc1dd106039706"
+      "bytes": 4409,
+      "sha256": "69f4aebbf2624779dd945b666283edcdbfc26d92be61af48e7666569025c9df2"
     },
     "COVER_LETTER_TEMPLATE_V1.0.md": {
       "bytes": 1716,
       "sha256": "1c0338d78fa37eaeec1e6cd66f93703c8761c5ededd70c3de6d288272fff3c8c"
     },
     "MANUSCRIPT_SUBMISSION_V1.0.md": {
-      "bytes": 62392,
-      "sha256": "379cbf4e7089cbe8fb4c4de10979a037ca8a855253646a7caf636378935c5df7"
+      "bytes": 62625,
+      "sha256": "be680c061fc01174ef6203f75ef6c39e27d438215b1d8a612f2f294a7164b1fa"
     },
     "OVERRIDE_MANIFEST.json": {
       "bytes": 487,
@@ -109,8 +109,8 @@
       "sha256": "0646b61496b1e097056dea1b8788f2ef604ce4916309eb7c4b086cf82ac62f5e"
     },
     "SUPPLEMENTARY_INFORMATION_V1.0.md": {
-      "bytes": 10332,
-      "sha256": "45bae5977ddc2d61d7b378cc39b145ef038fe607d3771a09417fba174bf48bad"
+      "bytes": 10356,
+      "sha256": "89823f15788e773cfeca5374c2aacac8b24e70267836d56ac66352db908c3dd7"
     },
     "build_figures.py": {
       "bytes": 6881,
@@ -194,7 +194,7 @@
     },
     "figures/Figure_1_HAI_threshold_operating_points.svg": {
       "bytes": 50178,
-      "sha256": "db23cf79e43d42be9c8de73a150016b09fa58339528b195b4f2f252f0eb9c3bf"
+      "sha256": "274f8a31170c8e4a652d5052706129a62d0fa738319455f4f19b3d78c158829c"
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.png": {
       "bytes": 124313,
@@ -202,7 +202,7 @@
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.svg": {
       "bytes": 48525,
-      "sha256": "53b70b8d8a4a9f9b0082c616e9c0877dc6b63f7575495098f72e2418e7e1b8ab"
+      "sha256": "65f7a9377e8007dfb4ac9b27b00db82c45265f7231202e47b9aea27abac0427b"
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.png": {
       "bytes": 175237,
@@ -210,7 +210,7 @@
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.svg": {
       "bytes": 49198,
-      "sha256": "d26009a55ee2398dc819dae20ecdad8d0ed2416fdd7969312b82aa8becfef0fc"
+      "sha256": "eaa8b1b9c6c7dc19ec367d3d2be5949b54d93f82cefaaf5f882bf40134e895ae"
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png": {
       "bytes": 205403,
@@ -218,7 +218,7 @@
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg": {
       "bytes": 54737,
-      "sha256": "b505dcabe92582864d2223fd018546e1bce5ff5096f7a63260ecd5c3ad7a7da2"
+      "sha256": "8d2b39d1e9f96da50f613fd8b0f33a036117997cf26366ae44a4b4bcdbcd4a0f"
     },
     "figures/Figure_5_HAI_PID_feature_ablation.png": {
       "bytes": 132333,
@@ -226,7 +226,7 @@
     },
     "figures/Figure_5_HAI_PID_feature_ablation.svg": {
       "bytes": 50717,
-      "sha256": "616815f2ecc77c0d13bad567f9be16dd5e4786d40529a6367f872833bd0a1ddd"
+      "sha256": "38c98e5882727233d22ba2c8a91ffcf4cdc0ea795bfae55556390fe58a80c696"
     },
     "manifests/batadal_github_artifact_metadata.json": {
       "bytes": 911,
@@ -261,20 +261,20 @@
       "sha256": "a3380b3e39a7a2aee0dc9269191a26c10a0ff33963e33a4f44befaf2a5da0020"
     },
     "qa/REFERENCE_AND_LICENCE_AUDIT.md": {
-      "bytes": 3437,
-      "sha256": "1bd202222c20c1d8cc36f3007224893259940b8d05a953ee64028e9c6003269e"
+      "bytes": 3525,
+      "sha256": "efce43e38e93b8ab78eeff6276f1bc17c79cfe75629ed8c60f38d75a79d101a6"
     },
     "qa/VISUAL_QA_REPORT.md": {
       "bytes": 2432,
       "sha256": "d862543bdf2e3b30a3820c6b3078bb274a36a1e9e2d82996095fcccbf74710eb"
     },
     "qa/main_pdf_contact_sheet.png": {
-      "bytes": 1539340,
-      "sha256": "f540ddbfbef6435c52474034de81b6266cb5d62efd8e740bcc7589ce4924edd0"
+      "bytes": 1543973,
+      "sha256": "ca86fc0dbaf653aa78427d1c365049821a7cdfcee9105408a2e25ef80235950c"
     },
     "qa/supplement_pdf_contact_sheet.png": {
-      "bytes": 232052,
-      "sha256": "b6a907117a0cf7e26242ad673ba41c34e5d427b523d35e8a24db06d9b3a920d1"
+      "bytes": 232086,
+      "sha256": "6c7de0337d1c9098495ebf1d4156a0b23894cd0e5f720bf724533affa2cdbf4e"
     },
     "references.bib": {
       "bytes": 6218,
@@ -561,20 +561,20 @@
       "sha256": "b253d365bc1842103182282c3db99867f88a14a4093819a9b2810b034e07b55e"
     },
     "submission_assets/Paper_Manuscript_V1.0.docx": {
-      "bytes": 797879,
-      "sha256": "49e321d47d40ccea099a4f3c0335fdfd1db67fa67010e649d5d100cbdbceddae"
+      "bytes": 797986,
+      "sha256": "4b18d1fa5d8e8dddc3215d56e323f46c515e7f8a3b48c1fc3a265dae44f78475"
     },
     "submission_assets/Paper_Manuscript_V1.0.pdf": {
-      "bytes": 921106,
-      "sha256": "96cc361f118ecadf4ec73e8898ff3ef7641e618c318045caa0f5c669f298f1af"
+      "bytes": 921278,
+      "sha256": "458f6683e103c1c268c6a85cfa09a9a714c48f8a006d6b93dcffb57704714a9f"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.docx": {
-      "bytes": 44118,
-      "sha256": "10ba85a6cb69c9faa75c764bb89f773e469e6e528651142fb97dcdf8183fd328"
+      "bytes": 44130,
+      "sha256": "168083451a8452ff9ebeb0590775e4b033a02b562b80e95a05972c34c7021347"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.pdf": {
-      "bytes": 105653,
-      "sha256": "7fba1fe05a7b18bc3b379efd56355d014af819516a8d737f8787fa0c3022e08f"
+      "bytes": 105691,
+      "sha256": "22976ff68db0bcc1e8cc673612c0a1da7ce96d7de6be195b6f5d2bb79cc7d066"
     },
     "validate_submission_package.py": {
       "bytes": 5148,
