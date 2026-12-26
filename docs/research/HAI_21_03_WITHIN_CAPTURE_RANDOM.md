@@ -26,3 +26,28 @@ The primary generalization claim must continue to rely on held-out complete capt
 ## Reproduction
 
 The GitHub Actions workflow downloads the pinned HAI source files, checks byte sizes, Git blob SHA-1 and GZip integrity, runs unit tests and the repeated splits, then uploads CSV/JSON/Markdown results plus a SHA-256 manifest.
+
+## Measured result — 26 December 2026
+
+**Successful run:** GitHub Actions run [#51910127796](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51910127796).  
+**Artifact:** [hai-21-03-within-capture-random-diagnostic](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51910127796/artifacts/17897780938).  
+**Artifact ID:** \`17897780938\`; output manifest SHA-256: \`fe68645c07bf2818702a60a39da7ab16947dc05d198d857b84819920f9e9d581\`. All four files listed in the internal manifest were independently checked against their recorded byte sizes and SHA-256 values.
+
+Three fixed seeds were evaluated independently within each of the five target captures. The Random Forest macro mean across captures and seeds was:
+
+| Threshold | Precision | Recall | Point F1 | Accuracy | FPR | PR-AUC | ROC-AUC |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.25 | 0.9821 | 0.9917 | **0.9869** | 0.9994 | 0.00045 | 0.9992 | 1.0000 |
+| 0.50 | 0.9950 | 0.9775 | 0.9861 | 0.9994 | 0.00012 | 0.9992 | 1.0000 |
+| 0.75 | 0.9984 | 0.9307 | 0.9632 | 0.9984 | 0.00004 | 0.9992 | 1.0000 |
+
+At threshold 0.25, per-capture mean F1 was: test1 0.9894, test2 0.9873, test3 0.9870, test4 0.9829, and test5 0.9878. The macro mean is the unweighted average of these five per-capture means; it is not a confidence interval.
+
+The Decision Tree macro F1 ranged from 0.9664 to 0.9703 across the three thresholds. The Random Forest result is therefore not a single lucky seed; it is stable across the three predeclared seeds and all five files under this split.
+
+### Essential interpretation limit
+
+These numbers **must not be described as HAI capture-transfer performance**. The random 80/20 split places rows from the same capture in both train and test. HAI telemetry is temporally autocorrelated, and rows from the same attack episode can also be present on both sides. The split measures within-capture interpolation, not future-time prediction, capture transfer, cross-plant generalization, or deployment readiness. Event-level metrics are deliberately omitted because the test partition is interleaved over time.
+
+The strict leave-one-complete-capture-out experiment remains the relevant transfer test. The gap between its scores and the random-split scores is itself a material finding about protocol sensitivity and must be discussed rather than hidden.
+
