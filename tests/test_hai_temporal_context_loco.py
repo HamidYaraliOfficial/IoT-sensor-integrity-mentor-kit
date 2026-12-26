@@ -67,7 +67,7 @@ def test_temporal_context_loco_runs_and_keeps_global_p4_context(tmp_path):
         thresholds=(0.5, 0.75),
     )
     assert result["status"] == "completed"
-    assert result["protocol"]["P4_feature_scope"] == "all available numeric P1-P4 telemetry channels"
+    assert result["protocol"]["global_attack_feature_scope"] == "all available numeric P1-P4 telemetry channels"
     assert len(result["folds"]) == 5
     assert len(result["results"]) == 5 * 7 * 3 * 2
     assert len(result["summary"]) == 7 * 3 * 2
