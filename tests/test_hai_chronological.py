@@ -100,3 +100,23 @@ def test_chronological_split_handles_attack_free_training_prefix(tmp_path):
     assert all(row["predicted_positive_rows"] == 0 for row in result["results"])
     assert all(row["event_count"] == 1 for row in result["results"])
 
+def test_chronological_etapr_zero_prediction_is_a_zero_score(monkeypatch):
+    import experiments.scripts.run_hai_chronological as runner
+
+    class UnexpectedLibraryCall:
+        @staticmethod
+        def evaluate_w_streams(*args, **kwargs):
+            raise AssertionError("eTaPR should not be called for an empty prediction stream")
+
+    monkeypatch.setattr(runner, "etapr", UnexpectedLibraryCall())
+    timestamps = pd.Series(pd.date_range("2020-07-12T00:00:00Z", periods=6, freq="s"))
+    y_true = np.asarray([0, 1, 1, 0, 0, 0], dtype=np.int8)
+    y_pred = np.zeros(len(y_true), dtype=np.int8)
+
+    result = runner._event_metrics_for_test(
+        "test1.csv.gz", timestamps, y_true, y_pred, max_gap=2.0
+    )
+    assert result["event_count"] == 1
+    assert result["predicted_event_count"] == 0
+    assert result["eTaPR_f1"] == 0.0
+
