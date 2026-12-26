@@ -130,13 +130,16 @@ jobs:
           assert summary["status"] == "completed"
           assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
           assert len(summary["folds"]) == 5
-          assert len(summary["results"]) == 5 * 4 * 3 * 4
-          assert len(summary["summary"]) == 4 * 3 * 4
+          assert len(summary["results"]) == 5 * 7 * 3 * 4
+          assert len(summary["summary"]) == 7 * 3 * 4
           assert all(not f["held_out_labels_used_for_fit_or_feature_selection"] for f in summary["folds"])
           assert all(not f["held_out_labels_used_for_prediction"] for f in summary["folds"])
           assert all(f["held_out_labels_used_for_scoring_only"] for f in summary["folds"])
           assert summary["protocol"]["P4_feature_scope"] == "all available numeric P1-P4 telemetry channels"
           assert summary["protocol"]["feature_selection"].startswith("SelectKBest(f_classif)")
+          assert summary["protocol"]["feature_variants"]["global_attack"] == [
+              "p4_local_level", "p4_local_temporal", "global_level", "global_temporal"
+          ]
           assert summary["protocol"]["temporal_features"]
           assert len(summary["prediction_hashes_by_capture"]) == 5
           assert len(manifest["files"]) == 4
