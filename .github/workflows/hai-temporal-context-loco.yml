@@ -50,6 +50,8 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,ml]"
+          # eTaPR imports its plotting module at package import time; use a headless OpenCV wheel in CI.
+          python -m pip install opencv-python-headless==4.14.0.94
 
       - name: Download and verify official HAI captures and eTaPR wheel
         shell: bash
@@ -96,6 +98,12 @@ jobs:
           print("Pinned eTaPR wheel verified:", actual)
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          from eTaPR_pkg import etapr
+          result = etapr.evaluate_w_streams([0, 0, 1, 1, 0, 0], [0, 0, 1, 0, 0, 0], theta_p=0.5, theta_r=0.1, delta=0.0)
+          assert "f1" in result and 0.0 <= float(result["f1"]) <= 1.0, result
+          print("eTaPR import and stream-score smoke test passed:", result["f1"])
+          PY
 
       - name: Compile and lint the runner
         run: |
@@ -143,6 +151,9 @@ jobs:
               "p4_local_level", "p4_local_temporal", "global_level", "global_temporal"
           ]
           assert summary["protocol"]["temporal_features"]
+          assert summary["protocol"]["etapr_available"] is True
+          p4_rows = [row for row in summary["results"] if row["process"] == "P4" and row["event_count"] > 0]
+          assert p4_rows and all(row["eTaPR_f1"] is not None for row in p4_rows)
           assert len(summary["prediction_hashes_by_capture"]) == 5
           assert len(manifest["files"]) == 4
           for name, metadata in manifest["files"].items():
