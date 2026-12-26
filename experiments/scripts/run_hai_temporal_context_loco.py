@@ -244,21 +244,23 @@ def _make_model(name: str, seed: int):
 
 
 def _balanced_training_indices(labels: np.ndarray, seed: int) -> np.ndarray:
-    """Deterministic class-balanced subsampling of an outer-training capture."""
+    """Deterministic bounded sampling; a capture may contain only one class."""
     normal = np.flatnonzero(labels == 0)
     attack = np.flatnonzero(labels == 1)
-    per_class = min(
-        len(normal),
-        len(attack),
-        MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
-    )
-    if per_class < 1:
-        raise ValueError("each outer-training capture must contain both classes")
+    if len(normal) == 0 and len(attack) == 0:
+        raise ValueError("an outer-training capture cannot be empty")
     rng = np.random.default_rng(seed)
-    selected = np.concatenate((
-        rng.choice(normal, size=per_class, replace=False),
-        rng.choice(attack, size=per_class, replace=False),
-    ))
+    limit = MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE
+    if len(normal) == 0:
+        selected = rng.choice(attack, size=min(len(attack), limit), replace=False)
+    elif len(attack) == 0:
+        selected = rng.choice(normal, size=min(len(normal), limit), replace=False)
+    else:
+        per_class = min(len(normal), len(attack), limit)
+        selected = np.concatenate((
+            rng.choice(normal, size=per_class, replace=False),
+            rng.choice(attack, size=per_class, replace=False),
+        ))
     return np.sort(selected)
 
 
