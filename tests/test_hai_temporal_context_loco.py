@@ -76,6 +76,7 @@ def test_temporal_context_loco_runs_and_keeps_global_p4_context(tmp_path):
     assert all(fold["held_out_labels_used_for_scoring_only"] for fold in result["folds"])
     assert result["protocol"]["training_sampling"]["max_samples_per_class_per_capture"] == 12000
     assert result["protocol"]["training_sampling"]["held_out_capture_sampled"] is False
+    assert "combined outer-training fold" in result["protocol"]["training_sampling"]["single_class_capture_policy"]
     assert all(row["training_rows"] > 0 for row in result["results"])
     selected_path = tmp_path / "artifacts" / "hai_temporal_context_selected_features.csv"
     selected_frame = pd.read_csv(selected_path)
