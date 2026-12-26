@@ -433,8 +433,15 @@ def run_experiment(
         for model in MODELS:
             for threshold in thresholds:
                 rows = [r for r in scoped if r["model"] == model and r["threshold"] == threshold]
-                def mean_sd(key: str) -> tuple[float | None, float | None]:
-                    vals = [float(r[key]) for r in rows if r.get(key) is not None and np.isfinite(float(r[key]))]
+                def mean_sd(
+                    key: str,
+                    rows_for_summary: list[dict[str, Any]] = rows,
+                ) -> tuple[float | None, float | None]:
+                    vals = [
+                        float(r[key])
+                        for r in rows_for_summary
+                        if r.get(key) is not None and np.isfinite(float(r[key]))
+                    ]
                     if not vals:
                         return None, None
                     return float(statistics.mean(vals)), float(statistics.stdev(vals)) if len(vals) > 1 else 0.0
