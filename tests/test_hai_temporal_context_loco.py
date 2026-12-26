@@ -128,4 +128,5 @@ def test_temporal_features_reset_after_sampling_gap():
     assert matrix[row_after_gap, names.index("delta5::P1_TAG01")] == 0.0
     assert matrix[row_after_gap, names.index("roll5_mean::P1_TAG01")] == 100.0
     assert matrix[row_after_gap, names.index("roll5_std::P1_TAG01")] == 0.0
+    assert matrix[row_after_gap, names.index("resid5::P1_TAG01")] == 0.0
 
