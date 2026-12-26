@@ -619,7 +619,7 @@ def run_experiment(
         "## Primary results: P4 global attack detection",
         "",
         "| Feature variant | Model | Threshold | Point F1 | Event F1 | eTaPR F1 | Recall | FPR | False alarms/process-hour |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary_rows:
         if row["process"] == "P4":
