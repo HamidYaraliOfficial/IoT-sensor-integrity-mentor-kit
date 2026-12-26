@@ -81,6 +81,7 @@ jobs:
           for name in ("Paper_Manuscript_V1.0.pdf", "Paper_Supplementary_Information_V1.0.pdf"):
               pdf = fitz.open(assets / name)
               assert all(page.get_text().strip() for page in pdf), name
+              assert all(abs(page.rect.width - 595.276) < 1 and abs(page.rect.height - 841.89) < 1 for page in pdf), (name, [(p.rect.width, p.rect.height) for p in pdf])
           bundle = assets / "Paper_Submission_Bundle_V1.0.zip"
           with zipfile.ZipFile(bundle) as zf:
               assert zf.testzip() is None
