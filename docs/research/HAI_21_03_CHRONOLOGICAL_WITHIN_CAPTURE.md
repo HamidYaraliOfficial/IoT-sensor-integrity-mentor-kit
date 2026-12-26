@@ -16,7 +16,7 @@
 
 ## Temporal boundary handling
 
-Causal rolling features for a test row may use sensor values observed earlier in the training segment, but never future rows or labels. The test timeline is contiguous. If an attack is already active at the first test row, that initial episode is marked as left-censored in the results; its measured detection delay starts at the test boundary and must not be interpreted as the true incident start delay.
+Causal rolling features for a test row may use sensor values observed earlier in the training segment, but never future rows or labels. The test timeline is contiguous. If an attack is already active at the first test row, that initial episode is marked as left-censored in the results; its measured detection delay starts at the test boundary and must not be interpreted as the true incident start delay. If the training prefix contains only one class, the runner uses a constant predictor for the sole training class rather than fitting a model that requires two classes; this fallback is decided from training labels only.
 
 ## Interpretation boundary
 
