@@ -15,7 +15,7 @@ The HAI testbed couples a boiler, a turbine, water treatment and an HIL simulati
 - `train1.csv.gz` is normal-only and is used only for the sensor schema and numeric-coverage check.
 - P1/P2/P3 are evaluated against `attack_P1`, `attack_P2`, and `attack_P3` using the matching process's telemetry.
 - P4 is evaluated against the publisher's global `attack` label using all available P1-P4 numeric telemetry channels.
-- Features are causal: current values, first and fifth differences, and trailing 5/30-sample means and standard deviations. No future samples are used.
+- Features are causal: current values, first and fifth differences, and trailing 5/30-sample means and standard deviations. Differencing and rolling windows reset at timestamp discontinuities; no future samples are used.
 - Median imputation and `SelectKBest(f_classif)` are fitted only on the four outer-training captures for each task. The held-out capture is not used for fitting, feature selection or prediction.
 - Training sample weights balance capture contribution and class mass. Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
 - Fixed thresholds 0.25/0.50/0.75/0.90 are reported as operating-point sweeps. No threshold is selected from outer test labels.
