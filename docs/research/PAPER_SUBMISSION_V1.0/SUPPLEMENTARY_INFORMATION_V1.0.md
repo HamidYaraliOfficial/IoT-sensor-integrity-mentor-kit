@@ -17,9 +17,9 @@ The GitHub Actions workflows download the public inputs, verify file sizes, Git 
 
 ## S2. HAI supervised LOCO protocol details
 
-Five outer folds hold out `test1.csv.gz` through `test5.csv.gz` in turn. The other four complete target captures form each supervised training fold. The global P4 label is evaluated separately from the P1-P3 process labels. Causal temporal features are computed before row sampling and reset at timestamp discontinuities. The global temporal feature matrix contains 711 candidates; ANOVA feature selection retains 64 per fold. Median imputation and feature selection are fitted only on the outer training fold. Each training capture is deterministically sampled with a cap of 12,000 rows per class. Held-out captures are never sampled, and held-out labels are used only for scoring.
+Five outer folds hold out `test1.csv.gz` through `test5.csv.gz` in turn. The other four complete target captures form each supervised training fold. The publisher-wide `attack` label is evaluated separately from the P1-P3 process labels; P4 denotes the HIL telemetry grouping, not a fourth process-specific attack label. Causal temporal features are computed before row sampling and reset at timestamp discontinuities. The global temporal feature matrix contains 711 candidates; ANOVA feature selection retains 64 per fold. Median imputation and feature selection are fitted only on the outer training fold. Each training capture is deterministically sampled with a cap of 12,000 rows per class. Held-out captures are never sampled, and held-out labels are used only for scoring.
 
-The three model families are Random Forest, Extra Trees and Histogram Gradient Boosting. Probability thresholds are fixed at 0.25, 0.50, 0.75 and 0.90. The main article reports all Extra Trees P4 global-temporal operating points and model-family comparisons at threshold 0.75. All model/threshold/capture rows remain in `source_artifacts/temporal/hai_temporal_context_results.csv` and the selected-feature file.
+The three model families are Random Forest, Extra Trees and Histogram Gradient Boosting. Probability thresholds are fixed at 0.25, 0.50, 0.75 and 0.90. The main article reports all Extra Trees operating points for the publisher-wide `attack` label using the all-process temporal representation, plus a matched four-way comparison of P4-only versus all-process telemetry and level-only versus temporal features, together with model-family comparisons at threshold 0.75. All model/threshold/capture rows remain in `source_artifacts/temporal/hai_temporal_context_results.csv` and the selected-feature file.
 
 ## S3. HAI event metric implementation
 
@@ -27,9 +27,11 @@ The repository event evaluator uses the gateway receive-time column if available
 
 The eTaPR implementation is pinned in the HAI workflows and uses `theta_p=0.5`, `theta_r=0.1`, and `delta=0.0`. No point-adjustment is used.
 
+<!-- PAGEBREAK -->
+
 ## S4. HAI temporal feature comparison: paired capture differences
 
-The table below reports the paired `global_temporal - global_level` differences for Extra Trees using the same five HAI P4 outer folds. The exact two-sided Wilcoxon p-value is included because a five-pair exact test has coarse resolution. Paired t intervals are descriptive small-sample intervals, not population-level evidence.
+The table below reports the paired `global_temporal - global_level` differences for Extra Trees using the same five outer folds for the publisher-wide global `attack` target. The exact two-sided Wilcoxon p-value is included because a five-pair exact test has coarse resolution. Paired t intervals are descriptive small-sample intervals, not population-level evidence.
 
 | Threshold | Metric | Mean paired difference | Paired t 95% CI | Paired t p | Exact Wilcoxon p |
 |---:|---|---:|---:|---:|---:|
@@ -44,9 +46,9 @@ The table below reports the paired `global_temporal - global_level` differences 
 
 The point-F1 difference is consistently positive across the five folds, but the exact two-sided Wilcoxon test does not reach 0.05 because n=5. The event-F1 differences are variable and do not support a reliable improvement. This is why the manuscript avoids a confirmatory claim about temporal features and emphasizes the limited number and dependence of HAI captures.
 
-## S5. PID-inspired ablation paired differences
+## S5. Adapted PID/control-loop feature ablation: paired differences
 
-The `global_temporal_plus_physics - global_temporal_only` comparison is evaluated on the same five outer folds and the same Extra Trees model. At threshold 0.75, the mean point-F1 difference is -0.0227 (paired t 95% CI [-0.1113, 0.0659], p=0.5156; exact Wilcoxon p=1.0000), Event-F1 difference is +0.0049 (CI [-0.1415, 0.1513], p=0.9308; Wilcoxon p=0.8125), and eTaPR difference is +0.0053 (CI [-0.0325, 0.0431], p=0.7170; Wilcoxon p=0.8125). At threshold 0.90, event-F1 difference is +0.0460 (CI [-0.0295, 0.1216], p=0.1660; Wilcoxon p=0.1875) and eTaPR difference is +0.0484 (CI [-0.0160, 0.1129], p=0.1051; Wilcoxon p=0.1875). No statistically supported incremental effect is established.
+The per-loop tracking-error, valve-mismatch and sensor-liveness concepts follow Chahine and Noura [10], but the 34-dimensional vector is not identical to theirs: the third cross-loop feature is a 60-s inflow/outflow correlation rather than their pump-power/flow energy-balance deviation. The `global_temporal_plus_physics - global_temporal_only` comparison is evaluated on the same five outer folds and the same Extra Trees model. At threshold 0.75, the mean point-F1 difference is -0.0227 (paired t 95% CI [-0.1113, 0.0659], p=0.5156; exact Wilcoxon p=1.0000), Event-F1 difference is +0.0049 (CI [-0.1415, 0.1513], p=0.9308; Wilcoxon p=0.8125), and eTaPR difference is +0.0053 (CI [-0.0325, 0.0431], p=0.7170; Wilcoxon p=0.8125). At threshold 0.90, event-F1 difference is +0.0460 (CI [-0.0295, 0.1216], p=0.1660; Wilcoxon p=0.1875) and eTaPR difference is +0.0484 (CI [-0.0160, 0.1129], p=0.1051; Wilcoxon p=0.1875). No statistically supported incremental effect is established.
 
 ## S6. HAI normal-only ablation
 

@@ -25,6 +25,8 @@ This research and typesetting package is complete as a venue-neutral manuscript.
 - [x] Report paired capture-level tests with small-sample limitations; avoid population-level confidence claims.
 - [x] Disclose that all five HAI captures originate from one HIL-based testbed.
 - [x] Disclose that BATADAL is simulated and PIADE labels are not cyberattack ground truth.
+- [x] Attribute the reused 34-feature HAI control-loop template to Chahine and Noura (2026); distinguish the present supervised LOCO analysis from their Isolation-Forest/MaxZ point-adjusted study.
+- [x] Add and verify the 2026 problem-oriented metric taxonomy as reference [16].
 - [x] Pin datasets and retain output manifests and checksum-verified artifacts.
 - [x] Validate manuscript sections, BibTeX uniqueness, DOI coverage, figures, PDF text extraction, and DOCX/PDF page layouts.
 

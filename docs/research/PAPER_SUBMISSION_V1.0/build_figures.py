@@ -51,7 +51,7 @@ def main() -> None:
     save(fig, args.output_dir, "Figure_3_HAI_split_protocol_sensitivity")
 
     # Figure 2: matched global/local and level/temporal ablation.
-    variants = ["P4-local\nlevels", "P4-local\ntemporal", "All P1-P4\nlevels", "All P1-P4\ntemporal"]
+    variants = ["P4-only input\nlevels", "P4-only input\ntemporal", "All P1-P4\nlevels", "All P1-P4\ntemporal"]
     p = [0.393623, 0.479178, 0.530570, 0.716621]
     e = [0.227609, 0.245350, 0.446513, 0.495897]
     t = [0.415615, 0.435680, 0.580209, 0.671594]
@@ -64,7 +64,7 @@ def main() -> None:
     ax.set_xticks(x, variants)
     ax.set_ylabel("Score")
     ax.set_ylim(0, 0.82)
-    ax.set_title("HAI 21.03: matched global and temporal feature ablation")
+    ax.set_title("HAI 21.03: global-attack input-scope and temporal ablation")
     ax.legend(ncols=3, frameon=False)
     ax.grid(axis="y", alpha=0.25)
     for i, series in enumerate([p, e, t]):
@@ -120,7 +120,7 @@ def main() -> None:
     ptab = ptab[ptab.threshold.eq(0.75)]
     order = ["physics_only", "global_temporal_only", "global_temporal_plus_physics"]
     ptab = ptab.set_index("feature_variant").loc[order]
-    labels = ["Physics only", "Global temporal\nonly", "Temporal +\nphysics"]
+    labels = ["Control-loop\nfeatures only", "Global temporal\nonly", "Temporal +\nadapted control-loop"]
     x = np.arange(3)
     fig, ax = plt.subplots(figsize=(9.2, 5.6))
     ax.bar(x - 0.24, ptab.f1_mean, 0.24, yerr=ptab.f1_sd, capsize=3, label="Point F1")
@@ -129,7 +129,7 @@ def main() -> None:
     ax.set_xticks(x, labels)
     ax.set_ylabel("Score (mean across five held-out captures)")
     ax.set_ylim(0, 0.9)
-    ax.set_title("HAI 21.03: PID-inspired feature ablation at threshold 0.75")
+    ax.set_title("HAI 21.03: adapted control-loop feature ablation at threshold 0.75")
     ax.legend(frameon=False, ncols=3)
     ax.grid(axis="y", alpha=0.25)
     save(fig, args.output_dir, "Figure_5_HAI_PID_feature_ablation")

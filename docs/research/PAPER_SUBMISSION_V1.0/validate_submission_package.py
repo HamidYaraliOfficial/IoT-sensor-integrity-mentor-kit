@@ -48,24 +48,32 @@ def main() -> int:
         fail("duplicate or missing cross-domain related-work positioning")
 
     bib_keys = re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", bib)
-    if len(bib_keys) != 15 or len(set(bib_keys)) != len(bib_keys):
-        fail(f"expected 15 unique BibTeX entries, found {len(bib_keys)}")
+    if len(bib_keys) != 16 or len(set(bib_keys)) != len(bib_keys):
+        fail(f"expected 16 unique BibTeX entries, found {len(bib_keys)}")
     doi_count = len(re.findall(r"\bdoi\s*=\s*\{[^}]+\}", bib, flags=re.I))
-    if doi_count < 12:
+    if doi_count < 13:
         fail(f"too few DOI records in BibTeX: {doi_count}")
     if "S{\\o}rb{\\o}" not in bib:
         fail("BibTeX name encoding for Sørbø is missing or malformed")
 
     refs_section = manuscript.split("## References", 1)[1]
     ref_numbers = {int(x) for x in re.findall(r"^\[(\d+)\]", refs_section, flags=re.M)}
-    if ref_numbers != set(range(1, 16)):
-        fail(f"expected numbered references 1-15, found {sorted(ref_numbers)}")
+    if ref_numbers != set(range(1, 17)):
+        fail(f"expected numbered references 1-16, found {sorted(ref_numbers)}")
     used = {int(x) for x in re.findall(r"\[(\d+)(?:[-,]\d+)*\]", manuscript.split("## References", 1)[0])}
     if not used.issubset(ref_numbers):
         fail(f"citation number without bibliography entry: {sorted(used - ref_numbers)}")
     for needed in ("independent-site validation", "not a new detector", "not cyberattack", "always-attack", "point adjustment", "source-normal"):
         if needed.casefold() not in manuscript.casefold():
             fail(f"required scope disclosure missing: {needed}")
+    if "A Problem-Oriented Taxonomy of Evaluation Metrics for Time Series Anomaly Detection" not in manuscript:
+        fail("2026 metric taxonomy reference [16] is missing from the manuscript")
+    if "yang2026problemoriented" not in bib:
+        fail("2026 metric taxonomy BibTeX entry is missing")
+    if "the third cross-loop feature" not in manuscript or "inflow/outflow" not in manuscript:
+        fail("adapted PID feature-vector difference is not disclosed")
+    if "P4 identifies an input process grouping" not in manuscript:
+        fail("HAI P4 telemetry/label distinction is not disclosed")
 
     figures = sorted((ROOT / "figures").glob("Figure_*.png"))
     svgs = sorted((ROOT / "figures").glob("Figure_*.svg"))

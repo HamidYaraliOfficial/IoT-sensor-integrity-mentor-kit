@@ -13,7 +13,7 @@ The full, reproducible submission package is stored at `docs/research/PAPER_SUBM
 - `data/` — sixteen derived result tables and JSON summary.
 - `source_artifacts/` and `manifests/` — eight original experiment output groups and checksums.
 - `reproduce_results.py`, `build_figures.py`, `build_paper_assets.py`, `validate_submission_package.py` — reproduce derived tables, generate charts and documents, and validate the submission bundle.
-- `references.bib`, `COVER_LETTER_TEMPLATE_V1.0.md`, `AUTHOR_FINALIZATION_CHECKLIST_V1.0.md`, and QA reports.
+- `references.bib` (16 entries, 13 DOI-bearing), `COVER_LETTER_TEMPLATE_V1.0.md`, `AUTHOR_FINALIZATION_CHECKLIST_V1.0.md`, and QA reports. The published 34-feature PID-control template is attributed to Chahine and Noura (2026) and only re-evaluated under supervised LOCO.
 
 ## Main research boundary
 

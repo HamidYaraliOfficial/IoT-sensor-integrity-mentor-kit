@@ -29,7 +29,7 @@ Public raw datasets are intentionally not mirrored. The scripts rely on pinned u
 
 ## Generated paper assets
 
-`submission_assets/` contains the manuscript and supplementary information as DOCX and PDF, plus `Paper_Submission_Bundle_V1.0.zip`. The package also contains five PNG/SVG figure pairs, derived CSV tables, source experiment artifacts, manifests, and QA reports.
+`submission_assets/` contains the manuscript and supplementary information as DOCX and PDF, plus `Paper_Submission_Bundle_V1.0.zip`. The package also contains five PNG/SVG figure pairs, derived CSV tables, source experiment artifacts, manifests, and QA reports. The bibliography contains 16 numbered references (13 DOI-bearing entries). The PID/control-loop feature family is explicitly reused from Chahine and Noura (2026) [10], not claimed as novel; the new analysis is its supervised LOCO re-evaluation.
 
 ## Scientific limits
 

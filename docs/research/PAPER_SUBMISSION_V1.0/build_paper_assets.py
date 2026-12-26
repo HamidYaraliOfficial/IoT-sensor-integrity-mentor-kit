@@ -113,14 +113,21 @@ def style_document(doc: Document, short_title: str):
 
     styles = doc.styles
     normal = styles["Normal"]
+    is_supplement = short_title == "Supplementary Information"
     normal.font.name = "Times New Roman"
-    normal.font.size = Pt(9.4)
+    normal.font.size = Pt(8.7 if is_supplement else 9.4)
     normal.font.color.rgb = RGBColor(24, 24, 24)
-    normal.paragraph_format.space_after = Pt(4.5)
-    normal.paragraph_format.line_spacing = 1.08
+    normal.paragraph_format.space_after = Pt(3.2 if is_supplement else 4.5)
+    normal.paragraph_format.line_spacing = 1.02 if is_supplement else 1.08
     normal.paragraph_format.widow_control = True
+    if is_supplement:
+        sec.top_margin = Cm(1.55)
+        sec.bottom_margin = Cm(1.55)
+        sec.left_margin = Cm(1.95)
+        sec.right_margin = Cm(1.95)
 
-    for name, size in (("Title", 17), ("Heading 1", 13), ("Heading 2", 11), ("Heading 3", 10)):
+    heading_sizes = (("Title", 15), ("Heading 1", 11.6), ("Heading 2", 9.8), ("Heading 3", 9.0)) if is_supplement else (("Title", 17), ("Heading 1", 13), ("Heading 2", 11), ("Heading 3", 10))
+    for name, size in heading_sizes:
         style = styles[name]
         style.font.name = "Times New Roman"
         style.font.size = Pt(size)
@@ -257,7 +264,7 @@ def add_markdown_table(doc: Document, rows: list[list[str]]):
             p.paragraph_format.line_spacing = 1.0
             # First column and verbal headers are left aligned; numeric cells centred.
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx == 0 else WD_ALIGN_PARAGRAPH.CENTER
-            size = 6.1 if ncols >= 10 else (7.0 if ncols >= 6 else 7.4)
+            size = 5.9 if ncols >= 10 else (6.6 if ncols >= 6 else 7.0)
             add_inline(p, text, base_size=size)
             if r_idx == 0:
                 for run in p.runs:
@@ -276,10 +283,15 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
     lines = md.read_text(encoding="utf-8").splitlines()
     i = 0
     first_heading = True
+    page_break_before_next = False
     while i < len(lines):
         raw = lines[i]
         stripped = raw.strip()
         if not stripped:
+            i += 1
+            continue
+        if stripped == "<!-- PAGEBREAK -->":
+            page_break_before_next = True
             i += 1
             continue
         # GFM pipe table: consume a whole contiguous table block, skip separator row.
@@ -305,7 +317,16 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
             p.paragraph_format.keep_with_next = True
             p.paragraph_format.space_before = Pt(4)
             p.paragraph_format.space_after = Pt(1)
-            p.add_run().add_picture(str(image_path), width=Inches(6.0))
+            image_run = p.add_run()
+            inline_shape = image_run.add_picture(str(image_path), width=Inches(6.0))
+            # Word stores accessible alternative text in wp:docPr/@descr.
+            # Use the exact Markdown alt text; never leave inserted figures unnamed.
+            alt_text = image_match.group(1).strip() or image_path.stem.replace("_", " ")
+            inline_shape._inline.docPr.set("descr", alt_text)
+            inline_shape._inline.docPr.set("title", image_path.stem.replace("_", " "))
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             i += 1
             continue
         # Top-level and nested headings.
@@ -317,17 +338,27 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
                 p = doc.add_paragraph(style="Title")
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p.paragraph_format.keep_with_next = True
+                if page_break_before_next:
+                    p.paragraph_format.page_break_before = True
+                    page_break_before_next = False
                 add_inline(p, text, base_size=17)
                 first_heading = False
             else:
                 style = {1: "Heading 1", 2: "Heading 2", 3: "Heading 3", 4: "Heading 3"}[level]
                 p = doc.add_paragraph(style=style)
+                p.paragraph_format.keep_with_next = True
+                if page_break_before_next:
+                    p.paragraph_format.page_break_before = True
+                    page_break_before_next = False
                 add_inline(p, text)
             i += 1
             continue
         # Horizontal rule.
         if stripped in ("---", "***", "___"):
             p = doc.add_paragraph()
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(4)
             ppr = p._p.get_or_add_pPr()
@@ -347,6 +378,9 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
         if bullet_match or number_match:
             text = (bullet_match or number_match).group(1)
             p = doc.add_paragraph(style="List Bullet" if bullet_match else "List Number")
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             p.paragraph_format.space_after = Pt(2)
             p.paragraph_format.line_spacing = 1.05
             add_inline(p, text)
@@ -355,6 +389,9 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
         # Caption paragraphs: keep with the following table or figure/text block.
         if stripped.startswith("**Table ") and stripped.endswith("**"):
             p = doc.add_paragraph()
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
             p.paragraph_format.space_before = Pt(5)
@@ -364,6 +401,9 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
             continue
         if stripped.startswith("*Figure ") and stripped.endswith("*"):
             p = doc.add_paragraph()
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(1)
             p.paragraph_format.space_after = Pt(5)
@@ -374,6 +414,9 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
         # Metadata lines just below the main title are compact and centered.
         if first_heading is False and (stripped.startswith("**Manuscript version:**") or stripped.startswith("**Article type:**") or stripped.startswith("**Author:**") or stripped.startswith("**Affiliation:**") or stripped.startswith("**Corresponding author:**") or stripped.startswith("**Target journal:**")):
             p = doc.add_paragraph()
+            if page_break_before_next:
+                p.paragraph_format.page_break_before = True
+                page_break_before_next = False
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_after = Pt(1)
             add_inline(p, stripped, base_size=8.5)
@@ -382,10 +425,16 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
         # Ordinary paragraph / blockquote.
         text = stripped[2:].strip() if stripped.startswith("> ") else stripped
         p = doc.add_paragraph()
+        if page_break_before_next:
+            p.paragraph_format.page_break_before = True
+            page_break_before_next = False
         p.paragraph_format.keep_together = False
         p.paragraph_format.widow_control = True
         add_inline(p, text)
         i += 1
+    if page_break_before_next:
+        p = doc.add_paragraph()
+        p.paragraph_format.page_break_before = True
 
     output_docx.parent.mkdir(parents=True, exist_ok=True)
     doc.save(output_docx)
@@ -470,12 +519,21 @@ def main():
         if any(not page.get_text().strip() for page in document):
             raise RuntimeError(f"At least one {label} PDF page has no extractable text")
 
+    manuscript_alt_count = sum(1 for shape in Document(manuscript_docx).inline_shapes if (shape._inline.docPr.get("descr") or "").strip())
+    supplement_alt_count = sum(1 for shape in Document(supplement_docx).inline_shapes if (shape._inline.docPr.get("descr") or "").strip())
+    if manuscript_alt_count != 5:
+        raise RuntimeError(f"Expected alt text for all five main manuscript figures; found {manuscript_alt_count}")
+    if supplement_alt_count != 0:
+        raise RuntimeError(f"Unexpected embedded figures in supplementary information: {supplement_alt_count}")
+
     qa_summary = {
         "status": "BUILT_PENDING_VISUAL_QA",
         "manuscript_words": len(re.findall(r"\b[\w.-]+\b", (root / "MANUSCRIPT_SUBMISSION_V1.0.md").read_text(encoding="utf-8"))),
         "supplementary_words": len(re.findall(r"\b[\w.-]+\b", (root / "SUPPLEMENTARY_INFORMATION_V1.0.md").read_text(encoding="utf-8"))),
         "figure_png_count": len(list((root / "figures").glob("Figure_*.png"))),
         "figure_svg_count": len(list((root / "figures").glob("Figure_*.svg"))),
+        "manuscript_figure_alt_text_count": sum(1 for shape in Document(manuscript_docx).inline_shapes if (shape._inline.docPr.get("descr") or "").strip()),
+        "supplementary_figure_alt_text_count": sum(1 for shape in Document(supplement_docx).inline_shapes if (shape._inline.docPr.get("descr") or "").strip()),
         "derived_csv_count": len(list((root / "data").glob("*.csv"))),
         "manuscript_pdf_pages": len(mdoc),
         "supplementary_pdf_pages": len(sdoc),

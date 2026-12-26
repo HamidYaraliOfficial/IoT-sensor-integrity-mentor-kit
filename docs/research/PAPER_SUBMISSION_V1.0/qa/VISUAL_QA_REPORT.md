@@ -1,37 +1,30 @@
 # Visual and file-quality review
 
 **Review date:** 26 December 2026  
-**Scope:** final manuscript and supplementary information build, version 1.0.
+**Scope:** manuscript package v1.0 after scientific, reference, accessibility and pagination corrections.
 
-## Document rendering
+## Document rendering and accessibility
 
-- Main manuscript: 13 A4 pages in DOCX and PDF.
-- Supplementary information: 2 A4 pages in DOCX and PDF.
-- Every page was rendered and reviewed from the DOCX and the exported PDF.
-- No blank pages, missing page text, broken image links, clipped page margins, or detached table-cell contents were observed.
-- Three main-manuscript tables and two supplementary tables render as Word tables with visible grid lines and repeated header rows.
-- Five main figures are embedded at publication-resolution PNG (300 dpi); corresponding editable SVG sources are retained.
-- Page headers and page-number fields render throughout the documents.
+- Main manuscript: 13 A4 pages in editable DOCX and searchable PDF.
+- Supplementary information: 2 A4 pages in editable DOCX and searchable PDF.
+- Every PDF page was rendered to PNG at 120 dpi. Full-page contact sheets are retained as `main_pdf_contact_sheet.png` and `supplement_pdf_contact_sheet.png`.
+- Full-resolution inspection confirmed the result tables and figures are within the page margins; Table S4 remains a single complete table on page 2 of the supplement.
+- All five manuscript figures have descriptive Word alternative text. DOCX accessibility audits reported zero high-, medium- or low-severity findings for both documents.
+- Markdown page-break directives are converted to Word pagination and are not printed as raw comment text.
+- Wide tables use fixed page-width layouts, repeating headers, and non-splitting rows. Page headers and dynamic page numbers render throughout.
 
 ## Reproduction and integrity
 
-- Eight original GitHub Actions artifact archives were extracted and checked for ZIP integrity.
-- Eight experiment manifests and 48 manifest-listed output files were independently verified by byte size and SHA-256.
-- The reproduction utility rebuilt 16 derived CSV/JSON tables without retraining models or regenerating predictions.
-- The submission-package validator passed: 15 unique BibTeX entries, 12 DOI entries, all required manuscript sections, five figures and all 48 verified output files.
-- PDF text validation found extractable text on every page; manuscript and supplement PDF page counts were 13 and 2 respectively.
-
-## Known author-side completion items
-
-The manuscript remains venue-neutral. Before submission, the author must insert a verified current affiliation and corresponding e-mail, confirm contributions/funding/conflict declarations, select a target journal and apply its exact style. Dataset rights are not silently inferred: HAI's repository contains conflicting licence statements and PIADE's Zenodo Rights field is unpopulated, so redistribution terms require author/maintainer confirmation.
+- Eight original GitHub Actions artifact archives are checked for ZIP integrity.
+- Eight experiment manifests and 48 manifest-listed output files are independently verified by byte size and SHA-256.
+- The reproduction utility rebuilds 16 derived CSV/JSON summaries from the retained experiment CSV outputs; it does not retrain models or regenerate predictions.
+- The validator confirms 16 unique BibTeX entries, 13 DOI entries, all required manuscript sections, five figures and all 48 verified output files.
+- Both PDFs have extractable text on every page and pass A4 page-geometry checks.
 
 ## Interpretation boundary
 
-The review validates formatting, artifact integrity and reproducibility of reported derived tables. It does not constitute independent scientific peer review, an independent-plant validation, or a production acceptance test.
+The review validates formatting, artifact integrity and reproducibility of reported derived tables. It does not constitute independent scientific peer review, independent-plant validation or a production acceptance test. Dataset rights are not silently inferred: HAI's repository contains conflicting licence statements and PIADE's Zenodo Rights field is unpopulated.
 
-## Final rebuild verification
+## Final author-side items
 
-- Rebuilt after adding the repository package path to Section 8 and adding the author-side cover-letter/checklist files; manuscript remains 13 pages and supplementary information remains 2 pages.
-- Re-rendered both DOCX files to page PNGs and both PDFs independently with PDFium/Poppler after the final text change.
-- Rechecked the complete 13-page manuscript contact sheet and all page-level page PNGs for table integrity, figure placement, paragraph flow, footer/page numbering, and clipping. The supplementary document's 2 pages were also reviewed.
-- The final Word/PDF builds preserve 3 main manuscript tables, 2 supplementary tables and 5 embedded main-text figures. Five editable SVG figure sources accompany the PNG figures.
+Before journal submission, the author must insert a verified current affiliation and corresponding-author e-mail, confirm contributions/funding/conflict declarations, select a target journal and apply its exact style. All authors must approve the final submitted version.
