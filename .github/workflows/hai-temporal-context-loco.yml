@@ -135,7 +135,7 @@ jobs:
           assert all(not f["held_out_labels_used_for_fit_or_feature_selection"] for f in summary["folds"])
           assert all(not f["held_out_labels_used_for_prediction"] for f in summary["folds"])
           assert all(f["held_out_labels_used_for_scoring_only"] for f in summary["folds"])
-          assert summary["protocol"]["P4_feature_scope"] == "all available numeric P1-P4 telemetry channels"
+          assert summary["protocol"]["global_attack_feature_scope"] == "all available numeric P1-P4 telemetry channels"
           assert summary["protocol"]["feature_selection"].startswith("SelectKBest(f_classif)")
           assert summary["protocol"]["feature_variants"]["global_attack"] == [
               "p4_local_level", "p4_local_temporal", "global_level", "global_temporal"
