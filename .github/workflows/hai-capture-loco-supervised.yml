@@ -162,6 +162,13 @@ jobs:
           with (root / "hai_loco_supervised_results.csv").open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
           assert len(rows) == 50
+          with (root / "hai_loco_supervised_process_metrics.csv").open(newline="", encoding="utf-8") as handle:
+              process_rows = list(csv.DictReader(handle))
+          assert len(process_rows) == 200
+          assert all(
+              int(row["feature_dimension"]) == len(json.loads(row["selected_features"]))
+              for row in process_rows
+          ), "process feature_dimension must match the selected source feature list"
           for capture in ("test1.csv.gz", "test2.csv.gz", "test3.csv.gz", "test4.csv.gz", "test5.csv.gz"):
               capture_rows = [row for row in rows if row["capture"] == capture]
               assert len(capture_rows) == 10
