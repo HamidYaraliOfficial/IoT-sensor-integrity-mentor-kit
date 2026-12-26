@@ -1,6 +1,6 @@
 # Paper Submission Package v1.0
 
-The full, reproducible submission package is stored at `docs/research/PAPER_SUBMISSION_V1.0/` in this repository branch.
+The full, reproducible submission package for **Hamid Yarali and Hamed Yarali** is stored at `docs/research/PAPER_SUBMISSION_V1.0/` in this repository branch. Author affiliations, CRediT roles, funding/conflict declarations and journal-specific requirements remain subject to confirmation by both authors.
 
 ## Main deliverables
 
@@ -19,4 +19,4 @@ The full, reproducible submission package is stored at `docs/research/PAPER_SUBM
 
 The paper reports a protocol-aware evaluation of established baselines. It does not claim a new detection algorithm, zero-day capability, independent-plant generalization, or production readiness. HAI captures originate from one HIL-based testbed; BATADAL is simulated; PIADE labels operational impairment, not cyberattack ground truth.
 
-Before submission, the author must complete the affiliation, corresponding e-mail, author-contribution, funding and competing-interest declarations and select a journal-specific template. Dataset rights are treated conservatively; the package does not rehost raw HAI, BATADAL or PIADE source data.
+Before submission, both authors must confirm authorship/order, accurate affiliation(s), CRediT roles, corresponding e-mail, funding and competing-interest declarations, author approval and the journal-specific template. Dataset rights are treated conservatively; the package does not rehost raw HAI, BATADAL or PIADE source data.

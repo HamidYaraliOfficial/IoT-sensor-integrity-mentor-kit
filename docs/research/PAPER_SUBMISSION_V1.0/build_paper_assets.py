@@ -412,7 +412,7 @@ def markdown_to_docx(md: Path, output_docx: Path, root: Path, short_title: str):
             i += 1
             continue
         # Metadata lines just below the main title are compact and centered.
-        if first_heading is False and (stripped.startswith("**Manuscript version:**") or stripped.startswith("**Article type:**") or stripped.startswith("**Author:**") or stripped.startswith("**Affiliation:**") or stripped.startswith("**Corresponding author:**") or stripped.startswith("**Target journal:**")):
+        if first_heading is False and (stripped.startswith("**Manuscript version:**") or stripped.startswith("**Article type:**") or stripped.startswith("**Author:**") or stripped.startswith("**Authors:**") or stripped.startswith("**Affiliation:**") or stripped.startswith("**Affiliations:**") or stripped.startswith("**Corresponding author:**") or stripped.startswith("**Target journal:**")):
             p = doc.add_paragraph()
             if page_break_before_next:
                 p.paragraph_format.page_break_before = True

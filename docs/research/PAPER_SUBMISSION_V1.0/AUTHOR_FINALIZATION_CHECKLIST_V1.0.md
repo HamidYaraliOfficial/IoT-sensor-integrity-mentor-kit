@@ -1,12 +1,20 @@
 # Author-side finalization checklist
 
-This research and typesetting package is complete as a venue-neutral manuscript. The following items require author confirmation or a target journal and must not be inferred by an automated process.
+This research and typesetting package is prepared as a venue-neutral two-author manuscript for **Hamid Yarali** and **Hamed Yarali**. The following declarations require confirmation by both authors or a target journal and must not be inferred by an automated process.
+
+## Authorship confirmation
+
+- [ ] Confirm that Hamed Yarali agrees to be listed as a co-author and meets the target journal's authorship criteria through a substantive contribution to the work.
+- [ ] Confirm the author order and exact published spellings: Hamid Yarali (first author) and Hamed Yarali (second author).
+- [ ] Confirm whether the authors share one affiliation or have separate affiliations; provide each institution, department, city and country accurately.
+- [ ] Agree and verify the individual CRediT contribution roles. Do not assign roles based solely on author order or relationship.
+- [ ] Obtain both authors' approval of the complete manuscript, supplementary information, author order and final submission.
 
 ## Required before journal submission
 
-- [ ] Replace the institutional affiliation placeholder with the author's current, accurate affiliation. Do not imply an institutional appointment based solely on a degree.
-- [ ] Add and verify the corresponding-author e-mail address.
-- [ ] Confirm the author list and CRediT contribution statement. The present draft intentionally leaves this declaration for author confirmation.
+- [ ] Replace the institutional affiliation placeholders with the current, accurate affiliation(s) for both authors. Do not imply an institutional appointment based solely on a degree.
+- [ ] Add and verify Hamid Yarali's corresponding-author e-mail address, or explicitly designate another corresponding author with that person's consent.
+- [ ] Complete the CRediT contribution statement based on each author's actual work.
 - [ ] Confirm funding status and provide grant numbers if applicable.
 - [ ] Confirm competing-interest and acknowledgement declarations.
 - [ ] Select a journal and apply its article structure, reference style, word/figure limits, graphical-abstract requirements, and submission declarations.

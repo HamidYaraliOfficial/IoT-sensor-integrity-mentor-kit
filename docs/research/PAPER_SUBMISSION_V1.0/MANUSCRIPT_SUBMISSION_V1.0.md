@@ -2,9 +2,9 @@
 
 **Manuscript version:** 1.0 (26 December 2026)  
 **Article type:** Original research / reproducible empirical evaluation  
-**Author:** Hamid Yarali  
-**Affiliation:** [Insert current institutional affiliation before submission]  
-**Corresponding author:** [Insert corresponding e-mail before submission]  
+**Authors:** Hamid Yarali¹; Hamed Yarali²  
+**Affiliations:** ¹ [Verify Hamid Yarali's current institutional affiliation]; ² [Verify Hamed Yarali's current institutional affiliation]. If both authors share one affiliation, use a single shared affiliation.  
+**Corresponding author:** Hamid Yarali — [Insert and verify corresponding e-mail before submission]  
 **Target journal:** To be selected; this is a venue-neutral manuscript draft.
 
 ## Abstract
@@ -308,13 +308,15 @@ The principal contribution is a documented evaluation protocol and a set of repr
 
 ## Declarations
 
-**Author contributions:** [Confirm author contributions and any additional contributors before submission.]  
-**Funding:** [Confirm funding status before submission.]  
-**Institutional review:** Not applicable to the public, de-identified benchmark data used here; confirm journal requirements.  
+**Author contributions (CRediT):** [Hamid Yarali and Hamed Yarali must jointly confirm each author's substantive contributions and allocate only the CRediT roles actually performed; no role allocation is inferred in this draft.]  
+**Funding:** [Both authors must confirm funding status; list funders and grant numbers if applicable, or state that no external funding was received only after confirmation.]  
+**Institutional review:** Not applicable to this study of existing public benchmark datasets; confirm the target journal's required wording.  
 **Data availability:** Public source datasets and pinned experiment outputs are identified in Section 8; raw datasets are not rehosted.  
 **Code availability:** Experiment scripts, result tables, manifests, figures and paper-generation sources are included in the repository branch accompanying this manuscript.  
-**Competing interests:** [Author to confirm before submission.]  
-**Acknowledgements:** [Add only if appropriate and with permission.]
+**Competing interests:** [Each author must disclose relevant interests; state that none exist only after confirmation by both authors.]  
+**Acknowledgements:** [Both authors must approve acknowledgements; include only contributors who consent, or state none after confirmation.]  
+**Author approval:** Both authors must review and approve the exact final version before submission.  
+**AI-assisted tools disclosure:** Check the selected journal's current policy and accurately disclose any applicable use of AI-assisted tools in writing, analysis, coding or figure preparation.
 
 <!-- PAGEBREAK -->
 

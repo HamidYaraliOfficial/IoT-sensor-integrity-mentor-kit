@@ -1,6 +1,8 @@
 # Supplementary Information
 
 **For:** Protocol Sensitivity and Event-Level Reliability in Industrial Telemetry Anomaly Detection: A Reproducible Evaluation of HAI 21.03 and BATADAL  
+**Authors:** Hamid Yarali; Hamed Yarali  
+**Corresponding author:** Hamid Yarali — [Insert and verify corresponding e-mail before submission]  
 **Version:** 1.0 (26 December 2026)
 
 ## S1. Reproduction environment and source pins

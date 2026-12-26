@@ -1,6 +1,6 @@
 # Paper submission package
 
-This package is published in the repository at `docs/research/PAPER_SUBMISSION_V1.0/` and contains a venue-neutral research manuscript and supplementary information for the HAI 21.03 / BATADAL evaluation study.
+This package is published in the repository at `docs/research/PAPER_SUBMISSION_V1.0/` and contains a venue-neutral two-author research manuscript by **Hamid Yarali and Hamed Yarali**, plus supplementary information for the HAI 21.03 / BATADAL evaluation study. Author-specific declarations remain subject to confirmation by both authors.
 
 ## Files
 
@@ -37,4 +37,4 @@ The five HAI captures originate from one HIL testbed. BATADAL is simulated. PIAD
 
 ## Submission checklist
 
-Before a journal submission, complete the author affiliation, corresponding e-mail, funding, conflict-of-interest and contribution declarations; select a target venue and apply its template; confirm that all co-authors approve the manuscript; and arrange independent-site or additional public dataset validation if making cross-plant generalization claims.
+Before a journal submission, both authors must confirm the author order, substantive contributions/CRediT roles, accurate affiliation(s), corresponding e-mail, funding and conflict-of-interest declarations, and approve the exact submitted version. Select a target venue and apply its template. Arrange independent-site or additional public-dataset validation before making cross-plant generalization claims.
