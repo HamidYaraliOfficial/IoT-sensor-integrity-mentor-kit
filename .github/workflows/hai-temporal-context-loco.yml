@@ -2,15 +2,6 @@ name: HAI 21.03 temporal-context supervised LOCO benchmark
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "research/hai-temporal-context-loco-2026-12-26"
-    paths:
-      - "experiments/scripts/run_hai_temporal_context_loco.py"
-      - "tests/test_hai_temporal_context_loco.py"
-      - "docs/research/HAI_21_03_TEMPORAL_CONTEXT_LOCO.md"
-      - ".github/workflows/hai-temporal-context-loco.yml"
-      - "pyproject.toml"
   pull_request:
     paths:
       - "experiments/scripts/run_hai_temporal_context_loco.py"
