@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/build-paper-submission.yml"
       - "docs/research/PAPER_SOURCE_CHUNKS_V1/**"
+      - "docs/research/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1/**"
   workflow_dispatch:
 
 permissions:
@@ -114,6 +115,35 @@ jobs:
           fetch_artifact 17871830509 normal_only hai_feature_ablation_manifest.json
           fetch_artifact 17897780938 random_split hai_within_capture_random_manifest.json
 
+      - name: Apply reviewed manuscript and reproducibility source overrides v1.0.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat docs/research/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1/segment*.b64 > /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz.b64
+          base64 --decode /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz.b64 > /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz
+          echo "1198dfb3ef39b399db5a0bf838e0e2d55ba041181373e708473e9cafb2525865  /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz" | sha256sum --check
+          tar -tzf /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz >/dev/null
+          tar -xzf /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.1.tar.gz -C "$PAPER_DIR"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("docs/research/PAPER_SUBMISSION_V1.0/OVERRIDE_MANIFEST.json").read_text(encoding="utf-8"))
+          expected = {
+              "version": "1.0.1",
+              "expected_bibliography_entries": 16,
+              "expected_doi_entries": 13,
+              "expected_manifest_verified_files": 48,
+              "expected_result_artifact_manifests": 8,
+              "expected_main_figures": 5,
+              "expected_figure_alt_texts": 5,
+              "expected_main_pdf_pages": 13,
+              "expected_supplement_pdf_pages": 2,
+          }
+          for key, value in expected.items():
+              assert manifest.get(key) == value, (key, manifest.get(key), value)
+          print("Scientific manuscript source override v1.0.1 SHA-256 and manifest verified.")
+          PY
+
       - name: Install pinned analysis and document dependencies
         run: |
           python -m pip install --upgrade pip
@@ -180,11 +210,14 @@ jobs:
           supp_docx = Document(assets / "Paper_Supplementary_Information_V1.0.docx")
           assert len(main_docx.tables) >= 3, len(main_docx.tables)
           assert len(main_docx.inline_shapes) == 5, len(main_docx.inline_shapes)
+          alt_text_count = sum(1 for shape in main_docx.inline_shapes if (shape._inline.docPr.get("descr") or "").strip())
+          assert alt_text_count == 5, f"Expected alt text for all five main figures, got {alt_text_count}"
           assert len(supp_docx.tables) >= 2, len(supp_docx.tables)
           pdf_pages = {}
           for name in ("Paper_Manuscript_V1.0.pdf", "Paper_Supplementary_Information_V1.0.pdf"):
               pdf = fitz.open(assets / name)
-              assert len(pdf) >= (10 if "Manuscript" in name else 2), (name, len(pdf))
+              expected_pages = 13 if "Manuscript" in name else 2
+              assert len(pdf) == expected_pages, (name, len(pdf), expected_pages)
               assert all(page.get_text().strip() for page in pdf), name
               assert all(abs(page.rect.width-595.276)<1 and abs(page.rect.height-841.89)<1 for page in pdf), name
               pdf_pages[name] = len(pdf)
@@ -193,6 +226,8 @@ jobs:
           assert qa.get("status") in {"BUILT_PENDING_VISUAL_QA", "BUILD_AND_DOCUMENT_QA_PASS"}
           assert qa.get("figure_png_count") == 5
           assert qa.get("figure_svg_count") == 5
+          assert qa.get("manuscript_figure_alt_text_count") == 5
+          assert qa.get("supplementary_figure_alt_text_count") == 0
           reproduction = json.loads((root / "data" / "REPRODUCED_RESULTS.json").read_text(encoding="utf-8"))
           assert reproduction["validation"]["manifest_files_verified"] == 48
           artifact_index = []
@@ -206,8 +241,12 @@ jobs:
           main_source = (root/"MANUSCRIPT_SUBMISSION_V1.0.md").read_text(encoding="utf-8")
           supplement_source = (root/"SUPPLEMENTARY_INFORMATION_V1.0.md").read_text(encoding="utf-8")
           bib_source = (root/"references.bib").read_text(encoding="utf-8")
+          assert sum(1 for line in bib_source.splitlines() if line.lstrip().startswith("@")) == 16
+          assert sum(1 for line in bib_source.splitlines() if line.strip().lower().startswith("doi")) == 13
           report = {
               "status":"AUTOMATED_BUILD_AND_DOCUMENT_QA_PASS",
+              "manuscript_source_version":"1.0.1",
+              "manuscript_figure_alt_text_count":alt_text_count,
               "main_manuscript_pages":pdf_pages["Paper_Manuscript_V1.0.pdf"],
               "supplementary_pages":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"],
               "main_manuscript_words":len(main_source.split()),
