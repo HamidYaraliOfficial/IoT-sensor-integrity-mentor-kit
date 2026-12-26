@@ -2,14 +2,6 @@ name: HAI 21.03 within-capture random split diagnostic
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "research/hai-split-sensitivity-2026-12-26"
-    paths:
-      - "experiments/scripts/run_hai_within_capture_random.py"
-      - "tests/test_hai_within_capture_random.py"
-      - "docs/research/HAI_21_03_WITHIN_CAPTURE_RANDOM.md"
-      - ".github/workflows/hai-within-capture-random.yml"
   pull_request:
     paths:
       - "experiments/scripts/run_hai_within_capture_random.py"
