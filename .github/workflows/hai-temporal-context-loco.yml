@@ -137,6 +137,8 @@ jobs:
           assert all(f["held_out_labels_used_for_scoring_only"] for f in summary["folds"])
           assert summary["protocol"]["global_attack_feature_scope"] == "all available numeric P1-P4 telemetry channels"
           assert summary["protocol"]["feature_selection"].startswith("SelectKBest(f_classif)")
+          assert summary["protocol"]["training_sampling"]["max_samples_per_class_per_capture"] == 12000
+          assert summary["protocol"]["training_sampling"]["held_out_capture_sampled"] is False
           assert summary["protocol"]["feature_variants"]["global_attack"] == [
               "p4_local_level", "p4_local_temporal", "global_level", "global_temporal"
           ]
