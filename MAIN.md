@@ -1,0 +1,213 @@
+# IoT Sensor Integrity & Trust Analytics — Master Project Record
+
+**Repository:** [HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit)  
+**Maintainer:** Hamid Yarali  
+**Authors listed in the current research manuscript:** Hamid Yarali; Hamed Yarali  
+**Snapshot:** 26 December 2026
+
+> This is the central technical and research index for the repository. It distinguishes implemented software, CI-verified behaviour, empirical results and external production acceptance. The presence of code or a passing CI job does not, by itself, establish deployment in a live industrial environment.
+
+## 1. Purpose and scope
+
+The project is a software and hands-on research platform for assessing the trustworthiness of IoT and industrial sensor telemetry. It separates:
+- **Authenticity:** whether a request was signed by a device credential accepted by the service.
+- **Integrity:** whether the signed request body and request context match the verified signature.
+- **Measurement trust:** whether a sensor value is plausible in view of temporal behaviour, operating limits and relationships among sensors.
+
+A valid HMAC proves possession of a device key and protects the signed request. It does not prove that the physical value is correct; a compromised device with a valid key can still transmit a false measurement.
+
+The repository covers synthetic-data and attack generation, authenticated ingestion, feature extraction, statistical/ML detection, event-level evaluation, storage, monitoring, dataset provenance and Persian educational material.
+
+## 2. Architecture and repository map
+
+The end-to-end processing path is:
+
+`Data source → Ingestion → Schema/time/authentication checks → Feature extraction → Detector → Event aggregation/evaluation → Storage/audit → Reporting`
+
+| Layer | Main locations | Responsibility |
+|---|---|---|
+| Data and simulation | `src/iot_sensor_integrity/simulation/`, `attacks/` | Deterministic telemetry and sensor manipulation scenarios |
+| Ingestion | `src/iot_sensor_integrity/ingestion/`, `api/` | HTTP API, MQTT bridge, payload validation |
+| Security | `src/iot_sensor_integrity/security/` | HMAC, replay control, OIDC/JWT, rate limiting, key reload |
+| Detection and features | `detection/`, `features/` | Statistical and optional ML/DL detection; temporal features |
+| Evaluation | `evaluation/` | Point, event, cross-domain, synthetic and robustness metrics |
+| Registry and persistence | `registry/`, `database/`, `migrations/` | Dataset/model metadata, SQLite/PostgreSQL and integrity manifests |
+| Monitoring and explanations | `monitoring/`, `explainability/`, `dashboard/` | Drift/trust monitoring, explainability and dashboards |
+| Tests | `tests/`, `tests/integration/` | Unit and service-backed integration checks |
+| Research | `experiments/scripts/`, `experiments/results/`, `docs/research/` | Public-dataset protocols, runners and evidence |
+
+Architecture references:
+- [System architecture diagram](docs/diagrams/system_architecture_overview.svg)
+- [Authentication flow diagram](docs/diagrams/authentication_flow.mmd)
+- [Authentication architecture](docs/AUTHENTICATION_ARCHITECTURE.md)
+
+## 3. Authentication: components, request flow and credential handling
+
+### 3.1 Device-authentication components
+
+Primary code and tests:
+- `src/iot_sensor_integrity/security/auth.py`
+- `src/iot_sensor_integrity/security/rate_limit.py`
+- `src/iot_sensor_integrity/api/app.py`
+- `tests/test_auth.py`
+- `tests/integration/test_ingestion_api.py`
+- `tests/integration/test_redis_replay_guard.py`
+- `tests/integration/test_redis_rate_limiter.py`
+
+The HTTP measurement request is signed with HMAC-SHA256 over a canonical representation binding the HTTP method, request path, device identity, key identifier, timestamp, nonce and request-body digest. The server:
+1. Enforces body-size and content-type limits.
+2. Checks the timestamp against the configured clock-skew window.
+3. Resolves the Device ID/Key ID in the configured key store.
+4. Recomputes the HMAC and compares signatures in constant time.
+5. Claims the nonce atomically to reject replay.
+6. Parses and validates the JSON measurement payload.
+7. Applies the device rate limit and persists the measurement with its required audit event.
+
+Ground Truth fields are not accepted as device-supplied measurement features. A successful response contains a request identifier. An audit failure prevents the measurement batch from being committed.
+
+### 3.2 Credential storage and rotation
+
+- Device secrets are keyed by Device ID and Key ID and must contain at least 32 bytes.
+- Configured sources are `IOT_DEVICE_KEYS_JSON` or `IOT_DEVICE_KEYS_JSON_FILE`; configuring both simultaneously is rejected.
+- The production-oriented file path is intended to be mounted read-only from outside Git, with restricted process permissions.
+- `DeviceKeyStore.reload_from_environment()` validates a candidate key map before atomically replacing the active in-process map. Failed validation preserves the prior map.
+- `POST /api/v1/admin/device-keys/reload` reloads the receiving API process only.
+- `iot-integrity-reload-device-keys` can contact a supplied list of direct worker URLs sequentially and verify each process-scoped response. It is not service discovery and does not provide distributed rollback.
+- Direct KMS/HSM/Vault integration, automatic secret watching and authoritative worker discovery remain incomplete/external.
+
+Never commit real secrets, access tokens, private keys or signing credentials to source control, screenshots or logs.
+
+### 3.3 Replay protection and rate limiting
+
+`RedisReplayGuard` uses an atomic Redis `SET NX EX` claim, with a digest-based key rather than storing the raw nonce. Production configuration fails closed when shared Redis is unavailable. The in-memory replay guard is limited to local development and tests; it is not a multi-worker replay defense. The shared Redis rate limiter uses atomic operations and is tested with independent clients.
+
+Production guidance requires Redis TLS, ACL credentials, network restriction, suitable persistence and failover validation. Those environment-level guarantees must be demonstrated by the deployment operator.
+
+### 3.4 Human administration and tokens
+
+Primary code and tests:
+- `src/iot_sensor_integrity/security/oidc.py`
+- `tests/test_oidc_auth.py`
+- `tests/integration/test_oidc_api.py`
+- `docs/OIDC_RBAC_FA.md`
+
+The service acts as an OIDC/JWT resource server. It validates externally issued access tokens using the configured issuer, audience, allowed signing algorithms, JWKS signing key, signature and required time/identity claims. The verified principal exposes roles and scopes for route authorization.
+
+Protected administrative operations include model-registry access and device-key reload. The key-reload route requires an allowed administrative role and the exact `device-keys:rotate` scope, with an audit intent/result event.
+
+The repository does **not** implement the identity provider's login page, password storage/reset, account lifecycle, MFA, authorization-code/PKCE exchange, access/refresh-token issuance or refresh-token storage. Those responsibilities belong to the configured external identity provider. The API validates access tokens; it does not mint them.
+
+### 3.5 MQTT bridge boundary
+
+The MQTT bridge forwards device messages to the authenticated HTTP ingestion path. Mutual TLS authenticates the bridge's connection to the broker; it does not automatically authenticate every publishing device. Device certificates, broker topic ACLs, CA lifecycle, rotation and revocation must be configured and tested on the real broker.
+
+### 3.6 Sequence diagram
+
+```mermaid
+sequenceDiagram
+    participant D as IoT Device
+    participant A as FastAPI Ingestion API
+    participant K as DeviceKeyStore
+    participant R as Redis ReplayGuard
+    participant L as Redis RateLimiter
+    participant DB as Database and Audit Store
+    D->>A: POST measurement + device/key/timestamp/nonce/signature
+    A->>A: Size, content-type and timestamp checks
+    A->>K: Resolve device/key secret
+    K-->>A: Secret for HMAC verification
+    A->>A: Verify canonical HMAC in constant time
+    A->>R: Atomic nonce claim (SET NX EX)
+    R-->>A: New nonce accepted / duplicate rejected
+    A->>A: Parse JSON and validate measurement schema
+    A->>L: Apply device rate limit
+    L-->>A: Allowed / rate limit exceeded
+    A->>DB: Store measurement and audit in one transaction
+    DB-->>A: Commit / rollback
+    A-->>D: Result + request ID
+```
+
+For human administration, the separate path is: external Identity Provider issues an access token; the API validates its JWT/JWKS claims; role/scope checks authorize the requested operation; the operation is audited. Device HMAC credentials and human OIDC tokens are distinct credential classes.
+
+## 4. Public datasets and research evaluation
+
+The manuscript is an empirical evaluation of established baselines. It does not claim a new detector architecture, zero-day detection, independent-plant generalization or production readiness.
+
+| Dataset / experiment | Role and boundary | Principal result cited in the paper package |
+|---|---|---|
+| HAI 21.03 supervised LOCO | Five complete target captures from one HIL testbed; capture holdout, not five independent plants | Extra Trees, global temporal representation, threshold 0.75: mean Point F1 0.7166, Event F1 0.4959, eTaPR F1 0.6716 |
+| HAI normal-only multivariate | Source-normal calibration transferred to five labelled captures; separate from supervised LOCO | Best reported mean Point F1 0.1335 and Event F1 0.0287; weak normal-only separation |
+| HAI temporal-context LOCO | Five-fold complete-capture evaluation of causal temporal/global context | Observed pointwise gain; event-level gain not established by the exact small-sample test |
+| HAI chronological within-capture | Future suffix within a known capture; not independent-capture transfer | Point F1 0.4642 ± 0.3237 and Event F1 0.3873 ± 0.3858 in the reported 80/20 protocol |
+| HAI random within-capture | Diagnostic only; random split can expose temporal/capture leakage | Random-split RF Point F1 0.9869; interpret only beside the strict chronological/LOCO results |
+| HAI PID-inspired ablation | Exploratory adapted feature set; unavailable control signals are not fabricated | No statistically supported incremental benefit beyond temporal features was established |
+| BATADAL | Simulated C-Town water SCADA; normal-only calibration transfer, seven official attack windows | PCA at 0.25% source-normal FPR budget: Point F1 0.4346, Event F1 0.3182, eTaPR F1 0.6547; detected 7/7 events, target FPR 0.0107 |
+| PIADE 1.0 | Operational downtime/performance-loss labels, not cyberattack ground truth | CUSUM Point F1 0.657 but FPR 0.990 and Event F1 0.000071; supplementary operational-integrity result only |
+
+Raw third-party datasets are downloaded from pinned public sources at experiment runtime and are not redistributed in this repository when rights are unclear. Dataset licence ambiguities are documented in the manuscript package.
+
+## 5. Reproducibility and experiment provenance
+
+The submission package stores eight original experiment output groups and their GitHub Actions artifact metadata; eight experiment manifests and 48 manifest-listed output files verified by byte size and SHA-256; 16 derived CSV/JSON result tables; five PNG publication figures and five editable SVG sources; manuscript and supplementary information in Markdown, DOCX and PDF; reproduction scripts and the complete submission ZIP.
+
+| Experiment | Exact source head for retained artifact | Actions run |
+|---|---|---:|
+| HAI temporal-context LOCO | `f21caf5123fb36b62b537bd82719abbca6ffbd91a4790e8c3640fb36826211ab` | [51915630566](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51915630566) |
+| HAI PID-inspired LOCO | `094c7729e2c9a38127b10e2e2ea77a6ee6c96088e8b008296b7e71f51800dbff` | [51915415790](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51915415790) |
+| HAI chronological 80/20 | `7a62944faa52ee4f9c7b90743ab1baca93a4d07086fbeb335d9433054fdc58d0` | [51913664064](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51913664064) |
+| HAI random-split diagnostic | `70fd83449ff39c4a023e5e9ca5eeb791bd5a35fcb7dd5e8ad49a62259f72cfdb` | [51910127796](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51910127796) |
+| Manuscript build | Paper branch | [52005359445](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52005359445) |
+| Manuscript validation | Paper branch | [52006193738](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52006193738) |
+
+For a complete mapping of dataset commits, run IDs, artifact IDs, branch SHAs and local manifests see [EXPERIMENT_REPRODUCIBILITY_INDEX.md](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md).
+
+### Reproduction commands
+
+From `docs/research/PAPER_SUBMISSION_V1.0/`:
+
+```bash
+python reproduce_results.py --artifacts-root source_artifacts --output-dir data
+python build_figures.py --data-dir data --output-dir figures
+python validate_submission_package.py
+python build_paper_assets.py --root .
+```
+
+The result reproduction step validates original artifacts and rebuilds derived tables. It does not retrain models or regenerate original predictions. Full model reruns require the public datasets, dependencies and the experiment-runner scripts under `experiments/scripts/`.
+
+## 6. Manuscript and publication assets
+
+- [Manuscript Markdown](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_SUBMISSION_V1.0.md)
+- [Supplementary information Markdown](docs/research/PAPER_SUBMISSION_V1.0/SUPPLEMENTARY_INFORMATION_V1.0.md)
+- [Manuscript DOCX](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx)
+- [Manuscript PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf)
+- [Supplement DOCX](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.docx)
+- [Supplement PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.pdf)
+- [Complete ZIP bundle](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Submission_Bundle_V1.0.zip)
+- [Author finalization checklist](docs/research/PAPER_SUBMISSION_V1.0/AUTHOR_FINALIZATION_CHECKLIST_V1.0.md)
+- [Rights and bibliography audit](docs/research/PAPER_SUBMISSION_V1.0/qa/REFERENCE_AND_LICENCE_AUDIT.md)
+
+The manuscript lists **Hamid Yarali** and **Hamed Yarali**. Both authors must confirm the author order, actual affiliations, CRediT contributions, corresponding-author email, funding/competing-interest declarations and final approval. No affiliation, contribution, email or author consent is invented here.
+
+## 7. Verification and CI
+
+The main-branch snapshot at commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` had successful Python CI, Windows/Ubuntu clean-OS acceptance and Gitleaks runs. Dedicated service-backed jobs cover API/OIDC, PostgreSQL, Redis, TimescaleDB and MQTT in the relevant workflows. Research branches also have successful experiment and manuscript workflows recorded above.
+
+A passing workflow validates only the specific commit and configured test scope. It does not imply a configured external identity provider/MFA tenant; production KMS/Vault/HSM or broker PKI; independent physical-site ground truth; production gateway/sensor/HIL testing; CUDA/GPU performance on target hardware; or SIEM/WORM, operational failover or disaster recovery acceptance.
+
+## 8. Outstanding external and author-side gates
+
+1. **Authorship and paper declarations:** both authors must confirm authorship, order, affiliation, CRediT roles, corresponding email, funding, conflicts and approval.
+2. **Journal selection:** choose a venue and apply its template, reference rules, length/figure limits and publication declarations.
+3. **Dataset and asset rights:** resolve the HAI licence metadata conflict and verify PIADE/BATADAL redistribution conditions before redistributing source data or third-party assets.
+4. **Independent validation:** obtain a separately collected physical-site or independently operated testbed dataset with auditable labels before claiming cross-plant generalization.
+5. **Production security:** configure and test real IdP/MFA, TLS/PKI, KMS/HSM/Vault, broker device certificates/ACLs, Redis/PostgreSQL HA, SIEM/WORM, backup and recovery.
+6. **Hardware acceptance:** test actual sensors/gateways and CUDA/GPU/edge resource requirements on target hardware.
+7. **Repository governance and release:** complete independent PR reviews, verify all branch protection contexts, obtain rights-holder approval and execute the official release workflow.
+
+Do not mark any of these external gates complete without evidence from the responsible owner or environment.
+
+## 9. Maintainer and author record
+
+- **Primary maintainer:** [Hamid Yarali](https://github.com/HamidYaraliOfficial)
+- **Paper author list currently drafted:** Hamid Yarali; Hamed Yarali
+- **GitHub:** https://github.com/HamidYaraliOfficial
+- **Repository:** https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit

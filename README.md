@@ -30,6 +30,10 @@
 
 ---
 
+## مرجع اصلی پروژه
+
+برای شرح یکپارچهٔ معماری، جریان احراز هویت، مدیریت Credentialها، نتایج پژوهشی، منشأ آزمایش‌ها و وضعیت تکمیل، به [فایل اصلی پروژه — MAIN.md](MAIN.md) مراجعه کنید.
+
 ## معرفی پروژه
 
 این پروژه یک پلتفرم نرم‌افزاری و آموزشی برای **بررسی اعتمادپذیری داده‌های حسگر، شناسایی دستکاری و تحلیل رخدادهای مشکوک در سامانه‌های IoT** است.
@@ -360,6 +364,15 @@ alertmanager/      # قالب مسیریابی هشدار
 - [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
+
+## Reproducible HAI experiment protocols
+
+- [Temporal-context LOCO](docs/research/HAI_21_03_TEMPORAL_CONTEXT_LOCO.md) · [Temporal results](docs/research/HAI_21_03_TEMPORAL_CONTEXT_RESULTS_2026-12-26.md)
+- [Within-capture random split diagnostic](docs/research/HAI_21_03_WITHIN_CAPTURE_RANDOM.md)
+- [Chronological within-capture evaluation](docs/research/HAI_21_03_CHRONOLOGICAL_WITHIN_CAPTURE.md)
+- [Physics-informed feature ablation](docs/research/HAI_21_03_PHYSICS_INFORMED_LOCO.md)
+- [Multi-protocol results](docs/research/HAI_21_03_MULTI_PROTOCOL_RESULTS_2026-12-26.md)
+- [Experiment reproducibility index](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md)
 
 ## Research manuscript and reproducibility package
 
