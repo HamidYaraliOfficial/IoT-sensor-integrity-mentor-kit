@@ -2,14 +2,6 @@ name: HAI 21.03 chronological within-capture evaluation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "research/hai-split-sensitivity-2026-12-26"
-    paths:
-      - "experiments/scripts/run_hai_chronological.py"
-      - "tests/test_hai_chronological.py"
-      - "docs/research/HAI_21_03_CHRONOLOGICAL_WITHIN_CAPTURE.md"
-      - ".github/workflows/hai-chronological-within-capture.yml"
   pull_request:
     paths:
       - "experiments/scripts/run_hai_chronological.py"
