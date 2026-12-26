@@ -194,7 +194,7 @@
     },
     "figures/Figure_1_HAI_threshold_operating_points.svg": {
       "bytes": 50178,
-      "sha256": "c9bca233952cf896c5ca11d7f6c4bb6b349522c5485fc70263536130cd60739b"
+      "sha256": "db23cf79e43d42be9c8de73a150016b09fa58339528b195b4f2f252f0eb9c3bf"
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.png": {
       "bytes": 124313,
@@ -202,7 +202,7 @@
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.svg": {
       "bytes": 48525,
-      "sha256": "d88df0f0a9e27607a9a902aa0d15df750f75d96b1f62b1fee37989a0616dec2f"
+      "sha256": "53b70b8d8a4a9f9b0082c616e9c0877dc6b63f7575495098f72e2418e7e1b8ab"
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.png": {
       "bytes": 175237,
@@ -210,7 +210,7 @@
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.svg": {
       "bytes": 49198,
-      "sha256": "7d1ab90dbd1362b338666ba5f7b74abd848a1cf912076722f0e5ac062b7c27e2"
+      "sha256": "d26009a55ee2398dc819dae20ecdad8d0ed2416fdd7969312b82aa8becfef0fc"
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png": {
       "bytes": 205403,
@@ -218,7 +218,7 @@
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg": {
       "bytes": 54737,
-      "sha256": "fb2c4932580bdc46de9a11beaec8d5e206bc8536770197d63c28e8566588a16c"
+      "sha256": "b505dcabe92582864d2223fd018546e1bce5ff5096f7a63260ecd5c3ad7a7da2"
     },
     "figures/Figure_5_HAI_PID_feature_ablation.png": {
       "bytes": 132333,
@@ -226,7 +226,7 @@
     },
     "figures/Figure_5_HAI_PID_feature_ablation.svg": {
       "bytes": 50717,
-      "sha256": "65ac01eacf335cc972360a133ee9af036c9fb3d10e40af8dd01d750805c700b7"
+      "sha256": "616815f2ecc77c0d13bad567f9be16dd5e4786d40529a6367f872833bd0a1ddd"
     },
     "manifests/batadal_github_artifact_metadata.json": {
       "bytes": 911,
@@ -562,19 +562,19 @@
     },
     "submission_assets/Paper_Manuscript_V1.0.docx": {
       "bytes": 797879,
-      "sha256": "57890c0ca0fca9246faa297bb406fbf059c2a41d03d2a113b451033a87a3ec6a"
+      "sha256": "49e321d47d40ccea099a4f3c0335fdfd1db67fa67010e649d5d100cbdbceddae"
     },
     "submission_assets/Paper_Manuscript_V1.0.pdf": {
       "bytes": 921106,
-      "sha256": "3b0ae5e1deadc66e2727cfff3d3be79afafc98b739395521427e629456ae28dd"
+      "sha256": "96cc361f118ecadf4ec73e8898ff3ef7641e618c318045caa0f5c669f298f1af"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.docx": {
       "bytes": 44118,
-      "sha256": "b51d1c22d69b3d9b789cd1ec3ed2572e8013b1729da430d331870324fb5f882c"
+      "sha256": "10ba85a6cb69c9faa75c764bb89f773e469e6e528651142fb97dcdf8183fd328"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.pdf": {
       "bytes": 105653,
-      "sha256": "d5bf25b89d181ec307e7adf803be5b29dd0cb3e4c8236457f4f06c7e4e38d1b7"
+      "sha256": "7fba1fe05a7b18bc3b379efd56355d014af819516a8d737f8787fa0c3022e08f"
     },
     "validate_submission_package.py": {
       "bytes": 5148,
