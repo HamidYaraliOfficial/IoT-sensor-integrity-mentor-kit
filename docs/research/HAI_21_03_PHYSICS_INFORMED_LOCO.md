@@ -34,7 +34,7 @@ The P2-SC and P3-LC templates are therefore marked as unavailable for tracking a
 - Dataset: official HAI 21.03 pinned to commit 2a814cebc9a66b06c9e5cd545e2d72e65d383737.
 - Five-fold leave-one-complete-capture-out (LOCO): four labelled captures train; the fifth is held out.
 - Target: publisher global attack label.
-- Two feature variants: 34 physics-only features; and global causal temporal features concatenated with physics features.
+- Three matched feature variants: (1) 34 physics-only features; (2) global causal temporal/raw telemetry features only; and (3) the same global temporal features concatenated with the 34 physics-informed features. This isolates the incremental contribution of physics features.
 - Imputation and ANOVA SelectKBest are fitted only on the four outer-training captures.
 - Training weights balance each capture and the class mass.
 - Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
@@ -45,7 +45,7 @@ The P2-SC and P3-LC templates are therefore marked as unavailable for tracking a
 
 ## Interpretation boundaries
 
-The primary baseline remains the measured global-temporal Extra Trees LOCO result. This new experiment asks whether explicit PID/control-loop features improve it under the same capture-holdout protocol.
+The primary baseline remains the measured global-temporal Extra Trees LOCO result. The three-way ablation compares physics-only, global-temporal-only and combined global-temporal-plus-physics features under the same capture-holdout protocol. The combined-vs-temporal-only comparison is the test of whether explicit PID/control-loop features add value beyond the established temporal baseline.
 
 The recent physics-informed paper reports PA-F1, which credits an attack window when any point within it is detected, and calibrates a score threshold on its full HAI evaluation set. PA-F1 is not standard point F1, event F1 or eTaPR. Its numerical score is not a direct benchmark target for this LOCO experiment. The paper motivates feature construction only.
 
