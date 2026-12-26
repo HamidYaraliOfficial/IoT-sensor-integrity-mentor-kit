@@ -167,9 +167,11 @@ def _causal_matrix(frame: pd.DataFrame, columns: list[str]) -> tuple[np.ndarray,
         std = rolling.std(ddof=0).reset_index(level=0, drop=True).reindex(base.index)
         mean = mean.fillna(0.0).astype(np.float32)
         std = std.fillna(0.0).astype(np.float32)
-        features.extend((mean, std))
+        residual = (base - mean).astype(np.float32)
+        features.extend((mean, std, residual))
         names.extend(f"roll{window}_mean::{c}" for c in columns)
         names.extend(f"roll{window}_std::{c}" for c in columns)
+        names.extend(f"resid{window}::{c}" for c in columns)
 
     joined = pd.concat(features, axis=1)
     matrix = joined.to_numpy(dtype=np.float32, copy=True)
@@ -481,8 +483,8 @@ def run_experiment(
                             "threshold_policy": "fixed_predeclared_probability_threshold",
                             "feature_selection_scope": "outer_training_captures_only; ANOVA F-score",
                             "temporal_features": (
-                                "level, delta1, delta5, trailing_mean5, trailing_std5, "
-                                "trailing_mean30, trailing_std30"
+                                "level, delta1, delta5, trailing_mean5, trailing_std5, residual5, "
+                                "trailing_mean30, trailing_std30, residual30"
                                 if "temporal" in variant else "level only"
                             ),
                         })
@@ -581,7 +583,7 @@ def run_experiment(
                 "global_attack": ["p4_local_level", "p4_local_temporal", "global_level", "global_temporal"],
             },
             "global_attack_feature_scope": "all available numeric P1-P4 telemetry channels",
-            "temporal_features": ["level", "delta1", "delta5", "trailing_mean5", "trailing_std5", "trailing_mean30", "trailing_std30"],
+            "temporal_features": ["level", "delta1", "delta5", "trailing_mean5", "trailing_std5", "residual5", "trailing_mean30", "trailing_std30", "residual30"],
             "feature_selection": "SelectKBest(f_classif) fitted on four outer-training captures only",
             "top_k": int(top_k),
             "models": list(MODELS),
@@ -614,7 +616,7 @@ def run_experiment(
         "",
         "This experiment is a supervised five-fold leave-one-complete-capture-out evaluation.",
         "P1-P3 use process-local telemetry. The publisher's global attack label is evaluated in four P4/global feature variants: local/global telemetry, each with level-only or temporal features.",
-        "Features are causal trailing-window statistics. Imputation and ANOVA feature selection are fitted only on the four outer-training captures.",
+        "Features are causal trailing-window statistics and residuals. Imputation and ANOVA feature selection are fitted only on the four outer-training captures.",
         "",
         "## Primary results: P4 global attack detection",
         "",
