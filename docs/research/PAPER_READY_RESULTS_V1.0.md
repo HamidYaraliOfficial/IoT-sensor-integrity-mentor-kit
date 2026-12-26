@@ -35,7 +35,7 @@ At threshold 0.75, temporal feature variants within the same supervised experime
 - Global level: Point F1 0.5306; Event F1 0.4465; eTaPR 0.5802.
 - Global temporal: Point F1 0.7166; Event F1 0.4959; eTaPR 0.6716.
 
-This supports a claim about global causal temporal context within this HAI supervised protocol; it does not establish zero-day detection or independent-plant generalization.
+Against the global-level variant, the global-temporal point-F1 paired difference across the same five captures is +0.1861 (paired t 95% CI [0.1341, 0.2380], p=0.0006; exact Wilcoxon p=0.0625). Event-F1 changes by +0.0494 (95% CI [-0.1231, 0.2219], p=0.471; Wilcoxon p=0.625), while FPR increases by +0.0048 (paired t p=0.0019; Wilcoxon p=0.0625). Thus the result is a strong observed pointwise gain with an alarm-rate trade-off, but event-level improvement is not established by the small-sample exact test. It does not establish zero-day detection or independent-plant generalization.
 
 ## PID-inspired feature ablation
 
@@ -88,7 +88,7 @@ All 36 files referenced by the six experiment manifests that were present in the
 
 ## Claims and limitations
 
-**Supported:** split strategy materially changes measured performance; global causal temporal context improves results within the same HAI supervised protocol; source-normal calibration does not guarantee target false-alarm rate or event workload; point/aggregate metrics may hide pathological alarms.
+**Supported:** split strategy materially changes measured performance; global temporal context yields a large observed point-F1 gain over global-level features in the same HAI supervised protocol, but the exact five-fold nonparametric test is borderline and Event-F1 improvement is not established; source-normal calibration does not guarantee target false-alarm rate or event workload; point/aggregate metrics may hide pathological alarms.
 
 **Not supported:** independent-plant generalization; zero-day detection; learned-weight transfer from HAI to BATADAL; statistically significant PID-feature improvement; production readiness; or cyberattack detection on PIADE.
 
