@@ -192,19 +192,25 @@ jobs:
               ("normal_only",17871830509),("random_split",17897780938)]:
               meta = json.loads((root/"manifests"/f"{name}_github_artifact_metadata.json").read_text(encoding="utf-8"))
               artifact_index.append({"name":name,"artifact_id":artifact_id,"github_digest":meta.get("digest"),"manifest_verified":True})
+          source_manifests = sorted((root/"source_artifacts").rglob("*manifest.json"))
+          main_source = (root/"MANUSCRIPT_SUBMISSION_V1.0.md").read_text(encoding="utf-8")
+          supplement_source = (root/"SUPPLEMENTARY_INFORMATION_V1.0.md").read_text(encoding="utf-8")
+          bib_source = (root/"references.bib").read_text(encoding="utf-8")
           report = {
               "status":"AUTOMATED_BUILD_AND_DOCUMENT_QA_PASS",
               "main_manuscript_pages":pdf_pages["Paper_Manuscript_V1.0.pdf"],
               "supplementary_pages":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"],
-              "main_manuscript_words":len((root/"MANUSCRIPT_SUBMISSION_V1.0.md").read_text(encoding="utf-8").split()),
-              "bibtex_entries":15,
-              "doi_entries":12,
+              "main_manuscript_words":len(main_source.split()),
+              "supplementary_words":len(supplement_source.split()),
+              "bibtex_entries":len(__import__("re").findall(r"(?m)^@\\w+\\s*[{(]",bib_source)),
+              "doi_entries":len(__import__("re").findall(r"(?i)\\bdoi\\s*=",bib_source)),
               "main_docx_tables":len(main_docx.tables),
               "main_docx_figures":len(main_docx.inline_shapes),
               "supplement_docx_tables":len(supp_docx.tables),
               "figure_png_count":len(list((root/"figures").glob("Figure_*.png"))),
               "figure_svg_count":len(list((root/"figures").glob("Figure_*.svg"))),
-              "result_manifests":len(list((root/"manifests").glob("*_manifest.json"))),
+              "result_manifests":len(source_manifests),
+              "result_manifest_paths":[str(p.relative_to(root)) for p in source_manifests],
               "manifest_verified_files":reproduction["validation"]["manifest_files_verified"],
               "original_github_artifacts":artifact_index,
               "pdf_page_rendered_count":{"main":pdf_pages["Paper_Manuscript_V1.0.pdf"],"supplement":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"]},
@@ -215,7 +221,16 @@ jobs:
               if p.name not in {"build_qa.json","GITHUB_ACTIONS_BUILD_REPORT.json","Paper_Submission_Bundle_V1.0.zip"}:
                   report["sha256"][str(p.relative_to(root))]={"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
           (root/"qa"/"GITHUB_ACTIONS_BUILD_REPORT.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-          qa.update({"status":"BUILD_AND_DOCUMENT_QA_PASS","pdf_pages":pdf_pages,"manifest_verified_files":48,"github_actions_build_report":"GITHUB_ACTIONS_BUILD_REPORT.json"})
+          qa.update({
+              "status":"BUILD_AND_DOCUMENT_QA_PASS",
+              "pdf_pages":pdf_pages,
+              "manuscript_words":len(main_source.split()),
+              "supplementary_words":len(supplement_source.split()),
+              "result_manifest_count":len(source_manifests),
+              "result_manifest_paths":[str(p.relative_to(root)) for p in source_manifests],
+              "manifest_verified_files":reproduction["validation"]["manifest_files_verified"],
+              "github_actions_build_report":"GITHUB_ACTIONS_BUILD_REPORT.json"
+          })
           qa_file.write_text(json.dumps(qa,indent=2),encoding="utf-8")
           print(json.dumps({k:v for k,v in report.items() if k != "sha256"},indent=2))
           PY
