@@ -27,6 +27,9 @@ def _synthetic_captures() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
             latent = rng.normal(0.0, 0.3)
             for tag_index, tag in enumerate(tags):
                 row[tag] = common + latent * (1.0 + 0.1 * tag_index) + rng.normal(0.0, 0.1)
+                # Keep P3 at three source-valid features to catch stale metadata.
+                if process_index == 2 and tag_index == 3:
+                    row[tag] = np.nan
         source_rows.append(row)
 
     targets: dict[str, pd.DataFrame] = {}
@@ -106,6 +109,10 @@ def test_leave_one_capture_out_supervised_protocol_and_artifacts(tmp_path) -> No
     assert all(row["predicted_positive_rows"] == 0 for row in result["results"] if row["method"] == "always_normal")
     assert all(row["held_out_labels_used_for_fit_or_threshold"] is False for row in result["results"])
     assert all(row["held_out_labels_used_for_prediction"] is False for row in result["results"])
+    assert all(
+        row["feature_dimension"] == len(json.loads(row["selected_features"]))
+        for row in result["process_metrics"]
+    )
 
     saved_summary = json.loads(
         (output / "hai_loco_supervised_summary.json").read_text(encoding="utf-8")
