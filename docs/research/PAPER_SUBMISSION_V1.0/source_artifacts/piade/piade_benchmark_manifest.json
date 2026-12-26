@@ -1,0 +1,94 @@
+{
+  "manifest_version": 1,
+  "experiment_id": "piade-all-directed-cross-device-v1.0",
+  "created_at_utc": "2026-12-25T18:02:37.305308+00:00",
+  "dataset": {
+    "manifest_path": "/home/runner/work/IoT-sensor-integrity-mentor-kit/IoT-sensor-integrity-mentor-kit/data/external/piade/piade_download_manifest.json",
+    "manifest_sha256": "ed24895d2accc182c00b27fd604ee936fdef14a95e7ab183cd07e3b8da0c9008",
+    "retrieved_at_utc": "2026-12-25T16:55:58.048234+00:00",
+    "official_md5": "a0fc01fbfc9414b0f754cd0a8e70c429",
+    "sha256": "b52561a399d714aa3b084520d6bf86d66c1d2f010fc8cbe1d85b2332806fcb72",
+    "size_bytes": 49342406,
+    "official_md5_verified": true,
+    "doi": "10.5281/zenodo.7071747",
+    "license": "CC-BY-4.0"
+  },
+  "run_environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+    "pandas": "2.3.3",
+    "numpy": "2.5.5",
+    "git_sha": "933439f356df42ee94461a4f36e278508e8ffadb57acd8dcef90f82ba8a674dd",
+    "github_run_id": "51817697066",
+    "github_run_attempt": "1"
+  },
+  "configuration": {
+    "pairs": 20,
+    "methods": [
+      "always_normal",
+      "robust_zscore_only",
+      "ewma_only",
+      "cusum_only",
+      "ensemble_2_of_3"
+    ],
+    "channels": [
+      "pi",
+      "po",
+      "speed"
+    ],
+    "min_reference_samples": 30
+  },
+  "artifacts": {
+    "piade_pairwise_metrics.csv": {
+      "path": "piade_pairwise_metrics.csv",
+      "size_bytes": 62748,
+      "sha256": "c46b0028206b967f5c75b44c46b43fc37e2e6c8fd7a39c43db3ec0f78cc9feec"
+    },
+    "piade_channel_metrics.csv": {
+      "path": "piade_channel_metrics.csv",
+      "size_bytes": 39846,
+      "sha256": "8b73c628140287c823e763e715001159dd6873fff187745db43c3c594411a83c"
+    },
+    "piade_method_summary.csv": {
+      "path": "piade_method_summary.csv",
+      "size_bytes": 6062,
+      "sha256": "7984998147db95d69345cf68f8fa5c57e3da520f2b1588d3738cd56204ecdf8a"
+    },
+    "piade_target_device_summary.csv": {
+      "path": "piade_target_device_summary.csv",
+      "size_bytes": 9746,
+      "sha256": "f433175773316136efd3bd08512ba48c10ce76ffde944a0db114f78e0de2506b"
+    },
+    "piade_channel_summary.csv": {
+      "path": "piade_channel_summary.csv",
+      "size_bytes": 2472,
+      "sha256": "f54711bf6d173ec4332c2ebc0bac394e22ce6c8a95b2b941d0daccf76f7cdc59"
+    },
+    "piade_device_profile.csv": {
+      "path": "piade_device_profile.csv",
+      "size_bytes": 1618,
+      "sha256": "8bf4290b5867b187464a2c9ef21b78aa0d28da1c8e310b76c7cfe89411776407"
+    },
+    "piade_method_comparison.png": {
+      "path": "piade_method_comparison.png",
+      "size_bytes": 134622,
+      "sha256": "d3109fb2096251364b7588f40f293defcd1bebc8768e52fdc34c627b43b91972"
+    },
+    "piade_ensemble_pairwise_heatmap.png": {
+      "path": "piade_ensemble_pairwise_heatmap.png",
+      "size_bytes": 118156,
+      "sha256": "e8e7789871ab3e2e2bafe82d6adbe7a7f0ae83db1813c08e514c795b5ecc7acd"
+    },
+    "piade_benchmark_report.md": {
+      "path": "piade_benchmark_report.md",
+      "size_bytes": 5498,
+      "sha256": "d3b21ab08dcbea25a381b07445db41945d899953be3b27623f565be51b486a4a"
+    },
+    "piade_benchmark_summary.json": {
+      "path": "piade_benchmark_summary.json",
+      "size_bytes": 70931,
+      "sha256": "0ae70c369a6590b0ba8ae1469a80f1981f13437085891b1efbba34cbb066e331"
+    }
+  },
+  "ground_truth_policy": "operational labels used only after predictions; no cyberattack labels"
+}

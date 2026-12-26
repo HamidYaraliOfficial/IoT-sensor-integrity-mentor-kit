@@ -80,13 +80,24 @@ def prepare_piade_cross_device_frames(
     frame["raw_row_id"] = np.arange(len(frame), dtype=np.int64)
     frame["equipment_ID"] = frame["equipment_ID"].astype(str).str.strip()
     frame["state_normalized"] = frame["type"].astype(str).str.strip().str.casefold()
+    # PIADE exports can mix equivalent timestamp representations across rows.
+    # Explicit mixed-format parsing avoids pandas' first-value format inference
+    # rejecting otherwise valid values while preserving strict NaT validation.
     frame["interval_start"] = pd.to_datetime(
-        frame["interval_start"], utc=True, errors="coerce"
+        frame["interval_start"], format="mixed", utc=True, errors="coerce"
     )
-    frame["start"] = pd.to_datetime(frame["start"], utc=True, errors="coerce")
-    frame["end"] = pd.to_datetime(frame["end"], utc=True, errors="coerce")
+    frame["start"] = pd.to_datetime(
+        frame["start"], format="mixed", utc=True, errors="coerce"
+    )
+    frame["end"] = pd.to_datetime(
+        frame["end"], format="mixed", utc=True, errors="coerce"
+    )
     if frame["interval_start"].isna().any():
         raise ValueError("PIADE interval_start must contain valid timestamps")
+    if frame[["start", "end"]].isna().any().any():
+        raise ValueError("PIADE interval start/end fields must contain valid timestamps")
+    if (frame["end"] < frame["start"]).any():
+        raise ValueError("PIADE interval end must not precede interval start")
     if frame["equipment_ID"].str.strip().eq("").any():
         raise ValueError("PIADE equipment_ID must be non-empty")
 
@@ -112,33 +123,64 @@ def prepare_piade_cross_device_frames(
 
     target_is_impaired = target_rows["state_normalized"].isin(impaired).to_numpy(dtype=bool)
     target_states = target_rows["state_normalized"].to_numpy(dtype=str)
-    target_alarms = target_rows["alarm"].fillna("").astype(str).str.strip().to_numpy()
     event_ids: list[str | None] = []
     event_number = 0
     active_event: str | None = None
     previous_positive = False
     previous_state: str | None = None
-    previous_alarm: str | None = None
+    previous_interval_end: pd.Timestamp | None = None
+    max_event_gap = pd.Timedelta(seconds=60)
+    target_starts = target_rows["start"].tolist()
+    target_ends = target_rows["end"].tolist()
 
-    for is_positive, state, alarm in zip(
-        target_is_impaired, target_states, target_alarms, strict=True
+    for is_positive, state, interval_start, interval_end in zip(
+        target_is_impaired,
+        target_states,
+        target_starts,
+        target_ends,
+        strict=True,
     ):
         if not is_positive:
             active_event = None
             event_ids.append(None)
             previous_positive = False
             previous_state = state
-            previous_alarm = alarm or None
+            previous_interval_end = interval_end
             continue
-        alarm_changed = bool(alarm) and previous_alarm is not None and alarm != previous_alarm
-        if not previous_positive or state != previous_state or alarm_changed or active_event is None:
+        is_contiguous = (
+            previous_interval_end is not None
+            and interval_start <= previous_interval_end + max_event_gap
+        )
+        # Alarm-code changes can describe a changing stop reason inside one
+        # continuous interruption. They do not split an event by themselves.
+        # An operational event is one contiguous run of positive intervals
+        # with the same impairment state and at most a 60-second gap.
+        if (
+            not previous_positive
+            or state != previous_state
+            or not is_contiguous
+            or active_event is None
+        ):
             event_number += 1
             active_event = f"{target_id}:operational-event-{event_number:06d}"
         event_ids.append(active_event)
         previous_positive = True
         previous_state = state
-        if alarm:
-            previous_alarm = alarm
+        previous_interval_end = interval_end
+
+    scenario_ids: list[str] = []
+    scenario_number = 0
+    previous_scenario_end: pd.Timestamp | None = None
+    for interval_start, interval_end in zip(target_starts, target_ends, strict=True):
+        if (
+            previous_scenario_end is None
+            or interval_start > previous_scenario_end + max_event_gap
+        ):
+            scenario_number += 1
+        scenario_ids.append(
+            f"{target_id}:continuous-segment-{scenario_number:06d}"
+        )
+        previous_scenario_end = interval_end
 
     source_records: list[dict[str, Any]] = []
     target_records: list[dict[str, Any]] = []
@@ -160,10 +202,11 @@ def prepare_piade_cross_device_frames(
             for value in source_values.to_numpy(dtype=float)
         )
 
-        for row, is_positive, event_id in zip(
+        for row, is_positive, event_id, scenario_id in zip(
             target_rows.itertuples(index=False),
             target_is_impaired,
             event_ids,
+            scenario_ids,
             strict=True,
         ):
             raw_id = int(row.raw_row_id)
@@ -176,7 +219,7 @@ def prepare_piade_cross_device_frames(
                     "sensor_id": target_sensor,
                     "value": numeric_value,
                     "event_time": row.interval_start,
-                    "scenario_id": f"PIADE:{target_id}",
+                    "scenario_id": scenario_id,
                 }
             )
             truth_records.append(
@@ -215,9 +258,13 @@ def prepare_piade_cross_device_frames(
         "target_measurement_rows": int(len(target_measurements)),
         "target_positive_rows": int(target_ground_truth["label"].sum()),
         "target_event_count": int(target_ground_truth["attack_event_id"].nunique()),
+        "continuous_segment_count": int(len(set(scenario_ids))),
         "event_grouping": (
-            "consecutive positive rows are one event until a non-positive state, "
-            "impairment-state change, or non-empty alarm-code change"
+            "one event is a contiguous sequence of positive intervals with the same "
+            "operational impairment state and no more than 60 seconds between the "
+            "previous interval end and next interval start; non-positive intervals, "
+            "state changes, or larger gaps end an event; alarm-code changes alone "
+            "do not split the event"
         ),
         "timestamp_basis": "interval_start",
     }

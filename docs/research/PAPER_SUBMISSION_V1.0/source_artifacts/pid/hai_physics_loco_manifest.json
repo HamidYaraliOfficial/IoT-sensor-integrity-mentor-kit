@@ -1,0 +1,23 @@
+{
+  "experiment_id": "hai-21.03-physics-informed-lo-co-v1",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "files": {
+    "hai_physics_loco_results.csv": {
+      "size_bytes": 367614,
+      "sha256": "a02fa59332cd2f36c0f38a1b530389ec3f0fe7a4e23f85ba622ea07bbc34852e"
+    },
+    "hai_physics_loco_summary.csv": {
+      "size_bytes": 15028,
+      "sha256": "1f7c007b49b463a64a01de54d274e74f7e867bc6c48541b12802b22b7dad8e63"
+    },
+    "hai_physics_loco_selected_features.csv": {
+      "size_bytes": 63792,
+      "sha256": "ec5d7e657d28124f9bbe736c741575772121ff761604ac31cbf2c436bf3ca5ef"
+    },
+    "hai_physics_loco_report.md": {
+      "size_bytes": 5718,
+      "sha256": "347b019c6fe84e5fdc91b43bb3ed8f258c44d2fbe301d175b1d0c35f5dcdfa55"
+    }
+  },
+  "raw_dataset_committed": false
+}

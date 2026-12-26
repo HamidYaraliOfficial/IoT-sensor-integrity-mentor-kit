@@ -194,7 +194,7 @@
 - Fixture CI مصنوعی است؛ اجرای Dataset واقعی، مجوز، DOIs/Hashes، Cross-Device و Cross-Domain واقعی هنوز تأیید نشده‌اند.
 
 
-| GH-18 | Direct PIADE Cross-Device evaluation | Secure software downloader + adapter CI PASS / raw empirical evaluation pending | DOI `10.5281/zenodo.7071747`؛ `piade-download` با MD5 رسمی و SHA-256 محلی، سقف اندازه 128 MiB، فایل موقت/انتشار پس از checksum؛ URL و Redirect فقط HTTPS روی `zenodo.org` یا زیردامنه، Port 443، بدون credentials/fragment و حداکثر 5 Redirect؛ Python CI #51122715043، Bandit و Clean OS #51122714929 PASS؛ Adapter `piade-evaluate` سه ورودی جدا و operational label policy دارد | فایل خام رسمی PIADE هنوز برای اجرای تجربی دریافت/اجرا نشده؛ هیچ Metric واقعی Cross-Device گزارش نشده؛ برچسب‌ها downtime/performance_loss عملیاتی هستند نه cyberattack/sensor-forgery ground truth؛ DOI/License/Terms و mapping معنایی باید پیش از تحلیل واقعی بازبینی شود |
+| GH-18 | Direct PIADE Cross-Device evaluation | PASS / checksum-verified public-data download and empirical 20-pair cross-device run | DOI `10.5281/zenodo.7071747`; published raw CSV MD5 verified and local SHA-256 recorded; 429,394 interval rows, five machines, 20 directed transfers, three numeric channels, five predeclared detector/control methods (100 pair-method and 300 channel evaluations); original retained run #51817697066 / artifact 17863907316; current-head rerun #52014422362 attempt 2 is still running at this snapshot; Zenodo Rights section lists CC BY 4.0 | Labels encode downtime/performance-loss, not cyberattack or sensor-forgery ground truth; this benchmark supports operational-integrity transfer only, not cybersecurity attack detection, independent-plant generalization, or production acceptance; preserve attribution and check file-specific/third-party restrictions before redistribution |
 | GH-19 | Ensemble operating-point constraints | PASS / validation-only calibration CI-tested | Commit 1730c1a؛ Youden J per-detector threshold search؛ constrained ensemble threshold با max_false_positive_rate و min_recall؛ fail-closed در constraints infeasible؛ Calibration metrics و tests | کالیبراسیون واقعی مجاز، بهبود Macro-F1/FPR روی independent holdout، ablation و model registry integration هنوز اثبات نشده‌اند |
 | GH-20 | پردازش جریانی پایدار، Outbox تراکنشی و تحویل مجدد | Partial / streaming software + status CLI + Prometheus exporter — CI PASS | Measurement + Security Audit + Outbox اتمیک؛ PostgreSQL `FOR UPDATE SKIP LOCKED` و SQLite exclusive lease؛ Redis Consumer Group/XAUTOCLAIM/DLQ؛ `iot-integrity-online-status` و Prometheus Exporter برای Outbox/Redis/Model snapshots؛ Python CI #51122715043 هفت Job موفق، Unit 566/18 در هر نسخه، API 62، PostgreSQL 26، TimescaleDB 15، MQTT 23، Redis 12؛ Clean OS #51122714929 چهار Runner؛ Gitleaks/SBOM PASS | Redis at-least-once است؛ امکان Duplicate در پنجره XADD/Mark Published وجود دارد؛ HA/ACL/TLS، Backup/DR، retention، Prometheus deployment/Alertmanager/SIEM، stress/load/p50/p95، failover چندمیزبانه و Gateway/HIL باز است |
 | GH-21 | Sensor Trust Score calibration and operating-point selection | Partial / group-disjoint software calibration pipeline + CI PASS; real-data calibration pending | Four disjoint group splits: Weight-Fit Youden-J weights; Calibration-only monotone Platt fit; Operating-only threshold with max false-accept/min trusted-recall constraints; Holdout-only Brier/Log-loss/ECE/MCE, reliability bins and decision metrics; authentication failure remains hard veto; no-label prediction API; calibration-prevalence Brier baseline; Policy records group counts/operating metrics; test changes Holdout labels and proves weights/Platt/threshold invariant. Python CI #51176400710 on SHA `e14d6d8`: 7/7 Job; Python 3.11/3.12 each 597 passed/18 skipped; API 62, PostgreSQL 26, Redis 12, MQTT 23, TimescaleDB 15; gates 79/24; coverage 88.80%/90.41%; Mypy/Ruff pass; Clean OS #51176400416 four runners; Gitleaks #51176400652 pass | The operational label contract must have independent evidence; licensed real sensor/process data, Cross-Device/Cross-Time Holdout, confidence intervals, calibration drift monitoring and production approval remain open; probability is relative to the supplied label only and does not prove physical correctness |
@@ -599,3 +599,38 @@ SHA-256 سه ZIP:
 
 این مدرک، پذیرش نرم‌افزار و بسته committed را تأیید می‌کند؛ اما Branch Protection، Release رسمی، مجوز دارایی‌های ثالث، داده واقعی/برچسب مستقل، IdP/MFA، PKI Broker، KMS/Vault، SIEM، HA/DR و Gateway/HIL همچنان طبق موانع ثبت‌شده نیازمند اقدام/مدرک بیرونی‌اند.
 
+
+
+## الحاقیه پذیرش شواهد تجربی و مقاله — ۲۶ دسامبر ۲۰۲۶
+
+**شاخه پژوهشی:** `research/manuscript-finalized-2026-12-25`  
+**SHA هنگام ثبت این الحاقیه:** `c47590b50fe1687b8ab7053df1105c2c0b2997ad3eb2e1ebab650ea2ffea6a27`  
+**PR:** [#29 → main](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29)
+
+### آزمون‌های نرم‌افزار و امنیت
+
+- Python CI روی Python 3.11 و 3.12: در هر نسخه **755 passed / 16 optional skips**؛ Coverage کلی **88.80%** و حداقل لازم 75%.
+- Dataset Registry/Quality و PIADE focused gates: به‌ترتیب 79 و 24 تست موفق؛ Type Check، Security Analysis و Lint موفق.
+- Ubuntu/Windows × Python 3.11/3.12: **4/4** Runner موفق.
+- API/OIDC، PostgreSQL، TimescaleDB، Redis و MQTT Integration موفق.
+- SBOM/CycloneDX، Dependency Review، Gitleaks و اعتبارسنجی ساختار/ارجاعات/دامنهٔ مقاله موفق.
+
+### بازتولیدهای عمومی
+
+- **HAI supervised five-fold LOCO:** run #52014422335 / artifact 17938980310؛ پنج Fold کامل و جداسازی برچسب Capture کنارگذاشته‌شده؛ خروجی‌ها با Artifact مرجع در تلورانس عددی تطبیق دارند.
+- **HAI normal-only feature ablation:** run #52014422408؛ 95 ردیف روش/Capture، 380 process-metric، 72 calibration و 19 خلاصهٔ بین-Capture؛ خروجی‌ها با بستهٔ مقاله منطبق‌اند.
+- **HAI chronological 80/20:** run #52014422446؛ 90 ردیف؛ Extra Trees global-temporal در آستانه 0.50، Point F1 = 0.4642، Event F1 = 0.3873 و eTaPR F1 = 0.6672.
+- **HAI temporal-context LOCO:** run #52014422482؛ پنج Fold، 420 ردیف نتیجه، 84 خلاصه؛ متریک‌های اصلی مقاله بازتولید شدند.
+- **HAI random-split diagnostic:** run #52014422361؛ 90 ردیف و 30 خلاصه؛ صرفاً آزمون interpolation درون-Capture است و معیار تعمیم اصلی نیست.
+- **HAI scalar/multivariate five-capture benchmark:** run #52014422320؛ پنج Capture، 60 ردیف روش/Capture و 12 خلاصهٔ توصیفی؛ برچسب مقصد برای Fit/Prediction استفاده نشده است.
+- **BATADAL:** run #52014422380؛ 8,761 ردیف منبع، 2,089 ردیف هدف، 43 کانال، 407 ساعت مثبت و هفت رخداد؛ PCA با بودجه FPR منبع 0.25%، Point F1 = 0.4346، Event F1 = 0.3182، eTaPR F1 = 0.6547 و FPR مقصد = 0.0107؛ هر هفت پنجره شناسایی شدند.
+
+### موارد در حال اجرا در زمان این Snapshot
+
+- PID-informed HAI five-fold LOCO: run #52014422502؛ دانلود/هش داده، Compile/Lint، اعتبار ویژگی فیزیکی، علیت و ایزوله‌سازی LOCO موفق؛ محاسبهٔ مدل هنوز در حال اجرا بود.
+- PIADE all-pairs cross-device: run #52014422362، attempt 2؛ دانلود Dataset و MD5 رسمی، تست Downloader/Adapter و Compile موفق؛ اجرای 20 انتقال دستگاهی هنوز در حال اجرا بود.
+- Job مربوط به synthetic robustness در attempt فعلی لغو شده بود و باید جداگانه تکرار شود. نتایج synthetic QA نباید به‌عنوان شواهد Dataset صنعتی گزارش شوند.
+
+### مرزهای پذیرش
+
+PIADE برچسب عملیاتی downtime/performance-loss دارد، نه Ground Truth حمله سایبری. پنج Capture HAI از یک HIL testbed هستند؛ BATADAL شبیه‌سازی است. هیچ‌کدام به‌تنهایی تعمیم به کارخانهٔ مستقل یا آمادگی Production را اثبات نمی‌کنند. Manuscript و بستهٔ Word/PDF از نظر ساخت و QA بصری کنترل شده‌اند، اما تأیید هم‌نویسندگی، ترتیب/نقش‌های CRediT، Affiliationها، ایمیل مکاتبه، Funding/Conflict و تأیید نسخهٔ نهایی باید توسط هر دو نویسنده انجام شود. ادغام PR به `main` همچنان به Review مستقل همکار دارای Write access نیاز دارد.

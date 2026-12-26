@@ -1,0 +1,13 @@
+{
+  "version": "1.0.1",
+  "purpose": "Scientific and document-quality corrections for the journal-neutral manuscript package",
+  "expected_bibliography_entries": 16,
+  "expected_doi_entries": 13,
+  "expected_manifest_verified_files": 48,
+  "expected_result_artifact_manifests": 8,
+  "expected_main_figures": 5,
+  "expected_figure_alt_texts": 5,
+  "expected_main_pdf_pages": 13,
+  "expected_supplement_pdf_pages": 2,
+  "source_commit_target": "research/manuscript-finalized-2026-12-25"
+}

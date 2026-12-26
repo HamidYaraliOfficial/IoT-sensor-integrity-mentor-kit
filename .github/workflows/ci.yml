@@ -36,7 +36,26 @@ jobs:
       - name: Install package and development dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,archive-signing]"
+          pip install -e ".[dev,archive-signing,ml]"
+      - name: Install pinned eTaPR event-metric dependency
+        run: |
+          mkdir -p .cache/metrics
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/wshw4ng/eTaPR/af9e7aed35cfd160cbe0d04c8ec4c102502cb677/eTaPR-22.6.1-py3-none-any.whl" \
+            --output .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
+          payload = path.read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
+          if actual != expected:
+              raise SystemExit(f"eTaPR wheel hash mismatch: {actual} != {expected}")
+          print("Pinned eTaPR wheel verified:", actual)
+          PY
+          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python -m pip install opencv-python-headless==4.11.0.86
       - name: Compile v1.6 document build sources
         run: |
           python -m py_compile docs/releases/v1.6/source/build_release.py

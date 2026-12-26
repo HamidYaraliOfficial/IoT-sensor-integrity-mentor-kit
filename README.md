@@ -30,6 +30,10 @@
 
 ---
 
+## مرجع اصلی پروژه
+
+برای شرح یکپارچهٔ معماری، جریان احراز هویت، مدیریت Credentialها، نتایج پژوهشی، منشأ آزمایش‌ها و وضعیت تکمیل، به [فایل اصلی پروژه — MAIN.md](MAIN.md) مراجعه کنید.
+
 ## معرفی پروژه
 
 این پروژه یک پلتفرم نرم‌افزاری و آموزشی برای **بررسی اعتمادپذیری داده‌های حسگر، شناسایی دستکاری و تحلیل رخدادهای مشکوک در سامانه‌های IoT** است.
@@ -147,6 +151,15 @@
 </p>
 
 واحد جداسازی داده باید با ادعای تعمیم سازگار باشد؛ پنجره‌های هم‌پوشان یک رخداد یا داده وابسته به یک دستگاه نباید به‌صورت تصادفی میان آموزش و آزمون پخش شوند. مقادیر Ground Truth نیز فقط برای آموزش/ارزیابی مجازند و نباید به‌عنوان ویژگی ورودی Detector استفاده شوند.
+
+### بنچمارک‌های عمومی پژوهشی
+
+برای جدا نگه‌داشتن انواع Ground Truth، دو ارزیابی مستقل در پوشه پژوهش تعریف شده‌اند:
+
+- **HAI 21.03 (ICS attacks):** کالیبراسیون روی Capture نرمال train1 و ارزیابی مستقل روی هر پنج Capture برچسب‌دار test1 تا test5؛ شامل دو خانوادهٔ مجزای ارزیابی Sensor-Stream و Process-Level، معیارهای Point/Event، پیاده‌سازی رسمی eTaPR و ممیزی ترتیب زمانی هر Capture. پروتکل چند-Capture و محدودیت‌های آن در [این سند](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md) آمده است. نتایج فقط پس از موفقیت Workflow و اعتبارسنجی Manifest قابل استنادند.
+- **PIADE 1.0 (industrial operational impairment):** انتقال از مبدأ به مقصد میان پنج ماشین صنعتی برای برچسب‌های downtime و performance_loss؛ این داده Ground Truth حمله سایبری ندارد. [روش‌شناسی و محدودیت‌ها](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
+
+این دو Benchmark نباید در یک جدول یا ادعای واحد با هم ادغام شوند؛ HAI برای برچسب حمله و PIADE برای اختلال عملیاتی است. نتایج پایهٔ اعتبارسنجی‌شده، جداول مقایسه و محدودیت‌های علمی در [گزارش جامع نتایج آمادهٔ مقاله](docs/research/PAPER_READY_RESULTS_V1.0.md) ثبت شده‌اند. ارزیابی حساسیت به تعداد ویژگی‌ها و مقایسهٔ مدل‌های چندمتغیرهٔ نرمال‌محور در [پروتکل Ablation چندمتغیره HAI](docs/research/HAI_21_03_FEATURE_DIMENSION_ABLATION.md) تعریف شده است. ارزیابی مکمل نظارت‌شده با جداسازی کامل Capture نیز در [پروتکل Leave-One-Capture-Out](docs/research/HAI_21_03_LOCO_SUPERVISED.md) مستند شده است؛ این آزمایش از نظر نوع یادگیری و Ground Truth جدا از بنچمارک نرمال‌محور گزارش می‌شود. ارزیابی نرمال‌محورِ مستقل روی داده‌های SCADA شبکه آب BATADAL نیز در [پروتکل BATADAL](docs/research/BATADAL_INDEPENDENT_BENCHMARK.md) و گزارش اجرای آن ثبت می‌شود. جمع‌بندی شواهد، محدودیت‌ها و جایگاه علمیِ مناسب مقاله در [سند تلفیقی نتایج پژوهش](docs/research/MANUSCRIPT_EVIDENCE_AND_POSITIONING.md) آمده است. پیش‌نویس مقاله در [MANUSCRIPT_DRAFT.md](docs/research/MANUSCRIPT_DRAFT.md) و منابع کتابشناختی در [references.bib](docs/research/references.bib) قرار دارند.
 
 ## امنیت و دریافت داده
 
@@ -346,9 +359,34 @@ alertmanager/      # قالب مسیریابی هشدار
 - [مدل و پایش Trust حسگر](docs/SENSOR_TRUST_CALIBRATION_FA.md)
 - [مدیریت Drift](docs/DRIFT_MONITORING_FA.md)
 - [ارزیابی Cross-Domain](docs/CROSS_DOMAIN_EVALUATION_FA.md)
+- [پروتکل بنچمارک HAI 21.03 برای حملات ICS](docs/research/HAI_21_03_ICS_ATTACK_BENCHMARK_METHODS.md)
+- [پروتکل ارزیابی پنج-Capture دیتاست HAI 21.03](docs/research/HAI_21_03_MULTI_CAPTURE_METHODS.md)
+- [پروتکل بنچمارک PIADE برای اختلال عملیاتی صنعتی](docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md)
 - [پروتکل طراحی ارزیابی](docs/evaluation_protocol_fa.md)
 - [واژه‌نامه تخصصی فارسی–انگلیسی](docs/technical_glossary_fa_en.md)
 
+## Reproducible HAI experiment protocols
+
+- [Temporal-context LOCO](docs/research/HAI_21_03_TEMPORAL_CONTEXT_LOCO.md) · [Temporal results](docs/research/HAI_21_03_TEMPORAL_CONTEXT_RESULTS_2026-12-26.md)
+- [Within-capture random split diagnostic](docs/research/HAI_21_03_WITHIN_CAPTURE_RANDOM.md)
+- [Chronological within-capture evaluation](docs/research/HAI_21_03_CHRONOLOGICAL_WITHIN_CAPTURE.md)
+- [Physics-informed feature ablation](docs/research/HAI_21_03_PHYSICS_INFORMED_LOCO.md)
+- [Multi-protocol results](docs/research/HAI_21_03_MULTI_PROTOCOL_RESULTS_2026-12-26.md)
+- [Experiment reproducibility index](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md)
+
+## Research manuscript and reproducibility package
+
+The complete HAI/BATADAL research-paper package by **Hamid Yarali and Hamed Yarali** is maintained in [docs/research/PAPER_SUBMISSION_V1.0/](docs/research/PAPER_SUBMISSION_V1.0/). Author-specific declarations and journal formatting are listed in the package checklist.
+
+- [Submission package index and contents](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md)
+- [Main manuscript — editable Word](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx) · [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf)
+- [Supplementary information — editable Word](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.docx) · [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.pdf)
+- [Complete reproducibility and submission bundle](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Submission_Bundle_V1.0.zip)
+- [Publication figures and editable SVG sources](docs/research/PAPER_SUBMISSION_V1.0/figures/)
+- [Derived result tables](docs/research/PAPER_SUBMISSION_V1.0/data/)
+- [Experiment artifacts and checksum manifests](docs/research/PAPER_SUBMISSION_V1.0/source_artifacts/) · [QA reports](docs/research/PAPER_SUBMISSION_V1.0/qa/)
+
+The package contains derived results and provenance records; raw third-party datasets are not redistributed where dataset rights are unclear. See the package's licence audit and author finalization checklist before submission.
 ## مرز علمی و محدودیت ادعا
 
 داده‌ها و تصاویر نمونه‌ای که با شبیه‌ساز ساخته می‌شوند **مصنوعی و آموزشی** هستند؛ آن‌ها را نباید اندازه‌گیری میدانی یا Benchmark صنعتی تلقی کرد. فرمان پروژه مرجع از یک Baseline آماری تک‌متغیره استفاده می‌کند و به‌تنهایی یک طبقه‌بند شش‌کلاسه یا مدل فیزیکی کامل نیست. قابلیت‌های ML/DL، ارزیابی مستقل، اعتبارسنجی Ground Truth و تعمیم بین دستگاه‌ها/محیط‌ها باید با پروتکل و Dataset مجاز مربوط به همان آزمایش سنجیده شوند.

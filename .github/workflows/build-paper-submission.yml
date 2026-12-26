@@ -1,0 +1,333 @@
+name: Build and verify paper submission package
+
+on:
+  push:
+    branches:
+      - research/manuscript-finalized-2026-12-25
+    paths:
+      - ".github/workflows/build-paper-submission.yml"
+      - ".github/scripts/apply-paper-author-metadata.py"
+      - "docs/research/PAPER_SOURCE_CHUNKS_V1/**"
+      - "docs/research/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: paper-submission-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-paper:
+    name: Reproduce experiment evidence and publish submission assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      PAPER_DIR: docs/research/PAPER_SUBMISSION_V1.0
+
+    steps:
+      - name: Checkout manuscript branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Install document rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-writer fonts-liberation fonts-dejavu-core poppler-utils
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Reassemble and verify the checked-in source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PAPER_DIR"
+          cat docs/research/PAPER_SOURCE_CHUNKS_V1/segment*.b64 > /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz.b64
+          base64 --decode /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz.b64 > /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz
+          echo "071d039e3be0f188ef0b3ab2026c1ef362e875f85022eb756c85d14775b94f99  /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz" | sha256sum --check
+          tar -tzf /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz >/dev/null
+          tar -xzf /tmp/PAPER_SUBMISSION_SOURCE_V1.0.tar.gz -C "$PAPER_DIR"
+          test -s "$PAPER_DIR/MANUSCRIPT_SUBMISSION_V1.0.md"
+          test -s "$PAPER_DIR/SUPPLEMENTARY_INFORMATION_V1.0.md"
+          test -s "$PAPER_DIR/references.bib"
+          mkdir -p "$PAPER_DIR/source_artifacts" "$PAPER_DIR/data" "$PAPER_DIR/figures" "$PAPER_DIR/manifests" "$PAPER_DIR/submission_assets" "$PAPER_DIR/qa"
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("docs/research/PAPER_SUBMISSION_V1.0/SUPPLEMENTARY_INFORMATION_V1.0.md")
+          text = path.read_text(encoding="utf-8")
+          old = "Nine workflow ZIP archives passed ZIP CRC/integrity inspection."
+          new = "Eight original GitHub Actions artifact ZIP archives passed ZIP CRC/integrity inspection."
+          if old not in text:
+              raise SystemExit("Expected supplementary archive-count sentence was not found; refusing silent edit.")
+          path.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+
+      - name: Download the eight original GitHub Actions experiment artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="${{ github.api_url }}/repos/${GITHUB_REPOSITORY}"
+          fetch_artifact() {
+            local artifact_id="$1"
+            local target_name="$2"
+            local manifest_name="$3"
+            local target="$PAPER_DIR/source_artifacts/$target_name"
+            local zip="/tmp/${target_name}.zip"
+            local meta="/tmp/${target_name}.metadata.json"
+            mkdir -p "$target"
+            curl --fail --location --silent --show-error --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API/actions/artifacts/$artifact_id" -o "$meta"
+            curl --fail --location --silent --show-error --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API/actions/artifacts/$artifact_id/zip" -o "$zip"
+            unzip -t "$zip" >/dev/null
+            local expected actual
+            expected="$(jq -r '.digest // empty' "$meta" | sed 's/^sha256://')"
+            actual="$(sha256sum "$zip" | awk '{print $1}')"
+            if [[ -n "$expected" && "$actual" != "$expected" ]]; then
+              echo "Artifact digest mismatch for $artifact_id: expected $expected, got $actual" >&2
+              exit 1
+            fi
+            unzip -oq "$zip" -d "$target"
+            test -s "$target/$manifest_name"
+            cp "$meta" "$PAPER_DIR/manifests/${target_name}_github_artifact_metadata.json"
+            cp "$zip" "$target/${target_name}_original_actions_artifact.zip"
+            echo "artifact_id=$artifact_id target=$target_name bytes=$(stat -c%s "$zip") sha256=$actual"
+          }
+          fetch_artifact 17899877106 temporal hai_temporal_context_manifest.json
+          fetch_artifact 17901280803 pid hai_physics_loco_manifest.json
+          fetch_artifact 17898349972 chronological hai_chronological_manifest.json
+          fetch_artifact 17873060660 supervised hai_loco_supervised_manifest.json
+          fetch_artifact 17872783137 batadal batadal_manifest.json
+          fetch_artifact 17863907316 piade piade_benchmark_manifest.json
+          fetch_artifact 17871830509 normal_only hai_feature_ablation_manifest.json
+          fetch_artifact 17897780938 random_split hai_within_capture_random_manifest.json
+
+      - name: Apply reviewed manuscript and reproducibility source overrides v1.0.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat docs/research/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0/segment*.b64 > /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz.b64
+          base64 --decode /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz.b64 > /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz
+          echo "1198dfb3ef39b399db5a0bf838e0e2d55ba041181373e708473e9cafb2525865  /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz" | sha256sum --check
+          tar -tzf /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz >/dev/null
+          tar -xzf /tmp/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0.tar.gz -C "$PAPER_DIR"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("docs/research/PAPER_SUBMISSION_V1.0/OVERRIDE_MANIFEST.json").read_text(encoding="utf-8"))
+          expected = {
+              "version": "1.0.1",
+              "expected_bibliography_entries": 16,
+              "expected_doi_entries": 13,
+              "expected_manifest_verified_files": 48,
+              "expected_result_artifact_manifests": 8,
+              "expected_main_figures": 5,
+              "expected_figure_alt_texts": 5,
+              "expected_main_pdf_pages": 13,
+              "expected_supplement_pdf_pages": 2,
+          }
+          for key, value in expected.items():
+              assert manifest.get(key) == value, (key, manifest.get(key), value)
+          print("Scientific manuscript source override v1.0.1 SHA-256 and manifest verified.")
+          PY
+
+      - name: Apply verified two-author manuscript metadata and declarations
+        run: python .github/scripts/apply-paper-author-metadata.py --root "$PAPER_DIR"
+
+      - name: Install pinned analysis and document dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r "$PAPER_DIR/requirements-paper.txt"
+
+      - name: Reproduce result tables and publication figures from original artifacts
+        run: |
+          python "$PAPER_DIR/reproduce_results.py" \
+            --artifacts-root "$PAPER_DIR/source_artifacts" \
+            --output-dir "$PAPER_DIR/data"
+          python "$PAPER_DIR/build_figures.py" \
+            --data-dir "$PAPER_DIR/data" \
+            --output-dir "$PAPER_DIR/figures"
+          python "$PAPER_DIR/validate_submission_package.py"
+
+      - name: Build editable Word, searchable PDF and supplementary assets
+        run: python "$PAPER_DIR/build_paper_assets.py" --root "$PAPER_DIR"
+
+      - name: Render every PDF page and create visual QA contact sheets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/paper-render/main /tmp/paper-render/supplement
+          pdftoppm -png -r 120 "$PAPER_DIR/submission_assets/Paper_Manuscript_V1.0.pdf" /tmp/paper-render/main/page
+          pdftoppm -png -r 120 "$PAPER_DIR/submission_assets/Paper_Supplementary_Information_V1.0.pdf" /tmp/paper-render/supplement/page
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          root = Path("/tmp/paper-render")
+          for name in ("main", "supplement"):
+              source = root / name
+              pages = sorted(source.glob("page-*.png"))
+              assert pages, f"No rendered PDF pages found in {source}"
+              thumbs = []
+              for path in pages:
+                  image = Image.open(path).convert("RGB")
+                  image.thumbnail((360, 510))
+                  canvas = Image.new("RGB", (380, 540), "white")
+                  canvas.paste(image, ((380-image.width)//2, 8))
+                  ImageDraw.Draw(canvas).text((12, 520), path.name, fill="black")
+                  thumbs.append(canvas)
+              cols = 4
+              rows = (len(thumbs)+cols-1)//cols
+              sheet = Image.new("RGB", (cols*380, rows*540), (225,225,225))
+              for i, image in enumerate(thumbs):
+                  sheet.paste(image, ((i%cols)*380, (i//cols)*540))
+              sheet.save(root / f"{name}_pdf_contact_sheet.png")
+          PY
+          cp /tmp/paper-render/main_pdf_contact_sheet.png "$PAPER_DIR/qa/"
+          cp /tmp/paper-render/supplement_pdf_contact_sheet.png "$PAPER_DIR/qa/"
+
+      - name: Validate DOCX, A4 PDF, tables, figures, manifests and ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          import fitz
+          from docx import Document
+          root = Path("docs/research/PAPER_SUBMISSION_V1.0")
+          assets = root / "submission_assets"
+          main_docx = Document(assets / "Paper_Manuscript_V1.0.docx")
+          supp_docx = Document(assets / "Paper_Supplementary_Information_V1.0.docx")
+          assert len(main_docx.tables) >= 3, len(main_docx.tables)
+          assert len(main_docx.inline_shapes) == 5, len(main_docx.inline_shapes)
+          alt_text_count = sum(1 for shape in main_docx.inline_shapes if (shape._inline.docPr.get("descr") or "").strip())
+          assert alt_text_count == 5, f"Expected alt text for all five main figures, got {alt_text_count}"
+          assert len(supp_docx.tables) >= 2, len(supp_docx.tables)
+          pdf_pages = {}
+          for name in ("Paper_Manuscript_V1.0.pdf", "Paper_Supplementary_Information_V1.0.pdf"):
+              pdf = fitz.open(assets / name)
+              expected_pages = 13 if "Manuscript" in name else 2
+              assert len(pdf) == expected_pages, (name, len(pdf), expected_pages)
+              assert all(page.get_text().strip() for page in pdf), name
+              assert all(abs(page.rect.width-595.276)<1 and abs(page.rect.height-841.89)<1 for page in pdf), name
+              pdf_pages[name] = len(pdf)
+          qa_file = root / "qa" / "build_qa.json"
+          qa = json.loads(qa_file.read_text(encoding="utf-8"))
+          assert qa.get("status") in {"BUILT_PENDING_VISUAL_QA", "BUILD_AND_DOCUMENT_QA_PASS"}
+          assert qa.get("figure_png_count") == 5
+          assert qa.get("figure_svg_count") == 5
+          assert qa.get("manuscript_figure_alt_text_count") == 5
+          assert qa.get("supplementary_figure_alt_text_count") == 0
+          reproduction = json.loads((root / "data" / "REPRODUCED_RESULTS.json").read_text(encoding="utf-8"))
+          assert reproduction["validation"]["manifest_files_verified"] == 48
+          artifact_index = []
+          for name, artifact_id in [
+              ("temporal",17899877106),("pid",17901280803),("chronological",17898349972),
+              ("supervised",17873060660),("batadal",17872783137),("piade",17863907316),
+              ("normal_only",17871830509),("random_split",17897780938)]:
+              meta = json.loads((root/"manifests"/f"{name}_github_artifact_metadata.json").read_text(encoding="utf-8"))
+              artifact_index.append({"name":name,"artifact_id":artifact_id,"github_digest":meta.get("digest"),"manifest_verified":True})
+          source_manifests = sorted((root/"source_artifacts").rglob("*manifest.json"))
+          main_source = (root/"MANUSCRIPT_SUBMISSION_V1.0.md").read_text(encoding="utf-8")
+          supplement_source = (root/"SUPPLEMENTARY_INFORMATION_V1.0.md").read_text(encoding="utf-8")
+          bib_source = (root/"references.bib").read_text(encoding="utf-8")
+          assert sum(1 for line in bib_source.splitlines() if line.lstrip().startswith("@")) == 16
+          assert sum(1 for line in bib_source.splitlines() if line.strip().lower().startswith("doi")) == 13
+          report = {
+              "status":"AUTOMATED_BUILD_AND_DOCUMENT_QA_PASS",
+              "manuscript_source_version":"1.0.1",
+              "manuscript_figure_alt_text_count":alt_text_count,
+              "main_manuscript_pages":pdf_pages["Paper_Manuscript_V1.0.pdf"],
+              "supplementary_pages":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"],
+              "main_manuscript_words":len(main_source.split()),
+              "supplementary_words":len(supplement_source.split()),
+              "bibtex_entries":sum(1 for line in bib_source.splitlines() if line.lstrip().startswith("@")),
+              "doi_entries":sum(1 for line in bib_source.splitlines() if line.strip().lower().startswith("doi")),
+              "main_docx_tables":len(main_docx.tables),
+              "main_docx_figures":len(main_docx.inline_shapes),
+              "supplement_docx_tables":len(supp_docx.tables),
+              "figure_png_count":len(list((root/"figures").glob("Figure_*.png"))),
+              "figure_svg_count":len(list((root/"figures").glob("Figure_*.svg"))),
+              "result_manifests":len(source_manifests),
+              "result_manifest_paths":[str(p.relative_to(root)) for p in source_manifests],
+              "manifest_verified_files":reproduction["validation"]["manifest_files_verified"],
+              "original_github_artifacts":artifact_index,
+              "pdf_page_rendered_count":{"main":pdf_pages["Paper_Manuscript_V1.0.pdf"],"supplement":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"]},
+              "pdf_page_contact_sheets":["qa/main_pdf_contact_sheet.png","qa/supplement_pdf_contact_sheet.png"],
+              "sha256":{}
+          }
+          for p in sorted(x for x in root.rglob("*") if x.is_file()):
+              if p.name not in {"build_qa.json","GITHUB_ACTIONS_BUILD_REPORT.json","Paper_Submission_Bundle_V1.0.zip"}:
+                  report["sha256"][str(p.relative_to(root))]={"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+          (root/"qa"/"GITHUB_ACTIONS_BUILD_REPORT.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          qa.update({
+              "status":"BUILD_AND_DOCUMENT_QA_PASS",
+              "pdf_pages":pdf_pages,
+              "manuscript_words":len(main_source.split()),
+              "supplementary_words":len(supplement_source.split()),
+              "result_manifest_count":len(source_manifests),
+              "result_manifest_paths":[str(p.relative_to(root)) for p in source_manifests],
+              "manifest_verified_files":reproduction["validation"]["manifest_files_verified"],
+              "github_actions_build_report":"GITHUB_ACTIONS_BUILD_REPORT.json"
+          })
+          qa_file.write_text(json.dumps(qa,indent=2),encoding="utf-8")
+          print(json.dumps({k:v for k,v in report.items() if k != "sha256"},indent=2))
+          PY
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          root=Path("docs/research/PAPER_SUBMISSION_V1.0")
+          spec=importlib.util.spec_from_file_location("paper_builder",root/"build_paper_assets.py")
+          module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+          bundle=root/"submission_assets/Paper_Submission_Bundle_V1.0.zip"
+          module.zip_package(root,bundle)
+          import zipfile
+          with zipfile.ZipFile(bundle) as zf:
+              assert zf.testzip() is None
+              names=set(zf.namelist())
+              required={"MANUSCRIPT_SUBMISSION_V1.0.md","SUPPLEMENTARY_INFORMATION_V1.0.md","references.bib","figures/Figure_1_HAI_threshold_operating_points.png","source_artifacts/temporal/hai_temporal_context_manifest.json"}
+              assert not (required-names), sorted(required-names)
+          print("Final submission ZIP passed CRC and required-member checks.")
+          PY
+
+      - name: Commit all paper sources, data, figures and submission assets to the research branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PAPER_DIR"
+          if git diff --cached --quiet; then
+            echo "Paper package already up to date."
+          else
+            git commit -m "docs(research): publish reproducible paper submission package [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Upload final submission package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: paper-submission-v1.0
+          path: docs/research/PAPER_SUBMISSION_V1.0
+          retention-days: 90
+          compression-level: 6
+
+      - name: Upload rendered-page visual QA evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: paper-submission-v1.0-rendered-pages
+          path: /tmp/paper-render
+          retention-days: 90
+          compression-level: 4

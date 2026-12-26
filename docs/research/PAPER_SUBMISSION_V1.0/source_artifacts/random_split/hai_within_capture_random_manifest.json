@@ -1,0 +1,23 @@
+{
+  "experiment_id": "hai-21.03-within-capture-random-diagnostic-v1",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "files": {
+    "hai_within_capture_random_results.csv": {
+      "size_bytes": 183025,
+      "sha256": "bdc11e66da9dfdc39c3c299d08c3b8ff8422f7fa6637af0b85ccaaede54d609b"
+    },
+    "hai_within_capture_random_summary.csv": {
+      "size_bytes": 11652,
+      "sha256": "48ab580d124af3e0be6a65b73e7ae3cbc86724248c2d9abcdf4d14f241741193"
+    },
+    "hai_within_capture_random_macro.csv": {
+      "size_bytes": 2972,
+      "sha256": "7813aae3e8b23979426c58824f12dbc88dc08b3403d10086ee531fd41be8a49d"
+    },
+    "hai_within_capture_random_report.md": {
+      "size_bytes": 1987,
+      "sha256": "97341225dc8aa49fb5bd882fa80e51289d9fdbd579c1235aab3abea33573f6b3"
+    }
+  },
+  "raw_dataset_committed": false
+}
