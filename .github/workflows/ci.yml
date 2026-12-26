@@ -36,7 +36,7 @@ jobs:
       - name: Install package and development dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,archive-signing]"
+          pip install -e ".[dev,archive-signing,ml]"
       - name: Compile v1.6 document build sources
         run: |
           python -m py_compile docs/releases/v1.6/source/build_release.py
