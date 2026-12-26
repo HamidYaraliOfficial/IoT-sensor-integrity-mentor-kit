@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hai-temporal-context-loco-${{ github.ref }}
+  group: hai-temporal-context-loco-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
