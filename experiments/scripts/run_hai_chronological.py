@@ -367,6 +367,7 @@ def run_experiment(
             "feature_variants":list(VARIANTS),
             "models":list(MODELS),
             "thresholds":list(thresholds),
+            "etapr_available": etapr is not None,
             "held_out_test_rows_used_for_fit_or_feature_selection":False,
             "held_out_test_labels_used_for_prediction":False,
             "held_out_test_labels_used_for_scoring_only":True,
