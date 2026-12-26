@@ -89,7 +89,7 @@ jobs:
               echo "Artifact digest mismatch for $artifact_id: expected $expected, got $actual" >&2
               exit 1
             fi
-            unzip -q "$zip" -d "$target"
+            unzip -oq "$zip" -d "$target"
             test -s "$target/$manifest_name"
             cp "$meta" "$PAPER_DIR/manifests/${target_name}_github_artifact_metadata.json"
             cp "$zip" "$target/${target_name}_original_actions_artifact.zip"
