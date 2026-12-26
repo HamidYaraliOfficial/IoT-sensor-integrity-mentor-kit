@@ -1,0 +1,153 @@
+name: HAI 21.03 temporal-context supervised LOCO benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "experiments/scripts/run_hai_temporal_context_loco.py"
+      - "tests/test_hai_temporal_context_loco.py"
+      - "docs/research/HAI_21_03_TEMPORAL_CONTEXT_LOCO.md"
+      - ".github/workflows/hai-temporal-context-loco.yml"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hai-temporal-context-loco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  temporal-context-loco:
+    name: Five-fold temporal-context HAI capture holdout
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HAI_SOURCE_COMMIT: 2a814cebc9a66b06c9e5cd545e2d72e65d383737
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+
+      - name: Download and verify official HAI captures and eTaPR wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/external/hai-21.03 .cache/metrics
+          cat > /tmp/hai-files.tsv <<'EOF'
+          train1.csv.gz 30651421 2940eeeb2018c68fc01586da77986a5771b12585
+          test1.csv.gz 6149549 7dee74e72e440cbf2d18fd61fc8de3a7066dda29
+          test2.csv.gz 16765328 bef13733742259bbd54912cde2ee6ec5fcb2fe54
+          test3.csv.gz 15477098 12d16f3c2d59250be667bb6a942a85137ccf35b6
+          test4.csv.gz 5602841 9c9c5ae3a6a0586dc8398006cc31d1023fbbbce2
+          test5.csv.gz 13199829 a63954461979734ca056e2f6aee3abf0397e36b4
+          EOF
+          while read -r filename expected_size expected_git_sha1; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/$filename" \
+              --output "data/external/hai-21.03/$filename"
+            test "$(stat -c %s "data/external/hai-21.03/$filename")" = "$expected_size"
+            python - "$filename" "$expected_git_sha1" <<'PY'
+          import hashlib
+          import sys
+          from pathlib import Path
+          name, expected = sys.argv[1:]
+          payload = (Path("data/external/hai-21.03") / name).read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          assert actual == expected, (name, actual, expected)
+          print(name, "git_blob_sha1=", actual, "sha256=", hashlib.sha256(payload).hexdigest())
+          PY
+            gzip -t "data/external/hai-21.03/$filename"
+          done < /tmp/hai-files.tsv
+
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/wshw4ng/eTaPR/af9e7aed35cfd160cbe0d04c8ec4c102502cb677/eTaPR-22.6.1-py3-none-any.whl" \
+            --output .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
+          payload = path.read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
+          assert actual == expected, (actual, expected)
+          print("Pinned eTaPR wheel verified:", actual)
+          PY
+          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+
+      - name: Compile and lint the runner
+        run: |
+          python -m compileall -q experiments/scripts/run_hai_temporal_context_loco.py
+          python -m ruff check experiments/scripts/run_hai_temporal_context_loco.py tests/test_hai_temporal_context_loco.py
+
+      - name: Test capture isolation, temporal features and artifacts
+        run: pytest -q tests/test_hai_temporal_context_loco.py
+
+      - name: Run five-fold HAI temporal-context experiment
+        run: |
+          python -m experiments.scripts.run_hai_temporal_context_loco \
+            --source-train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test2.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test3.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test4.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test5.csv.gz \
+            --output-dir artifacts/hai-temporal-context-loco \
+            --top-k 64 \
+            --thresholds 0.25 0.50 0.75 0.90
+
+      - name: Validate full coverage, leakage flags and artifact hashes
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("artifacts/hai-temporal-context-loco")
+          summary = json.loads((root / "hai_temporal_context_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_temporal_context_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert len(summary["folds"]) == 5
+          assert len(summary["results"]) == 5 * 4 * 3 * 4
+          assert len(summary["summary"]) == 4 * 3 * 4
+          assert all(not f["held_out_labels_used_for_fit_or_feature_selection"] for f in summary["folds"])
+          assert all(not f["held_out_labels_used_for_prediction"] for f in summary["folds"])
+          assert all(f["held_out_labels_used_for_scoring_only"] for f in summary["folds"])
+          assert summary["protocol"]["P4_feature_scope"] == "all available numeric P1-P4 telemetry channels"
+          assert summary["protocol"]["feature_selection"].startswith("SelectKBest(f_classif)")
+          assert summary["protocol"]["temporal_features"]
+          assert len(summary["prediction_hashes_by_capture"]) == 5
+          assert len(manifest["files"]) == 4
+          for name, metadata in manifest["files"].items():
+              path = root / name
+              assert path.is_file(), path
+              assert path.stat().st_size == metadata["size_bytes"], path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"], path
+          print("folds:", len(summary["folds"]))
+          print("result rows:", len(summary["results"]))
+          print("summary rows:", len(summary["summary"]))
+          print("elapsed seconds:", summary["elapsed_seconds"])
+          print("manifest SHA-256:", summary["manifest_sha256"])
+          PY
+
+      - name: Upload temporal-context experiment results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-21-03-temporal-context-loco
+          path: artifacts/hai-temporal-context-loco/
+          if-no-files-found: warn
+          retention-days: 90
