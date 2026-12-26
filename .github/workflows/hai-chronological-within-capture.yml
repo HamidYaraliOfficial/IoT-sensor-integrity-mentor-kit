@@ -141,6 +141,10 @@ jobs:
           assert all("held_out_test_rows_used_for_prediction" in row for row in summary["results"])
           positive_rows = [row for row in summary["results"] if row["event_count"] > 0]
           assert positive_rows and all(row["eTaPR_f1"] is not None for row in positive_rows)
+          zero_prediction_rows = [
+              row for row in positive_rows if row["predicted_event_count"] == 0
+          ]
+          assert all(row["eTaPR_f1"] == 0.0 for row in zero_prediction_rows)
           assert len(manifest["files"]) == 4
           for name, metadata in manifest["files"].items():
               path = root / name
