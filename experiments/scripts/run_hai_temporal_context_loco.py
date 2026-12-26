@@ -138,25 +138,34 @@ def _max_gap(timestamps: pd.Series) -> float:
 
 
 def _causal_matrix(frame: pd.DataFrame, columns: list[str]) -> tuple[np.ndarray, list[str]]:
-    """Trailing-only rolling features; the current/future label is never used."""
+    """Build causal features and reset history at timestamp discontinuities."""
     base = frame[columns].apply(pd.to_numeric, errors="coerce").astype(np.float32)
+    gaps = frame["_timestamp"].diff().dt.total_seconds().to_numpy(dtype=float)
+    positive = gaps[np.isfinite(gaps) & (gaps > 0)]
+    nominal = float(np.median(positive)) if positive.size else 1.0
+    gap_limit = max(3.0 * nominal, nominal + 1.0)
+    segment_ids = np.cumsum(np.isfinite(gaps) & (gaps > gap_limit))
+
+    grouped = base.groupby(segment_ids, sort=False)
     features: list[pd.DataFrame] = [base]
     names = [f"level::{c}" for c in columns]
 
-    delta1 = base.diff(1)
-    delta1.iloc[0] = 0.0
-    features.append(delta1.astype(np.float32))
+    delta1 = grouped.diff(1).fillna(0.0).astype(np.float32)
+    features.append(delta1)
     names.extend(f"delta1::{c}" for c in columns)
 
-    delta5 = base.diff(5)
-    delta5.iloc[: min(5, len(delta5))] = 0.0
-    features.append(delta5.astype(np.float32))
+    delta5 = grouped.diff(5).fillna(0.0).astype(np.float32)
+    features.append(delta5)
     names.extend(f"delta5::{c}" for c in columns)
 
     for window in (5, 30):
-        roll = base.rolling(window=window, min_periods=1)
-        mean = roll.mean().astype(np.float32)
-        std = roll.std(ddof=0).fillna(0.0).astype(np.float32)
+        rolling = base.groupby(segment_ids, sort=False).rolling(
+            window=window, min_periods=1
+        )
+        mean = rolling.mean().reset_index(level=0, drop=True).reindex(base.index)
+        std = rolling.std(ddof=0).reset_index(level=0, drop=True).reindex(base.index)
+        mean = mean.fillna(0.0).astype(np.float32)
+        std = std.fillna(0.0).astype(np.float32)
         features.extend((mean, std))
         names.extend(f"roll{window}_mean::{c}" for c in columns)
         names.extend(f"roll{window}_std::{c}" for c in columns)
@@ -165,16 +174,7 @@ def _causal_matrix(frame: pd.DataFrame, columns: list[str]) -> tuple[np.ndarray,
     matrix = joined.to_numpy(dtype=np.float32, copy=True)
     if matrix.shape[1] != len(names):
         raise AssertionError("temporal feature names and matrix columns are misaligned")
-    # Reset derivatives at discontinuities to avoid artificial cross-gap spikes.
-    gaps = frame["_timestamp"].diff().dt.total_seconds().to_numpy(dtype=float)
-    positive = gaps[np.isfinite(gaps) & (gaps > 0)]
-    nominal = float(np.median(positive)) if positive.size else 1.0
-    reset_rows = np.flatnonzero(np.isfinite(gaps) & (gaps > max(3.0 * nominal, nominal + 1.0)))
-    if reset_rows.size:
-        for block in (len(columns), 2 * len(columns)):
-            matrix[reset_rows, block:block + len(columns)] = 0.0
     return matrix, names
-
 
 def _make_model(name: str, seed: int):
     if name == "random_forest":
@@ -371,15 +371,24 @@ def run_experiment(
             x_train = selector.fit_transform(x_train, y_train)
             x_test = selector.transform(x_test)
             mask = selector.get_support()
-            selected_feature_names = [n for n, keep in zip(names_for_features, mask, strict=True) if keep]
+            scores = np.asarray(selector.scores_, dtype=float)
+            selected_indices = np.flatnonzero(mask)
+            selected_indices = sorted(
+                selected_indices,
+                key=lambda index: (
+                    -float(scores[index]) if np.isfinite(scores[index]) else float("inf"),
+                    names_for_features[index],
+                ),
+            )
+            selected_feature_names = [names_for_features[index] for index in selected_indices]
             feature_rows.extend({
                 "outer_held_out_capture": held_out,
                 "task": "global_attack" if process == "P4" else "process_attack",
                 "process": process,
                 "feature_rank": rank + 1,
-                "feature": name,
-                "f_score": float(selector.scores_[np.flatnonzero(mask)[rank]]) if np.isfinite(selector.scores_[np.flatnonzero(mask)[rank]]) else None,
-            } for rank, name in enumerate(selected_feature_names))
+                "feature": names_for_features[index],
+                "f_score": float(scores[index]) if np.isfinite(scores[index]) else None,
+            } for rank, index in enumerate(selected_indices))
             sample_weight = _balanced_capture_weights(train_names, y_parts)
             del y_parts
             for model_idx, model_name in enumerate(MODELS):
