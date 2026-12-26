@@ -88,3 +88,28 @@ def test_temporal_context_loco_runs_and_keeps_global_p4_context(tmp_path):
         "hai_temporal_context_summary.json",
     ):
         assert (tmp_path / "artifacts" / name).is_file()
+
+def test_temporal_features_reset_after_sampling_gap():
+    from experiments.scripts.run_hai_temporal_context_loco import _causal_matrix
+
+    times = pd.to_datetime(
+        [
+            "2020-07-11T00:00:00Z",
+            "2020-07-11T00:00:01Z",
+            "2020-07-11T00:00:02Z",
+            "2020-07-11T00:01:40Z",
+            "2020-07-11T00:01:41Z",
+        ],
+        utc=True,
+    )
+    frame = pd.DataFrame({
+        "_timestamp": times,
+        "P1_TAG01": [1.0, 3.0, 5.0, 100.0, 102.0],
+    })
+    matrix, names = _causal_matrix(frame, ["P1_TAG01"])
+    row_after_gap = 3
+    assert matrix[row_after_gap, names.index("delta1::P1_TAG01")] == 0.0
+    assert matrix[row_after_gap, names.index("delta5::P1_TAG01")] == 0.0
+    assert matrix[row_after_gap, names.index("roll5_mean::P1_TAG01")] == 100.0
+    assert matrix[row_after_gap, names.index("roll5_std::P1_TAG01")] == 0.0
+
