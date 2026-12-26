@@ -73,3 +73,30 @@ def test_chronological_split_reports_future_segment_and_event_metrics(tmp_path):
         "hai_chronological_summary.json",
         "hai_chronological_manifest.json",
     ))
+
+def test_chronological_split_handles_attack_free_training_prefix(tmp_path):
+    source, targets = _write_chronological_fixture(tmp_path / "data")
+    for path in targets:
+        frame = pd.read_csv(path, compression="gzip")
+        n = len(frame)
+        for label in ("attack", "attack_P1", "attack_P2", "attack_P3"):
+            frame[label] = np.zeros(n, dtype=np.int8)
+        # All positive labels are confined to the final chronological test segment.
+        frame.loc[n - 30:n - 10, "attack"] = 1
+        frame.loc[n - 30:n - 10, "attack_P1"] = 1
+        frame.to_csv(path, index=False, compression="gzip")
+
+    result = run_experiment(
+        source,
+        targets,
+        tmp_path / "artifacts",
+        thresholds=(0.5,),
+        top_k=16,
+        train_fraction=0.8,
+    )
+    assert result["status"] == "completed"
+    assert all(capture["train_attack_rows"] == 0 for capture in result["dataset"]["target_captures"])
+    assert all(capture["test_attack_rows"] == 20 for capture in result["dataset"]["target_captures"])
+    assert all(row["predicted_positive_rows"] == 0 for row in result["results"])
+    assert all(row["event_count"] == 1 for row in result["results"])
+
