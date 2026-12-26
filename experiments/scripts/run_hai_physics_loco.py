@@ -28,21 +28,14 @@ from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from iot_sensor_integrity.evaluation.event_metrics import event_metrics
-from iot_sensor_integrity.evaluation.metrics import point_metrics
 from experiments.scripts.run_hai_temporal_context_loco import (
     DATASET_COMMIT,
     EXPECTED_TESTS,
-    PROCESSES,
-    RANDOM_STATE,
     _balanced_capture_weights,
     _evaluate_stream,
     _labels,
     _load_capture,
     _max_gap,
-    _numeric_candidates,
-    _parse_timestamp,
-    _safe_etapr_f1,
     _select_columns_from_normal_source,
     _sha256,
     _write_csv,
@@ -169,13 +162,11 @@ def physics_feature_matrix(frame: pd.DataFrame) -> tuple[np.ndarray, list[str], 
             degenerate.append(f"{loop_name}:tracking_unavailable")
 
         valve_errors = []
-        available_valve_pairs = []
         for command_name, feedback_name in loop["valves"]:
             if command_name in frame.columns and feedback_name in frame.columns:
                 command = pd.to_numeric(frame[command_name], errors="coerce").astype(np.float32)
                 feedback = pd.to_numeric(frame[feedback_name], errors="coerce").astype(np.float32)
                 valve_errors.append((command - feedback).abs())
-                available_valve_pairs.append((command_name, feedback_name))
             else:
                 degenerate.append(f"{loop_name}:valve_unavailable:{command_name}/{feedback_name}")
         if valve_errors:
