@@ -48,6 +48,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,ml]"
+          python -m pip install opencv-python-headless==4.11.0.86
           # eTaPR imports its plotting module at package import time; use a headless OpenCV wheel in CI.
           python -m pip install opencv-python-headless==4.14.0.94
 
@@ -96,6 +97,7 @@ jobs:
           print("Pinned eTaPR wheel verified:", actual)
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python -c "from eTaPR_pkg import etapr; print('eTaPR import OK:', etapr.__name__)"
           python - <<'PY'
           from eTaPR_pkg import etapr
           result = etapr.evaluate_w_streams([0, 0, 1, 1, 0, 0], [0, 0, 1, 0, 0, 0], theta_p=0.5, theta_r=0.1, delta=0.0)
@@ -140,6 +142,7 @@ jobs:
           assert len(summary["results"]) == 5 * 2 * 3 * 3
           assert len(summary["summary"]) == 2 * 3 * 3
           assert summary["protocol"]["generalization_scope"] == "future-segment within-capture only"
+          assert summary["protocol"]["etapr_available"] is True
           assert summary["protocol"]["held_out_test_rows_used_for_fit_or_feature_selection"] is False
           assert summary["protocol"]["held_out_test_rows_used_for_prediction"] is False
           assert summary["protocol"]["held_out_test_labels_used_for_prediction"] is False
