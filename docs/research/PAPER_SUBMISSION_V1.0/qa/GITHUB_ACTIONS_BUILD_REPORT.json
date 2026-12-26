@@ -3,9 +3,9 @@
   "main_manuscript_pages": 13,
   "supplementary_pages": 2,
   "main_manuscript_words": 7976,
-  "supplementary_words": 1377,
-  "bibtex_entries": 0,
-  "doi_entries": 0,
+  "supplementary_words": 1380,
+  "bibtex_entries": 15,
+  "doi_entries": 12,
   "main_docx_tables": 3,
   "main_docx_figures": 5,
   "supplement_docx_tables": 2,
@@ -103,8 +103,8 @@
       "sha256": "9b756e61a1dda24a94acec0626fbf62412299b41417986a869e616a4b9b4db12"
     },
     "SUPPLEMENTARY_INFORMATION_V1.0.md": {
-      "bytes": 9504,
-      "sha256": "c1bf0ab9f0117267a4286177f33bf603bf0b56b24c60e1d4e4cbec9c83cf78b7"
+      "bytes": 9529,
+      "sha256": "d719513b047b13051cdbbd4ce82e8ae3d1eca07e75d00ab63f113fc4243ee31c"
     },
     "build_figures.py": {
       "bytes": 6832,
@@ -188,7 +188,7 @@
     },
     "figures/Figure_1_HAI_threshold_operating_points.svg": {
       "bytes": 50178,
-      "sha256": "7b250f8af5f65308b3eaa8996afaf340d9084024902cd0354e99526e17892316"
+      "sha256": "dd6ecd5345a67f7c6535616b78a7768d53fe368f1062396b24f6e4fa8e644304"
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.png": {
       "bytes": 120578,
@@ -196,7 +196,7 @@
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.svg": {
       "bytes": 47687,
-      "sha256": "116d0f25fbf956a19d657d7c93f0107d08b5ce9bb4501fc3d14fc17047995887"
+      "sha256": "6c49a62f658151892bef5ccceeb5255c66961d5d6d8800a2d8c1d4522c2020fc"
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.png": {
       "bytes": 175237,
@@ -204,7 +204,7 @@
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.svg": {
       "bytes": 49198,
-      "sha256": "6dcfcbfc1da27d872e7faaa93d9b31d1dffb57b003452560561dc95fa541b77f"
+      "sha256": "01fe40c39e7a222fa52c501fd2216d112bbc4aef7e4778ea68899670b7d9760d"
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png": {
       "bytes": 205403,
@@ -212,7 +212,7 @@
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg": {
       "bytes": 54737,
-      "sha256": "19b55f8011adaf76c7da5d21f4a67284babbf5bcdb0b5140f27e8dfae4ede044"
+      "sha256": "699e5ba9e60d571d184676655a161d2f51a952c0023d6ebcf274e9e60dc377df"
     },
     "figures/Figure_5_HAI_PID_feature_ablation.png": {
       "bytes": 119935,
@@ -220,7 +220,7 @@
     },
     "figures/Figure_5_HAI_PID_feature_ablation.svg": {
       "bytes": 47800,
-      "sha256": "a3d341b6a6eafb31699af06c7a07cb073c75767bce92dd6d5f675d6edd04e751"
+      "sha256": "0dbfd9927269b4b79f73cff078d89af6e426a10b7da6a865cd85465d9b4aafe6"
     },
     "manifests/batadal_github_artifact_metadata.json": {
       "bytes": 911,
@@ -267,8 +267,8 @@
       "sha256": "546f5350a8257623bafab48bbe1600ca722c736149f70f12a0ddee219a378f77"
     },
     "qa/supplement_pdf_contact_sheet.png": {
-      "bytes": 238175,
-      "sha256": "4695656060935f73c3f074632904bfee73056b2dee4c1968dea037df9f5c22d6"
+      "bytes": 241125,
+      "sha256": "e8bbfe0888c79a87c8683496ad53763149b46ebcd760fb50bbee8d9adc323b4c"
     },
     "references.bib": {
       "bytes": 5848,
@@ -556,19 +556,19 @@
     },
     "submission_assets/Paper_Manuscript_V1.0.docx": {
       "bytes": 781125,
-      "sha256": "0ae94abce9ba9b85ab1e5f14da7b5cf677252985f9d3ee750bc7d8ee93f19444"
+      "sha256": "25c6680ad309d0f3cd9ebd969300db6c0d1133569b511ca2f02cc8af550ef957"
     },
     "submission_assets/Paper_Manuscript_V1.0.pdf": {
       "bytes": 901678,
-      "sha256": "807a80db40bd8f517aca6d46e9b8aa010c50cf333622b78a6bf6d8c597fe138a"
+      "sha256": "a1241e93dc79586167cc534682e34a1a1e9fb0c3e27a148e1e4153c3b25e0895"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.docx": {
-      "bytes": 43676,
-      "sha256": "1c05d1bd2eb210567314cdc1897957132a02cca26371cbc0c539356232c99c98"
+      "bytes": 43682,
+      "sha256": "a8b7610817f593c7959a09fad4f246fa86a66c6534dadd277b352fc51fc58404"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.pdf": {
-      "bytes": 101838,
-      "sha256": "d8e60a7a8a00c79ed3fd0cd2474337e322c6066844d0d257df69b545b3eaf35f"
+      "bytes": 101856,
+      "sha256": "3eddea7ed36bcc0d48467d212d1f306b9fe1ec86ba622e2e1b5f020a0f4008f9"
     },
     "validate_submission_package.py": {
       "bytes": 4545,
