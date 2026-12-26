@@ -133,3 +133,27 @@ def test_temporal_features_reset_after_sampling_gap():
     assert matrix[row_after_gap, names.index("roll5_std::P1_TAG01")] == 0.0
     assert matrix[row_after_gap, names.index("resid5::P1_TAG01")] == 0.0
 
+def test_balanced_sampler_handles_single_class_training_captures():
+    from experiments.scripts.run_hai_temporal_context_loco import (
+        MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
+        _balanced_training_indices,
+    )
+
+    normal_only = np.zeros(15000, dtype=np.int8)
+    positive_only = np.ones(14000, dtype=np.int8)
+    mixed = np.concatenate((np.zeros(18000, dtype=np.int8), np.ones(600, dtype=np.int8)))
+
+    normal_idx = _balanced_training_indices(normal_only, seed=7)
+    positive_idx = _balanced_training_indices(positive_only, seed=7)
+    mixed_idx = _balanced_training_indices(mixed, seed=7)
+
+    assert len(normal_idx) == MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE
+    assert np.all(normal_only[normal_idx] == 0)
+    assert len(positive_idx) == MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE
+    assert np.all(positive_only[positive_idx] == 1)
+    assert len(mixed_idx) == 1200
+    assert np.bincount(mixed[mixed_idx], minlength=2).tolist() == [600, 600]
+    assert np.array_equal(normal_idx, _balanced_training_indices(normal_only, seed=7))
+    assert np.array_equal(positive_idx, _balanced_training_indices(positive_only, seed=7))
+    assert np.array_equal(mixed_idx, _balanced_training_indices(mixed, seed=7))
+
