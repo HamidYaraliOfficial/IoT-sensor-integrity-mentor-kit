@@ -59,6 +59,16 @@ jobs:
           test -s "$PAPER_DIR/SUPPLEMENTARY_INFORMATION_V1.0.md"
           test -s "$PAPER_DIR/references.bib"
           mkdir -p "$PAPER_DIR/source_artifacts" "$PAPER_DIR/data" "$PAPER_DIR/figures" "$PAPER_DIR/manifests" "$PAPER_DIR/submission_assets" "$PAPER_DIR/qa"
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("docs/research/PAPER_SUBMISSION_V1.0/SUPPLEMENTARY_INFORMATION_V1.0.md")
+          text = path.read_text(encoding="utf-8")
+          old = "Nine workflow ZIP archives passed ZIP CRC/integrity inspection."
+          new = "Eight original GitHub Actions artifact ZIP archives passed ZIP CRC/integrity inspection."
+          if old not in text:
+              raise SystemExit("Expected supplementary archive-count sentence was not found; refusing silent edit.")
+          path.write_text(text.replace(old, new), encoding="utf-8")
+          PY
 
       - name: Download the eight original GitHub Actions experiment artifacts
         shell: bash
@@ -202,8 +212,8 @@ jobs:
               "supplementary_pages":pdf_pages["Paper_Supplementary_Information_V1.0.pdf"],
               "main_manuscript_words":len(main_source.split()),
               "supplementary_words":len(supplement_source.split()),
-              "bibtex_entries":len(__import__("re").findall(r"(?m)^@\\w+\\s*[{(]",bib_source)),
-              "doi_entries":len(__import__("re").findall(r"(?i)\\bdoi\\s*=",bib_source)),
+              "bibtex_entries":sum(1 for line in bib_source.splitlines() if line.lstrip().startswith("@")),
+              "doi_entries":sum(1 for line in bib_source.splitlines() if line.strip().lower().startswith("doi")),
               "main_docx_tables":len(main_docx.tables),
               "main_docx_figures":len(main_docx.inline_shapes),
               "supplement_docx_tables":len(supp_docx.tables),
