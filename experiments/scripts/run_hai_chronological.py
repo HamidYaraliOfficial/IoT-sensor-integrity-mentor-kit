@@ -271,6 +271,7 @@ def run_experiment(
                         "roc_auc": auc,
                         "prediction_sha256": hashlib.sha256(predictions.tobytes()).hexdigest(),
                         "held_out_test_rows_used_for_fit_or_feature_selection": False,
+                        "held_out_test_rows_used_for_prediction": False,
                         "held_out_test_labels_used_for_prediction": False,
                         "held_out_test_labels_used_for_scoring_only": True,
                         "left_censored_attack_at_test_start": bool(y_test.size and y_test[0] == 1),
