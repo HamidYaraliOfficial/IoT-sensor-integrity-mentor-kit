@@ -100,7 +100,7 @@ def run_experiment(
             "end": frame["_timestamp"].max().isoformat(),
         })
 
-        for seed_index, seed in enumerate(seeds):
+        for seed in seeds:
             train_idx, test_idx = train_test_split(
                 np.arange(len(y)),
                 test_size=0.20,
