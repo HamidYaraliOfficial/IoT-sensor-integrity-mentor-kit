@@ -17,7 +17,7 @@ The HAI testbed couples a boiler, a turbine, water treatment and an HIL simulati
 - The publisher's global `attack` label is evaluated separately in four feature variants: `p4_local_level`, `p4_local_temporal`, `global_level`, and `global_temporal`.
 - Features are causal: current values, first and fifth differences, trailing 5/30-sample means and standard deviations, and residuals from each trailing mean. Differencing and rolling windows reset at timestamp discontinuities; no future samples are used.
 - Median imputation and `SelectKBest(f_classif)` are fitted only on the four outer-training captures for each task. The held-out capture is not used for fitting, feature selection or prediction.
-- Training sample weights balance capture contribution and class mass. Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
+- Within each outer-training capture, a deterministic class-balanced row subsample is used (up to 12,000 rows per class per capture); causal features are first computed over the complete capture and only then are training rows sampled. The held-out capture is never sampled. Sample weights balance capture contribution and class mass. Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
 - Fixed thresholds 0.25/0.50/0.75/0.90 are reported as operating-point sweeps. No threshold is selected from outer test labels.
 - Point, event, eTaPR, false-alarm burden, PR-AUC and ROC-AUC are emitted by capture and process.
 
