@@ -148,6 +148,8 @@ jobs:
           assert summary["protocol"]["held_out_test_labels_used_for_prediction"] is False
           assert summary["protocol"]["held_out_test_labels_used_for_scoring_only"] is True
           assert summary["protocol"]["etapr_available"] is True
+          assert all("held_out_test_rows_used_for_prediction" in row for row in summary["results"])
+          assert summary["protocol"]["etapr_available"] is True
           positive_rows = [row for row in summary["results"] if row["event_count"] > 0]
           assert positive_rows and all(row["eTaPR_f1"] is not None for row in positive_rows)
           assert len(manifest["files"]) == 4
