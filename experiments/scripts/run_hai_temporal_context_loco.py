@@ -632,6 +632,7 @@ def run_experiment(
             "training_sampling": {
                 "policy": "deterministic class-balanced row subsampling within each outer-training capture",
                 "max_samples_per_class_per_capture": MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
+                "single_class_capture_policy": "sample the available class only; require both classes across the combined outer-training fold",
                 "temporal_features_computed_before_row_sampling": True,
                 "held_out_capture_sampled": False,
             },
