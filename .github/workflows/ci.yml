@@ -55,6 +55,7 @@ jobs:
           print("Pinned eTaPR wheel verified:", actual)
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python -m pip install opencv-python-headless==4.11.0.86
       - name: Compile v1.6 document build sources
         run: |
           python -m py_compile docs/releases/v1.6/source/build_release.py
