@@ -232,14 +232,17 @@ def run_experiment(
             )
 
             for model_idx, model_name in enumerate(MODELS):
-                model = _make_model(model_name, RANDOM_STATE + capture_idx*100 + model_idx)
-                model.fit(x_train, y_train, sample_weight=weights)
-                classes = model.classes_
-                if len(classes) == 1:
+                if np.unique(y_train).size == 1:
+                    # A forward-time training prefix may contain no attacks.
+                    # Fail-safe baseline: emit the sole observed class; never
+                    # inspect the held-out labels to synthesize a model.
                     probabilities = np.full(
-                        len(y_test), 1.0 if int(classes[0]) == 1 else 0.0, dtype=np.float64
+                        len(y_test), float(y_train[0]), dtype=np.float64
                     )
                 else:
+                    model = _make_model(model_name, RANDOM_STATE + capture_idx*100 + model_idx)
+                    model.fit(x_train, y_train, sample_weight=weights)
+                    classes = model.classes_
                     probabilities = model.predict_proba(x_test)[:, list(classes).index(1)]
 
                 ap = float(average_precision_score(y_test, probabilities)) if y_test.any() else None
