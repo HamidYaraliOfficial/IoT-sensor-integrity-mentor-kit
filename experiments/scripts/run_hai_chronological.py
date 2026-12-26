@@ -137,12 +137,17 @@ def _event_metrics_for_test(
     )
     etapr_f1 = None
     if etapr is not None and y_true.any():
-        try:
-            etapr_f1 = float(etapr.evaluate_w_streams(
-                y_true.tolist(), y_pred.tolist(), theta_p=0.5, theta_r=0.1, delta=0.0
-            )["f1"])
-        except (ValueError, ZeroDivisionError, IndexError, TypeError):
+        if not y_pred.any():
             etapr_f1 = 0.0
+        else:
+            try:
+                etapr_f1 = float(etapr.evaluate_w_streams(
+                    y_true.tolist(), y_pred.tolist(), theta_p=0.5, theta_r=0.1, delta=0.0
+                )["f1"])
+            except (ValueError, ZeroDivisionError, IndexError, TypeError, AttributeError):
+                # eTaPR returns an internal AttributeError for some degenerate
+                # range combinations. Keep such cells as NA, not a fake zero.
+                etapr_f1 = None
     return {
         "event_count": int(metrics["event_count"]),
         "predicted_event_count": int(metrics["predicted_event_count"]),
