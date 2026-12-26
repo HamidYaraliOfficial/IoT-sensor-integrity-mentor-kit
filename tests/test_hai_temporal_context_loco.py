@@ -69,16 +69,32 @@ def test_temporal_context_loco_runs_and_keeps_global_p4_context(tmp_path):
     assert result["status"] == "completed"
     assert result["protocol"]["P4_feature_scope"] == "all available numeric P1-P4 telemetry channels"
     assert len(result["folds"]) == 5
-    assert len(result["results"]) == 5 * 4 * 3 * 2
-    assert len(result["summary"]) == 4 * 3 * 2
+    assert len(result["results"]) == 5 * 7 * 3 * 2
+    assert len(result["summary"]) == 7 * 3 * 2
     assert all(not fold["held_out_labels_used_for_fit_or_feature_selection"] for fold in result["folds"])
     assert all(not fold["held_out_labels_used_for_prediction"] for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_scoring_only"] for fold in result["folds"])
-    selected = (tmp_path / "artifacts" / "hai_temporal_context_selected_features.csv").read_text(encoding="utf-8")
+    selected_path = tmp_path / "artifacts" / "hai_temporal_context_selected_features.csv"
+    selected_frame = pd.read_csv(selected_path)
+    selected = selected_path.read_text(encoding="utf-8")
     assert "level::P1_TAG" in selected
     assert "level::P2_TAG" in selected
     assert "level::P3_TAG" in selected
     assert "level::P4_TAG" in selected
+    assert {
+        "p4_local_level", "p4_local_temporal", "global_level", "global_temporal"
+    }.issubset(set(selected_frame["feature_variant"]))
+    local_p4 = selected_frame[
+        (selected_frame["process"] == "P4")
+        & (selected_frame["feature_variant"] == "p4_local_level")
+    ]
+    assert local_p4["feature"].str.startswith("level::P4_").all()
+    global_p4 = selected_frame[
+        (selected_frame["process"] == "P4")
+        & (selected_frame["feature_variant"] == "global_level")
+    ]
+    assert global_p4["feature"].str.startswith("level::").all()
+    assert global_p4["feature"].str.startswith(("level::P1_", "level::P2_", "level::P3_", "level::P4_")).all()
     for name in (
         "hai_temporal_context_results.csv",
         "hai_temporal_context_summary.csv",
