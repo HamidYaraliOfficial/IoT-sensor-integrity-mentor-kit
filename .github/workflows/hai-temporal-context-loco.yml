@@ -98,6 +98,16 @@ jobs:
           PY
           python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
           python -c "from eTaPR_pkg import etapr; print('eTaPR import OK:', etapr.__name__)"
+          python - <<'PY'
+          import numpy as np
+          from eTaPR_pkg import etapr
+          result = etapr.evaluate_w_streams(
+              [0, 0, 1, 1, 0, 0], [0, 0, 1, 0, 0, 0],
+              theta_p=0.5, theta_r=0.1, delta=0.0,
+          )
+          assert np.isfinite(float(result["f1"])) and 0.0 <= float(result["f1"]) <= 1.0, result
+          print("eTaPR positive-event smoke test passed:", result["f1"])
+          PY
 
       - name: Compile and lint the runner
         run: |
@@ -140,6 +150,13 @@ jobs:
           assert summary["protocol"]["global_attack_feature_scope"] == "all available numeric P1-P4 telemetry channels"
           assert summary["protocol"]["feature_selection"].startswith("SelectKBest(f_classif)")
           assert summary["protocol"]["etapr_available"] is True
+          p4_positive_rows = [
+              row for row in summary["results"]
+              if row["process"] == "P4" and row["event_count"] > 0
+              and row["predicted_positive_rows"] > 0
+          ]
+          assert p4_positive_rows, "P4 must produce scored rows with predictions"
+          assert all(row["eTaPR_f1"] is not None for row in p4_positive_rows), "eTaPR failed on a non-empty prediction stream"
           assert summary["protocol"]["training_sampling"]["max_samples_per_class_per_capture"] == 12000
           assert summary["protocol"]["training_sampling"]["held_out_capture_sampled"] is False
           assert summary["protocol"]["feature_variants"]["global_attack"] == [
