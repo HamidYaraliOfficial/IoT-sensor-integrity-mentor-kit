@@ -148,6 +148,12 @@ jobs:
           ]
           assert p4_positive_rows, "P4 must produce scored rows with predictions"
           assert all(row["eTaPR_f1"] is not None for row in p4_positive_rows), "eTaPR failed on a non-empty prediction stream"
+          p4_zero_prediction_rows = [
+              row for row in summary["results"]
+              if row["process"] == "P4" and row["event_count"] > 0
+              and row["predicted_positive_rows"] == 0
+          ]
+          assert all(row["eTaPR_f1"] == 0.0 for row in p4_zero_prediction_rows)
           assert summary["protocol"]["training_sampling"]["max_samples_per_class_per_capture"] == 12000
           assert summary["protocol"]["training_sampling"]["held_out_capture_sampled"] is False
           assert summary["protocol"]["feature_variants"]["global_attack"] == [
