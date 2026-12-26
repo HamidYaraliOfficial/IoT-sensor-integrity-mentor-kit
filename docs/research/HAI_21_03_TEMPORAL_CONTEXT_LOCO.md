@@ -4,7 +4,7 @@
 
 ## Motivation
 
-The existing supervised LOCO experiment selected at most eight source-order tags for each process and gave the P4 classifier only P4-prefixed telemetry. That is a restrictive representation for the publisher's global `attack` label. This experiment separates three process-specific tasks (P1/P2/P3) from the global attack task (P4). P1-P3 retain process-local sensor channels; P4 is allowed to use the available numeric channels across P1-P4.
+The existing supervised LOCO experiment selected at most eight source-order tags for each process and gave the global-label task only P4-prefixed telemetry. The publisher describes the `attack` label as applicable to all processes, while `attack_P1`/`P2`/`P3` are process-specific. This experiment therefore keeps P1-P3 process-local and runs a matched four-way ablation for the global label: P4-local level-only, P4-local temporal, all-process level-only, and all-process temporal features.
 
 The HAI testbed couples a boiler, a turbine, water treatment and an HIL simulation. Global attacks can therefore manifest in more than one telemetry group. This experiment tests whether preserving that context helps; it does not assume that it will.
 
@@ -14,7 +14,7 @@ The HAI testbed couples a boiler, a turbine, water treatment and an HIL simulati
 - Five-fold leave-one-complete-capture-out (LOCO): four labelled captures train; the fifth is held out entirely.
 - `train1.csv.gz` is normal-only and is used only for the sensor schema and numeric-coverage check.
 - P1/P2/P3 are evaluated against `attack_P1`, `attack_P2`, and `attack_P3` using the matching process's telemetry.
-- P4 is evaluated against the publisher's global `attack` label using all available P1-P4 numeric telemetry channels.
+- The publisher's global `attack` label is evaluated separately in four feature variants: `p4_local_level`, `p4_local_temporal`, `global_level`, and `global_temporal`.
 - Features are causal: current values, first and fifth differences, and trailing 5/30-sample means and standard deviations. Differencing and rolling windows reset at timestamp discontinuities; no future samples are used.
 - Median imputation and `SelectKBest(f_classif)` are fitted only on the four outer-training captures for each task. The held-out capture is not used for fitting, feature selection or prediction.
 - Training sample weights balance capture contribution and class mass. Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
@@ -25,7 +25,7 @@ The HAI testbed couples a boiler, a turbine, water treatment and an HIL simulati
 
 P1/P2/P3 process-specific labels and P4 global attack labels overlap. They are reported separately and are not pooled as if they were disjoint physical attacks. Capture means and sample standard deviations are descriptive, not confidence intervals. The five captures come from one HIL testbed; this experiment does not establish cross-plant generalization.
 
-The purpose is to test whether a less restrictive telemetry representation and causal temporal features improve the capture-held-out operating points. A higher point F1 is not sufficient by itself: event F1, eTaPR, FPR and false alarms per process-hour must also be considered. If performance does not improve consistently, the earlier model remains the primary result and the negative finding is reported.
+The factorial comparison isolates two changes for the global attack label: local P4 telemetry versus all coupled P1-P4 telemetry, and level-only versus causal temporal features. A higher point F1 is not sufficient by itself: event F1, eTaPR, FPR and false alarms per process-hour must also be considered. If performance does not improve consistently, the earlier model remains the primary result and the negative finding is reported.
 
 ## Reproduction
 
