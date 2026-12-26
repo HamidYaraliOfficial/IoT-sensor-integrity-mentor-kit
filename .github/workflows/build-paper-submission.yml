@@ -6,6 +6,7 @@ on:
       - research/manuscript-finalized-2026-12-25
     paths:
       - ".github/workflows/build-paper-submission.yml"
+      - ".github/scripts/apply-paper-author-metadata.py"
       - "docs/research/PAPER_SOURCE_CHUNKS_V1/**"
       - "docs/research/PAPER_SUBMISSION_SOURCE_OVERRIDES_V1.0/**"
   workflow_dispatch:
@@ -143,6 +144,9 @@ jobs:
               assert manifest.get(key) == value, (key, manifest.get(key), value)
           print("Scientific manuscript source override v1.0.1 SHA-256 and manifest verified.")
           PY
+
+      - name: Apply verified two-author manuscript metadata and declarations
+        run: python .github/scripts/apply-paper-author-metadata.py --root "$PAPER_DIR"
 
       - name: Install pinned analysis and document dependencies
         run: |
