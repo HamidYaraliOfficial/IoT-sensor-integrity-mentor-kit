@@ -13,7 +13,6 @@ the classifier; the fifth complete capture is scored only after fitting.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
 import statistics
@@ -26,6 +25,13 @@ import pandas as pd
 from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.impute import SimpleImputer
+from sklearn.metrics import average_precision_score, roc_auc_score
+
+try:
+    from eTaPR_pkg import etapr
+except ImportError:
+    etapr = None
+
 
 from experiments.scripts.run_hai_temporal_context_loco import (
     DATASET_COMMIT,
