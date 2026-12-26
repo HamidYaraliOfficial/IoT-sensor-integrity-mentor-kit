@@ -139,10 +139,13 @@ jobs:
           assert summary["status"] == "completed"
           assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
           assert len(summary["folds"]) == 5
-          assert len(summary["results"]) == 5 * 2 * 3 * 4
-          assert len(summary["summary"]) == 2 * 3 * 4
+          assert len(summary["results"]) == 5 * 3 * 3 * 4
+          assert len(summary["summary"]) == 3 * 3 * 4
           assert summary["protocol"]["etapr_available"] is True
           assert summary["protocol"]["physics_feature_metadata"]["physics_only"]["feature_count"] == 34
+          assert summary["protocol"]["feature_variants"] == [
+              "physics_only", "global_temporal_only", "global_temporal_plus_physics"
+          ]
           assert summary["protocol"]["held_out_labels_used_for_fit_or_feature_selection"] is False
           assert summary["protocol"]["held_out_labels_used_for_prediction"] is False
           assert summary["protocol"]["held_out_labels_used_for_scoring_only"] is True
