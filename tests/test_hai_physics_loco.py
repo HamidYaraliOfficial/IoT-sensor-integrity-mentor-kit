@@ -119,8 +119,11 @@ def test_physics_loco_end_to_end_has_all_folds_and_variants(tmp_path):
     assert result["status"] == "completed"
     assert result["protocol"]["etapr_available"] in (True, False)
     assert len(result["folds"]) == 5
-    assert len(result["results"]) == 5 * 2 * 3 * 2
-    assert len(result["summary"]) == 2 * 3 * 2
+    assert len(result["results"]) == 5 * 3 * 3 * 2
+    assert len(result["summary"]) == 3 * 3 * 2
+    assert result["protocol"]["feature_variants"] == [
+        "physics_only", "global_temporal_only", "global_temporal_plus_physics"
+    ]
     assert all(not fold["held_out_labels_used_for_fit_or_feature_selection"] for fold in result["folds"])
     assert all(not fold["held_out_labels_used_for_prediction"] for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_scoring_only"] for fold in result["folds"])
