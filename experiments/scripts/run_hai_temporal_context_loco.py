@@ -580,7 +580,7 @@ def run_experiment(
                 "P1_P2_P3": ["process_local_temporal"],
                 "global_attack": ["p4_local_level", "p4_local_temporal", "global_level", "global_temporal"],
             },
-            "global_attack_feature_scope": "all available numeric P1-P4 telemetry channels in global variants",
+            "global_attack_feature_scope": "all available numeric P1-P4 telemetry channels",
             "temporal_features": ["level", "delta1", "delta5", "trailing_mean5", "trailing_std5", "trailing_mean30", "trailing_std30"],
             "feature_selection": "SelectKBest(f_classif) fitted on four outer-training captures only",
             "top_k": int(top_k),
