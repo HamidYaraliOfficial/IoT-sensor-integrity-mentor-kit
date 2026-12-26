@@ -39,6 +39,7 @@ PROCESSES = ("P1", "P2", "P3", "P4")
 MODELS = ("random_forest", "extra_trees", "hist_gradient_boosting")
 THRESHOLDS = (0.25, 0.50, 0.75, 0.90)
 RANDOM_STATE = 20261226
+MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE = 12000
 
 
 def _sha256(path: Path) -> str:
@@ -242,6 +243,25 @@ def _make_model(name: str, seed: int):
     raise ValueError(f"unknown model: {name}")
 
 
+def _balanced_training_indices(labels: np.ndarray, seed: int) -> np.ndarray:
+    """Deterministic class-balanced subsampling of an outer-training capture."""
+    normal = np.flatnonzero(labels == 0)
+    attack = np.flatnonzero(labels == 1)
+    per_class = min(
+        len(normal),
+        len(attack),
+        MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
+    )
+    if per_class < 1:
+        raise ValueError("each outer-training capture must contain both classes")
+    rng = np.random.default_rng(seed)
+    selected = np.concatenate((
+        rng.choice(normal, size=per_class, replace=False),
+        rng.choice(attack, size=per_class, replace=False),
+    ))
+    return np.sort(selected)
+
+
 def _balanced_capture_weights(capture_names: list[str], y_parts: list[np.ndarray]) -> np.ndarray:
     weights = []
     for _name, labels in zip(capture_names, y_parts, strict=True):
@@ -392,12 +412,20 @@ def run_experiment(
                 )
                 for name in train_names
             }
-            y_train = np.concatenate([labels_by_capture[name] for name in train_names])
+            sampled_rows_by_capture: dict[str, np.ndarray] = {}
+            sampled_labels_by_capture: dict[str, np.ndarray] = {}
+            for capture_idx, name in enumerate(train_names):
+                sampled = _balanced_training_indices(
+                    labels_by_capture[name],
+                    RANDOM_STATE + fold_idx * 10000 + process_idx * 100 + capture_idx,
+                )
+                sampled_rows_by_capture[name] = sampled
+                sampled_labels_by_capture[name] = labels_by_capture[name][sampled]
+            y_parts = [sampled_labels_by_capture[name] for name in train_names]
+            y_train = np.concatenate(y_parts)
             if np.unique(y_train).size != 2:
                 raise ValueError(f"{process} has only one class in training fold {held_out}")
-            sample_weight = _balanced_capture_weights(
-                train_names, [labels_by_capture[name] for name in train_names]
-            )
+            sample_weight = _balanced_capture_weights(train_names, y_parts)
 
             for variant_idx, variant in enumerate(feature_variants[process]):
                 x_parts: list[np.ndarray] = []
@@ -405,7 +433,7 @@ def run_experiment(
                 feature_scope: str | None = None
                 for name in train_names:
                     frame, _label_cols, _ = loaded[name]
-                    x, feature_names, scope = _variant_matrix(
+                    x_full, feature_names, scope = _variant_matrix(
                         frame, process, variant, selected_columns
                     )
                     if names_for_features is None:
@@ -413,7 +441,10 @@ def run_experiment(
                         feature_scope = scope
                     elif names_for_features != feature_names or feature_scope != scope:
                         raise AssertionError("training feature schemas differ across captures")
-                    x_parts.append(x)
+                    # Build causal history on the full capture, then retain only
+                    # deterministic, class-balanced training rows.
+                    x_parts.append(x_full[sampled_rows_by_capture[name]])
+                    del x_full
                 x_train_raw = np.concatenate(x_parts, axis=0)
                 x_test_raw, test_feature_names, test_scope = _variant_matrix(
                     test_frame, process, variant, selected_columns
@@ -480,6 +511,12 @@ def run_experiment(
                             "selected_features": json.dumps(selected_feature_names, ensure_ascii=False),
                             "training_captures": json.dumps(train_names),
                             "training_capture_count": 4,
+                            "training_rows": int(len(y_train)),
+                            "training_samples_per_capture": json.dumps({
+                                name: int(len(sampled_rows_by_capture[name]))
+                                for name in train_names
+                            }),
+                            "training_sampling": "deterministic class-balanced subsample; maximum 12000 per class per capture; temporal features built before row selection",
                             "threshold_policy": "fixed_predeclared_probability_threshold",
                             "feature_selection_scope": "outer_training_captures_only; ANOVA F-score",
                             "temporal_features": (
@@ -590,6 +627,12 @@ def run_experiment(
             "thresholds": list(thresholds),
             "threshold_policy": "fixed predeclared probability thresholds; no outer-label tuning",
             "capture_weighting": "equal total weight per training capture, followed by class-mass balancing",
+            "training_sampling": {
+                "policy": "deterministic class-balanced row subsampling within each outer-training capture",
+                "max_samples_per_class_per_capture": MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
+                "temporal_features_computed_before_row_sampling": True,
+                "held_out_capture_sampled": False,
+            },
             "held_out_labels_used_for_fit_or_feature_selection": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
