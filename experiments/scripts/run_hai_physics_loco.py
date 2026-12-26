@@ -26,7 +26,6 @@ import pandas as pd
 from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import average_precision_score, roc_auc_score
 
 from experiments.scripts.run_hai_temporal_context_loco import (
     DATASET_COMMIT,
@@ -202,7 +201,7 @@ def physics_feature_matrix(frame: pd.DataFrame) -> tuple[np.ndarray, list[str], 
         names.append(feature_name)
 
     freeze_components = []
-    for loop, pv in zip(LOOPS, loop_pvs, strict=True):
+    for _loop, pv in zip(LOOPS, loop_pvs, strict=True):
         live_std = _group_rolling(pv, segment_ids, window=15, stat="std")
         freeze_components.append((live_std <= 1e-6).astype(np.float32))
     freeze_count = pd.concat(freeze_components, axis=1).sum(axis=1).astype(np.float32)
@@ -275,14 +274,6 @@ def _make_model(name: str, seed: int):
             random_state=seed,
         )
     raise ValueError(f"unknown model: {name}")
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def run_experiment(
