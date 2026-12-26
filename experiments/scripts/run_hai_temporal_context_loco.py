@@ -92,11 +92,12 @@ def _select_columns_from_normal_source(source_path: Path) -> dict[str, list[str]
         process: [c for c in valid if c.casefold().startswith(process.casefold() + "_")]
         for process in PROCESSES[:3]
     }
-    # P4 is the dataset-wide attack label: it must see the coupled process context.
-    selected["P4"] = valid
-    for process, cols in selected.items():
+    selected["P4_LOCAL"] = [c for c in valid if c.casefold().startswith("p4_")]
+    # The publisher's global attack label is evaluated with the whole coupled telemetry context.
+    selected["GLOBAL"] = valid
+    for scope, cols in selected.items():
         if len(cols) < 2:
-            raise ValueError(f"only {len(cols)} usable telemetry columns for {process}")
+            raise ValueError(f"only {len(cols)} usable telemetry columns for {scope}")
     return selected
 
 
@@ -175,6 +176,35 @@ def _causal_matrix(frame: pd.DataFrame, columns: list[str]) -> tuple[np.ndarray,
     if matrix.shape[1] != len(names):
         raise AssertionError("temporal feature names and matrix columns are misaligned")
     return matrix, names
+
+def _level_matrix(frame: pd.DataFrame, columns: list[str]) -> tuple[np.ndarray, list[str]]:
+    values = frame[columns].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=np.float32)
+    return values, [f"level::{column}" for column in columns]
+
+
+def _variant_matrix(
+    frame: pd.DataFrame,
+    process: str,
+    variant: str,
+    selected: dict[str, list[str]],
+) -> tuple[np.ndarray, list[str], str]:
+    if process != "P4":
+        columns = selected[process]
+        return (*_causal_matrix(frame, columns), "process-local temporal")
+    if variant in ("p4_local_level", "p4_local_temporal"):
+        columns = selected["P4_LOCAL"]
+        scope = "P4 HIL telemetry only"
+    elif variant in ("global_level", "global_temporal"):
+        columns = selected["GLOBAL"]
+        scope = "all P1-P4 telemetry"
+    else:
+        raise ValueError(f"unknown P4 feature variant: {variant}")
+    if variant.endswith("_level"):
+        matrix, names = _level_matrix(frame, columns)
+    else:
+        matrix, names = _causal_matrix(frame, columns)
+    return matrix, names, scope
+
 
 def _make_model(name: str, seed: int):
     if name == "random_forest":
@@ -338,6 +368,13 @@ def run_experiment(
     fold_rows: list[dict[str, Any]] = []
     prediction_hashes: dict[str, dict[str, str]] = {}
 
+    feature_variants = {
+        "P1": ("process_local_temporal",),
+        "P2": ("process_local_temporal",),
+        "P3": ("process_local_temporal",),
+        "P4": ("p4_local_level", "p4_local_temporal", "global_level", "global_temporal"),
+    }
+
     for fold_idx, held_out in enumerate(EXPECTED_TESTS):
         train_names = [name for name in EXPECTED_TESTS if name != held_out]
         test_frame, test_labels, _ = loaded[held_out]
@@ -346,74 +383,113 @@ def run_experiment(
         prediction_hashes[held_out] = {}
 
         for process_idx, process in enumerate(PROCESSES):
-            columns = selected_columns[process]
-            x_parts: list[np.ndarray] = []
-            y_parts: list[np.ndarray] = []
-            for name in train_names:
-                frame, label_cols, _ = loaded[name]
-                x, names_for_features = _causal_matrix(frame, columns)
-                x_parts.append(x)
-                y_parts.append(_labels(frame[label_cols[process]], f"{name}.{label_cols[process]}"))
-            x_train_raw = np.concatenate(x_parts, axis=0)
-            y_train = np.concatenate(y_parts)
+            labels_by_capture = {
+                name: _labels(
+                    loaded[name][0][loaded[name][1][process]],
+                    f"{name}.{loaded[name][1][process]}",
+                )
+                for name in train_names
+            }
+            y_train = np.concatenate([labels_by_capture[name] for name in train_names])
             if np.unique(y_train).size != 2:
                 raise ValueError(f"{process} has only one class in training fold {held_out}")
-            x_test_raw, test_feature_names = _causal_matrix(test_frame, columns)
-            if names_for_features != test_feature_names:
-                raise AssertionError("train/test causal feature schema mismatch")
-
-            imputer = SimpleImputer(strategy="median", keep_empty_features=True)
-            x_train = imputer.fit_transform(x_train_raw)
-            x_test = imputer.transform(x_test_raw)
-            del x_train_raw, x_test_raw, x_parts
-            selector_k = min(top_k, x_train.shape[1])
-            selector = SelectKBest(score_func=f_classif, k=selector_k)
-            x_train = selector.fit_transform(x_train, y_train)
-            x_test = selector.transform(x_test)
-            mask = selector.get_support()
-            scores = np.asarray(selector.scores_, dtype=float)
-            selected_indices = np.flatnonzero(mask)
-            selected_indices = sorted(
-                selected_indices,
-                key=lambda index: (
-                    -float(scores[index]) if np.isfinite(scores[index]) else float("inf"),
-                    names_for_features[index],
-                ),
+            sample_weight = _balanced_capture_weights(
+                train_names, [labels_by_capture[name] for name in train_names]
             )
-            selected_feature_names = [names_for_features[index] for index in selected_indices]
-            feature_rows.extend({
-                "outer_held_out_capture": held_out,
-                "task": "global_attack" if process == "P4" else "process_attack",
-                "process": process,
-                "feature_rank": rank + 1,
-                "feature": names_for_features[index],
-                "f_score": float(scores[index]) if np.isfinite(scores[index]) else None,
-            } for rank, index in enumerate(selected_indices))
-            sample_weight = _balanced_capture_weights(train_names, y_parts)
-            del y_parts
-            for model_idx, model_name in enumerate(MODELS):
-                model = _make_model(model_name, RANDOM_STATE + fold_idx * 1000 + process_idx * 100 + model_idx)
-                model.fit(x_train, y_train, sample_weight=sample_weight)
-                probabilities = model.predict_proba(x_test)[:, 1]
-                for threshold in thresholds:
-                    row = _evaluate_stream(
-                        held_out, process, timestamps,
-                        _labels(test_frame[test_labels[process]], f"{held_out}.{test_labels[process]}"),
-                        probabilities, threshold, max_gap,
+
+            for variant_idx, variant in enumerate(feature_variants[process]):
+                x_parts: list[np.ndarray] = []
+                names_for_features: list[str] | None = None
+                feature_scope: str | None = None
+                for name in train_names:
+                    frame, _label_cols, _ = loaded[name]
+                    x, feature_names, scope = _variant_matrix(
+                        frame, process, variant, selected_columns
                     )
-                    row.update({
-                        "model": model_name,
-                        "feature_count": int(selector_k),
-                        "candidate_feature_count": int(len(names_for_features)),
-                        "selected_features": json.dumps(selected_feature_names, ensure_ascii=False),
-                        "training_captures": json.dumps(train_names),
-                        "training_capture_count": 4,
-                        "threshold_policy": "fixed_predeclared_probability_threshold",
-                        "feature_selection_scope": "outer_training_captures_only; ANOVA F-score",
-                        "temporal_features": "level, delta1, delta5, trailing_mean5, trailing_std5, trailing_mean30, trailing_std30",
-                    })
-                    result_rows.append(row)
-                    prediction_hashes[held_out][f"{process}:{model_name}:{threshold:.2f}"] = row["prediction_sha256"]
+                    if names_for_features is None:
+                        names_for_features = feature_names
+                        feature_scope = scope
+                    elif names_for_features != feature_names or feature_scope != scope:
+                        raise AssertionError("training feature schemas differ across captures")
+                    x_parts.append(x)
+                x_train_raw = np.concatenate(x_parts, axis=0)
+                x_test_raw, test_feature_names, test_scope = _variant_matrix(
+                    test_frame, process, variant, selected_columns
+                )
+                if names_for_features != test_feature_names or feature_scope != test_scope:
+                    raise AssertionError("train/test feature schemas differ")
+
+                imputer = SimpleImputer(strategy="median", keep_empty_features=True)
+                x_train = imputer.fit_transform(x_train_raw)
+                x_test = imputer.transform(x_test_raw)
+                del x_train_raw, x_test_raw, x_parts
+                selector_k = min(top_k, x_train.shape[1])
+                selector = SelectKBest(score_func=f_classif, k=selector_k)
+                x_train = selector.fit_transform(x_train, y_train)
+                x_test = selector.transform(x_test)
+                mask = selector.get_support()
+                scores = np.asarray(selector.scores_, dtype=float)
+                selected_indices = np.flatnonzero(mask)
+                selected_indices = sorted(
+                    selected_indices,
+                    key=lambda index: (
+                        -float(scores[index]) if np.isfinite(scores[index]) else float("inf"),
+                        names_for_features[index],
+                    ),
+                )
+                selected_feature_names = [names_for_features[index] for index in selected_indices]
+                feature_rows.extend({
+                    "outer_held_out_capture": held_out,
+                    "task": "global_attack" if process == "P4" else "process_attack",
+                    "process": process,
+                    "feature_variant": variant,
+                    "feature_scope": feature_scope,
+                    "feature_rank": rank + 1,
+                    "feature": names_for_features[index],
+                    "f_score": float(scores[index]) if np.isfinite(scores[index]) else None,
+                } for rank, index in enumerate(selected_indices))
+
+                for model_idx, model_name in enumerate(MODELS):
+                    model = _make_model(
+                        model_name,
+                        RANDOM_STATE
+                        + fold_idx * 10000
+                        + process_idx * 1000
+                        + variant_idx * 100
+                        + model_idx,
+                    )
+                    model.fit(x_train, y_train, sample_weight=sample_weight)
+                    probabilities = model.predict_proba(x_test)[:, 1]
+                    for threshold in thresholds:
+                        y_true = _labels(
+                            test_frame[test_labels[process]],
+                            f"{held_out}.{test_labels[process]}",
+                        )
+                        row = _evaluate_stream(
+                            held_out, process, timestamps,
+                            y_true, probabilities, threshold, max_gap,
+                        )
+                        row.update({
+                            "model": model_name,
+                            "feature_variant": variant,
+                            "feature_scope": feature_scope,
+                            "feature_count": int(selector_k),
+                            "candidate_feature_count": int(len(names_for_features)),
+                            "selected_features": json.dumps(selected_feature_names, ensure_ascii=False),
+                            "training_captures": json.dumps(train_names),
+                            "training_capture_count": 4,
+                            "threshold_policy": "fixed_predeclared_probability_threshold",
+                            "feature_selection_scope": "outer_training_captures_only; ANOVA F-score",
+                            "temporal_features": (
+                                "level, delta1, delta5, trailing_mean5, trailing_std5, "
+                                "trailing_mean30, trailing_std30"
+                                if "temporal" in variant else "level only"
+                            ),
+                        })
+                        result_rows.append(row)
+                        prediction_hashes[held_out][
+                            f"{process}:{variant}:{model_name}:{threshold:.2f}"
+                        ] = row["prediction_sha256"]
 
         fold_rows.append({
             "held_out_capture": held_out,
@@ -422,7 +498,8 @@ def run_experiment(
             "held_out_labels_used_for_fit_or_feature_selection": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
-            "p4_feature_context": "all available P1-P4 telemetry channels",
+            "P4_feature_variants": list(feature_variants["P4"]),
+            "P4_global_scope": "all available P1-P4 numeric telemetry channels",
         })
 
     # Aggregate capture-level results; P4 is reported separately as the primary
@@ -430,42 +507,54 @@ def run_experiment(
     summary_rows = []
     for process in PROCESSES:
         scoped = [r for r in result_rows if r["process"] == process]
-        for model in MODELS:
-            for threshold in thresholds:
-                rows = [r for r in scoped if r["model"] == model and r["threshold"] == threshold]
-                def mean_sd(
-                    key: str,
-                    rows_for_summary: list[dict[str, Any]] = rows,
-                ) -> tuple[float | None, float | None]:
-                    vals = [
-                        float(r[key])
-                        for r in rows_for_summary
-                        if r.get(key) is not None and np.isfinite(float(r[key]))
+        for variant in feature_variants[process]:
+            for model in MODELS:
+                for threshold in thresholds:
+                    rows = [
+                        r for r in scoped
+                        if r["feature_variant"] == variant
+                        and r["model"] == model
+                        and r["threshold"] == threshold
                     ]
-                    if not vals:
-                        return None, None
-                    return float(statistics.mean(vals)), float(statistics.stdev(vals)) if len(vals) > 1 else 0.0
-                summary_rows.append({
-                    "task": "global_attack" if process == "P4" else "process_attack",
-                    "process": process,
-                    "model": model,
-                    "threshold": threshold,
-                    "capture_count": len(rows),
-                    "precision_mean": mean_sd("precision")[0],
-                    "recall_mean": mean_sd("recall")[0],
-                    "point_f1_mean": mean_sd("f1")[0],
-                    "point_f1_sample_sd": mean_sd("f1")[1],
-                    "fpr_mean": mean_sd("false_positive_rate")[0],
-                    "event_precision_mean": mean_sd("event_precision")[0],
-                    "event_recall_mean": mean_sd("event_recall")[0],
-                    "event_f1_mean": mean_sd("event_f1")[0],
-                    "event_f1_sample_sd": mean_sd("event_f1")[1],
-                    "etapr_f1_mean": mean_sd("eTaPR_f1")[0],
-                    "false_alarms_per_process_hour_mean": mean_sd("false_alarms_per_process_hour")[0],
-                    "average_precision_mean": mean_sd("average_precision")[0],
-                    "roc_auc_mean": mean_sd("roc_auc")[0],
-                    "summary_type": "unweighted descriptive mean and sample SD across five held-out captures; not a confidence interval",
-                })
+
+                    def mean_sd(
+                        key: str,
+                        rows_for_summary: list[dict[str, Any]] = rows,
+                    ) -> tuple[float | None, float | None]:
+                        vals = [
+                            float(r[key])
+                            for r in rows_for_summary
+                            if r.get(key) is not None and np.isfinite(float(r[key]))
+                        ]
+                        if not vals:
+                            return None, None
+                        return (
+                            float(statistics.mean(vals)),
+                            float(statistics.stdev(vals)) if len(vals) > 1 else 0.0,
+                        )
+
+                    summary_rows.append({
+                        "task": "global_attack" if process == "P4" else "process_attack",
+                        "process": process,
+                        "feature_variant": variant,
+                        "model": model,
+                        "threshold": threshold,
+                        "capture_count": len(rows),
+                        "precision_mean": mean_sd("precision")[0],
+                        "recall_mean": mean_sd("recall")[0],
+                        "point_f1_mean": mean_sd("f1")[0],
+                        "point_f1_sample_sd": mean_sd("f1")[1],
+                        "fpr_mean": mean_sd("false_positive_rate")[0],
+                        "event_precision_mean": mean_sd("event_precision")[0],
+                        "event_recall_mean": mean_sd("event_recall")[0],
+                        "event_f1_mean": mean_sd("event_f1")[0],
+                        "event_f1_sample_sd": mean_sd("event_f1")[1],
+                        "etapr_f1_mean": mean_sd("eTaPR_f1")[0],
+                        "false_alarms_per_process_hour_mean": mean_sd("false_alarms_per_process_hour")[0],
+                        "average_precision_mean": mean_sd("average_precision")[0],
+                        "roc_auc_mean": mean_sd("roc_auc")[0],
+                        "summary_type": "unweighted descriptive mean and sample SD across five held-out captures; not a confidence interval",
+                    })
 
     output = output_dir.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -486,9 +575,12 @@ def run_experiment(
         "protocol": {
             "outer_validation": "leave-one-complete-target-capture-out; five folds",
             "training_captures_per_fold": 4,
-            "process_tasks": "P1-P3 process labels; P4 publisher global attack label",
-            "P4_feature_scope": "all available numeric P1-P4 telemetry channels",
-            "P1_P2_P3_feature_scope": "matching process telemetry only",
+            "process_tasks": "P1-P3 process labels; publisher global attack label evaluated as a separate P4/global task",
+            "feature_variants": {
+                "P1_P2_P3": ["process_local_temporal"],
+                "global_attack": ["p4_local_level", "p4_local_temporal", "global_level", "global_temporal"],
+            },
+            "global_attack_feature_scope": "all available numeric P1-P4 telemetry channels in global variants",
             "temporal_features": ["level", "delta1", "delta5", "trailing_mean5", "trailing_std5", "trailing_mean30", "trailing_std30"],
             "feature_selection": "SelectKBest(f_classif) fitted on four outer-training captures only",
             "top_k": int(top_k),
@@ -509,6 +601,7 @@ def run_experiment(
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "environment": {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__},
         "limitations": [
+            "The P4/global factorial variants compare local versus global telemetry context and level-only versus temporal features; the same five outer capture folds are used for every variant.",
             "All five captures come from one HIL-based testbed; this is not cross-plant validation.",
             "P1/P2/P3 process labels and P4 global attack labels overlap and are reported separately.",
             "Fixed thresholds are shown as operating-point sweeps; no threshold is selected from outer test labels.",
@@ -520,18 +613,18 @@ def run_experiment(
         "# HAI 21.03 Temporal-Context LOCO Benchmark",
         "",
         "This experiment is a supervised five-fold leave-one-complete-capture-out evaluation.",
-        "P1-P3 use their process-specific telemetry and labels. P4 uses the publisher's global attack label and all available P1-P4 telemetry channels.",
+        "P1-P3 use process-local telemetry. The publisher's global attack label is evaluated in four P4/global feature variants: local/global telemetry, each with level-only or temporal features.",
         "Features are causal trailing-window statistics. Imputation and ANOVA feature selection are fitted only on the four outer-training captures.",
         "",
         "## Primary results: P4 global attack detection",
         "",
-        "| Model | Threshold | Point F1 | Event F1 | eTaPR F1 | Recall | FPR | False alarms/process-hour |",
+        "| Feature variant | Model | Threshold | Point F1 | Event F1 | eTaPR F1 | Recall | FPR | False alarms/process-hour |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary_rows:
         if row["process"] == "P4":
             report_lines.append(
-                f"| {row['model']} | {row['threshold']:.2f} | {row['point_f1_mean']:.4f} | "
+                f"| {row['feature_variant']} | {row['model']} | {row['threshold']:.2f} | {row['point_f1_mean']:.4f} | "
                 f"{row['event_f1_mean']:.4f} | {row['etapr_f1_mean'] if row['etapr_f1_mean'] is not None else 'NA'} | "
                 f"{row['recall_mean']:.4f} | {row['fpr_mean']:.4f} | {row['false_alarms_per_process_hour_mean']:.3f} |"
             )
