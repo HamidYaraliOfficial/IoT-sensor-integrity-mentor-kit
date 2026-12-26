@@ -1,0 +1,144 @@
+name: HAI 21.03 within-capture random split diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "research/hai-split-sensitivity-2026-12-26"
+    paths:
+      - "experiments/scripts/run_hai_within_capture_random.py"
+      - "tests/test_hai_within_capture_random.py"
+      - "docs/research/HAI_21_03_WITHIN_CAPTURE_RANDOM.md"
+      - ".github/workflows/hai-within-capture-random.yml"
+  pull_request:
+    paths:
+      - "experiments/scripts/run_hai_within_capture_random.py"
+      - "tests/test_hai_within_capture_random.py"
+      - "docs/research/HAI_21_03_WITHIN_CAPTURE_RANDOM.md"
+      - ".github/workflows/hai-within-capture-random.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hai-within-capture-random-\${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  within-capture:
+    name: Five-capture repeated stratified random split diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAI_SOURCE_COMMIT: 2a814cebc9a66b06c9e5cd545e2d72e65d383737
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+
+      - name: Download and verify official HAI captures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/external/hai-21.03
+          cat > /tmp/hai-files.tsv <<'EOF'
+          train1.csv.gz 30651421 2940eeeb2018c68fc01586da77986a5771b12585
+          test1.csv.gz 6149549 7dee74e72e440cbf2d18fd61fc8de3a7066dda29
+          test2.csv.gz 16765328 bef13733742259bbd54912cde2ee6ec5fcb2fe54
+          test3.csv.gz 15477098 12d16f3c2d59250be667bb6a942a85137ccf35b6
+          test4.csv.gz 5602841 9c9c5ae3a6a0586dc8398006cc31d1023fbbbce2
+          test5.csv.gz 13199829 a63954461979734ca056e2f6aee3abf0397e36b4
+          EOF
+          while read -r filename expected_size expected_git_sha1; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/$filename" \
+              --output "data/external/hai-21.03/$filename"
+            test "$(stat -c %s "data/external/hai-21.03/$filename")" = "$expected_size"
+            python - "$filename" "$expected_git_sha1" <<'PY'
+          import hashlib
+          import sys
+          from pathlib import Path
+          name, expected = sys.argv[1:]
+          payload = (Path("data/external/hai-21.03") / name).read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          assert actual == expected, (name, actual, expected)
+          print(name, "git_blob_sha1=", actual, "sha256=", hashlib.sha256(payload).hexdigest())
+          PY
+            gzip -t "data/external/hai-21.03/$filename"
+          done < /tmp/hai-files.tsv
+
+      - name: Compile and lint the runner
+        run: |
+          python -m compileall -q experiments/scripts/run_hai_within_capture_random.py
+          python -m ruff check experiments/scripts/run_hai_within_capture_random.py tests/test_hai_within_capture_random.py
+
+      - name: Test split isolation and result artifacts
+        run: pytest -q tests/test_hai_within_capture_random.py
+
+      - name: Run repeated within-capture random split diagnostic
+        run: |
+          python -m experiments.scripts.run_hai_within_capture_random \
+            --source-train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test2.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test3.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test4.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test5.csv.gz \
+            --output-dir artifacts/hai-within-capture-random \
+            --seeds 20261226 20261227 20261228 \
+            --thresholds 0.25 0.50 0.75
+
+      - name: Validate full coverage, leakage flags and artifact hashes
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("artifacts/hai-within-capture-random")
+          summary = json.loads((root / "hai_within_capture_random_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_within_capture_random_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert len(summary["dataset"]["target_captures"]) == 5
+          assert len(summary["results"]) == 5 * 3 * 2 * 3
+          assert len(summary["summary"]) == 5 * 2 * 3
+          assert len(summary["macro_summary"]) == 2 * 3
+          assert summary["protocol"]["generalization_scope"] == "within-capture interpolation only"
+          assert summary["protocol"]["event_metrics_omitted_because_test_rows_are_interleaved"] is True
+          assert summary["protocol"]["held_out_rows_used_for_fit_or_feature_selection"] is False
+          assert summary["protocol"]["held_out_labels_used_for_prediction"] is False
+          assert summary["protocol"]["held_out_labels_used_for_scoring_only"] is True
+          assert len(manifest["files"]) == 4
+          for name, metadata in manifest["files"].items():
+              path = root / name
+              assert path.is_file(), path
+              assert path.stat().st_size == metadata["size_bytes"], path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"], path
+          print("result rows:", len(summary["results"]))
+          print("summary rows:", len(summary["summary"]))
+          print("macro rows:", len(summary["macro_summary"]))
+          print("elapsed seconds:", summary["elapsed_seconds"])
+          print("manifest SHA-256:", summary["manifest_sha256"])
+          PY
+
+      - name: Upload within-capture diagnostic results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-21-03-within-capture-random-diagnostic
+          path: artifacts/hai-within-capture-random/
+          if-no-files-found: warn
+          retention-days: 90
