@@ -353,7 +353,7 @@ def run_experiment(
         "- Five HAI files originate from one HIL testbed and are not independent sites.",
         "- A test segment may contain no positives or a left-censored attack at the boundary; row-level metadata records both conditions.",
     ])
-    report_path.write_text("\\n".join(report)+"\\n",encoding="utf-8")
+    report_path.write_text("\n".join(report)+"\n",encoding="utf-8")
 
     summary={
         "status":"completed",
@@ -383,7 +383,7 @@ def run_experiment(
         ],
     }
     summary_json=output/"hai_chronological_summary.json"
-    summary_json.write_text(json.dumps(summary,ensure_ascii=False,indent=2,allow_nan=False)+"\\n",encoding="utf-8")
+    summary_json.write_text(json.dumps(summary,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     outputs=[results_path,summary_path,features_path,report_path]
     manifest={
         "experiment_id":summary["experiment_id"],
@@ -392,9 +392,9 @@ def run_experiment(
         "raw_dataset_committed":False,
     }
     manifest_path=output/"hai_chronological_manifest.json"
-    manifest_path.write_text(json.dumps(manifest,indent=2)+"\\n",encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     summary["manifest_sha256"]=_sha256(manifest_path)
-    summary_json.write_text(json.dumps(summary,ensure_ascii=False,indent=2,allow_nan=False)+"\\n",encoding="utf-8")
+    summary_json.write_text(json.dumps(summary,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     return summary
 
 
