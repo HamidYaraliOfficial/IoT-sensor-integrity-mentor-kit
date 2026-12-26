@@ -143,7 +143,7 @@ The manuscript is an empirical evaluation of established baselines. It does not 
 | BATADAL | Simulated C-Town water SCADA; normal-only calibration transfer, seven official attack windows | PCA at 0.25% source-normal FPR budget: Point F1 0.4346, Event F1 0.3182, eTaPR F1 0.6547; detected 7/7 events, target FPR 0.0107 |
 | PIADE 1.0 | Operational downtime/performance-loss labels, not cyberattack ground truth | CUSUM Point F1 0.657 but FPR 0.990 and Event F1 0.000071; supplementary operational-integrity result only |
 
-Raw third-party datasets are downloaded from pinned public sources at experiment runtime and are not redistributed in this repository when rights are unclear. Dataset licence ambiguities are documented in the manuscript package.
+Raw third-party datasets are downloaded from pinned public sources at experiment runtime and are not redistributed in this repository. The HAI repository contains conflicting licence notices; the PIADE Zenodo Rights section lists CC BY 4.0; BATADAL file-specific terms are checked separately. Licence provenance and redistribution caveats are documented in the manuscript package.
 
 ## 5. Reproducibility and experiment provenance
 
@@ -199,7 +199,7 @@ A passing workflow validates only the specific commit and configured test scope.
 
 1. **Authorship and paper declarations:** both authors must confirm authorship, order, affiliation, CRediT roles, corresponding email, funding, conflicts and approval.
 2. **Journal selection:** choose a venue and apply its template, reference rules, length/figure limits and publication declarations.
-3. **Dataset and asset rights:** resolve the HAI licence metadata conflict and verify PIADE/BATADAL redistribution conditions before redistributing source data or third-party assets.
+3. **Dataset and asset rights:** resolve the HAI licence metadata conflict; for PIADE, preserve CC BY 4.0 attribution and verify any file-specific/third-party restrictions; verify BATADAL file-specific terms before redistributing source data or third-party assets.
 4. **Independent validation:** obtain a separately collected physical-site or independently operated testbed dataset with auditable labels before claiming cross-plant generalization.
 5. **Production security:** configure and test real IdP/MFA, TLS/PKI, KMS/HSM/Vault, broker device certificates/ACLs, Redis/PostgreSQL HA, SIEM/WORM, backup and recovery.
 6. **Hardware acceptance:** test actual sensors/gateways and CUDA/GPU/edge resource requirements on target hardware.

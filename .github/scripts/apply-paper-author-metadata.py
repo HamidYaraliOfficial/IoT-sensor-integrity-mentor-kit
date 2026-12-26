@@ -59,6 +59,40 @@ def main() -> None:
 **Version:** 1.0 (26 December 2026)"""
     replace_once(supplement, old_supplement_head, new_supplement_head)
 
+    # The current public Zenodo record explicitly lists CC BY 4.0 in its Rights
+    # section. Keep the archived paper source, supplement, checklist and audit
+    # aligned with the live primary record; do not rely on an older page scrape
+    # or a secondary catalogue.
+    old_piadeline = "The Zenodo record does not expose a populated Rights field; a secondary data catalogue reports CC BY 4.0, so the exact redistribution terms should be confirmed with the dataset authors."
+    new_piadeline = "The Zenodo record's Rights section lists Creative Commons Attribution 4.0 International (CC BY 4.0) for this record (verified against the public record on 26 December 2026). This manuscript does not redistribute raw PIADE files; any later redistribution must comply with the published license and account for any separate third-party or file-specific restrictions."
+    replace_once(manuscript, old_piadeline, new_piadeline)
+
+    old_piadeline2 = "The PIADE Zenodo record's Rights field is not populated, although a secondary catalogue reports CC BY 4.0 [11]; obtain confirmation from the authors before redistribution."
+    new_piadeline2 = "The PIADE Zenodo record's Rights section lists CC BY 4.0 [11]. Attribute the dataset and check for any separate third-party or file-specific restrictions before redistribution. This repository does not rehost raw PIADE files."
+    replace_once(manuscript, old_piadeline2, new_piadeline2)
+
+    old_supp_row = "| PIADE 1.0 | Zenodo DOI `10.5281/zenodo.7071747`; published MD5 and SHA-256 verified | Zenodo Rights field is unpopulated; secondary catalogue reports CC BY 4.0. Confirm with authors before redistribution; operational impairment labels only. |"
+    new_supp_row = "| PIADE 1.0 | Zenodo DOI `10.5281/zenodo.7071747`; published MD5 and SHA-256 verified | The Zenodo Rights section lists CC BY 4.0. Attribute the record and check any file-specific or third-party restrictions before redistribution; operational-impairment labels only. |"
+    replace_once(supplement, old_supp_row, new_supp_row)
+
+    old_supp_note = "The GitHub Actions workflows download the public inputs, verify file sizes, Git blob IDs or official checksums, and validate gzip integrity where applicable. Licence provenance is kept distinct from technical accessibility: the HAI repository contains conflicting licence statements, and the PIADE Zenodo record does not populate its Rights field; no raw dataset is redistributed in this package."
+    new_supp_note = "The GitHub Actions workflows download the public inputs, verify file sizes, Git blob IDs or official checksums, and validate gzip integrity where applicable. Licence provenance is kept distinct from technical accessibility: the HAI repository contains conflicting licence statements, while the PIADE Zenodo record's Rights section lists CC BY 4.0; no raw dataset is redistributed in this package."
+    replace_once(supplement, old_supp_note, new_supp_note)
+
+    checklist = root / "AUTHOR_FINALIZATION_CHECKLIST_V1.0.md"
+    old_checklist_rights = "- [ ] Confirm PIADE redistribution terms with the dataset authors before redistributing source data. The Zenodo Rights field is not populated. The repository does not include raw PIADE data."
+    new_checklist_rights = "- [ ] Before redistributing PIADE source files, confirm that the published CC BY 4.0 terms cover the intended files and check for any third-party/file-specific restrictions. The current Zenodo Rights section lists CC BY 4.0; the repository does not include raw PIADE data."
+    replace_once(checklist, old_checklist_rights, new_checklist_rights)
+
+    audit = root / "qa" / "REFERENCE_AND_LICENCE_AUDIT.md"
+    old_audit_fact = "- PIADE [11] was checked against Zenodo record 10.5281/zenodo.7071747. Its record documents five packaging machines and the two public CSV files; its Rights field is unpopulated."
+    new_audit_fact = "- PIADE [11] was checked against the live Zenodo record 10.5281/zenodo.7071747. The record documents five packaging machines and two public CSV files; its Rights section explicitly lists Creative Commons Attribution 4.0 International (CC BY 4.0) (verified 26 December 2026)."
+    replace_once(audit, old_audit_fact, new_audit_fact)
+    old_audit_decision = "2. **PIADE 1.0:** the Zenodo Rights field is unpopulated. A secondary dataset catalogue reports CC BY 4.0, but that is not treated as authoritative licensing evidence. Confirm with the dataset authors before redistribution."
+    new_audit_decision = "2. **PIADE 1.0:** the primary Zenodo Rights section lists CC BY 4.0. The package does not rehost raw PIADE files; any redistribution must preserve attribution and check for file-specific or third-party restrictions."
+    replace_once(audit, old_audit_decision, new_audit_decision)
+
+
     checklist = root / "AUTHOR_FINALIZATION_CHECKLIST_V1.0.md"
     old_checklist_top = """# Author-side finalization checklist
 
@@ -125,7 +159,17 @@ This research and typesetting package is prepared as a venue-neutral two-author 
     if "**Author:** Hamid Yarali" in first_20:
         raise SystemExit("Stale single-author title-page metadata remains")
 
-    print("Two-author metadata applied and verified; unprovided declarations remain explicit author-side items.")
+    audit_text = audit.read_text(encoding="utf-8")
+    stale_rights_phrases = (
+        "Rights field is unpopulated",
+        "does not expose a populated Rights field",
+        "does not populate its Rights field",
+    )
+    for path in (manuscript, supplement, checklist, audit):
+        content = path.read_text(encoding="utf-8")
+        if any(phrase in content for phrase in stale_rights_phrases):
+            raise SystemExit(f"Stale PIADE rights wording remains in {path.name}")
+    print("Two-author metadata and verified PIADE CC BY 4.0 record metadata applied; author declarations remain explicit.")
 
 if __name__ == "__main__":
     main()
