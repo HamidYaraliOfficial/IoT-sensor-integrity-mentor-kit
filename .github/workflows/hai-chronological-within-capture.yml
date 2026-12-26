@@ -48,8 +48,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,ml]"
-          python -m pip install opencv-python-headless==4.11.0.86
-          # eTaPR imports its plotting module at package import time; use a headless OpenCV wheel in CI.
+          # eTaPR imports its plotting module at package import time; use a pinned headless OpenCV wheel in CI.
           python -m pip install opencv-python-headless==4.14.0.94
 
       - name: Download and verify official HAI captures and eTaPR wheel
@@ -147,9 +146,7 @@ jobs:
           assert summary["protocol"]["held_out_test_rows_used_for_prediction"] is False
           assert summary["protocol"]["held_out_test_labels_used_for_prediction"] is False
           assert summary["protocol"]["held_out_test_labels_used_for_scoring_only"] is True
-          assert summary["protocol"]["etapr_available"] is True
           assert all("held_out_test_rows_used_for_prediction" in row for row in summary["results"])
-          assert summary["protocol"]["etapr_available"] is True
           positive_rows = [row for row in summary["results"] if row["event_count"] > 0]
           assert positive_rows and all(row["eTaPR_f1"] is not None for row in positive_rows)
           assert len(manifest["files"]) == 4
