@@ -12,6 +12,7 @@
 - Median imputation, constant-feature removal and ANOVA feature selection are fitted only on the first 80%.
 - Models: Random Forest, Extra Trees and Histogram Gradient Boosting.
 - Thresholds: 0.25, 0.50 and 0.75, fixed before examining test labels.
+- eTaPR edge handling: if a ground-truth attack exists but the model predicts no positive sample, eTaPR F1 is explicitly 0.0. If the third-party eTaPR implementation fails on a non-empty prediction stream, the result stays NA and CI fails rather than silently accepting an incomplete metrics table.
 - Metrics: Point Precision/Recall/F1/FPR, Event Precision/Recall/F1, eTaPR F1, false alarms per process-hour, PR-AUC and ROC-AUC.
 
 ## Temporal boundary handling
