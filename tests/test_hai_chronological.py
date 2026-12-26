@@ -60,7 +60,7 @@ def test_chronological_split_reports_future_segment_and_event_metrics(tmp_path):
     assert len(result["results"])==5*2*3*1
     assert len(result["summary"])==2*3*1
     assert all(not row["held_out_test_rows_used_for_fit_or_feature_selection"] for row in result["results"])
-    assert all(not row["held_out_test_rows_used_for_prediction"] for row in result["results"])
+    assert all(not row["held_out_test_labels_used_for_prediction"] for row in result["results"])
     assert all(row["held_out_test_labels_used_for_scoring_only"] for row in result["results"])
     assert all(row["test_rows"]==200 for row in result["results"])
     assert all(row["event_count"]>=1 for row in result["results"])
