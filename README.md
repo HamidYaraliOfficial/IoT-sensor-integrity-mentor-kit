@@ -363,7 +363,7 @@ alertmanager/      # قالب مسیریابی هشدار
 
 ## Research manuscript and reproducibility package
 
-The complete HAI/BATADAL research-paper package is maintained in [docs/research/PAPER_SUBMISSION_V1.0/](docs/research/PAPER_SUBMISSION_V1.0/).
+The complete HAI/BATADAL research-paper package by **Hamid Yarali and Hamed Yarali** is maintained in [docs/research/PAPER_SUBMISSION_V1.0/](docs/research/PAPER_SUBMISSION_V1.0/). Author-specific declarations and journal formatting are listed in the package checklist.
 
 - [Submission package index and contents](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md)
 - [Main manuscript — editable Word](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx) · [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf)
