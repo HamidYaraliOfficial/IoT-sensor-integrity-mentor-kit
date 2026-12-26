@@ -158,3 +158,30 @@ def test_balanced_sampler_handles_single_class_training_captures():
     assert np.array_equal(positive_idx, _balanced_training_indices(positive_only, seed=7))
     assert np.array_equal(mixed_idx, _balanced_training_indices(mixed, seed=7))
 
+def test_etapr_zero_prediction_is_a_zero_score_without_calling_library(monkeypatch):
+    import experiments.scripts.run_hai_temporal_context_loco as runner
+
+    class UnexpectedLibraryCall:
+        @staticmethod
+        def evaluate_w_streams(*args, **kwargs):
+            raise AssertionError("eTaPR should not be called for an empty prediction stream")
+
+    monkeypatch.setattr(runner, "etapr", UnexpectedLibraryCall())
+    timestamps = pd.Series(pd.date_range("2020-07-11T00:00:00Z", periods=6, freq="s"))
+    y_true = np.asarray([0, 1, 1, 0, 0, 0], dtype=np.int8)
+    probabilities = np.zeros(len(y_true), dtype=np.float64)
+
+    result = runner._evaluate_stream(
+        "capture-test",
+        "P4",
+        timestamps,
+        y_true,
+        probabilities,
+        threshold=0.5,
+        max_gap=2.0,
+    )
+    assert result["predicted_positive_rows"] == 0
+    assert result["event_count"] == 1
+    assert result["predicted_event_count"] == 0
+    assert result["eTaPR_f1"] == 0.0
+
