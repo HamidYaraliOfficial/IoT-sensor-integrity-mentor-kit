@@ -3,14 +3,25 @@
   "main_manuscript_pages": 13,
   "supplementary_pages": 2,
   "main_manuscript_words": 7976,
-  "bibtex_entries": 15,
-  "doi_entries": 12,
+  "supplementary_words": 1377,
+  "bibtex_entries": 0,
+  "doi_entries": 0,
   "main_docx_tables": 3,
   "main_docx_figures": 5,
   "supplement_docx_tables": 2,
   "figure_png_count": 5,
   "figure_svg_count": 5,
-  "result_manifests": 0,
+  "result_manifests": 8,
+  "result_manifest_paths": [
+    "source_artifacts/batadal/batadal_manifest.json",
+    "source_artifacts/chronological/hai_chronological_manifest.json",
+    "source_artifacts/normal_only/hai_feature_ablation_manifest.json",
+    "source_artifacts/piade/piade_benchmark_manifest.json",
+    "source_artifacts/pid/hai_physics_loco_manifest.json",
+    "source_artifacts/random_split/hai_within_capture_random_manifest.json",
+    "source_artifacts/supervised/hai_loco_supervised_manifest.json",
+    "source_artifacts/temporal/hai_temporal_context_manifest.json"
+  ],
   "manifest_verified_files": 48,
   "original_github_artifacts": [
     {
@@ -177,7 +188,7 @@
     },
     "figures/Figure_1_HAI_threshold_operating_points.svg": {
       "bytes": 50178,
-      "sha256": "c59196020dc4b8833b847ee090e324bea7eefb93b6d07dd967886ab2500ea70c"
+      "sha256": "7b250f8af5f65308b3eaa8996afaf340d9084024902cd0354e99526e17892316"
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.png": {
       "bytes": 120578,
@@ -185,7 +196,7 @@
     },
     "figures/Figure_2_HAI_global_temporal_feature_ablation.svg": {
       "bytes": 47687,
-      "sha256": "0563a0bd7111ffcccebc42524333478e34d0f1f7981092982f28e7d4bfe7499c"
+      "sha256": "116d0f25fbf956a19d657d7c93f0107d08b5ce9bb4501fc3d14fc17047995887"
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.png": {
       "bytes": 175237,
@@ -193,7 +204,7 @@
     },
     "figures/Figure_3_HAI_split_protocol_sensitivity.svg": {
       "bytes": 49198,
-      "sha256": "34bd7eb10909144cc94eba0d22f1c56184a0f7ea39c8d352e68e45c35e848a60"
+      "sha256": "6dcfcbfc1da27d872e7faaa93d9b31d1dffb57b003452560561dc95fa541b77f"
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png": {
       "bytes": 205403,
@@ -201,7 +212,7 @@
     },
     "figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg": {
       "bytes": 54737,
-      "sha256": "80fabe68902349d20ace921ac8eb1f895b176859926309936d6cf18347b11790"
+      "sha256": "19b55f8011adaf76c7da5d21f4a67284babbf5bcdb0b5140f27e8dfae4ede044"
     },
     "figures/Figure_5_HAI_PID_feature_ablation.png": {
       "bytes": 119935,
@@ -209,7 +220,7 @@
     },
     "figures/Figure_5_HAI_PID_feature_ablation.svg": {
       "bytes": 47800,
-      "sha256": "0ab30e034725ee66e56280f4cc71a00126a383aeff1da2cb59a338e54d20f3fd"
+      "sha256": "a3d341b6a6eafb31699af06c7a07cb073c75767bce92dd6d5f675d6edd04e751"
     },
     "manifests/batadal_github_artifact_metadata.json": {
       "bytes": 911,
@@ -545,19 +556,19 @@
     },
     "submission_assets/Paper_Manuscript_V1.0.docx": {
       "bytes": 781125,
-      "sha256": "505e72bcd7199227af4042b93b680a20d8fac00c033ebb6a4024bf3ca3b5663c"
+      "sha256": "0ae94abce9ba9b85ab1e5f14da7b5cf677252985f9d3ee750bc7d8ee93f19444"
     },
     "submission_assets/Paper_Manuscript_V1.0.pdf": {
       "bytes": 901678,
-      "sha256": "d9dcd345833cd0068eb4e7a4bcd7be6428e1d28c4f7561302d455ab07525efb2"
+      "sha256": "807a80db40bd8f517aca6d46e9b8aa010c50cf333622b78a6bf6d8c597fe138a"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.docx": {
       "bytes": 43676,
-      "sha256": "cbd8930bc84be7d74131e49f803fde81e22a46f867ef4dbe14c3f9cecb759dbe"
+      "sha256": "1c05d1bd2eb210567314cdc1897957132a02cca26371cbc0c539356232c99c98"
     },
     "submission_assets/Paper_Supplementary_Information_V1.0.pdf": {
       "bytes": 101838,
-      "sha256": "4fdc5c34b040df2bf8b0ce4ac3104d0bc6648444b86e22636784c996c971eab4"
+      "sha256": "d8e60a7a8a00c79ed3fd0cd2474337e322c6066844d0d257df69b545b3eaf35f"
     },
     "validate_submission_package.py": {
       "bytes": 4545,
