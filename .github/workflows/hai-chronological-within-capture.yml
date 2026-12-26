@@ -1,0 +1,167 @@
+name: HAI 21.03 chronological within-capture evaluation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "experiments/scripts/run_hai_chronological.py"
+      - "tests/test_hai_chronological.py"
+      - "docs/research/HAI_21_03_CHRONOLOGICAL_WITHIN_CAPTURE.md"
+      - ".github/workflows/hai-chronological-within-capture.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hai-chronological-within-capture-\${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  chronological:
+    name: Five-capture forward-time HAI diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HAI_SOURCE_COMMIT: 2a814cebc9a66b06c9e5cd545e2d72e65d383737
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+          # eTaPR imports its plotting module at package import time; use a pinned headless OpenCV wheel in CI.
+          python -m pip install opencv-python-headless==4.14.0.94
+
+      - name: Download and verify official HAI captures and eTaPR wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/external/hai-21.03 .cache/metrics
+          cat > /tmp/hai-files.tsv <<'EOF'
+          train1.csv.gz 30651421 2940eeeb2018c68fc01586da77986a5771b12585
+          test1.csv.gz 6149549 7dee74e72e440cbf2d18fd61fc8de3a7066dda29
+          test2.csv.gz 16765328 bef13733742259bbd54912cde2ee6ec5fcb2fe54
+          test3.csv.gz 15477098 12d16f3c2d59250be667bb6a942a85137ccf35b6
+          test4.csv.gz 5602841 9c9c5ae3a6a0586dc8398006cc31d1023fbbbce2
+          test5.csv.gz 13199829 a63954461979734ca056e2f6aee3abf0397e36b4
+          EOF
+          while read -r filename expected_size expected_git_sha1; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/$filename" \
+              --output "data/external/hai-21.03/$filename"
+            test "$(stat -c %s "data/external/hai-21.03/$filename")" = "$expected_size"
+            python - "$filename" "$expected_git_sha1" <<'PY'
+          import hashlib
+          import sys
+          from pathlib import Path
+          name, expected = sys.argv[1:]
+          payload = (Path("data/external/hai-21.03") / name).read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          assert actual == expected, (name, actual, expected)
+          print(name, "git_blob_sha1=", actual, "sha256=", hashlib.sha256(payload).hexdigest())
+          PY
+            gzip -t "data/external/hai-21.03/$filename"
+          done < /tmp/hai-files.tsv
+
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/wshw4ng/eTaPR/af9e7aed35cfd160cbe0d04c8ec4c102502cb677/eTaPR-22.6.1-py3-none-any.whl" \
+            --output .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
+          payload = path.read_bytes()
+          actual = hashlib.sha1(f"blob {len(payload)}\0".encode("ascii") + payload).hexdigest()
+          expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
+          assert actual == expected, (actual, expected)
+          print("Pinned eTaPR wheel verified:", actual)
+          PY
+          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python -c "from eTaPR_pkg import etapr; print('eTaPR import OK:', etapr.__name__)"
+          python - <<'PY'
+          from eTaPR_pkg import etapr
+          result = etapr.evaluate_w_streams([0, 0, 1, 1, 0, 0], [0, 0, 1, 0, 0, 0], theta_p=0.5, theta_r=0.1, delta=0.0)
+          assert "f1" in result and 0.0 <= float(result["f1"]) <= 1.0, result
+          print("eTaPR import and stream-score smoke test passed:", result["f1"])
+          PY
+
+      - name: Compile and lint chronological runner
+        run: |
+          python -m compileall -q experiments/scripts/run_hai_chronological.py
+          python -m ruff check experiments/scripts/run_hai_chronological.py tests/test_hai_chronological.py
+
+      - name: Test chronological isolation and event reporting
+        run: pytest -q tests/test_hai_chronological.py
+
+      - name: Run five-capture chronological evaluation
+        run: |
+          python -m experiments.scripts.run_hai_chronological \
+            --source-train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test2.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test3.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test4.csv.gz \
+            --target-csv-gz data/external/hai-21.03/test5.csv.gz \
+            --output-dir artifacts/hai-chronological \
+            --train-fraction 0.80 \
+            --top-k 64 \
+            --thresholds 0.25 0.50 0.75
+
+      - name: Validate full coverage, leakage flags and artifact hashes
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("artifacts/hai-chronological")
+          summary = json.loads((root / "hai_chronological_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_chronological_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert len(summary["dataset"]["target_captures"]) == 5
+          assert len(summary["results"]) == 5 * 2 * 3 * 3
+          assert len(summary["summary"]) == 2 * 3 * 3
+          assert summary["protocol"]["generalization_scope"] == "future-segment within-capture only"
+          assert summary["protocol"]["etapr_available"] is True
+          assert summary["protocol"]["held_out_test_rows_used_for_fit_or_feature_selection"] is False
+          assert summary["protocol"]["held_out_test_rows_used_for_prediction"] is False
+          assert summary["protocol"]["held_out_test_labels_used_for_prediction"] is False
+          assert summary["protocol"]["held_out_test_labels_used_for_scoring_only"] is True
+          assert all("held_out_test_rows_used_for_prediction" in row for row in summary["results"])
+          positive_rows = [row for row in summary["results"] if row["event_count"] > 0]
+          assert positive_rows and all(row["eTaPR_f1"] is not None for row in positive_rows)
+          zero_prediction_rows = [
+              row for row in positive_rows if row["predicted_event_count"] == 0
+          ]
+          assert all(row["eTaPR_f1"] == 0.0 for row in zero_prediction_rows)
+          assert len(manifest["files"]) == 4
+          for name, metadata in manifest["files"].items():
+              path = root / name
+              assert path.is_file(), path
+              assert path.stat().st_size == metadata["size_bytes"], path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"], path
+          print("result rows:", len(summary["results"]))
+          print("summary rows:", len(summary["summary"]))
+          print("elapsed seconds:", summary["elapsed_seconds"])
+          print("manifest SHA-256:", summary["manifest_sha256"])
+          PY
+
+      - name: Upload chronological results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-21-03-chronological-within-capture
+          path: artifacts/hai-chronological/
+          if-no-files-found: warn
+          retention-days: 90
