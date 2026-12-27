@@ -275,3 +275,20 @@ Do not treat a successful workflow on an earlier SHA as validation of a later HE
 - The package build and validation for v1.6 completed successfully in workflow run [#52146919364](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52146919364). Its separate promotion workflow [#52147648622](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52147648622) did not create a promotion PR because the repository secret V1_6_PROMOTION_TOKEN was not configured at run time.
 
 The merge to main is complete. It does not complete author declarations, journal selection, third-party rights clearance, independent field validation or Production infrastructure acceptance.
+
+
+## 12. Latest documentation integration and post-merge verification — 27 December 2026
+
+This section supersedes the older main/PR status snapshots above.
+
+- PR [#29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) merged the consolidated research/code package into protected `main`; merge commit: [af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf).
+- PR [#38](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/38) then merged the research workflow, result summaries, manuscript links, figures gallery and closeout-document updates; merge commit: [fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e).
+- On the exact PR #38 merge SHA `fe3c9a01...`, four post-merge Actions workflows completed successfully: Python CI (7/7 jobs), Windows/Ubuntu clean-OS acceptance (4/4), Gitleaks (1/1) and manuscript/bibliography validation (1/1). Total: **13/13 jobs passed**.
+  - [Python CI run #52152274090](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274090)
+  - [Clean OS run #52152274123](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274123)
+  - [Gitleaks run #52152274080](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274080)
+  - [Manuscript validation run #52152274121](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274121)
+
+The repository includes editable and PDF manuscript files, supplementary Word/PDF documents, the ZIP submission bundle, five PNG/SVG figure pairs, sixteen derived CSV result tables, eight source-artifact groups, manifests, Persian translation and comprehensive Persian summary. See the [README research package index](README.md#research-completion-and-results) and [package index](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md).
+
+The CI result above validates only the specified software and documentation test scope on that exact SHA. It does not complete the author confirmations, journal selection, dataset/third-party rights clearance, v1.6 artifact promotion, independent industrial field validation, or production infrastructure acceptance. Old branch refs are not considered deleted merely because their commit histories have been integrated; branch cleanup remains a separately verified repository-governance task.
