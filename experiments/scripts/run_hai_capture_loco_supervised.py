@@ -53,6 +53,7 @@ MODEL_NAMES = (
     "hist_gradient_boosting",
 )
 DEFAULT_THRESHOLDS = (0.25, 0.50, 0.75)
+DEFAULT_INNER_FPR_BUDGETS = (0.005, 0.01, 0.02)
 DEFAULT_FEATURE_BUDGET = 8
 RANDOM_STATE = 20261225
 
@@ -215,6 +216,148 @@ def _new_estimator(
     raise ValueError(f"unknown supervised estimator: {name}")
 
 
+def _inner_oof_normal_thresholds(
+    model_name: str,
+    process: str,
+    training_captures: list[str],
+    loaded: dict[str, tuple[pd.DataFrame, dict[str, str], Path]],
+    feature_columns: list[str],
+    *,
+    rf_trees: int,
+    hgb_iterations: int,
+    seed: int,
+    fpr_budgets: tuple[float, ...],
+) -> tuple[dict[float, float], dict[str, Any]]:
+    """Cross-fit model scores on normal rows from inner held-out captures only.
+
+    Each capture in the outer training set is held out once for inner validation.
+    Its positive labels are not used in threshold selection; its normal labels
+    only identify which out-of-fold scores form the calibration distribution.
+    """
+    normal_score_parts: list[np.ndarray] = []
+    per_capture_counts: dict[str, int] = {}
+    for inner_index, validation_name in enumerate(training_captures):
+        inner_training = [
+            name for name in training_captures if name != validation_name
+        ]
+        train_feature_parts: list[np.ndarray] = []
+        train_label_parts: list[np.ndarray] = []
+        for capture_name in inner_training:
+            frame, label_columns, _path = loaded[capture_name]
+            _sampling, max_gap = estimate_sampling_period(frame["_timestamp"])
+            train_feature_parts.append(_causal_features(
+                frame,
+                feature_columns,
+                max_gap_seconds=max_gap,
+            ))
+            train_label_parts.append(binary_labels(
+                frame[label_columns[process]],
+                f"{capture_name}.{label_columns[process]}",
+            ))
+        x_train_raw = np.vstack(train_feature_parts)
+        y_train = np.concatenate(train_label_parts)
+        if np.unique(y_train).size != 2:
+            raise ValueError(
+                f"{process} inner training split must contain both classes; "
+                f"validation_capture={validation_name}, "
+                f"positives={int(y_train.sum())}"
+            )
+
+        validation_frame, validation_labels, _path = loaded[validation_name]
+        _sampling, validation_gap = estimate_sampling_period(
+            validation_frame["_timestamp"]
+        )
+        x_validation_raw = _causal_features(
+            validation_frame,
+            feature_columns,
+            max_gap_seconds=validation_gap,
+        )
+        imputer = SimpleImputer(
+            strategy="median",
+            add_indicator=True,
+            keep_empty_features=True,
+        )
+        x_train = imputer.fit_transform(x_train_raw)
+        x_validation = imputer.transform(x_validation_raw)
+        if model_name == "logistic_regression":
+            scaler = StandardScaler()
+            x_train = scaler.fit_transform(x_train)
+            x_validation = scaler.transform(x_validation)
+        estimator = _new_estimator(
+            model_name,
+            rf_trees=rf_trees,
+            hgb_iterations=hgb_iterations,
+            seed=seed + inner_index + 1,
+        )
+        estimator.fit(x_train, y_train)
+        probabilities = estimator.predict_proba(x_validation)[:, 1]
+        validation_y = binary_labels(
+            validation_frame[validation_labels[process]],
+            f"{validation_name}.{validation_labels[process]}",
+        )
+        normal_scores = probabilities[validation_y == 0]
+        if normal_scores.size == 0:
+            raise ValueError(
+                f"{validation_name}.{process} has no normal rows for inner calibration"
+            )
+        normal_score_parts.append(normal_scores.astype(float, copy=False))
+        per_capture_counts[validation_name] = int(normal_scores.size)
+
+    pooled_normal_scores = np.concatenate(normal_score_parts)
+    if pooled_normal_scores.size == 0 or not np.isfinite(pooled_normal_scores).all():
+        raise ValueError("inner out-of-fold normal score pool is empty or non-finite")
+
+    thresholds: dict[float, float] = {}
+    diagnostics: dict[str, Any] = {}
+    for budget in fpr_budgets:
+        threshold = float(np.quantile(
+            pooled_normal_scores,
+            1.0 - budget,
+            method="higher",
+        ))
+        observed = float(np.mean(pooled_normal_scores > threshold))
+        thresholds[budget] = threshold
+        diagnostics[f"{budget:.4f}"] = {
+            "threshold": threshold,
+            "normal_score_count": int(pooled_normal_scores.size),
+            "observed_inner_normal_fpr": observed,
+            "validation_normal_rows_by_capture": per_capture_counts,
+            "quantile_method": "higher",
+            "comparison_operator": ">",
+        }
+    return thresholds, {
+        "normal_score_count": int(pooled_normal_scores.size),
+        "validation_normal_rows_by_capture": per_capture_counts,
+        "budgets": diagnostics,
+        "inner_validation_anomaly_labels_used_for_threshold": False,
+    }
+
+
+def _inner_method_name(model_name: str, budget: float) -> str:
+    budget_code = int(round(budget * 10000))
+    return f"{model_name}_inner_normal_fpr_{budget_code:04d}"
+
+
+def _method_metadata(
+    method: str,
+    *,
+    fixed_method_info: dict[str, dict[str, Any]],
+    nested_method_info: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    if method == "always_normal":
+        return {
+            "model": "always_normal",
+            "probability_threshold": None,
+            "threshold_policy": "not_applicable_negative_control",
+            "inner_normal_fpr_budget": None,
+        }
+    if method in fixed_method_info:
+        return fixed_method_info[method]
+    if method in nested_method_info:
+        return nested_method_info[method]
+    raise KeyError(f"unknown HAI supervised method: {method}")
+
+
 def _write_csv(
     path: Path,
     rows: list[dict[str, Any]],
@@ -236,6 +379,7 @@ def run_experiment(
     *,
     feature_budget: int = DEFAULT_FEATURE_BUDGET,
     thresholds: tuple[float, ...] = DEFAULT_THRESHOLDS,
+    inner_fpr_budgets: tuple[float, ...] = DEFAULT_INNER_FPR_BUDGETS,
     rf_trees: int = 120,
     hgb_iterations: int = 100,
 ) -> dict[str, Any]:
@@ -256,6 +400,14 @@ def run_experiment(
         or any(not 0.0 < value < 1.0 for value in thresholds)
     ):
         raise ValueError("thresholds must be unique, ascending probabilities in (0, 1)")
+    if (
+        not inner_fpr_budgets
+        or tuple(sorted(set(inner_fpr_budgets))) != inner_fpr_budgets
+        or any(not 0.0 < value < 0.25 for value in inner_fpr_budgets)
+    ):
+        raise ValueError(
+            "inner_fpr_budgets must be unique, ascending values in (0, 0.25)"
+        )
     names = [path.name for path in targets]
     if len(set(names)) != len(names) or sorted(names) != sorted(EXPECTED_TESTS):
         raise ValueError(f"exactly test1.csv.gz through test5.csv.gz are required: {EXPECTED_TESTS}")
@@ -278,17 +430,32 @@ def run_experiment(
     result_rows: list[dict[str, Any]] = []
     process_rows: list[dict[str, Any]] = []
     event_match_rows: list[dict[str, Any]] = []
+    inner_calibration_rows: list[dict[str, Any]] = []
     fold_rows: list[dict[str, Any]] = []
     learned_names = MODEL_NAMES[1:]
-    method_thresholds = [
-        (model_name, threshold)
-        for model_name in learned_names
-        for threshold in thresholds
-    ]
-    method_names = [
-        f"{model_name}_p{int(round(threshold * 100)):02d}"
-        for model_name, threshold in method_thresholds
-    ]
+    fixed_method_info: dict[str, dict[str, Any]] = {}
+    for model_name in learned_names:
+        for threshold in thresholds:
+            method = f"{model_name}_p{int(round(threshold * 100)):02d}"
+            fixed_method_info[method] = {
+                "model": model_name,
+                "probability_threshold": float(threshold),
+                "inner_normal_fpr_budget": None,
+                "threshold_policy": "fixed_predeclared_probability_threshold",
+                "threshold_comparison_operator": ">=",
+            }
+    nested_method_info: dict[str, dict[str, Any]] = {}
+    for model_name in learned_names:
+        for budget in inner_fpr_budgets:
+            method = _inner_method_name(model_name, budget)
+            nested_method_info[method] = {
+                "model": model_name,
+                "probability_threshold": None,
+                "inner_normal_fpr_budget": float(budget),
+                "threshold_policy": "inner_leave_one_capture_out_normal_score_quantile",
+                "threshold_comparison_operator": ">",
+            }
+    method_names = [*fixed_method_info, *nested_method_info]
 
     for held_out in EXPECTED_TESTS:
         training_captures = [name for name in EXPECTED_TESTS if name != held_out]
@@ -303,6 +470,11 @@ def run_experiment(
         score_by_model: dict[str, dict[str, np.ndarray]] = {
             model: {} for model in learned_names
         }
+        nested_thresholds_by_method: dict[str, dict[str, float]] = {
+            method: {} for method in nested_method_info
+        }
+        nested_calibration_diagnostics: dict[str, dict[str, Any]] = {}
+
         for process_index, process in enumerate(PROCESSES):
             feature_columns = selected[process]
             train_features: list[np.ndarray] = []
@@ -332,6 +504,44 @@ def run_experiment(
                 max_gap_seconds=max_gap,
             )
 
+            # Inner OOF calibration uses only normal-labelled validation rows.
+            # The outer held-out capture is not passed to this calibration routine.
+            nested_calibration_diagnostics[process] = {}
+            thresholds_by_model: dict[str, dict[float, float]] = {}
+            for model_index, model_name in enumerate(learned_names):
+                selected_thresholds, diagnostics = _inner_oof_normal_thresholds(
+                    model_name,
+                    process,
+                    training_captures,
+                    loaded,
+                    feature_columns,
+                    rf_trees=rf_trees,
+                    hgb_iterations=hgb_iterations,
+                    seed=RANDOM_STATE + process_index * 1000 + model_index * 100,
+                    fpr_budgets=inner_fpr_budgets,
+                )
+                thresholds_by_model[model_name] = selected_thresholds
+                nested_calibration_diagnostics[process][model_name] = diagnostics
+                for budget, threshold in selected_thresholds.items():
+                    budget_key = f"{budget:.4f}"
+                    detail = diagnostics["budgets"][budget_key]
+                    inner_calibration_rows.append({
+                        "outer_held_out_capture": held_out,
+                        "process": process,
+                        "model": model_name,
+                        "nominal_inner_normal_fpr_budget": float(budget),
+                        "calibrated_probability_threshold": float(threshold),
+                        "inner_normal_score_count": int(detail["normal_score_count"]),
+                        "observed_inner_normal_fpr": float(detail["observed_inner_normal_fpr"]),
+                        "validation_normal_rows_by_capture": json.dumps(
+                            detail["validation_normal_rows_by_capture"], sort_keys=True
+                        ),
+                        "quantile_method": detail["quantile_method"],
+                        "comparison_operator": detail["comparison_operator"],
+                        "inner_validation_anomaly_labels_used_for_threshold": False,
+                        "outer_held_out_labels_used_for_threshold": False,
+                    })
+
             imputer = SimpleImputer(
                 strategy="median",
                 add_indicator=True,
@@ -358,11 +568,15 @@ def run_experiment(
                 probabilities = estimator.predict_proba(model_x_test)[:, 1]
                 score_by_model[model_name][process] = probabilities
                 for threshold in thresholds:
-                    method = (
-                        f"{model_name}_p{int(round(threshold * 100)):02d}"
-                    )
+                    method = f"{model_name}_p{int(round(threshold * 100)):02d}"
                     prediction_by_method[method][process] = (
                         probabilities >= threshold
+                    ).astype(np.int8)
+                for budget, threshold in thresholds_by_model[model_name].items():
+                    method = _inner_method_name(model_name, budget)
+                    nested_thresholds_by_method[method][process] = threshold
+                    prediction_by_method[method][process] = (
+                        probabilities > threshold
                     ).astype(np.int8)
 
         prediction_by_method["always_normal"] = {
@@ -381,6 +595,8 @@ def run_experiment(
             "held_out_capture": held_out,
             "training_captures": training_captures,
             "training_capture_count": len(training_captures),
+            "inner_normal_calibration": nested_calibration_diagnostics,
+            "inner_validation_anomaly_labels_used_for_threshold": False,
             "held_out_labels_used_for_fit_or_threshold": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
@@ -388,6 +604,11 @@ def run_experiment(
 
         fold_methods = ["always_normal", *method_names]
         for method in fold_methods:
+            method_info = _method_metadata(
+                method,
+                fixed_method_info=fixed_method_info,
+                nested_method_info=nested_method_info,
+            )
             y_true_parts: list[np.ndarray] = []
             y_pred_parts: list[np.ndarray] = []
             score_parts: list[np.ndarray] = []
@@ -407,8 +628,7 @@ def run_experiment(
                 if method == "always_normal":
                     probabilities = np.zeros(len(test_frame), dtype=float)
                 else:
-                    model_name = method.rsplit("_p", maxsplit=1)[0]
-                    probabilities = score_by_model[model_name][process]
+                    probabilities = score_by_model[method_info["model"]][process]
                 score_parts.append(probabilities)
 
                 event_frame = pd.DataFrame({
@@ -454,11 +674,23 @@ def run_experiment(
                     etapr_score = None
 
                 point = point_metrics(y_true, y_pred)
+                process_threshold = (
+                    None
+                    if method == "always_normal"
+                    else (
+                        nested_thresholds_by_method[method][process]
+                        if method in nested_method_info
+                        else float(method_info["probability_threshold"])
+                    )
+                )
                 process_rows.append({
                     "capture": held_out,
                     "method": method,
-                    "model": "always_normal" if method == "always_normal" else method.rsplit("_p", maxsplit=1)[0],
-                    "probability_threshold": None if method == "always_normal" else float(method.rsplit("_p", maxsplit=1)[1]) / 100.0,
+                    "model": method_info["model"],
+                    "probability_threshold": process_threshold,
+                    "inner_normal_fpr_budget": method_info["inner_normal_fpr_budget"],
+                    "threshold_policy": method_info["threshold_policy"],
+                    "threshold_comparison_operator": method_info.get("threshold_comparison_operator"),
                     "process": process,
                     "feature_dimension": len(selected[process]),
                     "selected_features": json.dumps(selected[process], ensure_ascii=False),
@@ -499,12 +731,19 @@ def run_experiment(
                 2 * event_precision * event_recall / (event_precision + event_recall)
                 if event_precision + event_recall else 0.0
             )
-            if method == "always_normal":
-                model_name = "always_normal"
-                threshold = None
-            else:
-                model_name = method.rsplit("_p", maxsplit=1)[0]
-                threshold = float(method.rsplit("_p", maxsplit=1)[1]) / 100.0
+            model_name = method_info["model"]
+            threshold = method_info["probability_threshold"]
+            per_process_thresholds = {
+                process: (
+                    None if method == "always_normal"
+                    else (
+                        nested_thresholds_by_method[method][process]
+                        if method in nested_method_info
+                        else float(method_info["probability_threshold"])
+                    )
+                )
+                for process in PROCESSES
+            }
             result_rows.append({
                 "capture": held_out,
                 "method": method,
@@ -516,11 +755,11 @@ def run_experiment(
                 "training_capture_count": len(training_captures),
                 "training_capture_names": json.dumps(training_captures),
                 "probability_threshold": threshold,
+                "probability_thresholds_by_process": json.dumps(per_process_thresholds, sort_keys=True),
+                "inner_normal_fpr_budget": method_info["inner_normal_fpr_budget"],
                 "predicted_positive_rows": int(all_pred.sum()),
-                "threshold_policy": (
-                    "not_applicable_negative_control"
-                    if threshold is None else "fixed_predeclared_probability_threshold"
-                ),
+                "threshold_policy": method_info["threshold_policy"],
+                "threshold_comparison_operator": method_info.get("threshold_comparison_operator"),
                 **point,
                 "event_count": total_event_count,
                 "predicted_event_count": total_predicted_events,
@@ -551,9 +790,10 @@ def run_experiment(
                 "held_out_labels_used_for_scoring_only": True,
             })
 
-    expected_results = len(MODEL_NAMES) * len(thresholds) * len(EXPECTED_TESTS)
-    # The negative control is emitted once per capture, not once per threshold.
-    expected_results = (len(learned_names) * len(thresholds) + 1) * len(EXPECTED_TESTS)
+    # Fixed operating points, inner OOF-calibrated operating points and one negative control.
+    expected_results = (
+        len(fixed_method_info) + len(nested_method_info) + 1
+    ) * len(EXPECTED_TESTS)
     if len(result_rows) != expected_results:
         raise AssertionError("incomplete model/threshold/capture coverage")
     if len(process_rows) != expected_results * len(PROCESSES):
@@ -562,6 +802,8 @@ def run_experiment(
         raise AssertionError("held-out labels were used for fitting or threshold selection")
     if any(row["held_out_labels_used_for_prediction"] for row in result_rows):
         raise AssertionError("held-out labels were used to produce predictions")
+    if any(fold["inner_validation_anomaly_labels_used_for_threshold"] for fold in fold_rows):
+        raise AssertionError("inner validation anomaly labels were used for threshold selection")
     if any(row["predicted_positive_rows"] for row in result_rows if row["method"] == "always_normal"):
         raise AssertionError("always-normal negative control emitted positive predictions")
 
@@ -587,6 +829,12 @@ def run_experiment(
             "method": method,
             "model": rows[0]["model"],
             "probability_threshold": rows[0]["probability_threshold"],
+            "probability_thresholds_by_capture": json.dumps({
+                row["capture"]: json.loads(row["probability_thresholds_by_process"])
+                for row in rows
+            }, sort_keys=True),
+            "inner_normal_fpr_budget": rows[0]["inner_normal_fpr_budget"],
+            "threshold_policy": rows[0]["threshold_policy"],
             "capture_count": len(rows),
             "statistic_type": "unweighted descriptive mean and sample SD across five held-out captures; not a confidence interval",
         }
@@ -604,6 +852,10 @@ def run_experiment(
     root.mkdir(parents=True, exist_ok=True)
     _write_csv(root / "hai_loco_supervised_results.csv", result_rows)
     _write_csv(root / "hai_loco_supervised_process_metrics.csv", process_rows)
+    _write_csv(
+        root / "hai_loco_supervised_inner_calibration.csv",
+        inner_calibration_rows,
+    )
     _write_csv(
         root / "hai_loco_supervised_event_matches.csv",
         event_match_rows,
@@ -646,7 +898,9 @@ def run_experiment(
         "- Features: current sensor values and causal first differences; gap boundaries reset the first difference.",
         "- Imputation: median values and missingness indicators fitted on the four training captures only.",
         "- Models: class-weighted Logistic Regression, Random Forest and HistGradientBoosting; always-normal negative control.",
-        f"- Fixed probability thresholds: {', '.join(f'{value:.2f}' for value in thresholds)}; no held-out threshold tuning.",
+        f"- Fixed probability thresholds: {', '.join(f'{value:.2f}' for value in thresholds)}.",
+        f"- Additional nested operating points: inner leave-one-training-capture-out calibration on normal-labelled validation rows only, with nominal FPR budgets {', '.join(f'{value:.3%}' for value in inner_fpr_budgets)}; strict greater-than score comparison.",
+        "- Inner validation attack labels are not used to select the thresholds; the outer held-out capture is not passed into the calibration routine.",
         "- Training labels: publisher-provided labels from the four non-held-out captures only.",
         "",
         "## Cross-capture descriptive results",
@@ -666,8 +920,9 @@ def run_experiment(
             row["false_alarms_per_process_hour_mean"],
         ]
         threshold_text = (
-            "—" if row["probability_threshold"] is None
-            else f"{row['probability_threshold']:.2f}"
+            f"inner OOF FPR {row['inner_normal_fpr_budget']:.1%}"
+            if row["inner_normal_fpr_budget"] is not None
+            else ("—" if row["probability_threshold"] is None else f"{row['probability_threshold']:.2f}")
         )
         report_lines.append(
             f"| {row['method']} | {threshold_text} | "
@@ -686,7 +941,7 @@ def run_experiment(
         "- This is a supervised classification experiment and must be reported separately from the normal-only novelty-detection experiment.",
         "- Four target-capture label sets are available to each outer-fold model; the fifth capture is fully withheld and used only for scoring.",
         "- Feature selection is based on the normal-only train1 schema and numeric coverage; missing target columns are imputed from training-fold medians.",
-        "- The probability thresholds are predeclared operating points, not values selected by examining the held-out labels.",
+        "- Fixed thresholds are predeclared; inner OOF thresholds are derived from normal-labelled validation rows within the four training captures only. No outer held-out labels enter either threshold policy.",
         "- P1/P2/P3 use publisher process labels; P4 uses the publisher global attack label. P4 may overlap process-specific streams.",
         "- The five captures share one HIL-based testbed. This does not establish cross-plant, cross-vendor or field deployment effectiveness.",
         "- The benchmark does not classify attack families and does not support a production-readiness claim.",
@@ -705,7 +960,11 @@ def run_experiment(
 
     learned_rows = [row for row in result_rows if row["model"] != "always_normal"]
     labels = [
-        f"{row['model'].replace('_', ' ')}\n{row['probability_threshold']:.2f}\n{row['capture']}"
+        (
+            f"{row['model'].replace('_', ' ')}\ninner {row['inner_normal_fpr_budget']:.1%}\n{row['capture']}"
+            if row["inner_normal_fpr_budget"] is not None
+            else f"{row['model'].replace('_', ' ')}\n{row['probability_threshold']:.2f}\n{row['capture']}"
+        )
         for row in learned_rows
     ]
     positions = np.arange(len(learned_rows))
@@ -746,7 +1005,18 @@ def run_experiment(
             "selected_features": selected,
             "models": list(MODEL_NAMES),
             "probability_thresholds": list(thresholds),
-            "threshold_selection": "fixed a priori; no held-out labels or scores",
+            "inner_normal_fpr_budgets": list(inner_fpr_budgets),
+            "threshold_selection": (
+                "fixed predeclared probability thresholds plus cross-fitted normal-score quantiles; "
+                "inner validation anomaly labels are not used; outer held-out labels are scoring-only"
+            ),
+            "inner_calibration": {
+                "validation": "leave-one-training-capture-out over the four outer training captures",
+                "score_pool": "only inner-validation rows labelled normal",
+                "quantile_method": "higher",
+                "comparison_operator": ">",
+                "inner_validation_anomaly_labels_used_for_threshold": False,
+            },
             "held_out_labels_used_for_fit_or_threshold": False,
             "held_out_labels_used_for_prediction": False,
             "held_out_labels_used_for_scoring_only": True,
@@ -755,6 +1025,7 @@ def run_experiment(
         "folds": fold_rows,
         "results": result_rows,
         "process_metrics": process_rows,
+        "inner_calibration": inner_calibration_rows,
         "cross_capture_summary": cross_capture_summary,
         "event_match_count": len(event_match_rows),
         "elapsed_seconds": elapsed,
@@ -769,7 +1040,8 @@ def run_experiment(
             "Five HAI captures from one HIL-based testbed; no independent plant/site replication.",
             "Supervised training uses labels from four captures in each outer fold.",
             "Outer folds reuse the same five captures and are not independent replicates.",
-            "Probability thresholds are fixed a priori and are not tuned on held-out labels.",
+            "Fixed probability thresholds are predeclared; nested thresholds use only inner-validation normal scores from the four outer training captures.",
+            "Inner validation attack labels are not used for threshold selection; the outer held-out capture is not used for fitting, calibration or prediction.",
             "No attack-family classification or production-readiness claim.",
         ],
     }
@@ -781,6 +1053,7 @@ def run_experiment(
     output_files = [
         root / "hai_loco_supervised_results.csv",
         root / "hai_loco_supervised_process_metrics.csv",
+        root / "hai_loco_supervised_inner_calibration.csv",
         root / "hai_loco_supervised_event_matches.csv",
         root / "hai_loco_supervised_cross_capture_summary.csv",
         report_path,
@@ -828,6 +1101,12 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--feature-budget", type=int, default=DEFAULT_FEATURE_BUDGET)
     parser.add_argument("--thresholds", type=float, nargs="+", default=list(DEFAULT_THRESHOLDS))
+    parser.add_argument(
+        "--inner-fpr-budgets",
+        type=float,
+        nargs="+",
+        default=list(DEFAULT_INNER_FPR_BUDGETS),
+    )
     parser.add_argument("--rf-trees", type=int, default=120)
     parser.add_argument("--hgb-iterations", type=int, default=100)
     args = parser.parse_args()
@@ -837,6 +1116,7 @@ def main() -> int:
         args.output_dir,
         feature_budget=args.feature_budget,
         thresholds=tuple(args.thresholds),
+        inner_fpr_budgets=tuple(args.inner_fpr_budgets),
         rf_trees=args.rf_trees,
         hgb_iterations=args.hgb_iterations,
     )
