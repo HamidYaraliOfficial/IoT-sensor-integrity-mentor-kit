@@ -197,7 +197,7 @@ The manuscript lists **Hamid Yarali** and **Hamed Yarali**. Both authors must co
 
 ## 7. Verification and CI
 
-The current `main` snapshot remains at commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`; the complete research integration is proposed by [PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) from `research/manuscript-finalized-2026-12-25`, HEAD `16eb19b703ba2fb743e6fe0d33565e23717b2984e063e3fe31bc4939a25c621b`. All **15/15** pull-request workflows associated with that exact final HEAD completed successfully on 27 December 2026:
+The current `main` snapshot remains at commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`; the complete research integration is proposed by [PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) from `research/manuscript-finalized-2026-12-25`, whose current documentation-refresh HEAD is `f072fbdc007cac57af303d84eab6422fdbe9c177d19988baaa46b47b436551f4`. The following **15/15** pull-request workflows completed successfully on the immediately preceding validation HEAD `16eb19b703ba2fb743e6fe0d33565e23717b2984e063e3fe31bc4939a25c621b` on 27 December 2026:
 
 | Check | Actions run | Result |
 |---|---:|---|
@@ -217,7 +217,7 @@ The current `main` snapshot remains at commit `b0f8238292506c4ac5ec42af1d46702c8
 | HAI physics-informed LOCO | 52069946221 | Pass |
 | Synthetic detector/robustness benchmark | 52069946210 | Pass |
 
-The dedicated Python CI run completed all seven jobs successfully, including API/OIDC, Redis, PostgreSQL, TimescaleDB and MQTT integration. These results validate the research branch HEAD only; they do not mean that these files are already merged into `main`. PR #29 remains open, technically mergeable, and has no independent approving review. No branch protection bypass or self-approval has been used.
+The dedicated Python CI run completed all seven jobs successfully, including API/OIDC, Redis, PostgreSQL, TimescaleDB and MQTT integration. After the documentation-only refresh moved PR #29 to `f072fbd...`, a new set of 15 PR workflows was triggered; at the latest status snapshot, 4 were in progress and 11 queued, with no failures. The 15/15 pass above applies only to SHA `16eb19b...`; the newer documentation HEAD must complete its own checks. These results do not mean the research files are already merged into `main`. PR #29 remains open, technically mergeable, and has no independent approving review. No branch protection bypass or self-approval has been used.
 
 A passing workflow validates only the specific commit and configured test scope. It does not imply a configured external identity provider/MFA tenant; production KMS/Vault/HSM or broker PKI; independent physical-site ground truth; production gateway/sensor/HIL testing; CUDA/GPU performance on target hardware; or SIEM/WORM, operational failover or disaster recovery acceptance.
 
