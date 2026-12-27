@@ -1,5 +1,14 @@
 <div dir="rtl" align="right">
 
+> **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
+> - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Check و enforcement برابر `everyone` دارد. الزام یک Approval از Reviewer دارای Write نیز با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ ادغام PR به بازبین مستقل نیاز دارد.
+> - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
+> - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
+> - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
+> - داده واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره، پذیرش Office، زیرساخت Production و آزمون سخت‌افزار/GPU به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
+
+
 # معیار پذیرش نهایی و وضعیت شواهد — نسخه ۱٫۶
 **پروژه:** IoT Sensor Integrity Mentor Kit  
 **تاریخ ثبت:** ۲۳ دسامبر ۲۰۲۶
@@ -74,10 +83,11 @@
 | GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50904973099: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
 | GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow #51122714893 روی `b0933c64` | CycloneDX 1.6 با 72 مؤلفه؛ pip-audit یک یافته خام در یک Package را گزارش کرد؛ یک مورد با VEX محدود ارزیابی و تعداد یافته‌های تأییدنشده صفر شد؛ Artifact ID `17575496331` با Digest `ab1c14aa1574942fd282e68fddcfda7ccde3ca76f3c19779f58b683a59f79e60` Upload شد | ارزیابی VEX معادل وصله‌کردن Package نیست؛ SBOM کامل OS/Container، signing/provenance/attestation و بازبینی مجدد vulnerability پس از تغییر وابستگی لازم است |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
-| GH-09 | Branch protection و Required status checks | PARTIAL / اقدام مدیریتی مخزن | API شاخه `main` در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` و ۱۲ Required Context را نشان می‌دهد؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است | مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند؛ پس از آن API با ۱۳ Context و enforcement شامل Adminها بازبینی شود |
+| GH-09 | Branch protection و Required status checks | PASS / API verified | API شاخه `main` در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Context و enforcement برابر `everyone` را نشان می‌دهد؛ `windows-latest / Python 3.11` نیز ثبت شده است | اجرای موفق Python CI، Clean OS، Gitleaks و Dependency Review روی PRهای اخیر؛ سیاست تعداد Approval در GH-28 جداگانه پیگیری می‌شود |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
 | GH-11 | PASS — آزمون مسیر طبقه‌بندی ML | Run #50723187264 تست‌های Group Split، طبقه‌بندی حمله، شبیه‌ساز و اجرای Synthetic v0.4 را موفق اجرا کرد؛ خروجی تغییری نداشت و Push جدیدی لازم نشد | مرحله Push این Workflow در این اجرا به‌علت نبود تغییر Artifact فعال نشد؛ retry loop در فایل Workflow ثبت شده است |
 | GH-12 | PASS — Pin کردن Actionهای ثالث | ۲۷ ارجاع Action در ۱۳ Workflow با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ اسکن مخزن هیچ Tag متغیری نیافت و سه Workflow انتشار قدیمی نیز با setup-python v7.1.0 ثابت موفق شدند | ارتقای آینده Actionها باید با PR و CI انجام شود |
+| GH-28 | تأیید مستقل Pull Request | PENDING REVIEW | Branch Protection و اسکریپت مرجع PR #19 هر دو یک Approval از Reviewer دارای Write را لازم می‌دانند | یک همکار مستقل با دسترسی Write باید PRهای مالک را بررسی و تأیید کند؛ نویسنده نمی‌تواند PR خودش را Approve کند |
 
 ## ۷. قاعده بستن معیار
 
@@ -117,7 +127,7 @@
 - Python CI هفت Job و پذیرش Windows/Ubuntu چهار Runner موفق است.
 - پل MQTT 5 در CI با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه آزموده شده؛ این شاهد، راه‌اندازی Broker Production یا پذیرش Gateway واقعی نیست.
 - Benchmark ده‌Seedی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است؛ فقط داده مصنوعی را پوشش می‌دهد.
-- Branch protection هنوز غیرفعال است و به اقدام مدیریتی در تنظیمات GitHub نیاز دارد.
+- **یادداشت تاریخی ۲۱ دسامبر ۲۰۲۶:** هنگام ثبت این الحاقیه، Branch Protection هنوز فعال نبود. وضعیت جاری در سربرگ ممیزی ۲۴ دسامبر ۲۰۲۶ ثبت شده است: `protected=true`، ۱۳/۱۳ Required Checks و enforcement=`everyone`؛ یک Approval از Reviewer مستقل برای Merge لازم است.
 
 ## الحاقیه پذیرش Commit کد 066a55d6 — ۲۱ دسامبر ۲۰۲۶
 
@@ -230,8 +240,8 @@
 ## الحاقیه ممیزی زنجیره تأمین و VEX — ۲۲ دسامبر ۲۰۲۶
 
 - Workflow #51040554866 روی Commit 02ec90ec موفق شد: SBOM نوع CycloneDX 1.6 با ۷۲ مؤلفه؛ ممیزی ۷۱ وابستگی ثالث نسخه‌دار؛ یک یافته خام در Pillow 13.0.0 با شناسه CVE-2026-137940؛ یک ارزیابی VEX دقیق برای همین بسته/نسخه/شناسه و صفر یافته تأییدنشده.
-- VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` است. دلیل عدم‌تأثیر فعلی این است که کد src/ و dashboard/ از PIL.ImageMath استفاده نمی‌کند و داشبورد CSV می‌پذیرد؛ این ارزیابی به معنی وصله‌شدن Pillow نیست.
-- CI در هر اجرای ممیزی مسیرهای کد را برای ImageMath می‌سنجد؛ استثنا فقط برای Pillow 13.0.0/CVE-2026-137940 است و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود. هر نسخه، CVE یا آسیب‌پذیری جدید تأییدنشده باعث شکست ممیزی خواهد شد.
+- VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` تعریف شده است. این ارزیابی اکنون برنامه (`src/` و `dashboard/`) و سازنده‌های بسته (`docs/releases/*/source/`) را پوشش می‌دهد: برنامه ImageMath را وارد یا اجرا نمی‌کند و سازنده‌های اسناد فقط از `Image`، `ImageDraw` و `ImageFont` برای QA contact sheet صفحات PDF مخزن استفاده می‌کنند. داشبورد فقط CSV می‌پذیرد.
+- Workflow زنجیره تأمین فایل‌های Python در `src/`، `dashboard/` و `docs/releases/` را برای واردسازی/فراخوانی ImageMath اسکن می‌کند؛ هر تغییر مسیر باطل‌کنندهٔ VEX باعث شکست می‌شود. Pillow 13.0.0 همچنان upstream-affected و وصله‌نشده است؛ VEX فقط ارزیابی عدم استفاده از مسیر آسیب‌پذیر در این مسیرهای فعلی مخزن است، نه رفع CVE یا ایمنی عمومی بسته. استثنا در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
 
 
 ## الحاقیه پذیرش Transactional Outbox — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
@@ -582,9 +592,10 @@ SHA-256 سه ZIP:
 
 ### موانع تحویل که هنوز بسته نشده‌اند
 
-- **GH-09 Branch Protection: PARTIAL / اقدام مالک.** API شاخه `main` مقدار `protected=true` را گزارش می‌کند، اما فقط ۱۲/۱۳ Required Checks ذخیره شده‌اند (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است. مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+- **Branch Protection:** PASS برای protected=true، ۱۳/۱۳ Required Checks و enforcement=everyone؛ وضعیت تأیید بازبین برای ادغام Pull Request به‌صورت جداگانه در GH-28 پیگیری می‌شود.
 - **REL-01 GitHub Release: BLOCKED تا اجرای مدیر/مالک.** فهرست Releases خالی و تگ `v1.6` ناموجود بود. ZIPها و فایل‌های انتشار در main commit شده‌اند، اما Release رسمی هنوز ایجاد نشده است. اسکریپت `scripts/publish_release_v1_6.ps1` پس از اعتبارسنجی Manifest/Hash/ZIP، Release را با GitHub CLI ایجاد می‌کند.
 - **License/Attribution:** GPL-3 در ریشه موجود است، اما حقوق انتشار تمام داده‌ها، تصاویر، فونت‌ها و مستندات ثالث هنوز توسط مالک تأیید نشده است.
+- **Release Rights Gate:** PR #19 یک Validator مستقل برای `RIGHTS_APPROVAL_FA_v1.6.json` اضافه می‌کند که status، صاحب حق، GitHub actor، هشت حوزه و شواهد هر حوزه را با SHA-256 آرشیو و سه منبع Checksum تطبیق می‌دهد. رکورد فعلی عمداً `pending` است. Workflow رسمی علاوه بر دو ورودی `confirm_release=yes` و `rights_approval=yes`، به Environment `v1.6-public-release` وابسته است؛ Required reviewer و Prevent self-review باید توسط مالک در Settings فعال شوند. انتشار تا آن زمان Fail-Closed باقی می‌ماند.
 - **پذیرش میدانی/Production:** داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant، Gateway/HIL، GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis HA و DR همچنان به محیط و شواهد بیرونی وابسته‌اند.
 
 تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.

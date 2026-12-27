@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-24",
+  "overrides": [
+    {
+      "purl": "pkg:pypi/pydeck@0.9.4",
+      "name": "pydeck",
+      "version": "0.9.4",
+      "spdx_license_id": "Apache-2.0",
+      "source_url": "https://pypi.org/project/pydeck/0.9.4/",
+      "upstream_reference_artifact": {
+        "filename": "pydeck-0.9.4-py2.py3-none-any.whl",
+        "sha256": "d9d5501e8aa82616751ff0649b2041dec774a2630c28d3655305f365de9e2895"
+      },
+      "provenance_available": false,
+      "rationale": "CycloneDX metadata for the installed component omitted its license field. The official PyPI page for this exact release declares Apache License 2.0. The recorded wheel hash is PyPI's published reference checksum; it is not claimed to be a locally re-hashed installed artifact. PyPI reports no provenance for this release file."
+    }
+  ]
+}

@@ -1,5 +1,17 @@
 <div dir="rtl" align="right">
 
+> **وضعیت جاری — ۲۵ دسامبر ۲۰۲۶ | SHA آخرین کد/Workflow/تست پذیرفته‌شده برای PR #19: `66ec02d5ffe30dc057a32043d4c18d31f7ad05453e19506837b0a6aee25b7f82`**
+> - PR #19 باز و Mergeable است؛ هنوز هیچ Review یا Approval مستقلی ثبت نشده است. نویسندهٔ PR نمی‌تواند خودش را Approve کند و Branch Protection دور زده نشده است.
+> - هر هفت Workflow مربوط به همین SHA موفق‌اند: Python CI ۷/۷ Job، Clean OS چهار از چهار Runner، Dependency Review دو از دو Job، Gitleaks، SBOM/Supply-chain سیزده از سیزده Step، اعتبارسنجی بستهٔ فارسی یازده از یازده Step و Synthetic Benchmark دوازده از دوازده Step.
+> - Branch `main` در API شاخه `protected=true` گزارش می‌شود؛ جزئیات کامل Rule از اتصال فعلی قابل‌خواندن نیست. ممیزی قبلی ثبت‌شده در راهنما ۱۳ Required Check و enforcement برابر everyone را نشان می‌دهد.
+> - Unit suiteهای Python 3.11 و 3.12 هرکدام ۷۲۲ تست موفق و ۱۸ تست Skip اختیاری داشته‌اند؛ Integrationهای API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT نیز موفق‌اند.
+> - بستهٔ v1.6: ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX؛ ۶۰ پاراگراف کد LTR. QA گزارش می‌کند هر ۵۹ PDF بدون Issue، RTL پاراگراف/Run/جدول و PPTX برابر ۱٫۰، صفر تخلف فونت/Branding و بدون عکس شخصی.
+> - SBOM CycloneDX 1.6 شامل ۷۱ مؤلفه و ۷۰ بسته ثالث است؛ یک یافتهٔ Pillow تحت VEX محدود و صفر یافتهٔ تأییدنشده وجود دارد. Pillow 13.0.0 هنوز upstream-unpatched است؛ VEX فقط مسیرهای بررسی‌شده را پوشش می‌دهد و در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود.
+> - Artifact QA: `17837292559`؛ SBOM: `17837931950`؛ Synthetic benchmark: `17838480105`. Release/Tag رسمی v1.6 وجود ندارد.
+> - Repo Admin باید اطمینان حاصل کند Secret `V1_6_PROMOTION_TOKEN` با Fine-grained scope محدود به همین مخزن در دسترس است؛ این Secret فقط وقتی لازم می‌شود که Artifact تولیدشده با فایل‌های انتشار موجود در `main` تفاوت داشته باشد. Environment `v1.6-public-release` نیز به Required Reviewer مستقل، Prevent self-review و منع Admin Bypass نیاز دارد.
+> - رکورد حقوق `RIGHTS_APPROVAL_FA_v1.6.json` عمداً `pending` است؛ هر هشت حوزه و Hash هر سه ZIP باید با مدرک واقعی توسط صاحب حق تأیید شوند. Dependabot alerts/security updates نیز باید در Settings توسط مالک تأیید شوند.
+> - Dataset واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره و پذیرش Office/چاپ، IdP/MFA، KMS/Vault/HSM، Broker PKI/ACL، HA/TLS، SIEM/WORM، DR، HIL و GPU/CUDA به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
+
 # گزارش پیشرفت پروژه
 
 **به‌روزرسانی:** ۲۳ دسامبر ۲۰۲۶ — سخت‌سازی Transport احراز هویت Production و یکپارچه‌سازی Runbook  
@@ -1592,7 +1604,7 @@ CAS فقط جلوی overwrite یک Revision قدیمی را می‌گیرد. Eve
 
 ### وضعیت VEX و وابستگی Pillow
 
-یک یافته خام برای Pillow 13.0.0/CVE-2026-137940 باقی است. ارزیابی VEX فقط برای مسیر فعلی مخزن که PIL.ImageMath را فراخوانی نمی‌کند ثبت شده است؛ این آسیب‌پذیری در خود وابستگی وصله نشده تلقی نمی‌شود. Workflow هر بار کدهای src/ و dashboard/ را از نظر استفاده از ImageMath بررسی می‌کند. استثنا در ۵ ژانویه ۲۰۲۷ منقضی است و نیازمند بازبینی مجدد خواهد بود.
+یک یافته خام برای Pillow 13.0.0/CVE-2026-137940 باقی است؛ خود وابستگی وصله نشده است. VEX فقط مسیرهای اجرایی فعلی مخزن را پوشش می‌دهد: برنامه در `src/` و `dashboard/` از ImageMath استفاده نمی‌کند و سازنده‌های بسته در `docs/releases/*/source/` فقط از Image/ImageDraw/ImageFont برای QA contact sheet استفاده می‌کنند. Workflow زنجیره تأمین اکنون همه Python sourceهای این سه مسیر را برای واردسازی یا فراخوانی ImageMath اسکن می‌کند و با تغییر دامنه، ممیزی را Fail می‌کند. یافته هنوز در SBOM/هشدار توسعه قابل مشاهده است؛ VEX مجوز استفاده عمومی از Pillow یا TIFF/ImageMath نیست و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
 
 
 ## Snapshot نهایی مسیر Streaming با Transactional Outbox — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
@@ -3023,9 +3035,20 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - اسکریپت‌های PowerShell برای Branch Protection و انتشار رسمی Release با کنترل Hash/QA اضافه شده‌اند.
 - README، Acceptance و QA Report به بسته و شواهد جدید متصل شدند؛ تعداد صفحات اشتباه ۴۶۹ به ۵۰۰ اصلاح شد.
 
+### آخرین اعتبارسنجی یکپارچهٔ وابستگی‌ها و بسته v1.6 — ۲۴ دسامبر ۲۰۲۶
+
+- Current PR #19 head: `7454940b7f0492c81a1a1fc600dd082843165d897ae3722457c62e9da46ac091`.
+- Python CI #51735136053: 7/7 jobs successful.
+- Clean OS #51735136058: 4/4 runners successful.
+- Gitleaks #51735136157: successful.
+- Runtime + development Dependency Review #51735136065: both jobs successful; the development report keeps the Pillow advisory visible as a warning.
+- Software supply-chain audit #51735136137: CycloneDX 1.6, 72 components, 71 audited packages, one raw Pillow finding covered by the narrow VEX, zero unapproved findings. Artifact #17827788989.
+- v1.6 Build/Validate #51735136059: successful; 59 PDFs / 500 pages, 38 DOCX, 21 PPTX, 37 preview sheets and RTL/visual/checksum validation. QA artifact #17828971006 (SHA-256 `e9156f6f454a3d320adfe7550b1b8cd04f6b328b70769571a41afd7e2835fade`).
+- These checks do not constitute owner approval of third-party distribution rights, nor a Pillow security patch.
+
 ### مواردی که هنوز Done نیستند
-- Branch Protection در `main` فعال است اما کامل نیست: API شاخه `main` در ممیزی ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` را نشان می‌دهد، اما فقط ۱۲ مورد از ۱۳ Required Check را دارد (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است؛ گزینه **Do not allow bypassing the above settings** هنوز باید توسط مالک فعال شود. اسکریپت `scripts/configure_main_branch_protection.ps1` الگوی ۱۳ Check و enforcement مدیران را آماده دارد؛ اتصال فعلی ابزار اجازه تغییر مستقیم تنظیمات Admin را نمی‌دهد.
-- GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ سه ZIP و دارایی‌های QA در main موجودند، اما Release باید با `scripts/publish_release_v1_6.ps1` از محیط دارای GitHub CLI و مجوز انتشار ساخته شود.
+- Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد؛ این بخش PASS است. الزام یک Approval از Reviewer دارای Write با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ Merge هر PR از جمله PR #19 به تأیید یک بازبین مستقل دارای Write نیاز دارد.
+- GitHub Release رسمی `v1.6` و تگ آن هنوز وجود ندارند؛ رکورد حقوق هنوز `pending` است. فقط Workflow `.github/workflows/publish-release-v1.6.yml` پس از تکمیل رکورد، تأیید Environment مستقل و تطبیق Hash مجاز به انتشار است؛ اسکریپت PowerShell قدیمی غیرفعال شده است.
 - تصمیم حقوقی انتشار تمام اسناد/تصاویر/فونت‌ها و داده‌های ثالث در `LICENSE_DECISION.md` باز است.
 - داده واقعی دارای مجوز، Ground Truth مستقل، PIADE خام، Cross-Device/Cross-Plant، Gateway/HIL، GPU/CUDA واقعی و سرویس‌های Production نیازمند مالک، زیرساخت و شواهد بیرونی‌اند.
 
@@ -3041,3 +3064,171 @@ Retention، Backup و Disaster Recovery تاریخچهٔ Trust Calibration را 
 - آخرین تغییرات پس از این SHA فقط ثبت همین شواهد در مستندات تحویل هستند؛ Runtime code و بسته باینری تغییر نکرده‌اند.
 
 
+
+
+---
+
+## سخت‌سازی Workflowهای انتشار و تکمیل ممیزی Artifact — ۲۵ دسامبر ۲۰۲۶
+
+### اصلاحات ثبت‌شده
+- [x] ۱۷ Workflow موجود در `.github/workflows/` ممیزی شدند؛ Workflowهای Build/ML به `contents: read` و خروجی Artifact-only منتقل شده‌اند و Push مستقیم به `main` ندارند.
+- [x] تنها `.github/workflows/publish-release-v1.6.yml` دارای `contents: write` است؛ این Workflow به دو ورودی تأیید انتشار، Branch برابر `main`، Environment محافظت‌شده و Validator حقوقی وابسته است.
+- [x] Regression Testهای `tests/test_workflow_safety.py` ممنوعیت Push/API mutation مستقیم، محدودهٔ مجوز Write، Gate حقوقی و غیرفعال‌بودن مسیر PowerShell را کنترل می‌کنند.
+- [x] راهنمای GitHub UI، وضعیت Release و Closeout تفاوت دو Artifact را ثبت می‌کنند: `v1.6-visual-qa` فقط پیش‌نمایش QA با ماندگاری ۷ روز است؛ `v1.6-built-release-<sha>` بستهٔ کامل است و فقط از Workflow سازنده روی `main` با ماندگاری ۱۴ روز تولید می‌شود.
+- [x] مسیر انتقال Artifact متفاوت با بستهٔ موجود در `main` به‌صورت Branch و PR بازبینی‌شده مستند شد؛ Push مستقیم به `main` ممنوع است.
+
+### اعتبارسنجی نهایی روی HEAD شاخه PR #19
+SHA: `5cb6e2e63bfb27f9f414bf3ca047fd2c138072f03dbcffe66b0c5375def86437`.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51746058868](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058868) | PASS؛ ۷/۷ Job |
+| Clean OS acceptance | [51746058851](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058851) | PASS؛ ۴/۴ Runner |
+| Dependency Review | [51746058921](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058921) | PASS؛ Runtime و Development هر دو |
+| Gitleaks | [51746058855](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058855) | PASS |
+| SBOM / Supply-chain audit | [51746058867](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867) | PASS |
+| Validate Persian v1.6 | [51746058896](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896) | PASS؛ ۱۱/۱۱ مرحله |
+
+### جزئیات QA و زنجیره تأمین
+- Python CI شامل Unit Testهای Python 3.11/3.12 و Integrationهای API/OIDC، Redis، PostgreSQL 16، TimescaleDB و MQTT است؛ تمام ۷ Job موفق شدند.
+- اعتبارسنجی بسته: ۵۹ PDF / ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX، ۱۹ Deck ماژولی و ۶۰ پاراگراف کد LTR؛ کنترل RTL، فونت، Manifest، SHA-256 و CRC موفق.
+- SBOM با CycloneDX 1.6: تعداد ۷۲ مؤلفه و ۷۱ بستهٔ ثالث؛ یک یافتهٔ خام Pillow تحت VEX محدود ارزیابی شده و تعداد یافته‌های تأییدنشده صفر است. Pillow 13.0.0 همچنان وصله‌شده اعلام نمی‌شود.
+- Artifact پیش‌نمایش QA: [v1.6-visual-qa / #17833158099](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058896/artifacts/17833158099)، مهلت نگهداری تا ۱ ژانویهٔ ۲۰۲۷.
+- Artifact ممیزی SBOM: [#17833410396](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51746058867/artifacts/17833410396)، مهلت نگهداری تا ۲۴ ژانویهٔ ۲۰۲۷.
+- Workflow اعتبارسنجی PR Artifact کامل سه ZIP را منتشر نمی‌کند. Workflow `Build and validate Persian IoT Sensor Integrity package v1.6` پس از Merge تغییرات Workflow/Source به `main` به‌طور خودکار اجرا می‌شود و Artifact کامل را می‌سازد؛ این خروجی هنوز روی `main` اجرا نشده است.
+
+### مواردی که همچنان به مالک/بازبین/محیط بیرونی وابسته‌اند
+- PR #19 هنوز یک Approval مستقل از Collaborator دارای Write می‌خواهد؛ هیچ Review ثبت نشده و Bypass انجام نشده است.
+- Environment `v1.6-public-release`، Required Reviewer مستقل و تنظیم Prevent self-review باید در Settings توسط Repo Admin ایجاد/تأیید شوند.
+- رکورد حقوق انتشار هنوز `pending` است و هشت حوزهٔ آن تأیید نشده‌اند؛ Release رسمی و Tag `v1.6` ساخته نشده‌اند.
+- Dependabot alerts/security updates باید توسط مالک در Settings تأیید شوند؛ Pillow تا انتشار وصلهٔ رسمی همچنان یافته Moderate دارد.
+- Dataset واقعی مجاز، Ground Truth مستقل، پذیرش Office/چاپ/آموزشی، IdP/MFA، KMS/Vault/HSM، Broker PKI/ACL، Redis/PostgreSQL HA/TLS، SIEM/WORM، DR، Gateway/HIL و GPU/CUDA به دسترسی و شواهد واقعی نیاز دارند.
+
+موفقیت این CI پذیرش نرم‌افزار و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR، استقرار Production یا پذیرش میدانی را جایگزین نمی‌کند.
+
+
+---
+
+## ممیزی نهایی مسیر Artifact Promotion و پذیرش CI — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** `535ccc3321a046605b9e8e39a72d232154316f52c564590a43835165bdad3e26`.
+
+### اصلاح مسیر انتشار
+- [x] Workflow انتقال `.github/workflows/promote-v1.6-artifact.yml` فقط رویداد `workflow_run` حاصل از Build کامل نسخهٔ v1.6 روی شاخهٔ `main` را می‌پذیرد؛ Trigger از نوع Push ندارد.
+- [x] فقط Build موفق همان Repository و SHA فعلی `main` مجاز است؛ اگر `main` بعد از Build جلو رفته باشد، Artifact قدیمی Fail-Closed رد می‌شود.
+- [x] Artifact دقیق `v1.6-built-release-<sha>` دانلود و قبل از Stage شدن با `scripts/validate_v1_6_release.py` دوباره اعتبارسنجی می‌شود.
+- [x] فایل‌های تولیدشده فقط در `docs/releases/v1.6/files/` Stage و روی شاخهٔ `automation/v1.6-artifact-<run-id>` Push می‌شوند؛ Workflow سپس PR بازبینی‌پذیر ایجاد می‌کند و Merge خودکار انجام نمی‌دهد.
+- [x] `GITHUB_TOKEN` فقط `Actions: read` و `Contents: read` دارد. Secret `V1_6_PROMOTION_TOKEN` پیش از درخواست PR/Push بررسی می‌شود؛ نبود Secret عملیات را متوقف می‌کند.
+- [x] بدنهٔ چندخطی PR از طریق Heredoc داخل بلوک YAML `run: |` ساخته و با `--body-file` ارسال می‌شود. تست ایمنی، تورفتگی تمام خطوط Heredoc را کنترل می‌کند تا YAML نامعتبر نشود.
+- [x] تست‌های `tests/test_workflow_safety.py` Trigger فقط workflow_run، شرط Build موفق روی main، تطبیق SHA، اعتبارسنجی Artifact، محدودیت مسیرهای Stage شده، ترتیب بررسی Secret، عدم Push به main و ممنوعیت Merge خودکار را پوشش می‌دهند.
+
+### اعتبارسنجی نهایی روی SHA فوق
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51751947610](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947610) | PASS؛ ۷/۷ Job؛ Python 3.11 و 3.12، API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT |
+| Clean OS acceptance | [51751947584](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947584) | PASS؛ ۴/۴ Runner؛ Ubuntu/Windows × Python 3.11/3.12 |
+| Dependency Review | [51751947583](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947583) | PASS؛ Runtime و Development هر دو |
+| Gitleaks | [51751947627](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947627) | PASS؛ اسکن کامل تاریخچه |
+| SBOM / Supply-chain audit | [51751947657](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947657) | PASS؛ ۱۳/۱۳ Step |
+| Validate Persian v1.6 | [51751947595](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947595) | PASS؛ ۱۱/۱۱ Step |
+
+### خروجی بسته و SBOM
+- بسته v1.6: **۵۹ PDF / ۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX**؛ ۶۰ پاراگراف کد LTR، کنترل RTL، فونت، PDF QA، Manifest، SHA-256 و ZIP CRC موفق.
+- SBOM CycloneDX 1.6: **۷۲ مؤلفه و ۷۱ بسته ثالث**؛ یک یافتهٔ خام Pillow تحت VEX محدود ارزیابی شده و صفر یافتهٔ تأییدنشده وجود دارد. Pillow 13.0.0 همچنان upstream-unpatched است و Patch اعلام نمی‌شود.
+- Artifact پیش‌نمایش QA: [#17835227245](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947595/artifacts/17835227245)، Retention تا ۱ ژانویهٔ ۲۰۲۷.
+- Artifact ممیزی SBOM: [#17834652929](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51751947657/artifacts/17834652929)، Retention تا ۲۴ ژانویهٔ ۲۰۲۷.
+
+### موانع باقیماندهٔ مالک/بازبین
+- PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد؛ Reviewها خالی هستند. ادغام بدون این تأیید انجام نمی‌شود.
+- Repo Admin باید Secret `V1_6_PROMOTION_TOKEN` را با Fine-grained scope محدود به همین مخزن و فقط `Contents: Read and write` و `Pull requests: Read and write` بسازد.
+- Repo Admin باید Environment `v1.6-public-release` را با Required Reviewer مستقل، Prevent self-review و غیرفعال‌بودن Bypass مدیران تنظیم کند.
+- رکورد حقوق انتشار هنوز `pending` است و هر ۸ حوزه تأیید نشده‌اند؛ هیچ GitHub Release یا Tag رسمی `v1.6` وجود ندارد.
+- وضعیت Dependabot alerts/security updates باید توسط مالک در Settings تأیید شود.
+- داده واقعی دارای مجوز، Ground Truth مستقل، بازبینی Office/چاپ، IdP/MFA، KMS/Vault/HSM، MQTT PKI/ACL، HA/TLS، SIEM/WORM، DR، HIL و GPU/CUDA همچنان به شواهد بیرونی نیاز دارند.
+
+موفقیت این CI پذیرش کد و بسته در Runner را نشان می‌دهد؛ مجوز انتشار، ادغام PR یا پذیرش Production/میدانی را جایگزین نمی‌کند.
+
+
+---
+
+## بازتأیید Pandas 3.1.2، NumPy 2 و اصلاحات سازگاری — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** `d2a025cf15e23b20d8fb66b539eb50976caa35a512cf55848b8dc766310ddb3b`.
+
+### تغییرات
+- [x] Runtime dependency در `pyproject.toml` و `requirements.txt` به `pandas>=3.1,<4` و `numpy>=2.0.2,<3` ارتقا یافت.
+- [x] `robustness_benchmark.py` مقدار NumPy را با `to_numpy(dtype=float, copy=True)` می‌گیرد تا Pandas 3 آرایهٔ read-only تحویل ندهد.
+- [x] Dashboard monitoring مقدار SQL NULL را در `model_artifact_sha256` به‌صورت `None` در ستون object حفظ می‌کند.
+- [x] Explanation fidelity مقدار اولیهٔ `feature_removed` را به‌صورت `None` نگه می‌دارد.
+- [x] تست‌های موجود هر سه رفتار را کنترل می‌کنند؛ تغییر Runtime تنها پس از موفقیت CI پذیرفته شد.
+
+### اعتبارسنجی
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [51755465706](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465706) | ۷/۷ Job؛ هر نسخه Python برابر ۷۲۲ passed و ۱۸ skipped |
+| Clean OS acceptance | [51755465672](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465672) | ۴/۴ Runner؛ Windows/Ubuntu × Python 3.11/3.12 |
+| SBOM / pip-audit | [51755465731](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731) | ۱۳/۱۳ Step؛ ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Validate Persian v1.6 | [51755465717](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717) | ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف کد LTR |
+| Synthetic robustness benchmark | [51755465648](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648) | ۱۲/۱۲ Step؛ ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع Scenario/Detector |
+| Gitleaks | [51755465645](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465645) | اسکن کامل تاریخچه موفق |
+| Dependency Review | [51755465709](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465709) | Runtime و Development هر دو موفق |
+
+نسخه‌های نصب‌شده: Python 3.11 با pandas 3.1.2/NumPy 2.4.6 و Python 3.12 با pandas 3.1.2/NumPy 2.5.5. هشدارهای قبلی generic timedelta در لاگ جدید دیده نشدند.
+
+Artifactها: [QA #17837106665](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465717/artifacts/17837106665)، [SBOM #17836054171](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731/artifacts/17836054171)، [Benchmark #17835289763](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465648/artifacts/17835289763).
+
+Pillow 13.0.0 همچنان upstream-unpatched است؛ حقوق انتشار، Approval مستقل PR، Secret Promotion و پذیرش Production/میدانی به مالک یا محیط بیرونی نیاز دارند.
+
+
+---
+
+## پذیرش نهایی روی HEAD جاری — ۲۵ دسامبر ۲۰۲۶
+
+**SHA:** `311e374a5afccc4c83938808b0a100e3622084a2fcb39df175c8d387cac6afc8`.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [#51757943310](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943310) | ۷/۷ Job؛ Python 3.11 و 3.12 هرکدام ۷۲۲ passed و ۱۸ skipped؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT موفق |
+| Clean OS acceptance | [#51757943242](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943242) | ۴/۴ Runner؛ Ubuntu/Windows × Python 3.11/3.12 |
+| Dependency Review | [#51757943470](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943470) | ۲/۲ Job؛ Runtime و Development موفق |
+| Gitleaks | [#51757943236](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943236) | ۶/۶ Step؛ اسکن تاریخچه موفق |
+| SBOM/Supply-chain | [#51757943249](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943249) | ۱۳/۱۳ Step؛ ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Validate Persian v1.6 | [#51757943244](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943244) | ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ بلوک کد LTR |
+| Synthetic detector benchmark | [#51757943241](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943241) | ۱۲/۱۲ Step؛ ۱۰ Seed، ۳۰ مجموعه سناریو، ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع |
+
+### Artifactهای همین SHA
+- QA: [#17837292559](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943244/artifacts/17837292559)؛ ۴۲ فایل، ۳۷ Preview Sheet؛ تا ۱ ژانویهٔ ۲۰۲۷.
+- SBOM: [#17837931950](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943249/artifacts/17837931950)؛ تا ۲۴ ژانویهٔ ۲۰۲۷.
+- Synthetic benchmark: [#17838480105](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51757943241/artifacts/17838480105)؛ تا ۲۵ مارس ۲۰۲۷.
+
+### مانع‌های نهایی
+PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد. Secret Promotion، Environment محافظت‌شده، تأیید حقوق هشت حوزه و فعال‌بودن Dependabot alerts/security updates به مالک/Admin نیاز دارند. GitHub Release/Tag رسمی v1.6 ساخته نشده است. داده واقعی، Ground Truth، Office/چاپ، Production، HIL/GPU و پذیرش میدانی نیز شواهد مستقل بیرونی می‌خواهند. هیچ‌یک به‌صورت صوری Done علامت‌گذاری نمی‌شوند.
+
+ 
+---
+
+## بازتأیید نهایی Workflow انتقال و CI — ۲۵ دسامبر ۲۰۲۶
+
+**SHA آزموده‌شده:** 66ec02d5ffe30dc057a32043d4c18d31f7ad05453e19506837b0a6aee25b7f82.
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Python CI | [#51759814737](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814737) | PASS؛ ۷/۷ Job؛ Python 3.11 و 3.12 هرکدام ۷۲۲ passed و ۱۸ skipped؛ API/OIDC، Redis، PostgreSQL، TimescaleDB و MQTT موفق |
+| Clean OS acceptance | [#51759814658](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814658) | PASS؛ ۴/۴ Runner؛ Ubuntu/Windows × Python 3.11/3.12 |
+| Dependency Review | [#51759814776](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814776) | PASS؛ هر دو Job Runtime و Development |
+| Gitleaks | [#51759814683](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814683) | PASS؛ ۶/۶ Step، اسکن تاریخچه |
+| SBOM / Supply-chain | [#51759814685](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814685) | PASS؛ ۱۳/۱۳ Step؛ ۷۱ مؤلفه، ۷۰ بسته ثالث، یک VEX و صفر یافته تأییدنشده |
+| Validate Persian v1.6 | [#51759814732](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814732) | PASS؛ ۱۱/۱۱ Step؛ ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX، ۲۱ PPTX و ۶۰ پاراگراف کد LTR |
+| Synthetic detector benchmark | [#51759814697](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814697) | PASS؛ ۱۲/۱۲ Step؛ ۱۰ Seed، ۳۰ مجموعه سناریو، ۱٬۲۶۰ اجرای Robustness و ۴۲ تجمیع |
+
+### Artifactهای همین SHA
+- QA: [#17839045354](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814732/artifacts/17839045354)؛ ۴۲ فایل، ۳۷ Preview Sheet؛ تا ۱ ژانویهٔ ۲۰۲۷.
+- SBOM: [#17838637408](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814685/artifacts/17838637408)؛ تا ۲۴ ژانویهٔ ۲۰۲۷.
+- Synthetic benchmark: [#17837564008](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51759814697/artifacts/17837564008)؛ تا ۲۵ مارس ۲۰۲۷.
+
+### اصلاح منطق Promotion
+Workflow ابتدا Artifact را Validate و با فایل‌های انتشار موجود در main مقایسه می‌کند. در حالت بدون تفاوت، پیش از بررسی Token با پیام موفق No-op خارج می‌شود؛ در صورت تفاوت، مسیر فایل‌ها را محدود می‌کند و سپس Token را مطالبه می‌کند. Regression Test همین ترتیب را کنترل می‌کند.
+
+### وضعیت خارج از CI
+PR #19 هنوز Approval مستقل از Collaborator دارای Write ندارد. رکورد حقوق انتشار pending است و هر هشت حوزه باید توسط صاحب حق با مدرک واقعی تأیید شوند. Environment محافظت‌شده و وضعیت Dependabot alerts/security updates نیز نیازمند بررسی مالک/Admin است. GitHub Release/Tag رسمی v1.6 وجود ندارد. Pillow 13.0.0 همچنان upstream-unpatched است و VEX در ۵ ژانویهٔ ۲۰۲۷ منقضی می‌شود. Dataset واقعی، Ground Truth، Office/چاپ، Production، HIL/GPU و پذیرش میدانی به شواهد بیرونی نیاز دارند.

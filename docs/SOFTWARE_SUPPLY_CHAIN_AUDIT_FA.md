@@ -62,3 +62,15 @@ pip-audit --no-deps --disable-pip --requirement artifacts/supply-chain/runtime-r
 این SBOM مربوط به مجموعه Extraهای نصب‌شده در Workflow است؛ فهرست کامل اجزای اختیاری/سیستم‌عامل، Container base image، ابزارهای مستقل و زنجیره ساخت Release را ادعا نمی‌کند. توزیع محلی پروژه در SBOM موجود است، اما چون در PyPI منتشر نشده، ممیزی CVE مبتنی بر PyPI برای خود آن قابل انجام نیست؛ ممیزی، تمام وابستگی‌های ثالث دقیقاً Pin‌شده را در بر می‌گیرد. SBOM به‌تنهایی اثبات امنیت، عدم وجود آسیب‌پذیری روز صفر، provenance کامل یا امضای Artifact نیست.
 
 نسخه ابزارها در Workflow صریح و ثابت شده‌اند تا تغییر ناخواسته در ابزار تولید SBOM یا ممیزی وارد Pipeline نشود.
+
+
+## بازاعتبارسنجی زنجیره تأمین پس از ارتقای pandas 3 — ۲۵ دسامبر ۲۰۲۶
+
+روی SHA `d2a025cf15e23b20d8fb66b539eb50976caa35a512cf55848b8dc766310ddb3b`، محیط ممیزی Runtime نسخه‌های pandas 3.1.2، NumPy 2.5.5، Pillow 13.0.0 و pydeck 0.9.4 را نصب کرد.
+
+نتیجهٔ [SBOM/Supply-chain #51755465731](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731):
+- CycloneDX: **۷۱ مؤلفه**؛ بسته‌های ثالث ممیزی‌شده: **۷۰**.
+- یافته‌های ارزیابی‌شده توسط VEX محدود: **۱**؛ یافتهٔ تأییدنشده: **۰**.
+- [Artifact SBOM #17836054171](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51755465731/artifacts/17836054171).
+
+Pillow 13.0.0 همچنان upstream-unpatched است؛ VEX فقط دامنهٔ بررسی‌شده را ارزیابی می‌کند و Patch شدن آن را ادعا نمی‌کند. اختلاف شمار مؤلفه‌ها نسبت به SBOM تاریخی از تغییر گراف وابستگی نصب‌شده با Pandas 3 ناشی می‌شود، نه حذف دستی یک وابستگی ثالث.

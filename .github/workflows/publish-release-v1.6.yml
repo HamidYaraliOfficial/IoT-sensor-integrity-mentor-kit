@@ -11,6 +11,14 @@ on:
         options:
           - "no"
           - "yes"
+      rights_approval:
+        description: "Confirm the committed rights-holder approval record is complete for this exact archive"
+        type: choice
+        required: true
+        default: "no"
+        options:
+          - "no"
+          - "yes"
 
 permissions:
   contents: write
@@ -21,8 +29,10 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ inputs.confirm_release == 'yes' && github.ref == 'refs/heads/main' }}
+    if: ${{ inputs.confirm_release == 'yes' && inputs.rights_approval == 'yes' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    environment:
+      name: v1.6-public-release
     timeout-minutes: 30
     steps:
       - name: Checkout main
@@ -36,6 +46,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/main"
           python scripts/validate_v1_6_release.py
+          python scripts/validate_release_rights.py --expected-approver "$GITHUB_ACTOR"
           test -f docs/releases/v1.6/RELEASE_NOTES_FA_v1.6.md
 
       - name: Refuse duplicate tag or release
