@@ -33,6 +33,8 @@ TRAIN_SIZE_BYTES = 2_931_627
 TEST_SIZE_BYTES = 519_311
 RANDOM_STATE = 20261225
 CALIBRATION_FPRS = (0.0025, 0.005, 0.01, 0.02, 0.05)
+EVENT_FAE_BUDGETS = (0.01, 0.025, 0.05, 0.1, 0.2, 0.5)
+EVENT_DUTY_CAP = 0.25
 
 ATTACK_WINDOWS = (
     {"attack_id": 8, "start": "2017-01-16 09:00", "end": "2017-01-19 06:00", "duration_hours": 70},
@@ -173,12 +175,82 @@ def _build_scores(
     }
 
 
+def _alarm_event_count(predictions: np.ndarray) -> int:
+    """Count contiguous positive runs on the hourly BATADAL sampling grid."""
+    values = np.asarray(predictions, dtype=np.int8)
+    if values.ndim != 1 or not np.isin(values, [0, 1]).all():
+        raise ValueError("alarm predictions must be a one-dimensional binary array")
+    starts = values.astype(bool) & ~np.r_[False, values[:-1].astype(bool)]
+    return int(starts.sum())
+
+
+def _calibrate_event_fae_threshold(
+    calibration_scores: np.ndarray,
+    *,
+    target_fae_per_hour: float,
+    duty_cap: float = EVENT_DUTY_CAP,
+) -> dict[str, float | int]:
+    """Choose the lowest score threshold satisfying A1 event-rate and duty budgets.
+
+    Each BATADAL sample represents one hour. Consecutive positive samples form
+    one alarm event; isolated positives form one-hour events. No attack/test
+    labels are accepted by this calibration function.
+    """
+    scores = np.asarray(calibration_scores, dtype=float)
+    if scores.ndim != 1 or scores.size == 0 or not np.isfinite(scores).all():
+        raise ValueError("calibration scores must be a non-empty finite vector")
+    if not np.isfinite(target_fae_per_hour) or target_fae_per_hour <= 0:
+        raise ValueError("target FAE budget must be positive and finite")
+    if not np.isfinite(duty_cap) or not 0 < duty_cap <= 1:
+        raise ValueError("duty cap must be in (0, 1]")
+
+    # The A1 calibration split is sampled hourly. Its row count is therefore
+    # the exposure in hours; the selected threshold uses only score values.
+    exposure_hours = float(scores.size)
+    for threshold in np.unique(scores):
+        alarms = (scores >= threshold).astype(np.int8)
+        event_count = _alarm_event_count(alarms)
+        fae = event_count / exposure_hours
+        duty = float(alarms.mean())
+        if fae <= target_fae_per_hour and duty <= duty_cap:
+            return {
+                "threshold": float(threshold),
+                "calibration_alarm_events": event_count,
+                "calibration_exposure_hours": int(exposure_hours),
+                "calibration_fae_per_hour": float(fae),
+                "calibration_duty_fraction": duty,
+                "target_fae_budget_per_hour": float(target_fae_per_hour),
+                "duty_cap": float(duty_cap),
+                "threshold_policy": "lowest_threshold_meeting_A1_FAE_and_duty_cap",
+                "threshold_comparison_operator": ">=",
+                "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
+            }
+
+    # The maximum score yields zero positive alarms; retain an explicit
+    # fallback for degenerate numeric implementations.
+    threshold = float(np.nextafter(np.max(scores), np.inf))
+    return {
+        "threshold": threshold,
+        "calibration_alarm_events": 0,
+        "calibration_exposure_hours": int(exposure_hours),
+        "calibration_fae_per_hour": 0.0,
+        "calibration_duty_fraction": 0.0,
+        "target_fae_budget_per_hour": float(target_fae_per_hour),
+        "duty_cap": float(duty_cap),
+        "threshold_policy": "zero_alarm_fallback_if_no_candidate_meets_A1_budgets",
+        "threshold_comparison_operator": ">=",
+        "eventization": "contiguous_positive_hourly_samples; no dilation; min_length=1h; cooldown=0h",
+    }
+
+
 def run_experiment(
     train_path: Path,
     test_path: Path,
     output_dir: Path,
     *,
     calibration_fprs: tuple[float, ...] = CALIBRATION_FPRS,
+    event_fae_budgets: tuple[float, ...] = EVENT_FAE_BUDGETS,
+    duty_cap: float = EVENT_DUTY_CAP,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     train_path = train_path.expanduser().resolve()
@@ -189,6 +261,12 @@ def run_experiment(
         not 0.0 < value < 0.2 for value in calibration_fprs
     ):
         raise ValueError("calibration FPRs must be unique, ascending values in (0, 0.2)")
+    if tuple(sorted(set(event_fae_budgets))) != event_fae_budgets or any(
+        not 0.0 < value < 1.0 for value in event_fae_budgets
+    ):
+        raise ValueError("event FAE budgets must be unique, ascending values in (0, 1)")
+    if not np.isfinite(duty_cap) or not 0.0 < duty_cap <= 1.0:
+        raise ValueError("duty_cap must be finite and in (0, 1]")
 
     train = pd.read_csv(train_path)
     test = pd.read_csv(test_path)
@@ -238,20 +316,87 @@ def run_experiment(
     }
     calibration_rows: list[dict[str, Any]] = []
     thresholds_by_method: dict[str, float] = {}
+    method_metadata: dict[str, dict[str, Any]] = {
+        "always_normal": {
+            "model": "always_normal",
+            "calibration_type": "negative_control",
+            "threshold_policy": "always_emit_normal_no_threshold",
+        },
+        "always_attack": {
+            "model": "always_attack",
+            "calibration_type": "positive_control",
+            "threshold_policy": "always_emit_attack_no_threshold",
+        },
+    }
+
+    calibration_hours = float(len(calibration))
     for model_name, (cal_scores, test_scores) in scores.items():
+        # Pointwise nominal-FPR calibration (existing protocol).
         for target_fpr in calibration_fprs:
             threshold = float(np.quantile(cal_scores, 1.0 - target_fpr, method="higher"))
             method = f"{model_name}_cal_{target_fpr:.4f}"
+            calibration_alarms = (cal_scores > threshold).astype(np.int8)
             prediction_sets[method] = (test_scores > threshold).astype(np.int8)
             thresholds_by_method[method] = threshold
-            calibration_rows.append({
+            calibration_alarm_events = _alarm_event_count(calibration_alarms)
+            calibration_fae = calibration_alarm_events / calibration_hours
+            calibration_duty = float(calibration_alarms.mean())
+            method_metadata[method] = {
                 "model": model_name,
-                "nominal_normal_calibration_fpr": target_fpr,
+                "calibration_type": "point_fpr",
+                "nominal_normal_calibration_fpr": float(target_fpr),
+                "nominal_fae_budget_per_hour": None,
+                "calibration_fae_per_hour": float(calibration_fae),
+                "calibration_duty_fraction": calibration_duty,
+                "calibration_alarm_events": calibration_alarm_events,
+                "calibration_exposure_hours": int(calibration_hours),
+                "duty_cap": None,
+                "threshold_policy": "final_20_percent_chronological_normal_only_point_fpr_quantile",
+            }
+            calibration_rows.append({
+                **method_metadata[method],
                 "calibration_threshold": threshold,
                 "calibration_rows": int(len(cal_scores)),
-                "calibration_alerts": int(np.sum(cal_scores > threshold)),
-                "observed_normal_calibration_fpr": float(np.mean(cal_scores > threshold)),
-                "threshold_policy": "final_20_percent_chronological_normal_only_calibration",
+                "calibration_alerts": int(calibration_alarms.sum()),
+                "observed_normal_calibration_fpr": float(calibration_alarms.mean()),
+                "target_fae_budget_per_hour": None,
+                "threshold_comparison_operator": ">",
+                "eventization": "contiguous_positive_hourly_samples",
+            })
+
+        # Event-rate calibration (A1-only) with a 25% duty-cycle guardrail.
+        for target_fae in event_fae_budgets:
+            calibration = _calibrate_event_fae_threshold(
+                cal_scores,
+                target_fae_per_hour=target_fae,
+                duty_cap=duty_cap,
+            )
+            threshold = float(calibration["threshold"])
+            method = f"{model_name}_fae_{target_fae:.4f}"
+            prediction_sets[method] = (test_scores >= threshold).astype(np.int8)
+            thresholds_by_method[method] = threshold
+            metadata = {
+                "model": model_name,
+                "calibration_type": "event_fae",
+                "nominal_normal_calibration_fpr": None,
+                "nominal_fae_budget_per_hour": float(target_fae),
+                "calibration_fae_per_hour": float(calibration["calibration_fae_per_hour"]),
+                "calibration_duty_fraction": float(calibration["calibration_duty_fraction"]),
+                "calibration_alarm_events": int(calibration["calibration_alarm_events"]),
+                "calibration_exposure_hours": int(calibration["calibration_exposure_hours"]),
+                "duty_cap": float(duty_cap),
+                "threshold_policy": str(calibration["threshold_policy"]),
+            }
+            method_metadata[method] = metadata
+            calibration_rows.append({
+                **metadata,
+                "calibration_threshold": threshold,
+                "calibration_rows": int(len(cal_scores)),
+                "calibration_alerts": int(np.sum(cal_scores >= threshold)) if metadata.get("calibration_type") == "event_fae" else int(np.sum(cal_scores > threshold)),
+                "observed_normal_calibration_fpr": float(np.mean(cal_scores >= threshold)),
+                "target_fae_budget_per_hour": float(target_fae),
+                "threshold_comparison_operator": str(calibration["threshold_comparison_operator"]),
+                "eventization": str(calibration["eventization"]),
             })
 
     # Freeze all predictions before reconstructing or checking target labels.
@@ -291,13 +436,27 @@ def run_experiment(
         else:
             etapr_f1 = None
         normal_hours = int(np.sum(labels == 0))
+        # Keep the complete A2 timeline and set attack-window positions to zero.
+        # Filtering rows first would join alarm segments across removed attack hours.
+        off_attack_alarms = (
+            np.asarray(predictions, dtype=np.int8) * (labels == 0).astype(np.int8)
+        )
+        off_attack_alarm_hours = int(off_attack_alarms.sum())
+        off_attack_alarm_segments = _alarm_event_count(off_attack_alarms)
+        metadata = method_metadata[method]
         result_rows.append({
             "method": method,
-            "model": method if method in {"always_normal", "always_attack"} else method.split("_cal_", maxsplit=1)[0],
-            "nominal_normal_calibration_fpr": (
-                None if method in {"always_normal", "always_attack"} else float(method.rsplit("_", maxsplit=1)[1])
-            ),
+            "model": metadata["model"],
+            "calibration_type": metadata["calibration_type"],
+            "nominal_normal_calibration_fpr": metadata.get("nominal_normal_calibration_fpr"),
+            "nominal_fae_budget_per_hour": metadata.get("nominal_fae_budget_per_hour"),
             "calibration_threshold": thresholds_by_method.get(method),
+            "calibration_fae_per_hour": metadata.get("calibration_fae_per_hour"),
+            "calibration_duty_fraction": metadata.get("calibration_duty_fraction"),
+            "calibration_alarm_events": metadata.get("calibration_alarm_events"),
+            "calibration_exposure_hours": metadata.get("calibration_exposure_hours"),
+            "duty_cap": metadata.get("duty_cap"),
+            "threshold_policy": metadata["threshold_policy"],
             "point_observations": int(len(labels)),
             "attack_observations": int(labels.sum()),
             "predicted_positive_observations": int(predictions.sum()),
@@ -314,6 +473,14 @@ def run_experiment(
             "eTaPR_f1": etapr_f1,
             "false_positive_observations_per_1000_normal_hours": (
                 float(point["fp"]) / normal_hours * 1000.0 if normal_hours else 0.0
+            ),
+            "off_attack_alarm_hours": off_attack_alarm_hours,
+            "off_attack_alarm_segments": off_attack_alarm_segments,
+            "off_attack_alarm_segments_per_hour": (
+                off_attack_alarm_segments / normal_hours if normal_hours else 0.0
+            ),
+            "off_attack_duty_fraction": (
+                off_attack_alarm_hours / normal_hours if normal_hours else 0.0
             ),
             "specificity": official["specificity"],
             "s_ttd": official["s_ttd"],
@@ -352,6 +519,9 @@ def run_experiment(
         "- Labels reconstructed from the official seven published attack windows and cross-checked against the pinned mirror ATT_FLAG after predictions are frozen.",
         "- Models: Isolation Forest, Ledoit-Wolf Mahalanobis distance and PCA reconstruction error.",
         f"- Nominal normal-only calibration FPRs: {', '.join(f'{v:.3%}' for v in calibration_fprs)}.",
+        f"- Event-based calibration budgets: {', '.join(f'{v:.3f} events/hour' for v in event_fae_budgets)}; A1 duty cap={duty_cap:.0%}.",
+        "- Eventization on the hourly BATADAL grid: contiguous positive runs, no dilation, minimum length 1 hour, cooldown 0 hours.",
+        "- A2 alarm workload outside published attack windows is reported as off-window workload; it is not treated as verified false alarms.",
         "- All 43 telemetry channels are used; imputation and standardization are fitted on the source training partition only.",
         "",
         "| Method | Precision | Recall | Point F1 | FPR | Event F1 | eTaPR F1 | S_TTD | S_CM | Official S | False alarms / 1000 normal hours |",
@@ -366,6 +536,48 @@ def run_experiment(
                 "N/A" if value is None else f"{value:.4f}" for value in values
             ) + " |"
         )
+    event_budget_rows = [
+        row for row in result_rows if row["calibration_type"] == "event_fae"
+    ]
+    report.extend([
+        "",
+        "## Event-budget calibration comparison",
+        "",
+        (
+            "In addition to point-FPR quantiles, event-rate thresholds are calibrated on the "
+            "normal-only A1 calibration segment. BATADAL is hourly, so one contiguous run of "
+            "positive hourly samples is one alarm event; no second-level dilation is applied, "
+            "minimum event duration is one hour, and cooldown is zero. For each model, the "
+            "lowest threshold satisfying both the target A1 false-alarm emission rate (FAE) "
+            "and the 25% duty cap is selected. This follows the event-budget principle in "
+            "Heydari and Nyarko (2026), adapted to hourly BATADAL resolution; it is not a "
+            "literal reproduction of their 1-Hz SWaT/WADI post-processing settings."
+        ),
+        "",
+        "| Method | A1 FAE budget/h | A1 achieved FAE/h | A1 duty | A2 off-window alarm segments/h | A2 off-window duty | Event F1 | Miss rate | Mean TTD (h) | Official S |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ])
+    for row in event_budget_rows:
+        miss_rate = row["missed_events"] / row["event_count"] if row["event_count"] else 0.0
+        values = [
+            row["nominal_fae_budget_per_hour"],
+            row["calibration_fae_per_hour"],
+            row["calibration_duty_fraction"],
+            row["off_attack_alarm_segments_per_hour"],
+            row["off_attack_duty_fraction"],
+            row["event_f1"],
+            miss_rate,
+            row["mean_detection_delay_hours"],
+            row["batadal_score"],
+        ]
+        report.append("| " + row["method"] + " | " + " | ".join(
+            "N/A" if value is None else f"{value:.4f}" for value in values
+        ) + " |")
+    report.extend([
+        "",
+        "Off-window A2 alarm segments and duty quantify operator workload outside the seven published attack windows; they are not asserted to be confirmed false alarms because the original test stream has no native row-level labels outside those windows. The separate point FPR and positive-hour burden remain available for the reconstructed binary labels.",
+        "",
+    ])
     report.extend([
         "",
         "## Protocol and label provenance",
@@ -417,7 +629,7 @@ def run_experiment(
 
     elapsed = time.perf_counter() - started
     summary = {
-        "experiment_id": "batadal-ctown-normal-only-unsupervised-v1",
+        "experiment_id": "batadal-ctown-point-fpr-event-fae-hourly-v2",
         "status": "completed",
         "dataset": {
             "official_source": "https://www.batadal.net/data.html",
@@ -445,6 +657,10 @@ def run_experiment(
             "preprocessing": "median imputation and scaling fit on source training partition only",
             "models": ["isolation_forest", "mahalanobis", "pca_reconstruction"],
             "calibration_fprs": list(calibration_fprs),
+            "event_fae_budgets_per_hour": list(event_fae_budgets),
+            "duty_cap": float(duty_cap),
+            "eventization": "hourly contiguous positive runs; no dilation; minimum length 1h; cooldown 0h",
+            "a2_off_window_workload_interpretation": "operational workload outside published attack windows, not confirmed false alarms",
             "target_labels_used_for_fit_or_calibration": False,
             "target_labels_used_for_prediction": False,
             "target_labels_used_for_scoring_only": True,
@@ -461,6 +677,8 @@ def run_experiment(
         "limitations": [
             "Simulated C-Town benchmark, not an operational field site.",
             "One source/test pair from one benchmark scenario.",
+            "Event budgets are adapted to hourly BATADAL sampling and are not directly numerically comparable to 1-Hz SWaT/WADI budgets.",
+            "A2 off-window workload is not labelled ground-truth false alarm time in the original release.",
             "Attack point labels are reconstructed from published event windows.",
             "No fitted weights transfer between HAI and BATADAL.",
         ],
