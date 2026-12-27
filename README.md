@@ -24,7 +24,8 @@
   <a href="#architecture-overview">معماری سامانه</a> ·
   <a href="#core-capabilities">قابلیت‌های اصلی</a> ·
   <a href="#student-resources">بسته آموزشی</a> ·
-  <a href="#technical-docs">مستندات</a>
+  <a href="#technical-docs">مستندات</a> ·
+  <a href="#research-completion-and-results">فرآیند و نتایج پژوهش</a>
 </p>
 </div>
 
@@ -405,6 +406,202 @@ The package contains derived results and provenance records; raw third-party dat
 
 - [Full Persian manuscript translation](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md)
 - [Comprehensive Persian research summary](docs/research/PAPER_SUBMISSION_V1.0/COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md)
+
+
+## جمع‌بندی مسیر اجرا، دستاوردها و نتایج پژوهش
+
+<a id="research-completion-and-results"></a>
+
+این بخش، گزارش عملیاتی و پژوهشی پروژه را از طراحی سامانه تا نسخهٔ فعلی مقاله و شواهد بازتولیدپذیر جمع‌بندی می‌کند. تمام مسیرها و فایل‌های این بخش از شاخهٔ اصلی مخزن قابل دسترسی‌اند.
+
+### وضعیت یکپارچه‌سازی در شاخهٔ اصلی
+
+در تاریخ **۲۷ دسامبر ۲۰۲۶**، درخواست ادغام [PR شمارهٔ ۲۹](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) با عنوان «ادغام شواهد بازتولیدپذیر HAI/BATADAL و بستهٔ ارسال مقاله» با موفقیت در شاخهٔ محافظت‌شدهٔ main ادغام شد.
+
+- Commit ادغام: [af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf)
+- دامنهٔ PR: ۶۴۶ Commit تاریخی و ۳۱۴ فایل تغییرکرده.
+- وضعیت ادغام: انجام‌شده؛ main روی SHA بالا راستی‌آزمایی شده است.
+- ساختار نهایی پژوهش، مقاله، نتایج، شکل‌ها، کدهای بازتولید و گزارش‌های QA همگی در main قرار دارند.
+
+این ثبت، ادغام محتوا به مخزن را نشان می‌دهد؛ به‌معنای انتشار رسمی مقاله، تأیید حقوق همهٔ داده‌های ثالث یا پذیرش سامانه در محیط صنعتی نیست.
+
+### مسیر انجام کار از مسئله تا خروجی نهایی
+
+۱. **تعریف مسئله و مرزبندی اعتماد:** اصالت پیام، یکپارچگی پیام در مسیر انتقال و اعتبار فیزیکی/زمانی اندازه‌گیری به‌عنوان سه مسئلهٔ مستقل در نظر گرفته شدند. معتبر بودن امضای پیام به‌تنهایی تضمین نمی‌کند که مقدار تولیدشده توسط حسگر از نظر فیزیکی درست باشد.
+
+۲. **تولید داده و سناریوهای دستکاری:** مسیر شبیه‌سازی، پنج نوع تله‌متری نمونه شامل دما، فشار، رطوبت نسبی، نرخ جریان و سطح مایع و شش خانوادهٔ حمله/دستکاری را پوشش می‌دهد: تزریق دادهٔ جعلی، بازپخش، ثابت‌شدن حسگر، انحراف تدریجی، جهش و ناسازگاری بین حسگرها. داده‌های شبیه‌سازی‌شده برای آموزش و آزمون نرم‌افزارند و شاهد میدانی محسوب نمی‌شوند.
+
+۳. **دریافت و امنیت داده:** اعتبارسنجی پیام دستگاه با HMAC-SHA256، شناسهٔ دستگاه و کلید، Timestamp، Nonce و Digest بدنه انجام می‌شود. محافظت بازپخش در حالت توزیع‌شده از Redis و در اجرای توسعه‌ای از حافظهٔ فرایند استفاده می‌کند. احراز هویت کاربران مدیریتی از طریق اعتبارسنجی توکن‌های صادرشده توسط OIDC Provider خارجی، JWKS، نقش و Scope انجام می‌شود؛ صدور توکن، صفحهٔ ورود، MFA و چرخهٔ عمر حساب کاربری در این مخزن جایگزین Identity Provider نیستند.
+
+۴. **خط لولهٔ پردازش و تشخیص:** اعتبارسنجی Schema و زمان، ثبت شواهد ورودی، آماده‌سازی داده، استخراج ویژگی‌های زمانی و چندحسگری، اجرای آشکارسازهای آماری و مدل‌های ML/DL، تجمیع هشدارها به رخداد و محاسبهٔ معیارهای نقطه‌ای و رویدادی در اجزای جداگانه پیاده‌سازی شده‌اند.
+
+۵. **ذخیره‌سازی و مشاهده‌پذیری:** مسیرهای SQLite و PostgreSQL، پشتیبانی اختیاری TimescaleDB، Redis Streams/Outbox، API، داشبورد Streamlit، متریک‌های Prometheus و آرشیو مبتنی بر Manifest و SHA-256 در ساختار پروژه وجود دارند. قابلیت‌های اختیاری با Extraهای نصب جداگانه فعال می‌شوند.
+
+۶. **طراحی آزمایش و بازتولیدپذیری:** آزمایش‌ها پروتکل‌های متفاوت را جدا نگه می‌دارند: ارزیابی تصادفی تشخیصی، ارزیابی زمانی، کنارگذاری Capture کامل، کالیبراسیون صرفاً نرمال، ablation ویژگی‌ها و ارزیابی بین‌دستگاهی. شناسهٔ Workflow، Commit مبدأ، نسخهٔ Runner، خروجی‌ها، Manifest و هش فایل‌ها برای ردیابی ذخیره شده‌اند.
+
+۷. **تهیهٔ مقاله و بستهٔ تحویل:** متن اصلی انگلیسی، اطلاعات تکمیلی، ترجمه و خلاصهٔ فارسی، پنج جفت شکل PNG/SVG، جداول CSV، منابع BibTeX، خروجی‌های خام آزمایش‌ها، Manifestها، ابزار بازتولید، چک‌لیست نویسندگان و گزارش‌های QA در بستهٔ PAPER_SUBMISSION_V1.0 گردآوری شده‌اند.
+
+### مقالهٔ پژوهشی و فایل‌های آمادهٔ بررسی
+
+**عنوان مقاله:**
+
+*Protocol Sensitivity and Event-Level Reliability in Industrial Telemetry Anomaly Detection: A Reproducible Evaluation of HAI 21.03 and BATADAL*
+
+نویسندگان ثبت‌شده در پیش‌نویس فعلی: **Hamid Yarali و Hamed Yarali**. بسته، پیش‌نویس پژوهشی و قابل ویرایش است؛ تأیید نهایی ترتیب و املای نام‌ها، وابستگی سازمانی، نقش‌های CRediT، ایمیل نویسندهٔ مسئول، منابع مالی/تعارض منافع و موافقت هر دو نویسنده باید پیش از ارسال ثبت شود. ژورنال مقصد نیز هنوز باید انتخاب و قالب آن اعمال شود.
+
+| خروجی | فایل |
+|---|---|
+| مقالهٔ انگلیسی، نسخهٔ Markdown | [MANUSCRIPT_SUBMISSION_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_SUBMISSION_V1.0.md) |
+| مقالهٔ انگلیسی، Word قابل ویرایش | [Paper_Manuscript_V1.0.docx](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx) |
+| مقالهٔ انگلیسی، PDF | [Paper_Manuscript_V1.0.pdf](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf) |
+| اطلاعات تکمیلی، Markdown | [SUPPLEMENTARY_INFORMATION_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/SUPPLEMENTARY_INFORMATION_V1.0.md) |
+| اطلاعات تکمیلی، Word | [Paper_Supplementary_Information_V1.0.docx](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.docx) |
+| اطلاعات تکمیلی، PDF | [Paper_Supplementary_Information_V1.0.pdf](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.pdf) |
+| ترجمهٔ کامل فارسی مقاله | [MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md) |
+| خلاصهٔ جامع فارسی پژوهش و نتایج | [COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md) |
+| بستهٔ ZIP مقاله و مستندات ارسال | [Paper_Submission_Bundle_V1.0.zip](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Submission_Bundle_V1.0.zip) |
+| فهرست کامل بسته | [PAPER_SUBMISSION_V1.0_INDEX.md](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md) |
+| چک‌لیست نهایی نویسندگان | [AUTHOR_FINALIZATION_CHECKLIST_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/AUTHOR_FINALIZATION_CHECKLIST_V1.0.md) |
+| الگوی نامهٔ همراه | [COVER_LETTER_TEMPLATE_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/COVER_LETTER_TEMPLATE_V1.0.md) |
+| منابع کتابشناختی | [references.bib](docs/research/PAPER_SUBMISSION_V1.0/references.bib) |
+
+### نتایج اصلی و تفسیر علمی
+
+هدف اصلی مقاله معرفی یک آشکارساز جدید نیست؛ تمرکز بر این است که پروتکل جداسازی داده، ویژگی‌ها، آستانه و نوع معیار ارزیابی چگونه برداشت ما از قابلیت اتکای تشخیص را تغییر می‌دهند.
+
+#### HAI 21.03 — ارزیابی پنج-Capture با زمینهٔ زمانی
+
+در پروتکل پنج‌Fold Leave-One-Complete-Capture-Out، مدل Extra Trees با ویژگی‌های زمانی علّی و زمینهٔ تله‌متری سراسری، روی پنج Capture آزمون ارزیابی شده است. دو نقطهٔ کاری زیر نشان می‌دهند که انتخاب آستانه، موازنهٔ بین امتیاز نقطه‌ای، تشخیص رخداد و هشدار کاذب را تغییر می‌دهد:
+
+| معیار | آستانهٔ ۰٫۷۵ | آستانهٔ ۰٫۹۰ |
+|---|---:|---:|
+| Precision میانگین | 0.7006 | 0.8025 |
+| Recall میانگین | 0.7489 | 0.5886 |
+| Point F1 | **0.7166** | 0.6734 |
+| Event F1 | 0.4959 | **0.5149** |
+| eTaPR F1 | 0.6716 | **0.6990** |
+| False Positive Rate | 0.0070 | **0.0032** |
+| هشدار کاذب به ازای ساعت فرایند | 1.003 | **0.794** |
+| میانگین تأخیر تشخیص | 15.45 ثانیه | 25.24 ثانیه |
+
+بنابراین آستانهٔ ۰٫۷۵ در Point F1 بهتر است، اما آستانهٔ ۰٫۹۰ FPR و بار هشدار کمتری دارد و در این نتایج Event F1 و eTaPR F1 بالاتری ثبت می‌کند. گزارش مقاله باید این موازنه را نشان دهد، نه اینکه یک معیار را به‌عنوان اثبات برتری عملیاتی معرفی کند.
+
+**محدودیت تعمیم:** پنج Capture هدف HAI از یک بستر Hardware-in-the-Loop مشترک‌اند؛ بنابراین پنج سایت صنعتی مستقل یا اعتبارسنجی بین‌کارخانه‌ای محسوب نمی‌شوند.
+
+#### BATADAL — کالیبراسیون نرمال‌محور در SCADA شبیه‌سازی‌شده
+
+برای PCA Reconstruction با بودجهٔ کالیبراسیون نرمال ۰٫۲۵٪، نتایج ثبت‌شده عبارت‌اند از:
+
+- Point F1 برابر **0.4346**
+- Event F1 برابر **0.3182**
+- eTaPR F1 برابر **0.6547**
+- FPR برابر **0.0107**
+- شناسایی هر **۷ پنجرهٔ رسمی رخداد**
+- میانگین تأخیر تشخیص **4.71 ساعت**
+
+افزایش بودجهٔ کالیبراسیون می‌تواند Recall نقطه‌ای را بالا ببرد، اما هم‌زمان هشدار کاذب بیشتری ایجاد کند و Event F1 را کاهش دهد. BATADAL دادهٔ SCADA شبیه‌سازی‌شده است، نه دادهٔ میدانی از یک تأسیسات واقعی.
+
+#### حساسیت به نوع تقسیم داده
+
+در ارزیابی زمانی درون-Capture با تقسیم ۸۰/۲۰، روش Extra Trees با ویژگی‌های زمانی/سراسری در آستانهٔ ۰٫۵۰ به Point F1 برابر **0.4642**، Event F1 برابر **0.3873** و eTaPR F1 برابر **0.6672** رسیده است. این ارزیابی با پروتکل پنج-Capture LOCO یکسان نیست؛ علاوه بر آن، بخش آزمون پس از تقسیم در test1 نمونهٔ حملهٔ مثبت ندارد و بخش test4 در مرز تقسیم دارای رخداد چپ‌بریده است. نتایج Random Split صرفاً تشخیصی‌اند و نباید به‌عنوان شاهد تعمیم زمانی گزارش شوند.
+
+#### Ablation ویژگی‌های فیزیکی/PID
+
+در آستانهٔ ۰٫۷۵، افزودن ویژگی‌های فیزیکی/PID به ویژگی‌های زمانی/سراسری، بهبود افزایشی معنادار آماری را اثبات نکرده است. برای اختلاف مدل ترکیبی نسبت به زمانیِ تنها، آزمون Wilcoxon دقیق روی پنج Fold برای Point F1 مقدار p=1.000، برای Event F1 مقدار p=0.8125 و برای eTaPR F1 مقدار p=0.8125 دارد. بنابراین شواهد فعلی از ادعای برتری ویژگی‌های PID یا سود افزایشی قطعی آن‌ها پشتیبانی نمی‌کند.
+
+#### PIADE — یکپارچگی عملیاتی، نه حملهٔ سایبری
+
+در انتقال‌های جهت‌دار بین دستگاه‌ها، روش CUSUM میانگین Point F1 برابر **0.6570** و Recall برابر **0.9904** ثبت کرده، اما FPR حدود **0.9902** و Event F1 حدود **0.000071** است. این نقطهٔ کاری از نظر عملیاتی قابل قبول نیست. برچسب‌های PIADE نشان‌دهندهٔ توقف یا افت عملکرد ماشین هستند و Ground Truth حملهٔ سایبری محسوب نمی‌شوند.
+
+#### آزمایش‌های تکمیلی و کنترل‌شده
+
+- ارزیابی نظارت‌شدهٔ HAI با کنارگذاری Capture کامل، یک خط مبنای جداگانه است و نباید با نتیجهٔ اصلی Extra Trees/temporal ادغام شود.
+- آزمایش نرمال‌محور چندمتغیرهٔ HAI، با وجود Recall نسبتاً بالا در برخی روش‌ها، FPR بالا و Event F1 ضعیفی داشته است؛ بنابراین در نقطهٔ کاری فعلی نتیجهٔ عملیاتی قابل قبول نیست.
+- بنچمارک مصنوعی شامل ۱۸۰ اجرای آشکارساز و ۱٬۲۶۰ سناریوی کنترل‌شدهٔ تنش است؛ این‌ها آزمون‌های مصنوعی‌اند و توزیع خرابی یا حملهٔ واقعی صنعتی را اثبات نمی‌کنند.
+
+### جداول نتایج و داده‌های مشتق‌شده
+
+| موضوع | خروجی |
+|---|---|
+| جدول اصلی نتایج مقاله | [PAPER_MAIN_RESULT_TABLE.csv](docs/research/PAPER_SUBMISSION_V1.0/data/PAPER_MAIN_RESULT_TABLE.csv) |
+| خلاصهٔ آستانه‌های HAI temporal LOCO | [HAI_temporal_LOCO_threshold_summary.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_temporal_LOCO_threshold_summary.csv) |
+| نتایج هر Capture در HAI temporal LOCO | [HAI_temporal_LOCO_capture_results.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_temporal_LOCO_capture_results.csv) |
+| آزمون‌های زوجی HAI temporal | [HAI_temporal_paired_tests.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_temporal_paired_tests.csv) |
+| نتایج Ablation ویژگی‌های PID | [HAI_PID_LOCO_capture_results.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_PID_LOCO_capture_results.csv) |
+| آزمون‌های زوجی PID | [HAI_PID_paired_tests.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_PID_paired_tests.csv) |
+| تمام نقاط کاری BATADAL | [BATADAL_all_operating_points.csv](docs/research/PAPER_SUBMISSION_V1.0/data/BATADAL_all_operating_points.csv) |
+| مقایسهٔ روش‌های PIADE | [PIADE_method_summary.csv](docs/research/PAPER_SUBMISSION_V1.0/data/PIADE_method_summary.csv) |
+| ارزیابی زمانی درون-Capture | [HAI_chronological_capture_results.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_chronological_capture_results.csv) |
+| تشخیص Split تصادفی | [HAI_random_split_summary.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_random_split_summary.csv) |
+| Ablation نرمال‌محور و چندمتغیره | [HAI_normal_only_ablation_capture_results.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_normal_only_ablation_capture_results.csv) |
+| خط مبنای نظارت‌شدهٔ HAI | [HAI_supervised_LOCO_RF075.csv](docs/research/PAPER_SUBMISSION_V1.0/data/HAI_supervised_LOCO_RF075.csv) |
+
+تمام جداول فوق در کنار داده‌های خامِ مجاز، گزارش‌ها، Manifestها و Artifactهای اصلی نگهداری می‌شوند؛ فایل‌های CSV مشتق‌شده جایگزین آرشیو اصلی شواهد نیستند.
+
+### گالری شکل‌های مقاله — PNG و SVG
+
+هر شکل نسخهٔ PNG برای مشاهده و نسخهٔ SVG برای استفادهٔ برداری/ویرایش گرافیکی دارد. برای دریافت هر دو نسخه از پیوندهای همان ردیف استفاده کنید.
+
+| شکل | موضوع | PNG | SVG |
+|---|---|---|---|
+| ۱ | نقاط کاری و حساسیت آستانه در HAI | [مشاهده PNG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_1_HAI_threshold_operating_points.png) | [دریافت SVG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_1_HAI_threshold_operating_points.svg) |
+| ۲ | Ablation ویژگی‌های زمانی/سراسری HAI | [مشاهده PNG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_2_HAI_global_temporal_feature_ablation.png) | [دریافت SVG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_2_HAI_global_temporal_feature_ablation.svg) |
+| ۳ | حساسیت به پروتکل تقسیم داده | [مشاهده PNG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_3_HAI_split_protocol_sensitivity.png) | [دریافت SVG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_3_HAI_split_protocol_sensitivity.svg) |
+| ۴ | موازنهٔ کالیبراسیون PCA در BATADAL | [مشاهده PNG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png) | [دریافت SVG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg) |
+| ۵ | Ablation ویژگی‌های فیزیکی/PID در HAI | [مشاهده PNG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_5_HAI_PID_feature_ablation.png) | [دریافت SVG](docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_5_HAI_PID_feature_ablation.svg) |
+
+<details>
+<summary>نمایش پیش‌نمایش پنج شکل مقاله</summary>
+
+<p align="center">
+  <a href="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_1_HAI_threshold_operating_points.svg"><img src="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_1_HAI_threshold_operating_points.png" alt="Figure 1 — HAI threshold operating points" width="900"></a><br>
+  شکل ۱ — نقاط کاری آستانه در HAI
+</p>
+<p align="center">
+  <a href="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_2_HAI_global_temporal_feature_ablation.svg"><img src="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_2_HAI_global_temporal_feature_ablation.png" alt="Figure 2 — HAI global temporal feature ablation" width="900"></a><br>
+  شکل ۲ — Ablation ویژگی‌های زمانی و سراسری
+</p>
+<p align="center">
+  <a href="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_3_HAI_split_protocol_sensitivity.svg"><img src="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_3_HAI_split_protocol_sensitivity.png" alt="Figure 3 — HAI split protocol sensitivity" width="900"></a><br>
+  شکل ۳ — حساسیت به پروتکل تقسیم
+</p>
+<p align="center">
+  <a href="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_4_BATADAL_PCA_calibration_tradeoff.svg"><img src="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_4_BATADAL_PCA_calibration_tradeoff.png" alt="Figure 4 — BATADAL PCA calibration tradeoff" width="900"></a><br>
+  شکل ۴ — موازنهٔ کالیبراسیون BATADAL
+</p>
+<p align="center">
+  <a href="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_5_HAI_PID_feature_ablation.svg"><img src="docs/research/PAPER_SUBMISSION_V1.0/figures/Figure_5_HAI_PID_feature_ablation.png" alt="Figure 5 — HAI PID feature ablation" width="900"></a><br>
+  شکل ۵ — Ablation ویژگی‌های PID
+</p>
+
+</details>
+
+گزارش کنترل بصری PDFها نیز در [VISUAL_QA_REPORT.md](docs/research/PAPER_SUBMISSION_V1.0/qa/VISUAL_QA_REPORT.md)، [پیش‌نمایش صفحات مقاله](docs/research/PAPER_SUBMISSION_V1.0/qa/main_pdf_contact_sheet.png) و [پیش‌نمایش صفحات اطلاعات تکمیلی](docs/research/PAPER_SUBMISSION_V1.0/qa/supplement_pdf_contact_sheet.png) قرار دارد.
+
+### منشأ داده، بازتولید و کنترل یکپارچگی
+
+- [نمایهٔ بازتولیدپذیری آزمایش‌ها](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md): Commit مبدأ Workflow، Blob SHA فایل‌های Runner، شناسهٔ اجرای Actions و شناسهٔ Artifact هر آزمایش را ثبت می‌کند.
+- [گزارش اجرای مجدد و اعتبارسنجی مستقل](docs/research/EXPERIMENT_RERUN_VALIDATION_2026-12-26.md): اجرای مجدد، مقایسهٔ خروجی‌ها، نتایج آزمون‌های زوجی و هش‌های SHA-256 را ثبت می‌کند.
+- [آرشیو Artifactهای مبدأ](docs/research/PAPER_SUBMISSION_V1.0/source_artifacts/): ZIPهای اصلی، CSV، JSON، گزارش‌ها و Manifestهای هر آزمایش.
+- [Manifestهای Artifact](docs/research/PAPER_SUBMISSION_V1.0/manifests/): فرادادهٔ اجرا و شواهد منشأ خروجی‌ها.
+- [ابزار بازتولید و کنترل خروجی‌ها](docs/research/PAPER_SUBMISSION_V1.0/reproduce_results.py): صحت Artifactهای ذخیره‌شده را با اندازه و SHA-256 کنترل و خلاصه‌های مشتق‌شده را بازسازی می‌کند؛ اجرای مجدد مدل‌ها و آموزش کامل از روی این فایل به‌تنهایی انجام نمی‌شود.
+- [اعتبارسنج بستهٔ ارسال](docs/research/PAPER_SUBMISSION_V1.0/validate_submission_package.py): ساختار بستهٔ ارسال را بررسی می‌کند.
+- [ممیزی مجوزها و منابع ثالث](docs/research/PAPER_SUBMISSION_V1.0/qa/REFERENCE_AND_LICENCE_AUDIT.md): محدودیت‌های حقوقی و انتساب منابع را ثبت می‌کند.
+
+دیتاست‌های ثالث به‌صورت خام در مخزن بازنشر نشده‌اند، مگر در حدود مجوزهای تأییدشده. مجوز سطح مخزن، مجوز استفادهٔ مجدد از هر دیتاست یا شکل ثالث را به‌صورت خودکار تعیین نمی‌کند.
+
+### وضعیت تکمیل و مواردی که هنوز نیازمند اقدام بیرونی‌اند
+
+**انجام‌شده در مخزن:** ادغام PR شمارهٔ ۲۹ در main، یکپارچه‌سازی کد و مستندات، ثبت پروتکل‌های آزمایش، نگهداری جداول و Artifactها، تولید بستهٔ مقاله، ترجمه و خلاصهٔ فارسی، شکل‌های PNG/SVG و ثبت گزارش‌های QA و منشأ.
+
+**نیازمند تکمیل پیش از ارسال مقاله:** تأیید نهایی هر دو نویسنده، اطلاعات وابستگی سازمانی و CRediT، ایمیل نویسندهٔ مسئول، اظهارنامه‌های مالی و تعارض منافع، انتخاب ژورنال و اعمال قالب آن. اختلاف/ابهام مجوز برخی فایل‌های دیتاست یا دارایی‌های ثالث نیز باید با شرایط فایل و تأیید صاحب حق رفع شود.
+
+**نیازمند تکمیل پیش از انتشار بستهٔ آموزشی تازه:** اجرای ساخت نسخهٔ ۱.۶ و اعتبارسنجی بسته در [Workflow ساخت نسخهٔ ۱.۶](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52146919364) موفق بوده است؛ ولی مرحلهٔ جداگانهٔ انتقال Artifact تولیدشده به مخزن در [Workflow ترویج Artifact](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52147648622) به‌دلیل تنظیم‌نشدن Secret مخزن با نام V1_6_PROMOTION_TOKEN نتوانسته PR انتشار بسازد. این مسئله به معنی ناموفق بودن Build یا اعتبارسنجی بسته نیست؛ برای انتقال خروجی جدید باید Secret محدود به همین مخزن توسط مدیر مخزن تنظیم و فرایند PR انتشار دوباره اجرا شود. نسخه‌های موجود در مخزن همچنان از مسیرهای لینک‌شدهٔ بخش بستهٔ آموزشی قابل دسترسی‌اند.
+
+**نیازمند شواهد میدانی و Production:** آزمون در سایت صنعتی مستقل یا بستر HIL مستقل، تأیید Ground Truth میدانی، KMS/HSM/Vault، IdP/MFA واقعی، گواهی و ACL تجهیزات و Broker، HA/Failover، Backup/DR، SIEM/WORM، آزمون سخت‌افزار و سنجش منابع GPU/Edge. وجود کد و موفقیت CI به‌تنهایی اثبات استقرار Production نیست.
+
+وضعیت لحظه‌ای تست‌ها از [GitHub Actions شاخهٔ main](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions?query=branch%3Amain) قابل مشاهده است؛ Badgeها و نتایج Actions را برای وضعیت جاری بررسی کنید، نه Snapshot تاریخی این README.
+
 
 ## مرز علمی و محدودیت ادعا
 
