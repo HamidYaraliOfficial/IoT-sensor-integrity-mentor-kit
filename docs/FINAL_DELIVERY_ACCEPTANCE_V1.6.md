@@ -1,5 +1,14 @@
 <div dir="rtl" align="right">
 
+> **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
+> - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Check و enforcement برابر `everyone` دارد. الزام یک Approval از Reviewer دارای Write نیز با اسکریپت مرجع PR #19 (`required_approving_review_count = 1`) هم‌راستاست؛ ادغام PR به بازبین مستقل نیاز دارد.
+> - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
+> - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
+> - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
+> - داده واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره، پذیرش Office، زیرساخت Production و آزمون سخت‌افزار/GPU به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
+
+
 # معیار پذیرش نهایی و وضعیت شواهد — نسخه ۱٫۶
 **پروژه:** IoT Sensor Integrity Mentor Kit  
 **تاریخ ثبت:** ۲۳ دسامبر ۲۰۲۶
@@ -74,10 +83,11 @@
 | GH-06 | پذیرش محیط تمیز Windows/Ubuntu | PASS برای Runnerهای GitHub-hosted | Run #50904973099: Windows و Ubuntu × Python 3.11/3.12؛ نصب تمیز، تست‌ها و Ruff در چهار Runner موفق | اجرای مستقل روی Desktop کاربر و Gateway/HIL هنوز انجام نشده است |
 | GH-07 | SBOM و ممیزی آسیب‌پذیری وابستگی‌ها | PASS برای Workflow #51122714893 روی `b0933c64` | CycloneDX 1.6 با 72 مؤلفه؛ pip-audit یک یافته خام در یک Package را گزارش کرد؛ یک مورد با VEX محدود ارزیابی و تعداد یافته‌های تأییدنشده صفر شد؛ Artifact ID `17575496331` با Digest `ab1c14aa1574942fd282e68fddcfda7ccde3ca76f3c19779f58b683a59f79e60` Upload شد | ارزیابی VEX معادل وصله‌کردن Package نیست؛ SBOM کامل OS/Container، signing/provenance/attestation و بازبینی مجدد vulnerability پس از تغییر وابستگی لازم است |
 | GH-08 | PASS — چرخه نخست Dependabot بازبینی شد | چهار PR ایجاد شد؛ checkout v7.0.1، setup-python v7 و Redis 8.2.1 پس از CI موفق پذیرفته شدند؛ بازه pandas به کمتر از ۳ بازگردانده شد چون pandas 3.x آزمایش نشد؛ PR باز باقی نماند | فعال‌بودن Dependabot alerts/security updates جداگانه تأیید نشده است |
-| GH-09 | Branch protection و Required status checks | PARTIAL / اقدام مدیریتی مخزن | API شاخه `main` در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true` و ۱۲ Required Context را نشان می‌دهد؛ `windows-latest / Python 3.11` جا افتاده و enforcement برابر `non_admins` است | مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند؛ پس از آن API با ۱۳ Context و enforcement شامل Adminها بازبینی شود |
+| GH-09 | Branch protection و Required status checks | PASS / API verified | API شاخه `main` در ۲۴ دسامبر ۲۰۲۶ مقدار `protected=true`، هر ۱۳ Required Context و enforcement برابر `everyone` را نشان می‌دهد؛ `windows-latest / Python 3.11` نیز ثبت شده است | اجرای موفق Python CI، Clean OS، Gitleaks و Dependency Review روی PRهای اخیر؛ سیاست تعداد Approval در GH-28 جداگانه پیگیری می‌شود |
 | GH-10 | PASS — رفع رقابت انتشار نسخه‌های قدیمی | Workflowهای v1.3/v1.4/v1.5 اکنون workflow_dispatch و fetch/rebase/push retry دارند؛ هر سه Run #50724047456، #50724047492 و #50724047511 با موفقیت منتشر شدند؛ هر سه setup-python را با SHA ثابت اجرا کردند | ZIPهای v1.4 و v1.5 به‌ترتیب ۷۲٫۳۱ و ۵۶٫۸۵ MB هستند؛ GitHub هشدار توصیه ۵۰ MB داد ولی Push پذیرفته شد |
 | GH-11 | PASS — آزمون مسیر طبقه‌بندی ML | Run #50723187264 تست‌های Group Split، طبقه‌بندی حمله، شبیه‌ساز و اجرای Synthetic v0.4 را موفق اجرا کرد؛ خروجی تغییری نداشت و Push جدیدی لازم نشد | مرحله Push این Workflow در این اجرا به‌علت نبود تغییر Artifact فعال نشد؛ retry loop در فایل Workflow ثبت شده است |
 | GH-12 | PASS — Pin کردن Actionهای ثالث | ۲۷ ارجاع Action در ۱۳ Workflow با SHA ثابت ۴۰ کاراکتری Pin شده‌اند؛ اسکن مخزن هیچ Tag متغیری نیافت و سه Workflow انتشار قدیمی نیز با setup-python v7.1.0 ثابت موفق شدند | ارتقای آینده Actionها باید با PR و CI انجام شود |
+| GH-28 | تأیید مستقل Pull Request | PENDING REVIEW | Branch Protection و اسکریپت مرجع PR #19 هر دو یک Approval از Reviewer دارای Write را لازم می‌دانند | یک همکار مستقل با دسترسی Write باید PRهای مالک را بررسی و تأیید کند؛ نویسنده نمی‌تواند PR خودش را Approve کند |
 
 ## ۷. قاعده بستن معیار
 
@@ -117,7 +127,7 @@
 - Python CI هفت Job و پذیرش Windows/Ubuntu چهار Runner موفق است.
 - پل MQTT 5 در CI با Broker موقت Mosquitto، mTLS سمت پل و ACL نمونه آزموده شده؛ این شاهد، راه‌اندازی Broker Production یا پذیرش Gateway واقعی نیست.
 - Benchmark ده‌Seedی شامل ۱۸۰ اجرای پایه و ۱٬۲۶۰ اجرای Robustness است؛ فقط داده مصنوعی را پوشش می‌دهد.
-- Branch protection هنوز غیرفعال است و به اقدام مدیریتی در تنظیمات GitHub نیاز دارد.
+- **یادداشت تاریخی ۲۱ دسامبر ۲۰۲۶:** هنگام ثبت این الحاقیه، Branch Protection هنوز فعال نبود. وضعیت جاری در سربرگ ممیزی ۲۴ دسامبر ۲۰۲۶ ثبت شده است: `protected=true`، ۱۳/۱۳ Required Checks و enforcement=`everyone`؛ یک Approval از Reviewer مستقل برای Merge لازم است.
 
 ## الحاقیه پذیرش Commit کد 066a55d6 — ۲۱ دسامبر ۲۰۲۶
 
@@ -194,7 +204,7 @@
 - Fixture CI مصنوعی است؛ اجرای Dataset واقعی، مجوز، DOIs/Hashes، Cross-Device و Cross-Domain واقعی هنوز تأیید نشده‌اند.
 
 
-| GH-18 | Direct PIADE Cross-Device evaluation | Secure software downloader + adapter CI PASS / raw empirical evaluation pending | DOI `10.5281/zenodo.7071747`؛ `piade-download` با MD5 رسمی و SHA-256 محلی، سقف اندازه 128 MiB، فایل موقت/انتشار پس از checksum؛ URL و Redirect فقط HTTPS روی `zenodo.org` یا زیردامنه، Port 443، بدون credentials/fragment و حداکثر 5 Redirect؛ Python CI #51122715043، Bandit و Clean OS #51122714929 PASS؛ Adapter `piade-evaluate` سه ورودی جدا و operational label policy دارد | فایل خام رسمی PIADE هنوز برای اجرای تجربی دریافت/اجرا نشده؛ هیچ Metric واقعی Cross-Device گزارش نشده؛ برچسب‌ها downtime/performance_loss عملیاتی هستند نه cyberattack/sensor-forgery ground truth؛ DOI/License/Terms و mapping معنایی باید پیش از تحلیل واقعی بازبینی شود |
+| GH-18 | Direct PIADE Cross-Device evaluation | PASS / checksum-verified public-data download and empirical 20-pair cross-device run | DOI `10.5281/zenodo.7071747`; published raw CSV MD5 verified and local SHA-256 recorded; 429,394 interval rows, five machines, 20 directed transfers, three numeric channels, five predeclared detector/control methods (100 pair-method and 300 channel evaluations); original retained run #51817697066 / artifact 17863907316; current-head rerun #52014422362 attempt 2 is still running at this snapshot; Zenodo Rights section lists CC BY 4.0 | Labels encode downtime/performance-loss, not cyberattack or sensor-forgery ground truth; this benchmark supports operational-integrity transfer only, not cybersecurity attack detection, independent-plant generalization, or production acceptance; preserve attribution and check file-specific/third-party restrictions before redistribution |
 | GH-19 | Ensemble operating-point constraints | PASS / validation-only calibration CI-tested | Commit 1730c1a؛ Youden J per-detector threshold search؛ constrained ensemble threshold با max_false_positive_rate و min_recall؛ fail-closed در constraints infeasible؛ Calibration metrics و tests | کالیبراسیون واقعی مجاز، بهبود Macro-F1/FPR روی independent holdout، ablation و model registry integration هنوز اثبات نشده‌اند |
 | GH-20 | پردازش جریانی پایدار، Outbox تراکنشی و تحویل مجدد | Partial / streaming software + status CLI + Prometheus exporter — CI PASS | Measurement + Security Audit + Outbox اتمیک؛ PostgreSQL `FOR UPDATE SKIP LOCKED` و SQLite exclusive lease؛ Redis Consumer Group/XAUTOCLAIM/DLQ؛ `iot-integrity-online-status` و Prometheus Exporter برای Outbox/Redis/Model snapshots؛ Python CI #51122715043 هفت Job موفق، Unit 566/18 در هر نسخه، API 62، PostgreSQL 26، TimescaleDB 15، MQTT 23، Redis 12؛ Clean OS #51122714929 چهار Runner؛ Gitleaks/SBOM PASS | Redis at-least-once است؛ امکان Duplicate در پنجره XADD/Mark Published وجود دارد؛ HA/ACL/TLS، Backup/DR، retention، Prometheus deployment/Alertmanager/SIEM، stress/load/p50/p95، failover چندمیزبانه و Gateway/HIL باز است |
 | GH-21 | Sensor Trust Score calibration and operating-point selection | Partial / group-disjoint software calibration pipeline + CI PASS; real-data calibration pending | Four disjoint group splits: Weight-Fit Youden-J weights; Calibration-only monotone Platt fit; Operating-only threshold with max false-accept/min trusted-recall constraints; Holdout-only Brier/Log-loss/ECE/MCE, reliability bins and decision metrics; authentication failure remains hard veto; no-label prediction API; calibration-prevalence Brier baseline; Policy records group counts/operating metrics; test changes Holdout labels and proves weights/Platt/threshold invariant. Python CI #51176400710 on SHA `e14d6d8`: 7/7 Job; Python 3.11/3.12 each 597 passed/18 skipped; API 62, PostgreSQL 26, Redis 12, MQTT 23, TimescaleDB 15; gates 79/24; coverage 88.80%/90.41%; Mypy/Ruff pass; Clean OS #51176400416 four runners; Gitleaks #51176400652 pass | The operational label contract must have independent evidence; licensed real sensor/process data, Cross-Device/Cross-Time Holdout, confidence intervals, calibration drift monitoring and production approval remain open; probability is relative to the supplied label only and does not prove physical correctness |
@@ -230,8 +240,8 @@
 ## الحاقیه ممیزی زنجیره تأمین و VEX — ۲۲ دسامبر ۲۰۲۶
 
 - Workflow #51040554866 روی Commit 02ec90ec موفق شد: SBOM نوع CycloneDX 1.6 با ۷۲ مؤلفه؛ ممیزی ۷۱ وابستگی ثالث نسخه‌دار؛ یک یافته خام در Pillow 13.0.0 با شناسه CVE-2026-137940؛ یک ارزیابی VEX دقیق برای همین بسته/نسخه/شناسه و صفر یافته تأییدنشده.
-- VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` است. دلیل عدم‌تأثیر فعلی این است که کد src/ و dashboard/ از PIL.ImageMath استفاده نمی‌کند و داشبورد CSV می‌پذیرد؛ این ارزیابی به معنی وصله‌شدن Pillow نیست.
-- CI در هر اجرای ممیزی مسیرهای کد را برای ImageMath می‌سنجد؛ استثنا فقط برای Pillow 13.0.0/CVE-2026-137940 است و در ۵ ژانویه ۲۰۲۷ منقضی می‌شود. هر نسخه، CVE یا آسیب‌پذیری جدید تأییدنشده باعث شکست ممیزی خواهد شد.
+- VEX در `docs/security/vex_allowlist.json` و شرح فارسی آن در `docs/security/VEX_ASSESSMENT_FA.md` تعریف شده است. این ارزیابی اکنون برنامه (`src/` و `dashboard/`) و سازنده‌های بسته (`docs/releases/*/source/`) را پوشش می‌دهد: برنامه ImageMath را وارد یا اجرا نمی‌کند و سازنده‌های اسناد فقط از `Image`، `ImageDraw` و `ImageFont` برای QA contact sheet صفحات PDF مخزن استفاده می‌کنند. داشبورد فقط CSV می‌پذیرد.
+- Workflow زنجیره تأمین فایل‌های Python در `src/`، `dashboard/` و `docs/releases/` را برای واردسازی/فراخوانی ImageMath اسکن می‌کند؛ هر تغییر مسیر باطل‌کنندهٔ VEX باعث شکست می‌شود. Pillow 13.0.0 همچنان upstream-affected و وصله‌نشده است؛ VEX فقط ارزیابی عدم استفاده از مسیر آسیب‌پذیر در این مسیرهای فعلی مخزن است، نه رفع CVE یا ایمنی عمومی بسته. استثنا در ۵ ژانویه ۲۰۲۷ منقضی می‌شود.
 
 
 ## الحاقیه پذیرش Transactional Outbox — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
@@ -582,9 +592,10 @@ SHA-256 سه ZIP:
 
 ### موانع تحویل که هنوز بسته نشده‌اند
 
-- **GH-09 Branch Protection: PARTIAL / اقدام مالک.** API شاخه `main` مقدار `protected=true` را گزارش می‌کند، اما فقط ۱۲/۱۳ Required Checks ذخیره شده‌اند (`windows-latest / Python 3.11` جا افتاده) و enforcement برابر `non_admins` است. مالک باید Check جاافتاده را اضافه و **Do not allow bypassing the above settings** را فعال کند.
+- **Branch Protection:** PASS برای protected=true، ۱۳/۱۳ Required Checks و enforcement=everyone؛ وضعیت تأیید بازبین برای ادغام Pull Request به‌صورت جداگانه در GH-28 پیگیری می‌شود.
 - **REL-01 GitHub Release: BLOCKED تا اجرای مدیر/مالک.** فهرست Releases خالی و تگ `v1.6` ناموجود بود. ZIPها و فایل‌های انتشار در main commit شده‌اند، اما Release رسمی هنوز ایجاد نشده است. اسکریپت `scripts/publish_release_v1_6.ps1` پس از اعتبارسنجی Manifest/Hash/ZIP، Release را با GitHub CLI ایجاد می‌کند.
 - **License/Attribution:** GPL-3 در ریشه موجود است، اما حقوق انتشار تمام داده‌ها، تصاویر، فونت‌ها و مستندات ثالث هنوز توسط مالک تأیید نشده است.
+- **Release Rights Gate:** PR #19 یک Validator مستقل برای `RIGHTS_APPROVAL_FA_v1.6.json` اضافه می‌کند که status، صاحب حق، GitHub actor، هشت حوزه و شواهد هر حوزه را با SHA-256 آرشیو و سه منبع Checksum تطبیق می‌دهد. رکورد فعلی عمداً `pending` است. Workflow رسمی علاوه بر دو ورودی `confirm_release=yes` و `rights_approval=yes`، به Environment `v1.6-public-release` وابسته است؛ Required reviewer و Prevent self-review باید توسط مالک در Settings فعال شوند. انتشار تا آن زمان Fail-Closed باقی می‌ماند.
 - **پذیرش میدانی/Production:** داده واقعی دارای مجوز، Ground Truth مستقل، Cross-Plant، Gateway/HIL، GPU/CUDA واقعی، IdP/MFA، Broker PKI/ACL، KMS/Vault/HSM، SIEM، Redis HA و DR همچنان به محیط و شواهد بیرونی وابسته‌اند.
 
 تا بسته‌شدن این موانع، کل پروژه «کامل و نهایی» اعلام نمی‌شود.
@@ -599,3 +610,38 @@ SHA-256 سه ZIP:
 
 این مدرک، پذیرش نرم‌افزار و بسته committed را تأیید می‌کند؛ اما Branch Protection، Release رسمی، مجوز دارایی‌های ثالث، داده واقعی/برچسب مستقل، IdP/MFA، PKI Broker، KMS/Vault، SIEM، HA/DR و Gateway/HIL همچنان طبق موانع ثبت‌شده نیازمند اقدام/مدرک بیرونی‌اند.
 
+
+
+## الحاقیه پذیرش شواهد تجربی و مقاله — ۲۶ دسامبر ۲۰۲۶
+
+**شاخه پژوهشی:** `research/manuscript-finalized-2026-12-25`  
+**SHA هنگام ثبت این الحاقیه:** `c47590b50fe1687b8ab7053df1105c2c0b2997ad3eb2e1ebab650ea2ffea6a27`  
+**PR:** [#29 → main](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29)
+
+### آزمون‌های نرم‌افزار و امنیت
+
+- Python CI روی Python 3.11 و 3.12: در هر نسخه **755 passed / 16 optional skips**؛ Coverage کلی **88.80%** و حداقل لازم 75%.
+- Dataset Registry/Quality و PIADE focused gates: به‌ترتیب 79 و 24 تست موفق؛ Type Check، Security Analysis و Lint موفق.
+- Ubuntu/Windows × Python 3.11/3.12: **4/4** Runner موفق.
+- API/OIDC، PostgreSQL، TimescaleDB، Redis و MQTT Integration موفق.
+- SBOM/CycloneDX، Dependency Review، Gitleaks و اعتبارسنجی ساختار/ارجاعات/دامنهٔ مقاله موفق.
+
+### بازتولیدهای عمومی
+
+- **HAI supervised five-fold LOCO:** run #52014422335 / artifact 17938980310؛ پنج Fold کامل و جداسازی برچسب Capture کنارگذاشته‌شده؛ خروجی‌ها با Artifact مرجع در تلورانس عددی تطبیق دارند.
+- **HAI normal-only feature ablation:** run #52014422408؛ 95 ردیف روش/Capture، 380 process-metric، 72 calibration و 19 خلاصهٔ بین-Capture؛ خروجی‌ها با بستهٔ مقاله منطبق‌اند.
+- **HAI chronological 80/20:** run #52014422446؛ 90 ردیف؛ Extra Trees global-temporal در آستانه 0.50، Point F1 = 0.4642، Event F1 = 0.3873 و eTaPR F1 = 0.6672.
+- **HAI temporal-context LOCO:** run #52014422482؛ پنج Fold، 420 ردیف نتیجه، 84 خلاصه؛ متریک‌های اصلی مقاله بازتولید شدند.
+- **HAI random-split diagnostic:** run #52014422361؛ 90 ردیف و 30 خلاصه؛ صرفاً آزمون interpolation درون-Capture است و معیار تعمیم اصلی نیست.
+- **HAI scalar/multivariate five-capture benchmark:** run #52014422320؛ پنج Capture، 60 ردیف روش/Capture و 12 خلاصهٔ توصیفی؛ برچسب مقصد برای Fit/Prediction استفاده نشده است.
+- **BATADAL:** run #52014422380؛ 8,761 ردیف منبع، 2,089 ردیف هدف، 43 کانال، 407 ساعت مثبت و هفت رخداد؛ PCA با بودجه FPR منبع 0.25%، Point F1 = 0.4346، Event F1 = 0.3182، eTaPR F1 = 0.6547 و FPR مقصد = 0.0107؛ هر هفت پنجره شناسایی شدند.
+
+### موارد در حال اجرا در زمان این Snapshot
+
+- PID-informed HAI five-fold LOCO: run #52014422502؛ دانلود/هش داده، Compile/Lint، اعتبار ویژگی فیزیکی، علیت و ایزوله‌سازی LOCO موفق؛ محاسبهٔ مدل هنوز در حال اجرا بود.
+- PIADE all-pairs cross-device: run #52014422362، attempt 2؛ دانلود Dataset و MD5 رسمی، تست Downloader/Adapter و Compile موفق؛ اجرای 20 انتقال دستگاهی هنوز در حال اجرا بود.
+- Job مربوط به synthetic robustness در attempt فعلی لغو شده بود و باید جداگانه تکرار شود. نتایج synthetic QA نباید به‌عنوان شواهد Dataset صنعتی گزارش شوند.
+
+### مرزهای پذیرش
+
+PIADE برچسب عملیاتی downtime/performance-loss دارد، نه Ground Truth حمله سایبری. پنج Capture HAI از یک HIL testbed هستند؛ BATADAL شبیه‌سازی است. هیچ‌کدام به‌تنهایی تعمیم به کارخانهٔ مستقل یا آمادگی Production را اثبات نمی‌کنند. Manuscript و بستهٔ Word/PDF از نظر ساخت و QA بصری کنترل شده‌اند، اما تأیید هم‌نویسندگی، ترتیب/نقش‌های CRediT، Affiliationها، ایمیل مکاتبه، Funding/Conflict و تأیید نسخهٔ نهایی باید توسط هر دو نویسنده انجام شود. ادغام PR به `main` همچنان به Review مستقل همکار دارای Write access نیاز دارد.

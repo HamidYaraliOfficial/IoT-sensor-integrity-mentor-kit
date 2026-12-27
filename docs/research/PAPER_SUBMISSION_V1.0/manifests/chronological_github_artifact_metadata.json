@@ -1,0 +1,20 @@
+{
+  "id": 17898349972,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg5ODM0OTk3Mg==",
+  "name": "hai-21-03-chronological-within-capture",
+  "size_in_bytes": 45871,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17898349972",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17898349972/zip",
+  "expired": false,
+  "digest": "sha256:593831191413dd700e5bc55bca50ed5b3a917ed30271a5e076cabbdf6525261d",
+  "created_at": "2026-12-26T07:15:00Z",
+  "updated_at": "2026-12-26T07:15:00Z",
+  "expires_at": "2027-03-26T07:10:31Z",
+  "workflow_run": {
+    "id": 51913664064,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/hai-chronological-forward-2026-12-26",
+    "head_sha": "7a62944faa52ee4f9c7b90743ab1baca93a4d07086fbeb335d9433054fdc58d0"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": 17863907316,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg2MzkwNzMxNg==",
+  "name": "piade-public-benchmark",
+  "size_in_bytes": 247173,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17863907316",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17863907316/zip",
+  "expired": false,
+  "digest": "sha256:ca68a96cef7f4b426a93557a8545af723ef8ba2ed7ae18fc01aa0503615d89f4",
+  "created_at": "2026-12-25T18:02:39Z",
+  "updated_at": "2026-12-25T18:02:39Z",
+  "expires_at": "2027-03-25T16:53:44Z",
+  "workflow_run": {
+    "id": 51817697066,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/piade-batch-optimized-2026-12-25",
+    "head_sha": "5a89c822efdb68efcddf8bf40d8941c7f85e1c5ee137dfa7281bba305c65fda8"
+  }
+}

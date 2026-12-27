@@ -1,0 +1,310 @@
+name: Public HAI 21.03 labelled ICS attack benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hai-21-03-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hai-ics-attack-benchmark:
+    name: HAI 21.03 normal-train to labelled-attack-test benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAI_SOURCE_COMMIT: 2a814cebc9a66b06c9e5cd545e2d72e65d383737
+      ETAPR_SOURCE_COMMIT: af9e7aed35cfd160cbe0d04c8ec4c102502cb677
+      ETAPR_WHEEL_GIT_BLOB_SHA1: bcb2ac6719f4c61a11d241dbca4491978899fc0f
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+          python -m pip install opencv-python-headless==4.11.0.86
+
+      - name: Download pinned HAI 21.03 captures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/external/hai-21.03
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/train1.csv.gz" \
+            --output data/external/hai-21.03/train1.csv.gz
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/icsdataset/hai/$HAI_SOURCE_COMMIT/hai-21.03/test1.csv.gz" \
+            --output data/external/hai-21.03/test1.csv.gz
+          test "$(stat -c %s data/external/hai-21.03/train1.csv.gz)" = "30651421"
+          test "$(stat -c %s data/external/hai-21.03/test1.csv.gz)" = "6149549"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          expected = {
+              "train1.csv.gz": "2940eeeb2018c68fc01586da77986a5771b12585",
+              "test1.csv.gz": "7dee74e72e440cbf2d18fd61fc8de3a7066dda29",
+          }
+          root = Path("data/external/hai-21.03")
+          for filename, expected_blob_sha1 in expected.items():
+              path = root / filename
+              payload = path.read_bytes()
+              git_header = f"blob {len(payload)}\0".encode("ascii")
+              actual_blob_sha1 = hashlib.sha1(git_header + payload).hexdigest()
+              assert actual_blob_sha1 == expected_blob_sha1, (
+                  filename, actual_blob_sha1, expected_blob_sha1
+              )
+              print(
+                  filename,
+                  "git_blob_sha1=", actual_blob_sha1,
+                  "sha256=", hashlib.sha256(payload).hexdigest(),
+                  "size=", len(payload),
+              )
+          PY
+          gzip -t data/external/hai-21.03/train1.csv.gz
+          gzip -t data/external/hai-21.03/test1.csv.gz
+
+      - name: Download and verify official eTaPR wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/metrics
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://raw.githubusercontent.com/wshw4ng/eTaPR/$ETAPR_SOURCE_COMMIT/eTaPR-22.6.1-py3-none-any.whl" \
+            --output .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          test "$(stat -c %s .cache/metrics/eTaPR-22.6.1-py3-none-any.whl)" = "13430"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          path = Path(".cache/metrics/eTaPR-22.6.1-py3-none-any.whl")
+          payload = path.read_bytes()
+          blob_header = f"blob {len(payload)}\0".encode("ascii")
+          actual = hashlib.sha1(blob_header + payload).hexdigest()
+          expected = "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
+          assert actual == expected, (actual, expected)
+          print("eTaPR wheel Git blob SHA-1:", actual)
+          print("eTaPR wheel SHA-256:", hashlib.sha256(payload).hexdigest())
+          PY
+          python -m pip install --no-deps .cache/metrics/eTaPR-22.6.1-py3-none-any.whl
+          python - <<'PY'
+          import cv2
+          from eTaPR_pkg import etapr
+          from iot_sensor_integrity.detection.online import OnlineSensorIntegrityMonitor
+          print("OpenCV:", cv2.__version__)
+          print("Official eTaPR implementation:", etapr.__file__)
+          print("Batch online detector:", OnlineSensorIntegrityMonitor.__name__)
+          PY
+
+      - name: Compile HAI benchmark runners
+        run: |
+          python -m compileall -q \
+            experiments/scripts/run_hai_ics_attack_benchmark.py \
+            experiments/scripts/run_hai_multivariate_calibration.py
+
+      - name: Ruff static checks for HAI research code
+        run: |
+          python -m ruff check \
+            experiments/scripts/run_hai_multivariate_calibration.py \
+            tests/test_hai_multivariate_calibration.py \
+            tests/test_hai_ics_attack_benchmark.py
+
+      - name: Test HAI label isolation, event creation, controls and eTaPR
+        run: |
+          pytest -q \
+            tests/test_hai_ics_attack_benchmark.py \
+            tests/test_hai_multivariate_calibration.py \
+            tests/test_online_batch_predictions.py \
+            tests/test_cross_domain_evaluation.py
+
+      - name: Run full HAI train1 to test1 attack benchmark
+        env:
+          ETAPR_WHEEL_GIT_BLOB_SHA1: bcb2ac6719f4c61a11d241dbca4491978899fc0f
+        run: |
+          python experiments/scripts/run_hai_ics_attack_benchmark.py \
+            --train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --output-dir artifacts/hai-ics-attack-benchmark \
+            --max-tags-per-process 2
+
+      - name: Run normal-only calibrated multivariate HAI benchmark
+        run: |
+          python -m experiments.scripts.run_hai_multivariate_calibration \
+            --train-csv-gz data/external/hai-21.03/train1.csv.gz \
+            --test-csv-gz data/external/hai-21.03/test1.csv.gz \
+            --output-dir artifacts/hai-multivariate-calibration \
+            --fit-fraction 0.80 \
+            --n-estimators 200
+
+      - name: Validate full HAI coverage, eTaPR and artifact hashes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("artifacts/hai-ics-attack-benchmark")
+          summary = json.loads((root / "hai_benchmark_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_benchmark_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["dataset_commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert summary["dataset"]["license"] == "CC-BY-SA-4.0"
+          assert summary["dataset"]["target_attack_rows"] > 0
+          assert summary["dataset"]["selected_tag_count"] >= 4
+          assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
+          assert summary["metric_implementation"]["name"] == "eTaPR"
+          assert summary["metric_implementation"]["wheel_git_blob_sha1"] == "bcb2ac6719f4c61a11d241dbca4491978899fc0f"
+          assert summary["metric_implementation"]["theta_p"] == 0.5
+          assert summary["metric_implementation"]["theta_r"] == 0.1
+          assert summary["metric_implementation"]["delta"] == 0.0
+          assert len(summary["method_summary"]) == 5
+          assert len(summary["sensor_metrics"]) == 5 * summary["dataset"]["selected_tag_count"]
+          assert len(summary["dataset"]["processes"]) == 4
+          assert all(
+              all(0.0 <= float(row[key]) <= 1.0 for key in ("eTaP_macro", "eTaR_macro", "eTaPR_f1_macro"))
+              for row in summary["method_summary"]
+          )
+          control = next(row for row in summary["method_summary"] if row["method"] == "always_normal")
+          assert control["predicted_positive_rows"] == 0
+          assert control["tp"] == 0 and control["fp"] == 0
+
+          with (root / "hai_etapr_sensor_metrics.csv").open(newline="", encoding="utf-8") as handle:
+              etapr_rows = list(csv.DictReader(handle))
+          assert len(etapr_rows) == 5 * summary["dataset"]["selected_tag_count"]
+          applicable_etapr_rows = [
+              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "true"
+          ]
+          assert applicable_etapr_rows
+          assert all(
+              row["eTaP"] != "" and row["eTaR"] != "" and row["eTaPR_f1"] != ""
+              for row in applicable_etapr_rows
+          )
+          assert all(
+              0.0 <= float(row[key]) <= 1.0
+              for row in applicable_etapr_rows
+              for key in ("eTaP", "eTaR", "eTaPR_f1")
+          )
+          not_applicable_rows = [
+              row for row in etapr_rows if row["eTaPR_applicable"].lower() == "false"
+          ]
+          assert all(
+              row["eTaP"] == "" and row["eTaR"] == "" and row["eTaPR_f1"] == ""
+              for row in not_applicable_rows
+          )
+
+          for name, metadata in manifest["artifacts"].items():
+              artifact_path = root / metadata["path"]
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
+
+          print("HAI version:", summary["dataset"]["dataset_version"])
+          print("Train rows:", summary["dataset"]["source_rows"])
+          print("Test rows:", summary["dataset"]["target_rows"])
+          print("Attack rows:", summary["dataset"]["target_attack_rows"])
+          print("Selected tags:", summary["dataset"]["selected_tags"])
+          print("Methods:", len(summary["method_summary"]))
+          print("eTaPR wheel SHA1:", summary["metric_implementation"]["wheel_git_blob_sha1"])
+          print("Runtime seconds:", round(summary["elapsed_seconds"], 2))
+          print("Method summary:")
+          for row in summary["method_summary"]:
+              print(
+                  row["method"],
+                  "point F1=", row["f1"],
+                  "internal event F1=", row["event_f1"],
+                  "eTaPR F1=", row["eTaPR_f1_macro"],
+                  "FPR=", row["false_positive_rate"],
+              )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("## HAI 21.03 labelled ICS attack benchmark\n\n")
+              handle.write(f"- Train rows: {summary['dataset']['source_rows']}\n")
+              handle.write(f"- Test rows: {summary['dataset']['target_rows']}\n")
+              handle.write(f"- Attack rows: {summary['dataset']['target_attack_rows']}\n")
+              handle.write(f"- Selected scalar tags: {summary['dataset']['selected_tag_count']}\n")
+              handle.write(f"- eTaPR implementation: 22.6.1 (SHA1 {summary['metric_implementation']['wheel_git_blob_sha1']})\n")
+              handle.write("- Target attack labels were not used for fit/prediction.\n\n")
+              handle.write("| Method | Point F1 | Internal event F1 | eTaPR F1 | FPR |\n")
+              handle.write("|---|---:|---:|---:|---:|\n")
+              for row in summary["method_summary"]:
+                  handle.write(
+                      f"| {row['method']} | {row['f1']:.4f} | {row['event_f1']:.4f} "
+                      f"| {row['eTaPR_f1_macro']:.4f} | {row['false_positive_rate']:.4f} |\n"
+                  )
+              handle.write("\nThis is a single HAI 21.03 testbed file split, not cross-site validation.\n")
+          PY
+
+      - name: Validate calibrated multivariate HAI coverage and artifact hashes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/hai-multivariate-calibration")
+          summary = json.loads((root / "hai_multivariate_calibration_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "hai_multivariate_calibration_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["commit"] == "2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+          assert summary["dataset"]["selected_tag_count"] == 8
+          assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
+          assert summary["protocol"]["target_fprs"] == [0.005, 0.01]
+          assert len(summary["method_summary"]) == 7
+          assert len(summary["process_metrics"]) == 28
+          control = next(row for row in summary["method_summary"] if row["method"] == "always_normal")
+          assert control["predicted_positive_rows"] == 0
+          for method in ("isolation_forest_fpr_0.5pct", "isolation_forest_fpr_1pct"):
+              row = next(item for item in summary["method_summary"] if item["method"] == method)
+              assert row["ground_truth_used_for_fit_or_prediction"] is False
+          for name, metadata in manifest["artifacts"].items():
+              artifact_path = root / name
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
+
+          print("HAI multivariate methods:", len(summary["method_summary"]))
+          print("Process/method rows:", len(summary["process_metrics"]))
+          print("Fit fraction:", summary["protocol"]["fit_fraction"])
+          print("Target FPRs:", summary["protocol"]["target_fprs"])
+          for row in summary["method_summary"]:
+              print(
+                  row["method"], "F1=", row["f1"], "FPR=", row["false_positive_rate"],
+                  "eTaPR macro F1=", row["eTaPR_macro_f1"],
+                  "false alarms/process-hour=", row["false_alarms_per_process_hour"],
+              )
+          PY
+
+      - name: Upload HAI benchmark report and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-ics-attack-benchmark
+          path: artifacts/hai-ics-attack-benchmark/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload calibrated multivariate HAI benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hai-multivariate-calibration
+          path: artifacts/hai-multivariate-calibration/
+          if-no-files-found: warn
+          retention-days: 90

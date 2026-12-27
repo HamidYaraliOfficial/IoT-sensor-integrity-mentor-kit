@@ -1,0 +1,163 @@
+name: Open reviewed PR for validated v1.6 build
+
+on:
+  # This privileged path becomes active only after the workflow is merged into the default branch.
+  workflow_run:
+    workflows:
+      - "Build and validate Persian IoT Sensor Integrity package v1.6"
+    types: [completed]
+    branches: [main]
+
+# GITHUB_TOKEN is read-only. A repository-scoped fine-grained token is used only
+# to push the dedicated automation branch and open its reviewable pull request.
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: v1.6-artifact-promotion-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact source main commit using SHA-256 object format
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $AUTH_HEADER"
+          git fetch --no-tags --depth=1 origin main
+          git checkout -B main FETCH_HEAD
+          CURRENT_MAIN_SHA="$(git rev-parse HEAD)"
+          if [ "$CURRENT_MAIN_SHA" != "$SOURCE_SHA" ]; then
+            echo "::error::main advanced after the package build; refusing to promote a stale artifact."
+            echo "::error::Run the full v1.6 package builder again against the current main SHA."
+            exit 1
+          fi
+
+      - name: Refuse stale artifacts when main has advanced
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          current_main="$(git rev-parse HEAD)"
+          if [ "$current_main" != "$SOURCE_SHA" ]; then
+            echo "Refusing stale artifact: main is $current_main but the build used $SOURCE_SHA."
+            echo "Run the v1.6 builder again against the current main branch."
+            exit 1
+          fi
+
+      - name: Download the exact artifact from the successful build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          gh run download "$SOURCE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "v1.6-built-release-$SOURCE_SHA" \
+            --dir "$RUNNER_TEMP/v1.6-built-release"
+          test -f "$RUNNER_TEMP/v1.6-built-release/IoT_Sensor_Integrity_Deliverables_FA_v1.6.zip"
+          test -f "$RUNNER_TEMP/v1.6-built-release/01_MENTOR_PACKAGE_FA_v1.6.zip"
+          test -f "$RUNNER_TEMP/v1.6-built-release/02_PARTICIPANT_PACKAGE_FA_v1.6.zip"
+
+      - name: Validate the downloaded artifact before staging
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_v1_6_release.py \
+            --root "$RUNNER_TEMP/v1.6-built-release"
+
+      - name: Create a dedicated promotion branch and open a reviewable PR
+        env:
+          GH_TOKEN: ${{ secrets.V1_6_PROMOTION_TOKEN }}
+          PROMOTION_TOKEN: ${{ secrets.V1_6_PROMOTION_TOKEN }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="automation/v1.6-artifact-$SOURCE_RUN_ID"
+
+          rm -rf docs/releases/v1.6/files
+          mkdir -p docs/releases/v1.6/files
+          cp -a "$RUNNER_TEMP/v1.6-built-release/." docs/releases/v1.6/files/
+          git add docs/releases/v1.6/files
+
+          if git diff --cached --quiet; then
+            echo "The validated build is byte-for-byte identical to the files already on main."
+            echo "No promotion PR or write token is required."
+            exit 0
+          fi
+
+          while IFS= read -r changed_file; do
+            case "$changed_file" in
+              docs/releases/v1.6/files/*) ;;
+              *)
+                echo "::error::Unexpected staged path outside the v1.6 release payload: $changed_file"
+                exit 1
+                ;;
+            esac
+          done < <(git diff --cached --name-only)
+
+          if [ -z "$PROMOTION_TOKEN" ]; then
+            echo "::error::Repository secret V1_6_PROMOTION_TOKEN is required because the validated artifact differs from main."
+            exit 1
+          fi
+
+          existing_pr="$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ]; then
+            echo "Promotion PR #$existing_pr already exists for build run $SOURCE_RUN_ID."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(release): stage validated v1.6 artifacts from run $SOURCE_RUN_ID"
+
+          PROMOTION_AUTH_HEADER="$(printf 'x-access-token:%s' "$PROMOTION_TOKEN" | base64 -w0)"
+          git config --replace-all http.https://github.com/.extraheader "AUTHORIZATION: basic $PROMOTION_AUTH_HEADER"
+
+          remote_sha="$(git ls-remote origin "refs/heads/$BRANCH" | awk '{print $1}')"
+          if [ -n "$remote_sha" ]; then
+            git push --force-with-lease="refs/heads/$BRANCH:$remote_sha" \
+              origin "HEAD:refs/heads/$BRANCH"
+          else
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          cat > "$RUNNER_TEMP/promotion-pr-body.md" <<EOF
+          ## Automated v1.6 artifact promotion
+
+          This PR was opened after a successful main-branch build.
+
+          - Source workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}
+          - Source main SHA: ${SOURCE_SHA}
+          - The downloaded artifact was revalidated with scripts/validate_v1_6_release.py before staging.
+          - Only generated files under docs/releases/v1.6/files/ are included.
+
+          This workflow writes only to the dedicated ${BRANCH} branch. It does not write to main or merge automatically. The repository-scoped promotion token is used only for the branch push and PR creation so normal pull_request workflows can run. All required checks, independent review, rights-holder approval and the protected release gate remain in force. Re-check the rights approval record against the final package hashes before public publication.
+          EOF
+
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$BRANCH" \
+            --title "build(release): promote validated v1.6 package from run $SOURCE_RUN_ID" \
+            --body-file "$RUNNER_TEMP/promotion-pr-body.md"

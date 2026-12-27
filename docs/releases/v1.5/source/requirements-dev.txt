@@ -3,4 +3,4 @@ python-pptx==1.0.2
 PyMuPDF==1.26.7
 matplotlib==3.10.8
 numpy==2.3.5
-Pillow==12.3.0
+Pillow==13.0.0

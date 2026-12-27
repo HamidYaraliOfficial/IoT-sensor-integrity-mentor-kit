@@ -45,7 +45,7 @@
 
 ## وضعیت انتشار
 
-فایل‌های باینری، ZIPها، QA، Manifest و Checksum در مخزن Commit شده‌اند. این سند به‌تنهایی به معنای ساخته‌شدن GitHub Release یا Tag رسمی نیست. برای ساخت Release رسمی پس از بررسی محلی Hashها از `scripts/publish_release_v1_6.ps1` استفاده کنید.
+فایل‌های باینری، ZIPها، QA، Manifest و Checksum در مخزن Commit شده‌اند. این سند به‌تنهایی به معنای ساخته‌شدن GitHub Release یا Tag رسمی نیست. انتشار عمومی فقط از Workflow محافظت‌شده `.github/workflows/publish-release-v1.6.yml` مجاز است؛ رکورد `RIGHTS_APPROVAL_FA_v1.6.json` باید توسط صاحب حق تکمیل، به Hash دقیق بسته متصل و توسط Environment `v1.6-public-release` با بازبین مستقل تأیید شود. اسکریپت PowerShell قدیمی عمداً غیرفعال است.
 
 ## محدودیت‌ها
 

@@ -1,0 +1,20 @@
+{
+  "id": 17873060660,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg3MzA2MDY2MA==",
+  "name": "hai-21-03-loco-supervised",
+  "size_in_bytes": 731265,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17873060660",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17873060660/zip",
+  "expired": false,
+  "digest": "sha256:2acd332309ec9fae229c06d494e2c39ef63b44105ec3b74a2ec8ca606b5595d4",
+  "created_at": "2026-12-25T21:09:02Z",
+  "updated_at": "2026-12-25T21:09:02Z",
+  "expires_at": "2027-03-25T20:54:37Z",
+  "workflow_run": {
+    "id": 51846644495,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/hai-capture-loco-supervised-2026-12-25",
+    "head_sha": "764c2fc959874d8b1bd57dddd2db0506694cc363855428e8b98a269aaecd97ad"
+  }
+}

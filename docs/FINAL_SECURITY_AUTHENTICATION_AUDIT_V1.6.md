@@ -279,3 +279,42 @@ Skipهای دو Unit job به دلیل نصب‌نشدن Extraهای اختیا�
 
 **محدودیت باقی‌مانده:** الزام Scheme و SSL Mode، خودِ Redis/PostgreSQL را ایجاد یا پیکربندی نمی‌کند. CA معتبر، hostname منطبق، ACL/اعتبارنامه Redis، HA/Failover/Persistence، TLS termination عمومی API، IdP/MFA عملیاتی، Broker PKI/ACL، SIEM/WORM، Gateway/HIL و Load Test باید در محیط مقصد provision و با شواهد عملیاتی تأیید شوند. موفقیت CI به‌تنهایی این اقلام را نمی‌بندد.
 
+## الحاقیه ممیزی و شواهد زنده شاخه main — ۲۵ دسامبر ۲۰۲۶
+
+این الحاقیه جایگزین شواهد تاریخی Commitهای قبلی نیست؛ نتایج هر اجرا همچنان به SHA مربوط به خودش متصل می‌ماند.
+
+**شاخه و نسخه بررسی‌شده:** `main`  
+**SHA:** `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`
+
+### شواهد اجرای CI روی همین SHA
+
+| Workflow / آزمون | شناسه اجرا | نتیجه |
+|---|---:|---|
+| Python CI | [51730804132](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804132) | ۷ از ۷ Job موفق |
+| Clean OS acceptance | [51730804096](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804096) | ۴ از ۴ Runner موفق؛ Windows/Ubuntu × Python 3.11/3.12 |
+| Gitleaks full-history scan | [51730804153](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51730804153) | موفق |
+
+| مجموعه آزمون | نتیجه |
+|---|---:|
+| Unit suite، Python 3.11 | ۷۰۰ موفق، ۱۸ Skip |
+| Unit suite، Python 3.12 | ۷۰۰ موفق، ۱۸ Skip |
+| Authenticated API/OIDC integration | ۷۴ موفق |
+| PostgreSQL integration | ۲۸ موفق |
+| Redis replay/rate-limit/online-stream integration | ۱۲ موفق |
+| TimescaleDB integration | ۱۵ موفق |
+| MQTT 5 Bridge و Broker آزمایشی | ۲۳ موفق |
+| Ruff | موفق در Jobهای مربوط |
+
+۱۸ مورد Skip در هر Unit Job عمومی مربوط به وابستگی‌های اختیاری نصب‌نشده در همان Job است؛ از جمله تست واحد OIDC که به دلیل نصب‌نبودن PyJWT در Job عمومی Skip شده است. Job مستقل `api-integration` وابستگی `auth-user` را نصب کرده و `tests/test_oidc_auth.py` را همراه تست‌های Integration احراز هویت API اجرا کرده است؛ نتیجه این مجموعه ۷۴ تست موفق است. تست‌های PostgreSQL، Redis، TimescaleDB و MQTT نیز در Jobهای مستقل همراه سرویس‌های آزمایشی مربوط اجرا شده‌اند.
+
+### اصلاح مستندات پس از تطبیق کد و راهنما
+
+- `docs/OIDC_RBAC_FA.md` در توضیح قبلی خود، هماهنگی چند Worker را صرفاً به فراخوانی دستی یا Restart چرخشی واگذار می‌کرد. این توضیح با قابلیت موجود در `security/key_reload.py` هم‌راستا شد.
+- راهنمای فارسی اکنون `iot-integrity-reload-device-keys`، فهرست صریح URLهای مستقیم، Dry-run، تزریق Bearer Token از Secret Manager، عدم دنبال‌کردن Redirect، گزارش نتیجه هر Worker و Exit Codeهای ۰/۱/۲ را مستند می‌کند.
+- `docs/AUTHENTICATION_ARCHITECTURE.md` شواهد CI جاری main را با SHA و شناسه اجرای واقعی درج می‌کند و نتایج شاخه PR ادغام‌نشده را از main جدا نگه می‌دارد.
+
+### وضعیت مرزهای Production
+
+این شواهد، صحت مسیرهای کدی و سرویس‌های آزمایشی CI را تأیید می‌کنند؛ به معنی پذیرش Production نیستند. موارد زیر همچنان بدون مدرک محیط واقعی باز می‌مانند: IdP و چرخه حساب/MFA، KMS/Vault/HSM، تحویل و چرخش مرکزی Secret، Service Discovery و Rollback ناوگان، TLS termination و PKI واقعی، HA/Failover/Persistence برای Redis و PostgreSQL، Broker PKI و Topic ACL، SIEM/WORM، Backup/DR، Gateway/HIL و آزمون بار/تأخیر روی سخت‌افزار هدف.
+
+**PR #19** شاخه‌ای مستقل و ادغام‌نشده است. موفقیت Workflowهای آن به‌عنوان تغییر ادغام‌شده در `main` گزارش نمی‌شود؛ ادغام همچنان به Approval واقعی یک همکار مستقل دارای دسترسی Write نیاز دارد. هیچ Review یا تأیید حقوقی به‌صورت صوری ثبت نشده است.

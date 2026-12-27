@@ -14,6 +14,13 @@ on:
       - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
       - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
       - 'src/iot_sensor_integrity/evaluation/synthetic_benchmark.py'
+      - 'src/iot_sensor_integrity/evaluation/piade.py'
+      - 'src/iot_sensor_integrity/evaluation/piade_download.py'
+      - 'src/iot_sensor_integrity/evaluation/cross_domain.py'
+      - 'src/iot_sensor_integrity/detection/online.py'
+      - 'experiments/scripts/run_piade_public_benchmark.py'
+      - 'tests/test_piade_public_benchmark.py'
+      - 'docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md'
       - 'src/iot_sensor_integrity/features/**'
       - 'src/iot_sensor_integrity/simulation/**'
       - 'tests/test_*benchmark*.py'
@@ -35,6 +42,13 @@ on:
       - 'src/iot_sensor_integrity/evaluation/robustness_benchmark.py'
       - 'src/iot_sensor_integrity/evaluation/statistical_analysis.py'
       - 'src/iot_sensor_integrity/evaluation/synthetic_benchmark.py'
+      - 'src/iot_sensor_integrity/evaluation/piade.py'
+      - 'src/iot_sensor_integrity/evaluation/piade_download.py'
+      - 'src/iot_sensor_integrity/evaluation/cross_domain.py'
+      - 'src/iot_sensor_integrity/detection/online.py'
+      - 'experiments/scripts/run_piade_public_benchmark.py'
+      - 'tests/test_piade_public_benchmark.py'
+      - 'docs/research/PIADE_PUBLIC_BENCHMARK_METHODS.md'
       - 'src/iot_sensor_integrity/features/**'
       - 'src/iot_sensor_integrity/simulation/**'
       - 'tests/test_*benchmark*.py'
@@ -223,5 +237,141 @@ jobs:
           path: |
             artifacts/synthetic-benchmark/
             artifacts/robustness-benchmark/
+          if-no-files-found: warn
+          retention-days: 90
+
+
+  piade-public-benchmark:
+    name: Public PIADE all-pairs cross-device benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ml]"
+          python -m pip check
+
+      - name: Compile the public benchmark runner
+        run: python -m compileall -q experiments/scripts/run_piade_public_benchmark.py
+
+      - name: Test PIADE adapter, downloader and cross-device research runner
+        run: |
+          pytest -q \
+            tests/test_piade_public_benchmark.py \
+            tests/test_piade_adapter.py \
+            tests/test_piade_download.py
+
+      - name: Download public PIADE raw data and verify official checksum
+        run: |
+          iot-integrity piade-download \
+            --output-dir data/external/piade \
+            --files raw_data.csv \
+            --timeout 120
+          test -s data/external/piade/raw_data.csv
+          test -s data/external/piade/piade_download_manifest.json
+
+      - name: Run all 20 directed transfers and 5 detector configurations
+        run: |
+          python experiments/scripts/run_piade_public_benchmark.py \
+            --raw-csv data/external/piade/raw_data.csv \
+            --output-dir artifacts/piade-public-benchmark
+
+      - name: Validate experiment coverage, label isolation and artifact hashes
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("artifacts/piade-public-benchmark")
+          summary = json.loads((root / "piade_benchmark_summary.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "piade_benchmark_manifest.json").read_text(encoding="utf-8"))
+          assert summary["status"] == "completed"
+          assert summary["dataset"]["device_count"] == 5
+          assert summary["dataset"]["official_md5_verified"] is True
+          assert summary["protocol"]["ordered_pair_count"] == 20
+          assert summary["protocol"]["target_labels_used_for_fit_or_prediction"] is False
+          assert summary["pair_method_evaluations"] == 100
+          assert summary["channel_pair_method_evaluations"] == 300
+          assert len(summary["method_summary"]) == 5
+          assert len(summary["target_device_summary"]) == 25
+          assert len(summary["channel_summary"]) == 15
+          assert all(row["pair_count"] == 20 for row in summary["method_summary"])
+
+          import csv
+          with (root / "piade_pairwise_metrics.csv").open(newline="", encoding="utf-8") as handle:
+              pair_rows = list(csv.DictReader(handle))
+          with (root / "piade_channel_metrics.csv").open(newline="", encoding="utf-8") as handle:
+              channel_rows = list(csv.DictReader(handle))
+          assert len(pair_rows) == 100
+          assert len(channel_rows) == 300
+          assert all(row["ground_truth_used_for_fit_or_prediction"] == "False" for row in pair_rows)
+          control = [row for row in pair_rows if row["method"] == "always_normal"]
+          assert len(control) == 20
+          assert all(int(row["target_predicted_positive_rows"]) == 0 for row in control)
+          assert all(int(row["fp"]) == 0 and int(row["tp"]) == 0 for row in control)
+
+          for name, metadata in manifest["artifacts"].items():
+              artifact_path = root / metadata["path"]
+              assert artifact_path.is_file(), artifact_path
+              assert artifact_path.stat().st_size == metadata["size_bytes"], artifact_path
+              assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == metadata["sha256"], artifact_path
+
+          report = (root / "piade_benchmark_report.md").read_text(encoding="utf-8")
+          assert "not a cybersecurity attack" in report
+          print("PIADE rows:", summary["dataset"]["raw_rows"])
+          print("Devices:", summary["dataset"]["device_count"])
+          print("Directed device transfers:", summary["protocol"]["ordered_pair_count"])
+          print("Pair/method evaluations:", summary["pair_method_evaluations"])
+          print("Channel-level evaluations:", summary["channel_pair_method_evaluations"])
+          print("Raw SHA-256:", summary["dataset"]["raw_sha256"])
+          print("Runtime seconds:", round(summary["elapsed_seconds"], 2))
+          print("Method summary:")
+          for row in summary["method_summary"]:
+              print(
+                  row["method"],
+                  "point F1=", row["f1_mean"],
+                  "event F1=", row["event_f1_mean"],
+                  "event recall=", row["event_recall_mean"],
+                  "event precision=", row["event_precision_mean"],
+              )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("## Public PIADE cross-device benchmark\n\n")
+              handle.write(f"- Raw rows: {summary['dataset']['raw_rows']}\n")
+              handle.write(f"- Machines: {summary['dataset']['device_count']}\n")
+              handle.write(f"- Directed transfers: {summary['protocol']['ordered_pair_count']}\n")
+              handle.write(f"- Pair/method evaluations: {summary['pair_method_evaluations']}\n")
+              handle.write(f"- Channel-level evaluations: {summary['channel_pair_method_evaluations']}\n")
+              handle.write(f"- Raw SHA-256: {summary['dataset']['raw_sha256']}\n\n")
+              handle.write("| Method | Point F1 | Event F1 | Event recall | Event precision |\n")
+              handle.write("|---|---:|---:|---:|---:|\n")
+              for row in summary["method_summary"]:
+                  handle.write(
+                      f"| {row['method']} | {row['f1_mean']:.4f} | {row['event_f1_mean']:.4f} "
+                      f"| {row['event_recall_mean']:.4f} | {row['event_precision_mean']:.4f} |\n"
+                  )
+              handle.write("\nLabels represent operational impairment, not cybersecurity attacks.\n")
+          PY
+
+      - name: Upload public PIADE benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: piade-public-benchmark
+          path: artifacts/piade-public-benchmark/
           if-no-files-found: warn
           retention-days: 90

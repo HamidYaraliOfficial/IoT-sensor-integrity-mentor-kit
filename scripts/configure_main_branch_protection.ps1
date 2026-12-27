@@ -29,7 +29,8 @@ $payloadObject = @{
   required_pull_request_reviews = @{
     dismiss_stale_reviews = $true
     require_code_owner_reviews = $false
-    required_approving_review_count = 0
+    required_approving_review_count = 1
+    require_last_push_approval = $true
   }
   restrictions = $null
   required_conversation_resolution = $true
@@ -54,6 +55,17 @@ try {
   $actual = @($verify.protection.required_status_checks.contexts)
   $missing = @($RequiredChecks | Where-Object { $_ -notin $actual })
   if ($missing.Count -gt 0) { throw "Required checks missing: $($missing -join ', ')" }
-  Write-Host "PASS: main is protected and all required checks are configured."
+
+  $reviewPolicy = $verify.protection.required_pull_request_reviews
+  if ([int]$reviewPolicy.required_approving_review_count -lt 1) {
+    throw "At least one independent approving review is required."
+  }
+  if (-not $reviewPolicy.require_last_push_approval) {
+    throw "Approval from someone other than the latest pusher is required."
+  }
+  if (-not $verify.protection.enforce_admins.enabled) {
+    throw "Branch protection must also be enforced for administrators."
+  }
+  Write-Host "PASS: main requires all 13 checks, one independent approval, latest-push approval, and administrator enforcement."
 }
 finally { Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue }

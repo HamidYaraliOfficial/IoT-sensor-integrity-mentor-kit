@@ -1,5 +1,14 @@
 <div dir="rtl" align="right">
 
+> **وضعیت جاری در ۲۴ دسامبر ۲۰۲۶ — مرجع وضعیت بر یادداشت‌های تاریخی این سند مقدم است**
+> - شاخه `main` در Commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` قرار دارد؛ PRهای #16 و #18 ادغام شده‌اند. PR #19 برای تفکیک وابستگی‌های ساخت اسناد از Runtime و به‌روزرسانی ممیزی زنجیره تأمین باز است.
+> - Branch Protection شاخه `main` در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶ `protected=true`، تمام ۱۳ Required Check و enforcement برابر `everyone` دارد. برای ادغام PRها یک Approval از Reviewer مستقل دارای Write لازم است؛ اسکریپت مرجع PR #19 نیز `required_approving_review_count = 1` را تنظیم می‌کند.
+> - Dependency Review روی PRهای اخیر موفق است. Pillow 13.0.0 همچنان یک آسیب‌پذیری Moderate در Scope توسعه دارد؛ Job جداگانه آن را به‌شکل هشدار نمایش می‌دهد و این به‌معنی وصله‌شدن Pillow نیست.
+> - Dependabot pip monitoring برای ریشه و manifestهای ساخت نسخه‌های ۱٫۳ تا ۱٫۶ در PR #19 گسترش یافته؛ روشن بودن Dependabot alerts/security updates هنوز باید از Settings مالک تأیید شود.
+> - GitHub Release/Tag رسمی `v1.6` هنوز وجود ندارد. ثبت حقوق/Attribution در `docs/releases/v1.6/ASSET_RIGHTS_REGISTER_FA.md` ایجاد شده، اما تأیید حقوق محتوای ثالث و تأیید صاحب پروژه همچنان پیش‌شرط انتشار عمومی است.
+> - داده واقعی دارای مجوز، Ground Truth مستقل، اجرای واقعی دوره، پذیرش Office، زیرساخت Production و آزمون سخت‌افزار/GPU به شواهد بیرونی نیاز دارند و با CI به‌تنهایی بسته نمی‌شوند.
+
+
 # گزارش فنی و پژوهشی پروژه یکپارچگی داده حسگرهای اینترنت اشیا
 
 **نسخه سند:** ۱٫۶ — گزارش شواهد فنی و وضعیت پذیرش  
@@ -8,6 +17,13 @@
 **Commit ثبت Artifact طبقه‌بندی v0.4:** `1fed405cd15aab4ed3cfe852637d3712074d616033f609832c401672287a4fb3`
 
 > **دامنه اعتبار:** این گزارش از کد، تست‌ها، Workflowها و Artifactهای مخزن استخراج شده است. نتایج داده‌ای این نسخه مصنوعی‌اند و هیچ ادعای اعتبارسنجی کارخانه، Gateway صنعتی یا شرایط میدانی ندارند. موفقیت CI به معنی پذیرش Production نیست.
+
+## وضعیت اجرایی انتشار v1.6 — ۲۴ دسامبر ۲۰۲۶
+
+- بسته v1.6 از نظر فنی Build/Validate و SHA-256 بررسی شده است؛ این وضعیت به‌معنی Release رسمی نیست.
+- Workflow انتشار عمومی اکنون به رکورد `RIGHTS_APPROVAL_FA_v1.6.json`، تأیید Hash آرشیو، تأیید هشت حوزه حقوقی، همسانی حساب تأییدکننده با Workflow Actor و Environment محافظت‌شده `v1.6-public-release` وابسته است.
+- رکورد حقوق عمداً `pending` است. صاحب حق باید مدارک واقعی را در GitHub UI تکمیل کند؛ Environment باید Required reviewer مستقل و Prevent self-review داشته باشد.
+- اسکریپت محلی PowerShell غیرفعال شده تا این کنترل‌ها دور زده نشوند. تا ثبت تأییدهای بالا، GitHub Tag و Release رسمی v1.6 ساخته نمی‌شود.
 
 ## ۱. خلاصه اجرایی
 
@@ -169,7 +185,7 @@ SQLite برای مسیر محلی و PostgreSQL 16 با Migrationهای Alembic 
 | P1 | IdP واقعی، MFA، Token lifecycle، TLS و KMS/Vault/HSM | Stage امن و آزمون end-to-end با اسرار مدیریت‌شده |
 | P1 | Broker واقعی، PKI/ACL دستگاه و HIL | گواهی دستگاه، Failover و آزمون Gateway/حسگر واقعی |
 | P1 | SIEM/WORM، Backup encryption/off-site و DR/PITR | آرشیو Trust اکنون Manifest/SHA-256 و امضای اختیاری Ed25519، Restore افزایشی و Integration بین PostgreSQL/SQLite دارد؛ Backup کامل/رمزنگاری‌شده، Off-site، KMS/HSM، PITR، Restore Drill و RPO/RTO اندازه‌گیری‌شده همچنان لازم‌اند |
-| P1 | Branch protection و Required Checks | فعال‌سازی Rule روی main و بررسی enforcement؛ آخرین وضعیت بررسی‌شده protected=false |
+| P1 | Branch protection و Required Checks | PASS در ممیزی زندهٔ ۲۴ دسامبر ۲۰۲۶: `protected=true`، ۱۳/۱۳ Required Check و enforcement=`everyone`؛ یک Approval از Reviewer مستقل دارای Write برای ادغام هر PR لازم است |
 | P1 | تعیین مجوز اسناد، تصاویر، فونت‌ها، داده و Binaryها | تصمیم مکتوب مالک و ممیزی حقوق منبع هر دارایی |
 | P2 | تکمیل عمق علمی ۱۹ ماژول، Script مدرس، تمرین و پاسخ‌نامه | بازبینی هر زیرموضوع و تکمیل Rubric و حل تشریحی |
 | P2 | Office/Visual acceptance | بازکردن Word/PowerPoint و بازبینی دستی تمام فایل‌های اصلی روی Windows |
@@ -308,7 +324,7 @@ Migration افزایشی 0004 دو جدول online_stream_states و online_strea
 
 ## الحاقیه VEX آسیب‌پذیری Pillow — ۲۲ دسامبر ۲۰۲۶
 
-ممیزی وابستگی‌ها در ۷۱ بسته ثالث، یک یافته خام برای Pillow 13.0.0 با شناسه CVE-2026-137940 گزارش کرد. این مورد در مسیر Integer divide/modulo ماژول ImageMath قرار دارد. کد فعلی مخزن ImageMath را وارد یا اجرا نمی‌کند و رابط داشبورد فقط CSV می‌پذیرد؛ بنابراین استثنای VEX محدود به همین مسیر کد، همین نسخه و همین CVE ثبت شده است. این تصمیم به معنی وصله‌شدن یا ایمن‌بودن Pillow در کاربردهای دیگر نیست. Workflow هر بار مسیرهای src/ و dashboard/ را برای استفاده از ImageMath بررسی می‌کند؛ استثنا در ۵ ژانویه ۲۰۲۷ منقضی خواهد شد و باید در صورت انتشار نسخه اصلاحی یا تغییر کد، بازبینی شود.
+ممیزی وابستگی‌ها یک یافته خام برای Pillow 13.0.0 با شناسه CVE-2026-137940 گزارش کرد. این مورد در مسیر Integer divide/modulo ماژول ImageMath قرار دارد. کد برنامه در `src/` و `dashboard/` ImageMath را وارد یا اجرا نمی‌کند و داشبورد فقط CSV می‌پذیرد. سازنده‌های بسته‌های اسناد در `docs/releases/*/source/` از Pillow فقط برای ساخت QA contact sheet با `Image`، `ImageDraw` و `ImageFont` استفاده می‌کنند و ImageMath را فراخوانی نمی‌کنند. Workflow زنجیره تأمین اکنون Python sourceهای `src/`، `dashboard/` و `docs/releases/` را اسکن می‌کند. این VEX فقط به مسیرهای فعلی همین مخزن محدود است و به معنی وصله‌شدن Pillow 13.0.0 یا ایمنی آن برای استفاده عمومی/downstream نیست؛ تا ۵ ژانویه ۲۰۲۷ باید بازبینی شود و پس از انتشار نسخه اصلاحی نیز وابستگی ارتقا یابد.
 
 
 ## الحاقیه نهایی: Transactional Outbox و مسیر کامل API تا Detection — Commit 43aa49a5 — ۲۲ دسامبر ۲۰۲۶
@@ -453,6 +469,6 @@ Templateها Notification تحویل نمی‌دهند. Alertmanager Receiver، 
 - Manifest/QA نهایی بسته، ۵۹ PDF/۵۰۰ صفحه، ۳۸ DOCX و ۲۱ PPTX را ثبت می‌کنند؛ سه ZIP کامل، منتور و شرکت‌کننده نیز با Checksum مستقل و CRC موفق در مخزن موجودند.
 - Python CI روی SHA `63e461f3c4cd666ab379864688718ac8be19b51d517d15f3cf6b1f861e1af9a9` با ۷/۷ Job و Clean OS با ۴/۴ Runner موفق شدند. Gitleaks نیز روی همان SHA موفق بود.
 - آخرین HEAD مستندات/Workflow در زمان این الحاقیه `e868980afbc5b27ae0ed3a29cc153df6c2fe00fd15d14db800ca71d7620c8416` است و برای آن اجرای مجدد Python CI، Clean OS و Gitleaks شروع شده است.
-- Workflow انتشار دستی v1.6 آماده و فعال است، اما GitHub Release/Tag هنوز ایجاد نشده است. شاخه main نیز هنوز `protected=false` است؛ ابزار اعمال Branch Protection در مخزن قرار دارد و به مجوز Administration نیازمند است.
+- Workflow انتشار دستی v1.6 آماده و فعال است، اما GitHub Release/Tag هنوز ایجاد نشده است. Branch Protection شاخه main در ۲۴ دسامبر ۲۰۲۶ فعال و کامل شد (`protected=true`، ۱۳/۱۳ Required Check، enforcement=`everyone`)؛ برای ادغام PRها یک Approval از Reviewer مستقل با Write لازم است.
 - نتایج تجربی این گزارش و بسته همچنان Synthetic-only هستند؛ داده واقعی مجاز، Ground Truth مستقل، Cross-Plant/HIL و سرویس‌های Production نیازمند شواهد بیرونی‌اند.
 

@@ -1,0 +1,35 @@
+{
+  "status": "BUILD_AND_DOCUMENT_QA_PASS",
+  "manuscript_words": 8715,
+  "supplementary_words": 1481,
+  "figure_png_count": 5,
+  "figure_svg_count": 5,
+  "manuscript_figure_alt_text_count": 5,
+  "supplementary_figure_alt_text_count": 0,
+  "derived_csv_count": 16,
+  "manuscript_pdf_pages": 13,
+  "supplementary_pdf_pages": 2,
+  "deliverables": [
+    "Paper_Manuscript_V1.0.docx",
+    "Paper_Manuscript_V1.0.pdf",
+    "Paper_Supplementary_Information_V1.0.docx",
+    "Paper_Supplementary_Information_V1.0.pdf"
+  ],
+  "pdf_pages": {
+    "Paper_Manuscript_V1.0.pdf": 13,
+    "Paper_Supplementary_Information_V1.0.pdf": 2
+  },
+  "result_manifest_count": 8,
+  "result_manifest_paths": [
+    "source_artifacts/batadal/batadal_manifest.json",
+    "source_artifacts/chronological/hai_chronological_manifest.json",
+    "source_artifacts/normal_only/hai_feature_ablation_manifest.json",
+    "source_artifacts/piade/piade_benchmark_manifest.json",
+    "source_artifacts/pid/hai_physics_loco_manifest.json",
+    "source_artifacts/random_split/hai_within_capture_random_manifest.json",
+    "source_artifacts/supervised/hai_loco_supervised_manifest.json",
+    "source_artifacts/temporal/hai_temporal_context_manifest.json"
+  ],
+  "manifest_verified_files": 48,
+  "github_actions_build_report": "GITHUB_ACTIONS_BUILD_REPORT.json"
+}

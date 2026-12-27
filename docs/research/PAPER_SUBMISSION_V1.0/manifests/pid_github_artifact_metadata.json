@@ -1,0 +1,20 @@
+{
+  "id": 17901280803,
+  "node_id": "MDg6QXJ0aWZhY3QxNzkwMTI4MDgwMw==",
+  "name": "hai-21-03-physics-informed-loco",
+  "size_in_bytes": 104107,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17901280803",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17901280803/zip",
+  "expired": false,
+  "digest": "sha256:a3e42900526d5b6da004ca9dec477b392684400863a7459c58f619fbf1f8dbb7",
+  "created_at": "2026-12-26T08:07:03Z",
+  "updated_at": "2026-12-26T08:07:03Z",
+  "expires_at": "2027-03-26T07:26:49Z",
+  "workflow_run": {
+    "id": 51915415790,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/hai-physics-informed-loco-2026-12-26",
+    "head_sha": "094c7729e2c9a38127b10e2e2ea77a6ee6c96088e8b008296b7e71f51800dbff"
+  }
+}

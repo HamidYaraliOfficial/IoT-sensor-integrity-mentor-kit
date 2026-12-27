@@ -1,0 +1,23 @@
+{
+  "experiment_id": "hai-21.03-temporal-context-loco-v1",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "files": {
+    "hai_temporal_context_results.csv": {
+      "size_bytes": 944823,
+      "sha256": "fcc4b164472cbef17711b828fe40c4db6e541c80f51696436d326f2a69856201"
+    },
+    "hai_temporal_context_summary.csv": {
+      "size_bytes": 34293,
+      "sha256": "39d08aa10ecf690b688f8872e5579017724f68fbe280090578978afb4946900e"
+    },
+    "hai_temporal_context_selected_features.csv": {
+      "size_bytes": 221667,
+      "sha256": "f4c6e72ebd893b42b1b8f52776f7d1fb0435fc501bd293d2835c0b0b2e41de46"
+    },
+    "hai_temporal_context_report.md": {
+      "size_bytes": 6502,
+      "sha256": "60c4081ecbabed866d5ec2ad57f4c256f06500414bea1a1972891e733d8efadf"
+    }
+  },
+  "raw_dataset_committed": false
+}

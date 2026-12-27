@@ -1,0 +1,20 @@
+{
+  "id": 17871830509,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg3MTgzMDUwOQ==",
+  "name": "hai-21-03-feature-dimension-ablation",
+  "size_in_bytes": 431432,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17871830509",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17871830509/zip",
+  "expired": false,
+  "digest": "sha256:e7b4a057391e2b9c5565c378071d9e7733c5867381e01b8589ce4635d869f0a4",
+  "created_at": "2026-12-25T20:33:34Z",
+  "updated_at": "2026-12-25T20:33:34Z",
+  "expires_at": "2027-03-25T20:30:37Z",
+  "workflow_run": {
+    "id": 51843837035,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/hai-multivariate-ablation-2026-12-25",
+    "head_sha": "92c2f534bc2515bf2d9bebf9c7d27eabd80f69497086fb8e290ccf86c1b82c33"
+  }
+}

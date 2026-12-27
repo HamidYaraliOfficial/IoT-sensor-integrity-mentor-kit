@@ -1,0 +1,20 @@
+{
+  "id": 17897780938,
+  "node_id": "MDg6QXJ0aWZhY3QxNzg5Nzc4MDkzOA==",
+  "name": "hai-21-03-within-capture-random-diagnostic",
+  "size_in_bytes": 33172,
+  "url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17897780938",
+  "archive_download_url": "https://api.github.com/repos/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/artifacts/17897780938/zip",
+  "expired": false,
+  "digest": "sha256:96b317c1d8cae8e1fca788b6aac91c44264cadb1613901d97efaef2ef75dd9a1",
+  "created_at": "2026-12-26T06:46:41Z",
+  "updated_at": "2026-12-26T06:46:41Z",
+  "expires_at": "2027-03-26T06:36:27Z",
+  "workflow_run": {
+    "id": 51910127796,
+    "repository_id": 1504106292,
+    "head_repository_id": 1504106292,
+    "head_branch": "research/hai-random-split-diagnostic-2026-12-26",
+    "head_sha": "70fd83449ff39c4a023e5e9a5caeb791bd5a35fcb7dd5e8ad49a62259f72cfdb"
+  }
+}
