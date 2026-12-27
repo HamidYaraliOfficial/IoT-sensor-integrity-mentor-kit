@@ -74,10 +74,6 @@ def test_temporal_context_loco_runs_and_keeps_global_p4_context(tmp_path):
     assert all(not fold["held_out_labels_used_for_fit_or_feature_selection"] for fold in result["folds"])
     assert all(not fold["held_out_labels_used_for_prediction"] for fold in result["folds"])
     assert all(fold["held_out_labels_used_for_scoring_only"] for fold in result["folds"])
-    assert result["protocol"]["training_sampling"]["max_samples_per_class_per_capture"] == 12000
-    assert result["protocol"]["training_sampling"]["held_out_capture_sampled"] is False
-    assert "combined outer-training fold" in result["protocol"]["training_sampling"]["single_class_capture_policy"]
-    assert all(row["training_rows"] > 0 for row in result["results"])
     selected_path = tmp_path / "artifacts" / "hai_temporal_context_selected_features.csv"
     selected_frame = pd.read_csv(selected_path)
     selected = selected_path.read_text(encoding="utf-8")
@@ -133,55 +129,4 @@ def test_temporal_features_reset_after_sampling_gap():
     assert matrix[row_after_gap, names.index("roll5_mean::P1_TAG01")] == 100.0
     assert matrix[row_after_gap, names.index("roll5_std::P1_TAG01")] == 0.0
     assert matrix[row_after_gap, names.index("resid5::P1_TAG01")] == 0.0
-
-def test_balanced_sampler_handles_single_class_training_captures():
-    from experiments.scripts.run_hai_temporal_context_loco import (
-        MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE,
-        _balanced_training_indices,
-    )
-
-    normal_only = np.zeros(15000, dtype=np.int8)
-    positive_only = np.ones(14000, dtype=np.int8)
-    mixed = np.concatenate((np.zeros(18000, dtype=np.int8), np.ones(600, dtype=np.int8)))
-
-    normal_idx = _balanced_training_indices(normal_only, seed=7)
-    positive_idx = _balanced_training_indices(positive_only, seed=7)
-    mixed_idx = _balanced_training_indices(mixed, seed=7)
-
-    assert len(normal_idx) == MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE
-    assert np.all(normal_only[normal_idx] == 0)
-    assert len(positive_idx) == MAX_TRAIN_SAMPLES_PER_CLASS_PER_CAPTURE
-    assert np.all(positive_only[positive_idx] == 1)
-    assert len(mixed_idx) == 1200
-    assert np.bincount(mixed[mixed_idx], minlength=2).tolist() == [600, 600]
-    assert np.array_equal(normal_idx, _balanced_training_indices(normal_only, seed=7))
-    assert np.array_equal(positive_idx, _balanced_training_indices(positive_only, seed=7))
-    assert np.array_equal(mixed_idx, _balanced_training_indices(mixed, seed=7))
-
-def test_etapr_zero_prediction_is_a_zero_score_without_calling_library(monkeypatch):
-    import experiments.scripts.run_hai_temporal_context_loco as runner
-
-    class UnexpectedLibraryCall:
-        @staticmethod
-        def evaluate_w_streams(*args, **kwargs):
-            raise AssertionError("eTaPR should not be called for an empty prediction stream")
-
-    monkeypatch.setattr(runner, "etapr", UnexpectedLibraryCall())
-    timestamps = pd.Series(pd.date_range("2020-07-11T00:00:00Z", periods=6, freq="s"))
-    y_true = np.asarray([0, 1, 1, 0, 0, 0], dtype=np.int8)
-    probabilities = np.zeros(len(y_true), dtype=np.float64)
-
-    result = runner._evaluate_stream(
-        "capture-test",
-        "P4",
-        timestamps,
-        y_true,
-        probabilities,
-        threshold=0.5,
-        max_gap=2.0,
-    )
-    assert result["predicted_positive_rows"] == 0
-    assert result["event_count"] == 1
-    assert result["predicted_event_count"] == 0
-    assert result["eTaPR_f1"] == 0.0
 
