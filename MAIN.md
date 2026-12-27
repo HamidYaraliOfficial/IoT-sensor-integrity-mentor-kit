@@ -7,6 +7,10 @@
 
 > This is the central technical and research index for the repository. It distinguishes implemented software, CI-verified behaviour, empirical results and external production acceptance. The presence of code or a passing CI job does not, by itself, establish deployment in a live industrial environment.
 
+## گزارش تکمیل و وضعیت یکپارچه‌سازی
+
+- [گزارش تکمیل و یکپارچه‌سازی پروژه](PROJECT_COMPLETION_REPORT_FA.txt)
+
 ## 1. Purpose and scope
 
 The project is a software and hands-on research platform for assessing the trustworthiness of IoT and industrial sensor telemetry. It separates:

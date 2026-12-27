@@ -375,6 +375,10 @@ alertmanager/      # قالب مسیریابی هشدار
 - [Experiment reproducibility index](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md)
 - [Independent rerun results, artifact SHA-256 and integrity audit (26 Dec 2026)](docs/research/EXPERIMENT_RERUN_VALIDATION_2026-12-26.md)
 
+## گزارش تکمیل پروژه
+
+- [گزارش تکمیل و یکپارچه‌سازی پروژه](PROJECT_COMPLETION_REPORT_FA.txt)
+
 ## Research manuscript and reproducibility package
 
 The complete HAI/BATADAL research-paper package by **Hamid Yarali and Hamed Yarali** is maintained in [docs/research/PAPER_SUBMISSION_V1.0/](docs/research/PAPER_SUBMISSION_V1.0/). Author-specific declarations and journal formatting are listed in the package checklist.
