@@ -94,3 +94,17 @@ These are new-head checks and must not be reported as passed until they finish. 
 6. Treat independent physical-site data, field/HIL/Gateway, GPU/CUDA and production security/HA/DR as external acceptance tasks, not as completed because CI passed.
 
 No force-push, self-approval, fabricated rights approval or production-acceptance claim was used.
+
+
+## 8. وضعیت پس از ادغام — ۲۷ دسامبر ۲۰۲۶
+
+این بخش، وضعیت قدیمیِ مرحلهٔ ادغام در بخش‌های ۶ و ۷ را به‌روزرسانی می‌کند. PR شمارهٔ ۲۹ در ۲۷ دسامبر ۲۰۲۶ ساعت 17:42:59 UTC با موفقیت به شاخهٔ محافظت‌شدهٔ main ادغام شد.
+
+- [PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) اکنون بسته و Merged است.
+- Commit ادغام: af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf.
+- SHA شاخهٔ زندهٔ main پس از ادغام با همین مقدار برابر بررسی شد.
+- بستهٔ پژوهشی docs/research/PAPER_SUBMISSION_V1.0/، فایل‌های مقاله و Supplementary، پنج جفت شکل PNG/SVG، جداول نتایج، Manifestها، Artifactهای منبع و ابزارهای بازتولید روی main تأیید شدند.
+- نتایج CI باید همواره برای SHA مربوط به همان اجرا خوانده شوند. [Actions شاخهٔ main](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions?query=branch%3Amain) مرجع وضعیت جاری است.
+- ساخت و اعتبارسنجی v1.6 موفق بود؛ انتقال Artifact تازه به مخزن به دلیل Secret تنظیم‌نشدهٔ V1_6_PROMOTION_TOKEN در Workflow ترویج، متوقف شد. انتشار نسخه و تأیید حقوق دارایی‌ها هنوز یک دروازهٔ جداگانه است.
+
+ادغام PR #29 تکمیل شده است. موارد باقی‌مانده شامل پاک‌سازی ایمن شاخه‌های منسوخ پس از بررسی تفاوت هر شاخه، تکمیل فرایند انتشار v1.6، تأیید اطلاعات نویسندگان و ژورنال، رفع ابهام مجوز دارایی‌های ثالث، و اعتبارسنجی میدانی/Production است. هیچ‌یک از این موارد نباید صرفاً به‌دلیل ادغام PR تکمیل‌شده تلقی شوند.

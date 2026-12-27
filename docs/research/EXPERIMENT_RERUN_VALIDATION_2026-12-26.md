@@ -107,4 +107,18 @@ Compared with the previously retained PIADE artifact (ID 17863907316), all six r
 
 The current PR branch head is `92a3d0ae...`; the experiment/code validation head is `3b4b515e...`. Runner, test and experiment-workflow blobs are unchanged between those commits. The successful paper-build workflow produced the generated-assets commit using `GITHUB_TOKEN`, so that commit did not automatically trigger a new PR event or direct Check Runs. The GitHub connection also cannot read branch-protection settings (403). Therefore, a green `mergeable` field must not be interpreted as proof that required Check contexts or approvals are satisfied on the exact current head.
 
-PR #29 remains open and unmerged. It has no recorded independent approving review. The branch must not be merged until the protected-branch review requirement is met. Author order, affiliations, CRediT roles, corresponding email, funding/conflict declarations, and both authors' final approval also remain subject to author confirmation; a target journal and its template must be selected before submission.
+At the time of the original validation snapshot, PR #29 remained open and had no recorded independent approving review. This historical merge-gate statement is superseded by Section 7 below: PR #29 was merged into protected main on 27 December 2026. Author order, affiliations, CRediT roles, corresponding email, funding/conflict declarations, and both authors' final approval also remain subject to author confirmation; a target journal and its template must be selected before submission.
+
+
+## 7. Repository integration update — 27 December 2026
+
+The merge-gate statement in Section 6 describes the state at the time of the original rerun report and is now historical. PR #29 was subsequently merged into the protected main branch.
+
+- PR: [#29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29)
+- Merged at: 2026-12-27T17:42:59Z
+- Merge commit and verified main SHA: af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf
+- The merged tree was checked for the master project record, Persian completion report and the complete PAPER_SUBMISSION_V1.0 package, including manuscript DOCX/PDF, supplementary DOCX/PDF, ZIP bundle, five PNG/SVG figure pairs, result CSVs, source artifacts, manifests and QA/reproduction files.
+- Post-merge CI runs are specific to their own commit SHA; current outcomes are linked from [main branch Actions](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions?query=branch%3Amain).
+- The v1.6 package build and validation passed in [run #52146919364](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52146919364). The separate promotion workflow [run #52147648622](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52147648622) failed to open a PR because repository secret V1_6_PROMOTION_TOKEN was not configured. This does not invalidate the successful package build/validation; it means that this newly built artifact was not automatically promoted into the repository tree.
+
+The merge of the consolidated research package is complete. Author confirmations, affiliations/CRediT/contact and declaration fields, journal selection, third-party rights clearance, independent field validation and Production acceptance remain external submission/deployment gates.

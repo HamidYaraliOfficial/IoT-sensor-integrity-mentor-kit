@@ -261,3 +261,17 @@ The full branch audit is recorded in [BRANCH_INTEGRATION_AUDIT_2026-12-27.md](do
 - PR #29 is the consolidation PR to `main`. It is technically mergeable but requires an independent approving review. The exact-head CI snapshot at the audit SHA had 16 runs: 11 queued, 2 pending and 3 in progress; these are not passes.
 
 Do not treat a successful workflow on an earlier SHA as validation of a later HEAD. Do not bypass main protection or publish v1.6 without genuine rights-holder approval.
+
+
+## 11. Post-merge repository status — 27 December 2026
+
+**This section supersedes the pre-merge status snapshots in Sections 8 and 10 above.** Those sections accurately describe the state at the time they were written, but PR #29 has since been merged.
+
+- PR [#29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) was merged into protected main on 27 December 2026 at 17:42:59 UTC.
+- Merge commit: af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf.
+- The live main branch was checked after the merge and returned the exact same SHA.
+- The merged tree contains MAIN.md, PROJECT_COMPLETION_REPORT_FA.txt, the full docs/research/PAPER_SUBMISSION_V1.0/ package, five figure pairs, result CSVs, source artifacts, manifests, reproduction utilities and QA records.
+- Post-merge workflows are tracked on [GitHub Actions](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions?query=branch%3Amain). Their status is commit-specific; results from an earlier SHA must not be reassigned to the merge commit or later commits.
+- The package build and validation for v1.6 completed successfully in workflow run [#52146919364](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52146919364). Its separate promotion workflow [#52147648622](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52147648622) did not create a promotion PR because the repository secret V1_6_PROMOTION_TOKEN was not configured at run time.
+
+The merge to main is complete. It does not complete author declarations, journal selection, third-party rights clearance, independent field validation or Production infrastructure acceptance.
