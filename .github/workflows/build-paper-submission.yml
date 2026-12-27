@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -304,17 +304,9 @@ jobs:
           print("Final submission ZIP passed CRC and required-member checks.")
           PY
 
-      - name: Commit all paper sources, data, figures and submission assets to the research branch
+      - name: Keep generated submission files in workflow artifacts
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PAPER_DIR"
-          if git diff --cached --quiet; then
-            echo "Paper package already up to date."
-          else
-            git commit -m "docs(research): publish reproducible paper submission package [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+          echo "Generated paper files are published as workflow artifacts; this workflow does not push commits or modify repository branches."
 
       - name: Upload final submission package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
