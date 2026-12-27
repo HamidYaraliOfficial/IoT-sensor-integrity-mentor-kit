@@ -392,6 +392,13 @@ The complete HAI/BATADAL research-paper package by **Hamid Yarali and Hamed Yara
 - [Experiment artifacts and checksum manifests](docs/research/PAPER_SUBMISSION_V1.0/source_artifacts/) · [QA reports](docs/research/PAPER_SUBMISSION_V1.0/qa/)
 
 The package contains derived results and provenance records; raw third-party datasets are not redistributed where dataset rights are unclear. See the package's licence audit and author finalization checklist before submission.
+
+
+## Persian research documents
+
+- [Full Persian manuscript translation](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md)
+- [Comprehensive Persian research summary](docs/research/PAPER_SUBMISSION_V1.0/COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md)
+
 ## مرز علمی و محدودیت ادعا
 
 داده‌ها و تصاویر نمونه‌ای که با شبیه‌ساز ساخته می‌شوند **مصنوعی و آموزشی** هستند؛ آن‌ها را نباید اندازه‌گیری میدانی یا Benchmark صنعتی تلقی کرد. فرمان پروژه مرجع از یک Baseline آماری تک‌متغیره استفاده می‌کند و به‌تنهایی یک طبقه‌بند شش‌کلاسه یا مدل فیزیکی کامل نیست. قابلیت‌های ML/DL، ارزیابی مستقل، اعتبارسنجی Ground Truth و تعمیم بین دستگاه‌ها/محیط‌ها باید با پروتکل و Dataset مجاز مربوط به همان آزمایش سنجیده شوند.

@@ -20,3 +20,9 @@ The full, reproducible submission package for **Hamid Yarali and Hamed Yarali** 
 The paper reports a protocol-aware evaluation of established baselines. It does not claim a new detection algorithm, zero-day capability, independent-plant generalization, or production readiness. HAI captures originate from one HIL-based testbed; BATADAL is simulated; PIADE labels operational impairment, not cyberattack ground truth.
 
 Before submission, both authors must confirm authorship/order, accurate affiliation(s), CRediT roles, corresponding e-mail, funding and competing-interest declarations, author approval and the journal-specific template. Dataset rights are treated conservatively; the package does not rehost raw HAI, BATADAL or PIADE source data.
+
+
+## Persian companion documents
+
+- MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md — full Persian translation of the main manuscript. The 16 bibliographic entries are kept in their original form to preserve citation accuracy; all manuscript sections, declarations, tables, figure captions and scientific caveats are translated.
+- COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md — complete Persian research summary covering scope, datasets, methodology, numerical results, interpretation, limitations and author-side submission requirements.
