@@ -373,6 +373,7 @@ alertmanager/      # قالب مسیریابی هشدار
 - [Physics-informed feature ablation](docs/research/HAI_21_03_PHYSICS_INFORMED_LOCO.md)
 - [Multi-protocol results](docs/research/HAI_21_03_MULTI_PROTOCOL_RESULTS_2026-12-26.md)
 - [Experiment reproducibility index](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md)
+- [Independent rerun results, artifact SHA-256 and integrity audit (26 Dec 2026)](docs/research/EXPERIMENT_RERUN_VALIDATION_2026-12-26.md)
 
 ## Research manuscript and reproducibility package
 

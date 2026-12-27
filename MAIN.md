@@ -160,6 +160,8 @@ The submission package stores eight original experiment output groups and their 
 | BATADAL normal-only calibration transfer | BATADAL | `f54a2a10178f1c98b372e12bc78d9a08ea40aef0373716eab00d7c1a7aa28362` | `experiments/scripts/run_batadal_benchmark.py` (`e3f6c61da8da996f608cb7ae25c6709609fdd6836771d2ce8a2499ac94142873`) | [51849763923](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51849763923) / 17872783137 |
 | PIADE cross-device operational-integrity evaluation | PIADE 1.0 | `5a89c822efdb68efcddf8bf40d8941c7f85e1c5ee137dfa7281bba305c65fda8` | `experiments/scripts/run_piade_public_benchmark.py` (`925330e6c23289b1445e39545378002242e59d447609f6cb5856c29ec4a7243d`) | [51817697066](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51817697066) / 17863907316 |
 
+The original paper artifact source commits remain preserved in the provenance table below. Independent validation reruns completed on 26 December 2026—including the five-fold PID ablation and all 20 PIADE directed transfers—are separately documented with artifact hashes, integrity checks, paired statistics and reproducibility comparisons in [the rerun validation record](docs/research/EXPERIMENT_RERUN_VALIDATION_2026-12-26.md).
+
 The source commit in this table is the exact `workflow_run.head_sha` embedded in the retained Actions artifact metadata. The runner blob SHA identifies the file version present in that commit. It is intentionally not replaced by a later branch head, even when later commits updated documentation or refactored the runner.
  
 ### Reproduction commands

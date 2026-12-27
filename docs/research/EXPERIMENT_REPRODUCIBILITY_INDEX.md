@@ -4,7 +4,7 @@
 **Paper package:** `docs/research/PAPER_SUBMISSION_V1.0/`  
 **Audit snapshot:** 26 December 2026
 
-This register connects each retained result group to its public dataset, the exact commit used by the GitHub Actions run that generated the retained artifact, the exact runner-file blob SHA from that commit, and the corresponding Actions run/artifact ID. These values are taken from the eight checked-in `*_github_artifact_metadata.json` files. A later branch head is not substituted for the historical workflow commit.
+This register connects each retained result group to its public dataset, the exact commit used by the GitHub Actions run that generated the retained artifact, the exact runner-file blob SHA from that commit, and the corresponding Actions run/artifact ID. These values are taken from the eight checked-in `*_github_artifact_metadata.json` files. A later branch head is not substituted for the historical workflow commit. Subsequent independent reruns are recorded separately in [EXPERIMENT_RERUN_VALIDATION_2026-12-26.md](EXPERIMENT_RERUN_VALIDATION_2026-12-26.md); they confirm results without rewriting historical source-artifact provenance.
 
 | Experiment | Dataset | Exact workflow source commit (`workflow_run.head_sha`) | Runner file (source blob SHA) | Actions run | Artifact ID |
 |---|---|---|---|---:|---:|
@@ -22,6 +22,10 @@ This register connects each retained result group to its public dataset, the exa
 - **HAI 21.03:** `2a814cebc9a66b06c9e5cd545e2d72e65d383737`. Train1 provides the normal reference; test1–test5 are held out and scored after predictions are frozen. All five target captures derive from one HIL testbed.
 - **BATADAL:** public mirror commit `f3cc2dcd519af5015f4e2bf58091bd26cfeddf6f`; the 2,089-hour target has 43 telemetry channels and seven official attack windows. Test labels are reconstructed after predictions are frozen using the official event timetable and checked against the pinned mirror's ATT_FLAG.
 - **PIADE 1.0:** DOI [10.5281/zenodo.7071747](https://doi.org/10.5281/zenodo.7071747); 429,394 production-interval records across five packaging machines. Labels are downtime/performance-loss, not malicious cyberattacks.
+
+## Independent rerun validation
+
+The full 26 December 2026 validation rerun register (run IDs, artifact IDs and SHA-256 digests, PID paired statistics, PIADE cross-device results, byte-for-byte reproducibility comparisons and CI status) is documented in [EXPERIMENT_RERUN_VALIDATION_2026-12-26.md](EXPERIMENT_RERUN_VALIDATION_2026-12-26.md).
 
 ## Evidence locations
 
