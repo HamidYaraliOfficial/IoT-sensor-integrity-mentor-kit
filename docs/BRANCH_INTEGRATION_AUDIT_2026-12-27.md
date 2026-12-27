@@ -108,3 +108,18 @@ No force-push, self-approval, fabricated rights approval or production-acceptanc
 - ساخت و اعتبارسنجی v1.6 موفق بود؛ انتقال Artifact تازه به مخزن به دلیل Secret تنظیم‌نشدهٔ V1_6_PROMOTION_TOKEN در Workflow ترویج، متوقف شد. انتشار نسخه و تأیید حقوق دارایی‌ها هنوز یک دروازهٔ جداگانه است.
 
 ادغام PR #29 تکمیل شده است. موارد باقی‌مانده شامل پاک‌سازی ایمن شاخه‌های منسوخ پس از بررسی تفاوت هر شاخه، تکمیل فرایند انتشار v1.6، تأیید اطلاعات نویسندگان و ژورنال، رفع ابهام مجوز دارایی‌های ثالث، و اعتبارسنجی میدانی/Production است. هیچ‌یک از این موارد نباید صرفاً به‌دلیل ادغام PR تکمیل‌شده تلقی شوند.
+
+
+## 9. Documentation follow-up and exact-SHA post-merge checks — 27 December 2026
+
+PR [#38](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/38) was merged after the original research consolidation. It updated README.md, MAIN.md, PROJECT_COMPLETION_REPORT_FA.txt, this audit and the experiment rerun validation report. Merge commit: [fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e).
+
+On that exact merge SHA, all four post-merge workflows completed successfully (13/13 jobs):
+- Python CI: 7/7 jobs — [run #52152274090](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274090).
+- Clean OS acceptance, Windows/Ubuntu × Python 3.11/3.12: 4/4 jobs — [run #52152274123](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274123).
+- Gitleaks full-history scan: 1/1 job — [run #52152274080](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274080).
+- Manuscript structure, citations and scope validation: 1/1 job — [run #52152274121](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274121).
+
+The old snapshots in Sections 6–8 are retained as historical audit records and are superseded for current status by this section. The branch histories were integrated, but old branch refs are not thereby deleted. The currently available GitHub integration does not expose a branch-ref deletion operation; no deletion is claimed. A maintainer with branch administration access should separately inspect whether each remaining ref is protected, active, or needed before removing it.
+
+The successful checks are commit-specific and do not clear author declarations, target-journal selection, third-party dataset/figure rights, v1.6 promotion, independent field validation or Production acceptance.

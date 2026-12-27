@@ -47,6 +47,24 @@
 
 سامانه از تولید داده و شبیه‌سازی حمله تا دریافت امن، اعتبارسنجی، استخراج ویژگی، تشخیص، ارزیابی، ذخیره‌سازی و نمایش نتایج را پوشش می‌دهد. در کنار کد، یک بسته آموزشی فارسی شامل ۱۹ ماژول، آزمایشگاه، تمرین، پاسخ‌نامه و راهنمای منتور نیز ارائه شده است.
 
+### دسترسی سریع به مقاله، نتایج و خروجی‌های پژوهش
+
+برای دسترسی مستقیم به مهم‌ترین خروجی‌های پژوهش، از پیوندهای زیر استفاده کنید:
+
+| خروجی | پیوند |
+|---|---|
+| مقاله انگلیسی — PDF | [Paper_Manuscript_V1.0.pdf](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.pdf) |
+| مقاله انگلیسی — Word قابل ویرایش | [Paper_Manuscript_V1.0.docx](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Manuscript_V1.0.docx) |
+| اطلاعات تکمیلی مقاله — PDF و Word | [PDF](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.pdf) · [DOCX](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Supplementary_Information_V1.0.docx) |
+| بسته کامل مقاله و شواهد | [Paper_Submission_Bundle_V1.0.zip](docs/research/PAPER_SUBMISSION_V1.0/submission_assets/Paper_Submission_Bundle_V1.0.zip) |
+| ترجمه کامل فارسی مقاله | [MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/MANUSCRIPT_PERSIAN_TRANSLATION_V1.0.md) |
+| خلاصه جامع فارسی پژوهش | [COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md](docs/research/PAPER_SUBMISSION_V1.0/COMPREHENSIVE_PERSIAN_SUMMARY_V1.0.md) |
+| جدول اصلی نتایج مقاله | [PAPER_MAIN_RESULT_TABLE.csv](docs/research/PAPER_SUBMISSION_V1.0/data/PAPER_MAIN_RESULT_TABLE.csv) |
+| همه جداول نتایج مشتق‌شده | [پوشه data/](docs/research/PAPER_SUBMISSION_V1.0/data/) |
+| پنج شکل مقاله — PNG و SVG | [پوشه figures/](docs/research/PAPER_SUBMISSION_V1.0/figures/) |
+| فهرست بسته و محتوای آن | [PAPER_SUBMISSION_V1.0_INDEX.md](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md) |
+| منشأ و بازتولیدپذیری آزمایش‌ها | [EXPERIMENT_REPRODUCIBILITY_INDEX.md](docs/research/EXPERIMENT_REPRODUCIBILITY_INDEX.md) · [گزارش اجرای مجدد](docs/research/EXPERIMENT_RERUN_VALIDATION_2026-12-26.md) |
+
 <a id="architecture-overview"></a>
 
 ## معماری سامانه
@@ -416,12 +434,26 @@ The package contains derived results and provenance records; raw third-party dat
 
 ### وضعیت یکپارچه‌سازی در شاخهٔ اصلی
 
-در تاریخ **۲۷ دسامبر ۲۰۲۶**، درخواست ادغام [PR شمارهٔ ۲۹](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) با عنوان «ادغام شواهد بازتولیدپذیر HAI/BATADAL و بستهٔ ارسال مقاله» با موفقیت در شاخهٔ محافظت‌شدهٔ main ادغام شد.
+در تاریخ **۲۷ دسامبر ۲۰۲۶**، دو مرحله ادغام به‌ترتیب انجام شد:
 
-- Commit ادغام: [af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf)
-- دامنهٔ PR: ۶۴۶ Commit تاریخی و ۳۱۴ فایل تغییرکرده.
-- وضعیت ادغام: انجام‌شده؛ main روی SHA بالا راستی‌آزمایی شده است.
-- ساختار نهایی پژوهش، مقاله، نتایج، شکل‌ها، کدهای بازتولید و گزارش‌های QA همگی در main قرار دارند.
+- **PR شمارهٔ ۲۹** با عنوان ادغام شواهد بازتولیدپذیر HAI/BATADAL و بستهٔ ارسال مقاله، در ساعت 17:42:59 UTC به شاخهٔ محافظت‌شدهٔ main ادغام شد. [Commit ادغام PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/af19e286aa59b67673953d332e2033edd3e5a8e2cc2f290dd460c636f2283fbf).
+- **PR شمارهٔ ۳۸** با عنوان مستندسازی گردش پژوهش، نتایج و بستهٔ مقاله، در ساعت 18:26:27 UTC ادغام شد. این PR فایل‌های README، MAIN، گزارش تکمیل فارسی، ممیزی ادغام شاخه‌ها و گزارش بازاجرای آزمایش‌ها را به‌روزرسانی کرد. [PR #38](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/38) · [Commit ادغام PR #38](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e).
+- PR #29 دامنهٔ یکپارچه‌سازی ۶۴۶ Commit تاریخی و ۳۱۴ فایل تغییرکرده داشت. PR #38 پنج فایل مستنداتی را با ۲۵۷ خط افزوده و دو خط حذف‌شده به‌روزرسانی کرد.
+- آخرین SHA شاخهٔ main که این گزارش بر مبنای آن بازبینی شده، [fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/fe3c9a01e2b5dea15c77d0f23ffee09673eb21bc223f836949ad7b0f5f6b659e) است.
+- درخت main شامل کدهای پروژه، MAIN.md، گزارش فارسی، بستهٔ پژوهشی PAPER_SUBMISSION_V1.0، فایل‌های مقاله و Supplementary، پنج جفت شکل PNG/SVG، شانزده جدول CSV، Artifactهای منبع، Manifestها، ابزارهای بازتولید و گزارش‌های QA است.
+
+### اعتبارسنجی پس از ادغام PR #38
+
+چهار Workflow روی SHA دقیق `fe3c9a01...` پایان یافته‌اند و **هر ۱۳ Job از ۱۳ Job موفق** بوده‌اند:
+
+| کنترل | تعداد Job | نتیجه و اجرای GitHub Actions |
+|---|---:|---|
+| Python CI؛ آزمون Python 3.11/3.12 و Integrationهای API، Redis، PostgreSQL، TimescaleDB و MQTT | ۷ | [موفق — Run 52152274090](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274090) |
+| پذیرش Clean OS روی Windows و Ubuntu با Python 3.11/3.12 | ۴ | [موفق — Run 52152274123](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274123) |
+| اسکن کامل تاریخچه با Gitleaks | ۱ | [موفق — Run 52152274080](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274080) |
+| اعتبارسنجی ساختار مقاله، ارجاعات و دامنه پژوهش | ۱ | [موفق — Run 52152274121](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52152274121) |
+
+این موفقیت‌ها به SHA ذکرشده مربوط‌اند؛ برای هر Commit بعدی باید وضعیت Workflow همان Commit جداگانه بررسی شود.
 
 این ثبت، ادغام محتوا به مخزن را نشان می‌دهد؛ به‌معنای انتشار رسمی مقاله، تأیید حقوق همهٔ داده‌های ثالث یا پذیرش سامانه در محیط صنعتی نیست.
 
