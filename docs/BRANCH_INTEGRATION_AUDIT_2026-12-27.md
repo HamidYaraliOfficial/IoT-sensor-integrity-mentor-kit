@@ -123,3 +123,28 @@ On that exact merge SHA, all four post-merge workflows completed successfully (1
 The old snapshots in Sections 6–8 are retained as historical audit records and are superseded for current status by this section. The branch histories were integrated, but old branch refs are not thereby deleted. The currently available GitHub integration does not expose a branch-ref deletion operation; no deletion is claimed. A maintainer with branch administration access should separately inspect whether each remaining ref is protected, active, or needed before removing it.
 
 The successful checks are commit-specific and do not clear author declarations, target-journal selection, third-party dataset/figure rights, v1.6 promotion, independent field validation or Production acceptance.
+
+
+## 10. Final PR consolidation and exact-main-SHA validation — 27 December 2026
+
+PR #39 merged the direct research links and synchronized closeout documentation. Its merge commit was `6ff4568aa787b23f0ac0ce2a14a2c86918f6317bbb82683b28af1f3302819ebf`.
+
+PR #40 consolidated the three open Dependabot changes on a branch based on the then-current main:
+- `actions/dependency-review-action` v5.0.1, pinned to commit `bbc44d14a204704ccc493733616cd1e93a0321ec`.
+- `numpy==2.5.5` and `matplotlib==3.11.2` in v1.4, v1.5 and v1.6 release-builder development requirements.
+- PRs #35, #36 and #37 were closed as superseded after PR #40 successfully merged.
+
+PR #40 merge commit and verified main ref: `03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96`.
+
+Post-merge CI on that exact main SHA completed with **7/7 workflows and 16/16 jobs successful**:
+- Python CI 7 jobs — run 52156100604.
+- Windows/Ubuntu clean OS acceptance 4 jobs — run 52156100616.
+- Full-history Gitleaks 1 job — run 52156100650.
+- v1.4 package build/validation 1 job — run 52156100686.
+- v1.5 package build/validation 1 job — run 52156100638.
+- v1.6 release validation 1 job — run 52156100617.
+- v1.6 package build/upload 1 job — run 52156100712.
+
+Each job concluded `success`; no job in these seven post-merge workflows failed. These checks cover CI, clean-environment installation/acceptance, secret scanning and automated release-package generation/validation. They do not prove real-world production deployment, external dataset rights, final manuscript author approvals or independent field/HIL outcomes.
+
+The branch API listed 38 total refs at this review point (main plus 37 non-main refs). Old branch refs have not been deleted. Branch convergence and branch-ref deletion are separate operations; do not infer deletion from merged histories or closed pull requests. The historical comparison showed many old refs simply behind main, and the three open dependency changes were consolidated in PR #40; two older Dependabot refs from already-closed PRs may remain as stale refs. A final branch-protection-aware cleanup remains administrative work.

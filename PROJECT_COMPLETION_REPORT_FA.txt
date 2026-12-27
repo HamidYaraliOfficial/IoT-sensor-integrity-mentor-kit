@@ -240,3 +240,40 @@ PR باز است و GitHub آن را از نظر فنی Mergeable گزارش ک�
 - اعتبارسنجی سایت صنعتی مستقل، HIL مستقل، پذیرش امنیت Production، HA/DR و آزمون سخت‌افزار همچنان نیازمند محیط و شواهد بیرونی‌اند.
 
 بنابراین، کار مستندسازی و اتصال لینک‌های پژوهشی در مخزن تکمیل شده و چهار Workflow پس از ادغام PR #38 موفق‌اند؛ اما موارد نویسندگان/ژورنال/حقوق داده، ترویج v1.6، پاک‌سازی Refهای قدیمی و پذیرش میدانی/Production به‌عنوان کارهای باز و مستقل باقی می‌مانند.
+
+
+۱۶. وضعیت نهایی پس از PR #39 و PR #40 — ۲۷ دسامبر ۲۰۲۶
+
+پس از تکمیل مستندات و لینک‌های پژوهشی در PR #39، سه درخواست وابستگی باز Dependabot با یک تغییر مبتنی بر آخرین main در PR #40 تجمیع شدند. PR #40 با موفقیت ادغام شد و PRهای #35، #36 و #37 پس از جایگزین‌شدن تغییرهایشان بسته شدند.
+
+- PR #39 و Commit ادغام: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/39
+- Commit ادغام PR #39: 6ff4568aa787b23f0ac0ce2a14a2c86918f6317bbb82683b28af1f3302819ebf
+- PR #40 و Commit ادغام: https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/40
+- Commit نهایی main در این مرحله: 03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96
+
+PR #40 این تغییرها را وارد کرد:
+- به‌روزرسانی `actions/dependency-review-action` به نسخه v5.0.1 با SHA پین‌شده.
+- به‌روزرسانی وابستگی‌های توسعهٔ ابزار ساخت نسخه‌های v1.4، v1.5 و v1.6 به `numpy==2.5.5` و `matplotlib==3.11.2`.
+- PRهای #35/#36/#37 به دلیل تجمیع و ادغام همان تغییرها در PR #40 بسته شدند.
+
+اعتبارسنجی Commit نهایی main (SHA بالا) به‌طور کامل موفق بود: **۷ Workflow و ۱۶ Job، بدون شکست**:
+۱) Python CI: هفت Job موفق، شامل Python 3.11/3.12 و Integrationهای Redis، API، PostgreSQL، TimescaleDB و MQTT — Run 52156100604.
+۲) Clean OS acceptance روی Windows و Ubuntu با Python 3.11/3.12: چهار Job موفق — Run 52156100616.
+۳) Gitleaks full-history scan: موفق — Run 52156100650.
+۴) Build and validate بستهٔ v1.4: موفق — Run 52156100686.
+۵) Build and validate بستهٔ v1.5: موفق — Run 52156100638.
+۶) Validate release v1.6، شامل تعداد Artifactها، کنترل بصری/RTL و Checksumها: موفق — Run 52156100617.
+۷) Build and validate بستهٔ v1.6: موفق — Run 52156100712.
+
+لینک مستقیم اجراها:
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100604
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100616
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100650
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100686
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100638
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100617
+- https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100712
+
+این موفقیت‌ها نشان‌دهندهٔ موفقیت آزمون‌های نرم‌افزار و بسته‌سازی در محیط CI هستند؛ به معنی پذیرش Production یا انتشار عمومی Artifact نیستند. موارد بیرونی باقی‌مانده عبارت‌اند از: تأیید نهایی نویسندگان و تعیین ژورنال، رفع ابهام مجوز HAI و حقوق فایل‌های ثالث، تنظیم Secret با نام `V1_6_PROMOTION_TOKEN` برای Promotion بسته، و شواهد HIL/میدانی و زیرساخت Production.
+
+در ممیزی شاخه‌ها، ادغام محتوا به main را از حذف Refها جدا نگه می‌داریم. Refهای غیر main هنوز وجود دارند و پاک‌سازی اداری آن‌ها به‌عنوان کار مستقل باقی است؛ هیچ ادعایی مبنی بر حذف شاخه‌ها ثبت نشده است.

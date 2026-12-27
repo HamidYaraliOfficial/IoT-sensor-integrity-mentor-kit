@@ -646,3 +646,55 @@ The package contains derived results and provenance records; raw third-party dat
 - **License:** GPL-3.0-only — [متن مجوز](LICENSE)
 - **Citation:** [CITATION.cff](CITATION.cff)
 - **Maintainer:** [Hamid Yarali](https://github.com/HamidYaraliOfficial)
+
+
+## Final repository and validation status — 27 December 2026
+
+This section supersedes earlier merge-status snapshots in this README and records the final state after the documentation and dependency-maintenance integrations.
+
+### Main-branch integrations
+
+- **PR #39** added direct research-package links, corrected the historical merge record and synchronized the README, technical master document, Persian closeout report and branch audit. It was merged into protected `main` as [`6ff4568aa787b23f0ac0ce2a14a2c86918f6317bbb82683b28af1f3302819ebf`](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/6ff4568aa787b23f0ac0ce2a14a2c86918f6317bbb82683b28af1f3302819ebf).
+- **PR #40** consolidated and validated the three outstanding dependency updates. It updated `actions/dependency-review-action` to v5.0.1 and the v1.4/v1.5/v1.6 release-builder development pins to `numpy==2.5.5` and `matplotlib==3.11.2`. It was merged as [`03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96`](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/commit/03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96).
+- Dependabot PRs [#35](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/35), [#36](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/36) and [#37](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/37) were closed as superseded after their patches were included in PR #40.
+
+The verified `refs/heads/main` target is the PR #40 merge commit `03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96`.
+
+### Post-merge validation on the exact main commit
+
+All **7 workflows / 16 jobs** completed successfully on the exact main commit above:
+
+| Workflow | Jobs | Result |
+|---|---:|---|
+| Python CI, including Python 3.11/3.12 and Redis/API/PostgreSQL/TimescaleDB/MQTT integration | 7 | Passed |
+| Clean OS acceptance: Windows and Ubuntu, Python 3.11 and 3.12 | 4 | Passed |
+| Gitleaks full-history scan | 1 | Passed |
+| Release-builder package v1.4 | 1 | Passed |
+| Release-builder package v1.5 | 1 | Passed |
+| Release v1.6 validation, including output/visual/RTL/checksum gates | 1 | Passed |
+| Release-builder package v1.6 | 1 | Passed |
+| **Total** | **16** | **16 passed, 0 failed** |
+
+Direct run records:
+- [Python CI — 52156100604](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100604)
+- [Clean OS — 52156100616](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100616)
+- [Gitleaks — 52156100650](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100650)
+- [Build v1.4 — 52156100686](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100686)
+- [Build v1.5 — 52156100638](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100638)
+- [Validate v1.6 — 52156100617](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100617)
+- [Build v1.6 — 52156100712](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100712)
+
+The same dependency update set passed its PR checks before merge (PR #40: 15/15 jobs). The post-merge results above are the separate validation triggered by the resulting main commit.
+
+### Remaining external and governance gates
+
+The repository documentation, research assets and automated validation are consolidated in `main`. CI success is not a substitute for the following external approvals and deployment evidence:
+
+- Author confirmation of names/order, affiliations, CRediT contributions, corresponding-author contact, funding/conflict declarations and final manuscript approval.
+- Selection of the target journal and application of its submission template.
+- Resolution of dataset and third-party asset rights, including the HAI license-metadata discrepancy and file-level terms for redistributed datasets.
+- Public/repository promotion of the v1.6 artifact still requires the repository secret `V1_6_PROMOTION_TOKEN`; successful build and validation alone do not claim publication.
+- Production deployment still requires organization-controlled KMS/HSM or Vault, real IdP/MFA, broker certificates/ACLs, HA/DR, SIEM/WORM, backup/restore and independent HIL/field validation.
+- Branch history integration does not itself delete Git branch references. The repository still has non-main refs that require a separate administrative cleanup review; no branch deletion is claimed here.
+
+For the manuscript, Persian translation/summary, result tables and figure gallery, use the direct links in the [research access table near the top of this README](#research-manuscript-and-reproducibility-package) and the dedicated [research results section](#research-completion-and-results).
