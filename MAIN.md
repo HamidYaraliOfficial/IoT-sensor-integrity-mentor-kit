@@ -149,6 +149,15 @@ The manuscript is an empirical evaluation of established baselines. It does not 
 
 Raw third-party datasets are downloaded from pinned public sources at experiment runtime and are not redistributed in this repository. The HAI repository contains conflicting licence notices; the PIADE Zenodo Rights section lists CC BY 4.0; BATADAL file-specific terms are checked separately. Licence provenance and redistribution caveats are documented in the manuscript package.
 
+## 4.1 Supplemental historical benchmark reports
+
+The following reports preserve the original public-data evidence recorded on 25 December 2026. They are historical, protocol-specific records; where the 26 December reruns or the final submission package provide newer evidence, the newer SHA-bound artifacts and the manuscript package take precedence.
+
+- [HAI 21.03 five-capture results](docs/research/HAI_21_03_FIVE_CAPTURE_RESULTS.md)
+- [Initial PIADE public cross-device results](docs/research/PIADE_V1_PUBLIC_BENCHMARK_RESULTS.md)
+- [Public benchmark baseline comparison](docs/research/PUBLIC_BENCHMARK_BASELINE_RESULTS_2026-12-25.md)
+- [Manuscript positioning and research plan](docs/research/MANUSCRIPT_POSITIONING_AND_PLAN.md)
+
 ## 5. Reproducibility and experiment provenance
 
 The submission package stores eight original experiment output groups and their GitHub Actions artifact metadata; eight experiment manifests and 48 manifest-listed output files verified by byte size and SHA-256; 16 derived CSV/JSON result tables; five PNG publication figures and five editable SVG sources; manuscript and supplementary information in Markdown, DOCX and PDF; reproduction scripts and the complete submission ZIP.
