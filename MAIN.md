@@ -3,7 +3,7 @@
 **Repository:** [HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit)  
 **Maintainer:** Hamid Yarali  
 **Authors listed in the current research manuscript:** Hamid Yarali; Hamed Yarali  
-**Snapshot:** 26 December 2026
+**Snapshot:** 27 December 2026
 
 > This is the central technical and research index for the repository. It distinguishes implemented software, CI-verified behaviour, empirical results and external production acceptance. The presence of code or a passing CI job does not, by itself, establish deployment in a live industrial environment.
 
@@ -197,7 +197,27 @@ The manuscript lists **Hamid Yarali** and **Hamed Yarali**. Both authors must co
 
 ## 7. Verification and CI
 
-The main-branch snapshot at commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23` had successful Python CI, Windows/Ubuntu clean-OS acceptance and Gitleaks runs. Dedicated service-backed jobs cover API/OIDC, PostgreSQL, Redis, TimescaleDB and MQTT in the relevant workflows. Research branches also have successful experiment and manuscript workflows recorded above.
+The current `main` snapshot remains at commit `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`; the complete research integration is proposed by [PR #29](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/pull/29) from `research/manuscript-finalized-2026-12-25`, HEAD `16eb19b703ba2fb743e6fe0d33565e23717b2984e063e3fe31bc4939a25c621b`. All **15/15** pull-request workflows associated with that exact final HEAD completed successfully on 27 December 2026:
+
+| Check | Actions run | Result |
+|---|---:|---|
+| Python CI (7 jobs; Python 3.11/3.12 and service integrations) | 52069946247 | Pass |
+| Windows/Ubuntu × Python 3.11/3.12 | 52069946273 | Pass |
+| Gitleaks full-history scan | 52069946261 | Pass |
+| Dependency Review | 52069946271 | Pass |
+| SBOM and supply-chain audit | 52069946241 | Pass |
+| Manuscript and bibliography validation | 52069946326 | Pass |
+| BATADAL benchmark | 52069946211 | Pass |
+| HAI multivariate feature-dimension ablation | 52069946181 | Pass |
+| HAI supervised capture LOCO | 52069946239 | Pass |
+| HAI five-capture attack benchmark | 52069946237 | Pass |
+| HAI chronological within-capture | 52069946253 | Pass |
+| HAI random-split diagnostic | 52069946281 | Pass |
+| HAI temporal-context LOCO | 52069946232 | Pass |
+| HAI physics-informed LOCO | 52069946221 | Pass |
+| Synthetic detector/robustness benchmark | 52069946210 | Pass |
+
+The dedicated Python CI run completed all seven jobs successfully, including API/OIDC, Redis, PostgreSQL, TimescaleDB and MQTT integration. These results validate the research branch HEAD only; they do not mean that these files are already merged into `main`. PR #29 remains open, technically mergeable, and has no independent approving review. No branch protection bypass or self-approval has been used.
 
 A passing workflow validates only the specific commit and configured test scope. It does not imply a configured external identity provider/MFA tenant; production KMS/Vault/HSM or broker PKI; independent physical-site ground truth; production gateway/sensor/HIL testing; CUDA/GPU performance on target hardware; or SIEM/WORM, operational failover or disaster recovery acceptance.
 
@@ -209,7 +229,7 @@ A passing workflow validates only the specific commit and configured test scope.
 4. **Independent validation:** obtain a separately collected physical-site or independently operated testbed dataset with auditable labels before claiming cross-plant generalization.
 5. **Production security:** configure and test real IdP/MFA, TLS/PKI, KMS/HSM/Vault, broker device certificates/ACLs, Redis/PostgreSQL HA, SIEM/WORM, backup and recovery.
 6. **Hardware acceptance:** test actual sensors/gateways and CUDA/GPU/edge resource requirements on target hardware.
-7. **Repository governance and release:** complete independent PR reviews, verify all branch protection contexts, obtain rights-holder approval and execute the official release workflow.
+7. **Repository governance and release:** obtain an independent approval and merge PR #29; review and resolve PR #19 and PR #21 separately; verify branch-protection contexts; obtain rights-holder approval and execute the official release workflow.
 
 Do not mark any of these external gates complete without evidence from the responsible owner or environment.
 
