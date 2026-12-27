@@ -238,7 +238,7 @@ A passing workflow validates only the specific commit and configured test scope.
 4. **Independent validation:** obtain a separately collected physical-site or independently operated testbed dataset with auditable labels before claiming cross-plant generalization.
 5. **Production security:** configure and test real IdP/MFA, TLS/PKI, KMS/HSM/Vault, broker device certificates/ACLs, Redis/PostgreSQL HA, SIEM/WORM, backup and recovery.
 6. **Hardware acceptance:** test actual sensors/gateways and CUDA/GPU/edge resource requirements on target hardware.
-7. **Repository governance and release:** obtain an independent approval and merge PR #29; review and resolve PR #19 and PR #21 separately; verify branch-protection contexts; obtain rights-holder approval and execute the official release workflow.
+7. **Repository governance and release:** obtain an independent approval and merge PR #29; PR #19 and PR #21 have already been integrated into the consolidation branch; verify branch-protection contexts; obtain rights-holder approval and execute the official release workflow.
 
 Do not mark any of these external gates complete without evidence from the responsible owner or environment.
 
@@ -248,3 +248,16 @@ Do not mark any of these external gates complete without evidence from the respo
 - **Paper author list currently drafted:** Hamid Yarali; Hamed Yarali
 - **GitHub:** https://github.com/HamidYaraliOfficial
 - **Repository:** https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit
+
+
+## 10. Branch integration and protected-main status
+
+The full branch audit is recorded in [BRANCH_INTEGRATION_AUDIT_2026-12-27.md](docs/BRANCH_INTEGRATION_AUDIT_2026-12-27.md).
+
+- Consolidation branch: `research/manuscript-finalized-2026-12-25`, HEAD `b2132116d43378c487f54d906b9f77834a2aa15ae0581b8b99efce8f831f9314` (audit snapshot; subsequent documentation commits may advance it).
+- Protected `main` remains at `b0f8238292506c4ac5ec42af1d46702c8c0fc25c7ca08eec4130a5374e22be23`; compare was 643 ahead and 0 behind at the audit snapshot.
+- PR #19, #21, #23–#27 and #30–#34 have been merged into the consolidation branch. Earlier PR #1–#8, #11–#14, #16 and #18 remain merged into `main`.
+- PR #9, #10, #20, #28 and the no-PR paired-inference branch are retained in integration history without reverting newer file versions. PR #22 is already an ancestor through the PIADE branch.
+- PR #29 is the consolidation PR to `main`. It is technically mergeable but requires an independent approving review. The exact-head CI snapshot at the audit SHA had 16 runs: 11 queued, 2 pending and 3 in progress; these are not passes.
+
+Do not treat a successful workflow on an earlier SHA as validation of a later HEAD. Do not bypass main protection or publish v1.6 without genuine rights-holder approval.

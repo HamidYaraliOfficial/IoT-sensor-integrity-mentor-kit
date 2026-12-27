@@ -384,6 +384,7 @@ alertmanager/      # قالب مسیریابی هشدار
 ## گزارش تکمیل پروژه
 
 - [گزارش تکمیل و یکپارچه‌سازی پروژه](PROJECT_COMPLETION_REPORT_FA.txt)
+- [ممیزی یکپارچه‌سازی شاخه‌ها و وضعیت Merge به main](docs/BRANCH_INTEGRATION_AUDIT_2026-12-27.md)
 
 ## Research manuscript and reproducibility package
 
