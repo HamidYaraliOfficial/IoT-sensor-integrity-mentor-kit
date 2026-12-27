@@ -9,7 +9,7 @@
 |---|---|---|---:|---:|---:|---|
 | Stratified random 80/20 within each capture, three seeds | Random rows only | Random Forest, threshold 0.25 | **0.9869** | Not reported | Not reported | Within-capture interpolation; optimistic for autocorrelated time series |
 | Chronological within-capture, first 80% train / final 20% test | Contiguous future suffix of a known capture | Extra Trees, global temporal, threshold 0.50 | 0.4642 (five-file macro) / 0.5802 (four positive suffixes only) | 0.3873 / 0.4841 | 0.6672 | Future-segment detection in a known capture |
-| Leave-one-complete-capture-out (LOCO) | One entire capture per outer fold | Extra Trees, all-process temporal, threshold 0.75 | **0.7166** | **0.4959** | Pending rerun | Transfer to a complete capture unseen during training |
+| Leave-one-complete-capture-out (LOCO) | One entire capture per outer fold | Extra Trees, all-process temporal, threshold 0.75 | **0.7166** | **0.4959** | **0.6716** | Transfer to a complete capture unseen during training |
 
 The protocols answer different questions. Random row splitting can place temporally adjacent samples or rows from the same attack episode in both partitions. The chronological split keeps the future suffix contiguous, while LOCO holds out the entire capture. Only LOCO supports a claim about transfer to a complete capture unseen during training.
 
@@ -66,7 +66,7 @@ Capture-level test suffix details:
 - Temporal features use levels, first/fifth differences, trailing 5/30-sample means and standard deviations, and deviations from rolling means. All history resets at timestamp discontinuities.
 - Imputation and ANOVA feature selection are fitted only on the four outer-training captures.
 - Held-out captures are not sampled and are not used for fitting, feature selection or prediction.
-- The first complete measured artifact contains 420 result rows and 84 summary rows.
+- The final eTaPR-enabled artifact contains 420 result rows and 84 summary rows, from GitHub Actions run 51914338197 (artifact 17898922530). Its eTaPR package availability, held-out-label isolation and SHA-256 manifest were all validated.
 
 ### Matched Extra Trees ablation at threshold 0.75
 
@@ -83,7 +83,7 @@ For the all-process temporal variant, Extra Trees at threshold 0.75 has Precisio
 
 The earlier supervised LOCO baseline reported Random Forest at threshold 0.75 with Point F1 0.1426 ± 0.0428, Recall 0.0796, FPR 0.0003, Event F1 0.2562 and 0.39 false-alarm events per process-hour. The measured new all-process temporal Extra Trees result at the same fixed threshold raises Point F1 to 0.7166 and Recall to 0.7489, while increasing FPR and the false-alarm burden. This is a material improvement, but it is not free of an operating-point trade-off.
 
-**eTaPR status:** the first LOCO artifact did not have eTaPR available because its runtime lacked the OpenCV dependency imported by the third-party package. A pinned headless OpenCV dependency, pinned eTaPR wheel, import/score smoke test and strict CI checks have since been added. The new LOCO rerun must complete and its artifact must be inspected before any LOCO eTaPR score is claimed.
+**eTaPR status:** final LOCO eTaPR is available. For Extra Trees/global-temporal at threshold 0.75, eTaPR F1 is 0.6716; at threshold 0.90 it is 0.6990. The final workflow installed pinned headless OpenCV and eTaPR 22.6.1, ran the import/score smoke test, checked non-empty prediction streams and verified the artifact manifest. The earlier NA-only artifact is superseded by this final run.
 
 ## 4. Relation to published HAI numbers
 

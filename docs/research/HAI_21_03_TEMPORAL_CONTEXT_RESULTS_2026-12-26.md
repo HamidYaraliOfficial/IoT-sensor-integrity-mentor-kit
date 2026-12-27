@@ -1,6 +1,6 @@
 # HAI 21.03 — Measured Temporal/Global-Context LOCO Results
 
-**Status:** Measured five-fold LOCO result from official HAI 21.03. A rerun with the pinned eTaPR dependency and strict metric assertions is in progress. The first measured artifact has valid point/event/PR/ROC results but does not contain eTaPR scores because the optional package could not import its OpenCV plotting dependency in that environment. Do not copy eTaPR cells from that first run into a paper table.
+**Status:** Completed and independently checked five-fold LOCO result from official HAI 21.03. Final run: GitHub Actions run 51914338197, artifact 17898922530, code SHA 0202f5cf2c52236c38b06044c6107e7243aec19f68fb7c79aa050ea680087ceb. The pinned eTaPR 22.6.1 package imported successfully; all 420 result rows and the SHA-256 manifest were verified.
 
 ## Dataset and validation protocol
 
@@ -17,15 +17,15 @@
 
 ## Primary measured result: global P4 task
 
-The following values come from the first complete measured artifact (five folds, 420 row-level results, 84 aggregate rows). eTaPR F1 is deliberately marked NA in this artifact because eTaPR was unavailable in the runtime; event F1 below is from the project's independent event-matching implementation.
+The following values come from the final complete artifact (five folds, 420 row-level results, 84 aggregate rows). eTaPR F1 was computed by the pinned eTaPR 22.6.1 package. Point and event metrics are also calculated independently by the project's evaluator.
 
-| Model | Threshold | Point F1 | Event F1 | Precision | Recall | FPR | False alarms / process-hour | PR-AUC | ROC-AUC |
+| Model | Threshold | Point F1 | Event F1 | eTaPR F1 | Precision | Recall | FPR | False alarms / process-hour | PR-AUC | ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Extra Trees | 0.75 | **0.7166** | 0.4959 | 0.7006 | 0.7489 | 0.0070 | 1.003 | **0.7342** | **0.9593** |
-| Extra Trees | 0.90 | 0.6734 | **0.5149** | **0.8025** | 0.5886 | **0.0032** | **0.794** | **0.7342** | **0.9593** |
-| HistGradientBoosting | 0.90 | 0.6902 | 0.2970 | 0.6713 | 0.7267 | 0.0086 | 3.763 | 0.7326 | 0.9513 |
-| Random Forest | 0.75 | 0.6113 | 0.3390 | 0.5393 | 0.7656 | 0.0233 | 7.017 | 0.6418 | 0.9572 |
-| Random Forest | 0.90 | 0.6117 | 0.3625 | 0.7169 | 0.5419 | 0.0048 | 2.014 | 0.6418 | 0.9572 |
+| Extra Trees | 0.75 | **0.7166** | 0.4959 | 0.6716 | 0.7006 | 0.7489 | 0.0070 | 1.003 | **0.7342** | **0.9593** |
+| Extra Trees | 0.90 | 0.6734 | **0.5149** | **0.6990** | **0.8025** | 0.5886 | **0.0032** | **0.794** | **0.7342** | **0.9593** |
+| HistGradientBoosting | 0.90 | 0.6902 | 0.2970 | 0.5970 | 0.6713 | 0.7267 | 0.0086 | 3.763 | 0.7326 | 0.9513 |
+| Random Forest | 0.75 | 0.6113 | 0.3390 | 0.4944 | 0.5393 | 0.7656 | 0.0233 | 7.017 | 0.6418 | 0.9572 |
+| Random Forest | 0.90 | 0.6117 | 0.3625 | 0.6173 | 0.7169 | 0.5419 | 0.0048 | 2.014 | 0.6418 | 0.9572 |
 
 **Operating-point interpretation.** Extra Trees at 0.75 gives the highest point F1 and stronger point recall. Moving to 0.90 reduces FPR and the false-alarm burden, while event F1 increases slightly and point F1/recall fall. These are different operating points, not a basis for selecting a threshold after examining the outer test labels.
 

@@ -37,3 +37,14 @@ The workflow `HAI 21.03 temporal-context supervised LOCO benchmark` downloads th
 - P4 global evaluation is not directly comparable to P1/P2/P3 process-local evaluation.
 - Threshold values are predeclared and should not be chosen after inspecting the outer test metrics.
 - HAI 21.03 is a single HIL-based dataset release; independent testbeds and field data remain necessary.
+
+## First successful full-data run — 26 December 2026
+
+GitHub Actions run [#51911005318](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51911005318) completed all five outer folds and the result/manifest validation. Its artifact is [hai-21-03-temporal-context-loco](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/51911005318/artifacts/17898072171). The run produced 420 model/threshold/process/feature-variant/capture rows, 84 aggregate rows, five fold records and five prediction-hash groups.
+
+For the publisher's global P4 attack label, Extra Trees with the all-process causal temporal representation (`global_temporal`) at the predeclared probability threshold 0.75 achieved a descriptive five-capture mean point F1 of approximately **0.717** and event F1 of approximately **0.496**. At threshold 0.90, event F1 was approximately **0.515** while point F1 decreased to approximately **0.673**. These are capture-transfer results under supervised LOCO: four labelled captures train each fold and the fifth is held out. They must not be conflated with the within-capture random split result.
+
+**Metric qualification:** this first successful run did not load the optional eTaPR dependency because the workflow omitted its OpenCV runtime dependency. Its Point-F1 and repository Event-F1 results are measured, but eTaPR values from this run are unavailable and must not be reported. The workflow now installs and explicitly tests the pinned eTaPR package and OpenCV before running the benchmark; a new eTaPR-complete run is required before the result table is considered final.
+
+This remains within-testbed transfer across five HAI files, not independent-plant validation. The five captures originate from one HIL-based testbed.
+
