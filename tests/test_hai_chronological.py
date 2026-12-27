@@ -82,8 +82,8 @@ def test_chronological_split_handles_attack_free_training_prefix(tmp_path):
         for label in ("attack", "attack_P1", "attack_P2", "attack_P3"):
             frame[label] = np.zeros(n, dtype=np.int8)
         # All positive labels are confined to the final chronological test segment.
-        frame.loc[n - 30:n - 10, "attack"] = 1
-        frame.loc[n - 30:n - 10, "attack_P1"] = 1
+        frame.loc[n - 30:n - 11, "attack"] = 1
+        frame.loc[n - 30:n - 11, "attack_P1"] = 1
         frame.to_csv(path, index=False, compression="gzip")
 
     result = run_experiment(

@@ -276,6 +276,7 @@ def run_experiment(
                         "feature_count": int(len(selected_names)),
                         "selected_features": json.dumps(selected_names, ensure_ascii=False),
                         "average_precision": ap,
+                        "predicted_positive_rows": int(predictions.sum()),
                         "roc_auc": auc,
                         "prediction_sha256": hashlib.sha256(predictions.tobytes()).hexdigest(),
                         "held_out_test_rows_used_for_fit_or_feature_selection": False,

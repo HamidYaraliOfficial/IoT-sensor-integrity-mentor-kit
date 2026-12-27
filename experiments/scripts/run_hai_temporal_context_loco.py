@@ -318,12 +318,18 @@ def _evaluate_stream(
     event = event_metrics(frame, y_pred, tolerance_seconds=0.0, merge_gap_seconds=max_gap)
     etapr_score = None
     if etapr is not None and y_true.any():
-        try:
-            etapr_score = float(etapr.evaluate_w_streams(
-                y_true.tolist(), y_pred.tolist(), theta_p=0.5, theta_r=0.1, delta=0.0
-            )["f1"])
-        except (ValueError, ZeroDivisionError, IndexError, TypeError):
+        if not y_pred.any():
+            # A true event exists but the detector emits no positive samples.
             etapr_score = 0.0
+        else:
+            try:
+                etapr_score = float(etapr.evaluate_w_streams(
+                    y_true.tolist(), y_pred.tolist(), theta_p=0.5, theta_r=0.1, delta=0.0
+                )["f1"])
+            except (ValueError, ZeroDivisionError, IndexError, TypeError, AttributeError):
+                # The upstream package has edge cases for empty/degenerate ranges.
+                # Preserve NA rather than fabricating a zero score.
+                etapr_score = None
     ap = float(average_precision_score(y_true, probabilities)) if y_true.any() else None
     auc = float(roc_auc_score(y_true, probabilities)) if np.unique(y_true).size == 2 else None
     digest = hashlib.sha256(y_pred.tobytes()).hexdigest()
