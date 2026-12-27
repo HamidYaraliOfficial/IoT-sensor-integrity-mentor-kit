@@ -292,3 +292,24 @@ This section supersedes the older main/PR status snapshots above.
 The repository includes editable and PDF manuscript files, supplementary Word/PDF documents, the ZIP submission bundle, five PNG/SVG figure pairs, sixteen derived CSV result tables, eight source-artifact groups, manifests, Persian translation and comprehensive Persian summary. See the [README research package index](README.md#research-completion-and-results) and [package index](docs/research/PAPER_SUBMISSION_V1.0/PAPER_SUBMISSION_V1.0_INDEX.md).
 
 The CI result above validates only the specified software and documentation test scope on that exact SHA. It does not complete the author confirmations, journal selection, dataset/third-party rights clearance, v1.6 artifact promotion, independent industrial field validation, or production infrastructure acceptance. Old branch refs are not considered deleted merely because their commit histories have been integrated; branch cleanup remains a separately verified repository-governance task.
+
+
+## 13. Final integration and post-merge validation — 27 December 2026
+
+This section supersedes earlier current-status references to the PR #38 merge SHA.
+
+- PR #39 (documentation links/status) merged into protected `main`: `6ff4568aa787b23f0ac0ce2a14a2c86918f6317bbb82683b28af1f3302819ebf`.
+- PR #40 (Dependabot consolidation) merged into protected `main`: `03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96`.
+- PR #40 updated the pinned Dependency Review action to v5.0.1 and aligned the v1.4/v1.5/v1.6 release-builder development pins to NumPy 2.5.5 and Matplotlib 3.11.2. Dependabot PRs #35/#36/#37 were closed as superseded by the merged consolidated change.
+- GitHub's main ref was read back and confirmed at the exact SHA `03d78d33e50ce9d0e4dd5bd2bbf6024de5181c6a464d378fee4fa741e777ce96`.
+
+Post-merge GitHub Actions on that exact SHA: **7 workflows, 16 jobs, all successful**:
+- Python CI — 7/7: [run 52156100604](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100604).
+- Clean OS acceptance — 4/4: [run 52156100616](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100616).
+- Gitleaks — 1/1: [run 52156100650](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100650).
+- v1.4 package build — 1/1: [run 52156100686](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100686).
+- v1.5 package build — 1/1: [run 52156100638](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100638).
+- v1.6 release validation — 1/1: [run 52156100617](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100617).
+- v1.6 package build — 1/1: [run 52156100712](https://github.com/HamidYaraliOfficial/IoT-sensor-integrity-mentor-kit/actions/runs/52156100712).
+
+The source, manuscript and reproducibility bundle remain in the research package linked from README. This software/release CI evidence does not clear authorship/journal decisions, third-party dataset rights, the missing `V1_6_PROMOTION_TOKEN` needed for repository promotion, or independent Production/HIL/field acceptance. Historical branch refs also remain to be reviewed separately; integration into `main` must not be described as deletion of those refs.
