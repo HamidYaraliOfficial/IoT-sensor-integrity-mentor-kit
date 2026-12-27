@@ -61,7 +61,7 @@ Compared with the previously retained PID artifact (ID 17901280803), the report,
 
 Run #52017298032 evaluated all 20 ordered transfers among five devices, with each of the three channels (`pi`, `po`, `speed`) scored separately. It generated 100 pair/method evaluations and 300 channel/pair/method evaluations across five predeclared methods.
 
-The 42,? no; the run records 20 source-target pairs, 5 methods, 3 channels and per-device profiles for all five machines. The raw PIADE file contains 429,394 records. The official Zenodo MD5 (`a0fc01fbfc9414b0f754cd0a8e70c429`) was verified; raw-file SHA-256 is `b52561a399d714aa3b084520d6bf86d66c1d2f010fc8cbe1d85b2332806fcb72`.
+The run records 20 source-target pairs, 5 methods, 3 sensor channels and per-device profiles for all five machines. The raw PIADE file contains 429,394 records. The official Zenodo MD5 (`a0fc01fbfc9414b0f754cd0a8e70c429`) was verified; raw-file SHA-256 is `b52561a399d714aa3b084520d6bf86d66c1d2f010fc8cbe1d85b2332806fcb72`.
 
 Target labels (downtime/performance_loss) were not used for fitting or prediction, and no target-label threshold tuning was performed. Idle and scheduled-downtime states were excluded from positive labels. The labels denote operational impairment; they are not cybersecurity attack ground truth.
 
